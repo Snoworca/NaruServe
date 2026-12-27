@@ -50,7 +50,7 @@ public final class MultipartDocsTest {
                     ko ? "메모리" : "memory");
             contains(page, lineWith(m, "| `bytes()`"), "8 MiB", "`IllegalStateException`");
             contains(page, lineWith(cleanup(page), ko ? "임시 파일은 요청이 끝날 때" : "Temporary files are deleted"), "`save()`",
-                    "`413`", "`shutdown`", ko ? "끊었을 때" : "disconnect");
+                    "`413`", "`shutdown`", ko ? "끊었을 때" : "disconnect", ko ? "요청이 끝날 때" : "when the request ends");
         }
         assertEquals("one UploadFile block", uploadFileBlock(KO), uploadFileBlock(EN));
         contains(KO, uploadFileBlock(KO), "@Nullable String filename();", "@Nullable String contentType();", "long size();",

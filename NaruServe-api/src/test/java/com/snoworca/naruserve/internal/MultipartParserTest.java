@@ -13,6 +13,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.SequenceInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
@@ -186,6 +187,60 @@ public class MultipartParserTest {
                 assertEquals("multipart part exceeds maxFileSize", e.getMessage());
             }
         }
+    }
+
+    /** The size the parser counts for a file part of {@code length} zero bytes that are made up and never stored. */
+    private long parsedSize(long length, long maxFileSize) throws IOException {
+        InputStream zeros = new InputStream() {
+            private long left = length;
+
+            @Override
+            public int read() {
+                return left-- > 0 ? 0 : -1;
+            }
+
+            @Override
+            public int read(byte[] b, int off, int len) {
+                if (left <= 0) {
+                    return -1;
+                }
+                int n = (int) Math.min(len, left);
+                Arrays.fill(b, off, off + n, (byte) 0);
+                left -= n;
+                return n;
+            }
+        };
+        String head = "--XyZ\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.bin\"\r\n\r\n";
+        InputStream body = new SequenceInputStream(new ByteArrayInputStream(head.getBytes(StandardCharsets.ISO_8859_1)),
+                new SequenceInputStream(zeros, new ByteArrayInputStream("\r\n--XyZ--\r\n".getBytes(StandardCharsets.ISO_8859_1))));
+        SpoolRegistry spool = new SpoolRegistry();
+        spool.opener(f -> new OutputStream() {
+            @Override
+            public void write(int b) {
+            }
+
+            @Override
+            public void write(byte[] b, int off, int len) {
+            }
+        });
+        MultipartSettings s = new MultipartSettings();
+        s.maxFileSize(maxFileSize).maxRequestSize(1099511627776L).memoryThreshold(16).tempDirectory(tmp.getRoot());
+        DefaultUploadFile part = MultipartParser.parse(body, "XyZ", s, 1024, spool).get(0);
+        part.release();
+        return part.size();
+    }
+
+    // FR-MULTIPART-007 AC-1, CON-BUILD-023 AC-4: the parser's own running count past the int range, about 3 seconds
+    @Test
+    public void FR_MULTIPART_007_AC1_parserEnforcesMaxFileSizeBeyondTheIntRange() throws IOException {
+        long limit = 2147483648L;
+        assertEquals("the accepted maximum", limit, parsedSize(limit, limit));
+        try {
+            fail("accepted " + parsedSize(limit + 1, limit));
+        } catch (HttpException e) {
+            assertEquals(413, e.status());
+        }
+        assertEquals(0, tmp.getRoot().list().length);
     }
 
     // FR-MULTIPART-007 AC-1, CON-BUILD-023 AC-4: the spooled size of 4294967297 bytes, handed to a stream that drops them

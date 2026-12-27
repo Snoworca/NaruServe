@@ -106,7 +106,7 @@ public final class DefaultUploadFile implements UploadFile {
     /**
      * Copies through a truncating stream, never File.renameTo, then releases the content. The content stream is opened
      * first, so a released part throws before the destination is truncated. A copy that fails, its close included,
-     * deletes the destination it created; one that existed before stays as the copy left it. The content is kept then.
+     * deletes the file it created; a destination that existed before stays as the copy left it. The content is kept then.
      */
     // @req FR-MULTIPART-005
     // @req FR-MULTIPART-007
@@ -122,11 +122,26 @@ public final class DefaultUploadFile implements UploadFile {
                 saved = true;
             } finally {
                 if (!saved && !existed) {
-                    destination.delete();
+                    deleteCreated(destination);
                 }
             }
         }
         close();
+    }
+
+    /** Deletes the file a copy to {@code destination} created: for a link that pointed nowhere its target, not the link. */
+    // @req FR-MULTIPART-007
+    private static void deleteCreated(File destination) {
+        if (!destination.exists()) {
+            return; // the open failed, and a link that still points nowhere is the caller's
+        }
+        File created = destination;
+        try {
+            created = destination.getCanonicalFile();
+        } catch (IOException e) {
+            // delete by the given name then; the copy failure is what the caller needs to see
+        }
+        created.delete();
     }
 
     // @req FR-MULTIPART-005

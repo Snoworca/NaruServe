@@ -28,6 +28,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -50,11 +51,21 @@ public class MultipartFailureCleanupTest {
     /** Every file opened for writing, in order: temp files and save destinations. */
     private final List<File> opened = new CopyOnWriteArrayList<>();
     private final List<Object> seen = new CopyOnWriteArrayList<>();
+    /** Files whose stream is still open. */
+    private final List<File> unclosed = new CopyOnWriteArrayList<>();
+    private final List<File> deletedBeforeClose = new CopyOnWriteArrayList<>();
     private File dir;
 
     @Before
     public void makeSpoolDirectory() throws IOException {
         dir = tmp.newFolder("spool");
+    }
+
+    /** Windows refuses to delete a file that is still open, so a failure closes the stream first. */
+    @After
+    public void everyStreamWasClosedBeforeItsFileWasDeleted() {
+        assertEquals(Collections.emptyList(), unclosed);
+        assertEquals(Collections.emptyList(), deletedBeforeClose);
     }
 
     /** One file part per size, named f0, f1, …, each filled with its own letter. */
@@ -77,7 +88,9 @@ public class MultipartFailureCleanupTest {
             if (fails && step == Step.OPEN) {
                 throw failure;
             }
-            return new FilterOutputStream(new FileOutputStream(f)) {
+            OutputStream file = new FileOutputStream(f);
+            unclosed.add(f);
+            return new FilterOutputStream(file) {
                 @Override
                 public void write(byte[] b, int off, int len) throws IOException {
                     if (fails && step == Step.WRITE) {
@@ -89,6 +102,9 @@ public class MultipartFailureCleanupTest {
 
                 @Override
                 public void close() throws IOException {
+                    if (unclosed.remove(f) && !f.exists()) {
+                        deletedBeforeClose.add(f);
+                    }
                     out.close();
                     if (fails && step == Step.CLOSE) {
                         throw failure;
@@ -367,6 +383,56 @@ public class MultipartFailureCleanupTest {
                 assertEquals(step.name(), step == Step.WRITE ? 4096 : 30000, left.length);
                 assertEquals(step.name(), 'a', left[0]);
             }
+            f.release();
+        }
+    }
+
+    // FR-MULTIPART-007 AC-8: an empty file, an empty directory and a link to a file are existing destinations as well
+    @Test
+    public void FR_MULTIPART_007_AC8_failedSaveKeepsAnEmptyDestinationAndALink() throws IOException {
+        IOException full = new IOException("No space left on device");
+        File empty = tmp.newFile("empty.bin");
+        File target = tmp.newFile("target.bin");
+        File link = link("link.bin", target);
+        for (File dest : new File[] {empty, link}) {
+            opened.clear();
+            DefaultUploadFile f = part(true, failing(1, Step.WRITE, full));
+            assertSaveThrows(full, f, dest);
+            assertEquals(dest.getName(), 4096, dest.length());
+            f.release();
+        }
+        assertTrue(Files.isSymbolicLink(link.toPath()));
+        assertEquals(4096, target.length());
+
+        File directory = tmp.newFolder("directory");
+        DefaultUploadFile f = part(true, FileOutputStream::new);
+        try {
+            f.save(directory);
+            fail("saved to a directory");
+        } catch (IOException expected) {
+            assertTrue(directory.isDirectory());
+        }
+        f.release();
+    }
+
+    private File link(String name, File target) throws IOException {
+        File link = new File(tmp.getRoot(), name);
+        Files.createSymbolicLink(link.toPath(), target.toPath());
+        return link;
+    }
+
+    // FR-MULTIPART-007 AC-11: the copy goes to the target of the link, so that is the file a failure leaves behind
+    @Test
+    public void FR_MULTIPART_007_AC11_failedSaveToADanglingLinkDeletesTheTargetAndKeepsTheLink() throws IOException {
+        File target = new File(tmp.getRoot(), "target.bin");
+        File link = link("link.bin", target);
+        for (Step step : Step.values()) {
+            opened.clear();
+            IOException full = new IOException("No space left on device");
+            DefaultUploadFile f = part(true, failing(1, step, full));
+            assertSaveThrows(full, f, link);
+            assertFalse(step + ": the partial copy is gone", target.exists());
+            assertTrue(step + ": the link stays", Files.isSymbolicLink(link.toPath()));
             f.release();
         }
     }
