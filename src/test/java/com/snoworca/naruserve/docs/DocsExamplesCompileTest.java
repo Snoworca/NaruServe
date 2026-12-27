@@ -116,6 +116,8 @@ public final class DocsExamplesCompileTest {
                     "app-defined variables `id` and `created` (the block sends the app's `created` value)"),
             skip("response.md", "res.json(user);                                        // POJO",
                     "app-defined variables `user`, `user1` and `user2` (the block sends the app's values)"),
+            skip("response.md", "import android.content.ContentResolver;",
+                    "absent type `Uri` (application code that uses android.* types)"),
             skip("routing.md", "app.route(Method.get().post().delete(), \"/users/:id\", (req, res) -> {",
                     "app-defined methods `find`, `create` and `remove` (the block calls them on the app)"),
             skip("servlet.md", "// Same application configuration as with the embedded engine",
@@ -1047,7 +1049,7 @@ public final class DocsExamplesCompileTest {
                 Skip skip = skipFor(page, i + 1, body);
                 if (body.contains("import android.")) {
                     assertNotNull(page + " #" + (i + 1), skip);
-                    assertTrue(skip.reason, skip.reason.contains("`android.*` types"));
+                    assertTrue(skip.reason, skip.reason.contains("android.* types"));
                     android++;
                 } else {
                     assertNull(page + " #" + (i + 1), skip);

@@ -39,6 +39,8 @@ res.status(201).header("X-Request-ID", id).json(created);
 | `relay(in, contentLength)` | 앱이 정한 값(더하거나 바꾸지 않음) | 없음. Express에서는 `Content-Length`를 정하고 `stream.pipe(res)` | 길이를 아는 스트림을 그 길이로 보냅니다. 입력 소유권은 `stream`과 같습니다. [길이를 아는 스트림 전달](#길이를-아는-스트림-전달) |
 | `file(File)` | 확장자로 결정 | `res.sendFile(path)` | 파일. Range·조건부 요청 지원. Express `res.sendFile`처럼 `Content-Disposition`을 보내지 않습니다 |
 | `download(File, filename)` | 확장자로 결정 | `res.download(path, name)` | `Content-Disposition: attachment` |
+| `file(ContentSource, contentType)` | 인자 | 없음. 가장 가까운 것은 `res.sendFile` | 파일이 아닌 콘텐츠를 파일처럼 보냅니다. [파일이 아닌 콘텐츠 보내기](#파일이-아닌-콘텐츠-보내기) |
+| `download(ContentSource, filename)` | `filename`의 확장자로 결정 | 없음. 가장 가까운 것은 `res.download` | 위와 같고 `Content-Disposition: attachment` |
 | `end()` | — | `res.end()` | 본문 없이 끝냅니다. |
 | `redirect([status,] url)` | — | `res.redirect([status,] url)` | 기본 `302`와 `Location`. 301·302·303·307·308만 허용 |
 | `sendStatus(code)` | `text/plain; charset=UTF-8` | `res.sendStatus(code)` | 상태와 그 설명 텍스트. 204·304·HEAD는 빈 본문 |
@@ -113,6 +115,8 @@ app.get("/export", (req, res) -> {
 
 - 큰 파일도 메모리에 올리지 않고 스트리밍합니다.
 - `Range` 요청에 `206`으로 답합니다. 범위를 충족할 수 없으면(시작 위치 ≥ 파일 크기) `416`, 잘못된 형식이거나 여러 범위면 `Range`를 무시하고 `200`입니다. `ETag`/`Last-Modified` 조건부 요청에 `304`로 답합니다. [정적 파일](static.md#range와-조건부-요청)
+- `GET`과 `HEAD`에서 `If-Match`나 `If-Unmodified-Since`가 맞지 않으면 파일을 열지 않고 상태 `412`인 `HttpException`을 오류 경로로 전달합니다.
+- `File`이 아닌 콘텐츠는 `ContentSource`로 보냅니다. [파일이 아닌 콘텐츠 보내기](#파일이-아닌-콘텐츠-보내기)
 - `file()`에 사용자 입력으로 만든 경로를 넘기지 마세요. 경로 이탈 검사는 `staticFiles`만 합니다.
 - `res.file`/`res.download`는 넘긴 파일 자체가 심볼릭 링크이거나 일반 파일이 아니면(폴더, 없는 파일) 보내지 않고 HTTP `404` 오류를 순서가 있는 오류 경로로 전달합니다. 처리되지 않은 공통 HTTP 결과는 HTML입니다.
 - `file()`이 `Content-Disposition`을 보내지 않는 이유는 Express `res.sendFile`과 같게 브라우저가 내용을 그대로 보여 주게 하려는 것입니다. 저장 대화상자가 필요하면 `download()`를 쓰세요.
@@ -284,6 +288,163 @@ app.get("/echo") { req, res ->
         res.status(400).send("bad header value")
     } else {
         res.header("X-Echo", value).send("ok")
+    }
+}
+```
+
+## 파일이 아닌 콘텐츠 보내기
+
+`ContentSource`는 `java.io.File`이 아닌 콘텐츠를 파일처럼 보내기 위한 인터페이스입니다. 데이터베이스 값, 원격 저장소의 객체, Android 문서처럼 원하는 위치부터 읽을 수 있는 바이트면 됩니다. 앱이 구현해서 `res.file(source, contentType)`이나 `res.download(source, filename)`에 넘깁니다.
+
+| NaruServe | Express | `Content-Type` | `Content-Disposition` |
+|---|---|---|---|
+| `res.file(file)` | `res.sendFile(path)` | 파일 확장자로 결정 | 없음 |
+| `res.file(source, contentType)` | 없음. 가장 가까운 것은 `res.sendFile` | 인자 | 없음 |
+| `res.download(file, filename)` | `res.download(path, name)` | 파일 확장자로 결정 | `attachment` |
+| `res.download(source, filename)` | 없음. 가장 가까운 것은 `res.download` | `filename`의 확장자로 결정 | `attachment` |
+
+Express의 `res.sendFile`과 `res.download`는 경로만 받습니다. 경로가 없는 콘텐츠는 Express 앱이 `Range`와 조건부 요청을 직접 처리하지만, NaruServe는 `ContentSource`도 `File`과 같은 규칙으로 처리합니다.
+
+```java
+import java.nio.charset.StandardCharsets;
+
+byte[] data = "id,total\n1,42\n".getBytes(StandardCharsets.UTF_8);   // 예: 데이터베이스에서 읽은 값
+
+class BlobSource implements ContentSource {
+    private final byte[] data;
+    private final long version;
+
+    BlobSource(byte[] data, long version) {
+        this.data = data;
+        this.version = version;
+    }
+
+    @Override
+    public long length() {
+        return data.length;
+    }
+
+    @Override
+    public long lastModified() {
+        return -1;                          // 수정 시각을 모릅니다
+    }
+
+    @Override
+    public String etag() {
+        return "\"v" + version + "\"";      // 내용이 바뀌면 같이 바뀌어야 합니다
+    }
+
+    @Override
+    public InputStream open(long offset) {
+        int from = (int) offset;            // 처음부터가 아니라 offset부터 읽습니다
+        return new ByteArrayInputStream(data, from, data.length - from);
+    }
+}
+
+app.get("/report", (req, res) -> res.file(new BlobSource(data, 1), "text/csv; charset=UTF-8"));
+app.get("/report.csv", (req, res) -> res.download(new BlobSource(data, 1), "report.csv"));
+```
+
+Kotlin:
+
+```kotlin
+class BlobSource(private val data: ByteArray, private val version: Long) : ContentSource {
+    override fun length() = data.size.toLong()
+    override fun lastModified() = -1L
+    override fun etag() = "\"v$version\""
+    override fun open(offset: Long): InputStream =
+        ByteArrayInputStream(data, offset.toInt(), data.size - offset.toInt())
+}
+
+val data = "id,total\n1,42\n".toByteArray()
+app.get("/report") { req, res -> res.file(BlobSource(data, 1), "text/csv; charset=UTF-8") }
+app.get("/report.csv") { req, res -> res.download(BlobSource(data, 1), "report.csv") }
+```
+
+### `ContentSource`가 지킬 것
+
+| 메서드 | 돌려줄 값 | 모를 때 |
+|---|---|---|
+| `length()` | 전체 바이트 수 | `-1`. 응답에 `Content-Length`와 `Accept-Ranges`가 없고, `Range`를 무시하고 전체를 보냅니다 |
+| `lastModified()` | 수정 시각(epoch 밀리초) | `-1`. 응답에 `Last-Modified`가 없고, 날짜 조건을 무시합니다 |
+| `etag()` | 따옴표까지 포함한 완전한 엔티티 태그. `"v1"`이나, 앞에 `W/`를 붙인 약한 태그 `W/"v1"`. US-ASCII 문자만 씁니다 | `null`. 응답에 `ETag`가 없고, 길이와 시각으로 만들어 내지도 않습니다 |
+| `open(offset)` | `offset` 위치부터 읽는 스트림 | — |
+| `close()` | 소스가 직접 쥔 자원을 놓습니다. 기본 구현은 아무것도 하지 않습니다 | — |
+
+- `length()`나 `lastModified()`가 `-1`보다 작거나 `etag()`가 완전한 엔티티 태그가 아니면, 응답을 보내기 전에 `res.file`·`res.download` 호출이 `IllegalArgumentException`을 던집니다.
+- `open(offset)`은 응답 하나에 많아야 한 번, 보낼 첫 바이트의 위치로 불립니다. `HEAD` 요청과 `304`, `412`, `416` 응답에서는 불리지 않습니다.
+- NaruServe는 `offset` 앞의 바이트를 읽거나 건너뛰지 않습니다. 그러므로 `open`은 이미 `offset`에 위치한 스트림을 돌려줘야 합니다.
+- `open`이 `FileNotFoundException`을 던지면 `404`, 다른 `IOException`을 던지면 `500`인 `HttpException`이 오류 경로로 갑니다.
+
+### NaruServe가 보장하는 것
+
+- 응답이 어떻게 끝나든 연 스트림을 먼저 한 번 닫고, 그다음 `source.close()`를 정확히 한 번 부릅니다. 거부된 호출과 본문 없는 응답(`HEAD`, `304`, `412`, `416`)도 마찬가지이며, 이때는 스트림을 연 적이 없어도 소스를 닫습니다. 그래서 소스 객체 하나는 응답 하나에만 쓰고, 요청마다 새로 만드세요.
+- 닫다가 난 예외는 앱 로거에 기록만 하고 응답은 바꾸지 않습니다.
+- 닫는 스레드는 요청 스레드가 아닐 수 있습니다. 응답을 중단한 스레드가 닫기도 합니다.
+- 스트림이 `length()`보다 먼저 끝나면 연결을 끊어 응답을 중단합니다. 스트림이 더 길면 남는 바이트는 보내지 않습니다.
+- 범위 하나는 `206`, 충족할 수 없는 범위는 `416`, 맞는 `If-None-Match`·`If-Modified-Since` 조건은 `304`, 여러 범위는 전체를 담은 `200`으로 답합니다. 약한 태그는 `If-Range`를 충족하지 못합니다.
+- `If-Match`나 `If-Unmodified-Since`가 맞지 않으면 소스를 열지 않고 `412`로 답합니다.
+
+`app.staticFiles`는 `java.io.File` 디렉터리만 제공하며 `ContentSource`를 받지 않습니다.
+
+### Android 문서(SAF) 예제
+
+Storage Access Framework로 고른 문서는 `File` 경로가 없습니다. 아래 클래스는 앱에 두는 코드이고, NaruServe에는 이런 클래스가 들어 있지 않습니다. 쓸 때는 `res.file(new DocumentSource(resolver, uri), "video/mp4")`처럼 넘깁니다. 위치를 옮길 수 없는 문서(예: 파이프로 주는 제공자)는 `position`에서 `IOException`이 나므로 `500`이 됩니다.
+
+```java
+import android.content.ContentResolver;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract.Document;
+
+public final class DocumentSource implements ContentSource {
+    private final ContentResolver resolver;
+    private final Uri uri;
+    private long length = -1;
+    private long modified = -1;
+
+    public DocumentSource(ContentResolver resolver, Uri uri) {
+        this.resolver = resolver;
+        this.uri = uri;
+        String[] columns = {Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED};
+        try (Cursor row = resolver.query(uri, columns, null, null, null)) {
+            if (row != null && row.moveToFirst()) {
+                length = row.isNull(0) ? -1 : row.getLong(0);
+                modified = row.isNull(1) ? -1 : row.getLong(1);
+            }
+        }
+    }
+
+    @Override
+    public long length() {
+        return length;
+    }
+
+    @Override
+    public long lastModified() {
+        return modified;
+    }
+
+    @Override
+    public String etag() {
+        return null;                        // 수정 시각만으로 조건을 비교합니다
+    }
+
+    @Override
+    public InputStream open(long offset) throws IOException {
+        ParcelFileDescriptor document = resolver.openFileDescriptor(uri, "r");
+        if (document == null) {
+            throw new FileNotFoundException("no document");
+        }
+        FileInputStream in = new ParcelFileDescriptor.AutoCloseInputStream(document);
+        try {
+            in.getChannel().position(offset);   // 앞부분을 읽지 않고 옮깁니다
+            return in;
+        } catch (IOException | RuntimeException e) {
+            in.close();
+            throw e;
+        }
     }
 }
 ```
