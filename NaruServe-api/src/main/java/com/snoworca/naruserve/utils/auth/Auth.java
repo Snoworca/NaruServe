@@ -386,7 +386,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         this.keyCredentials = b.apiKeys != null ? new ApiKeyCredentials(this, tokenCredentials) : null;
         ApiKeyCredentials keyed = this.keyCredentials;
         this.credentials = b.credentials != null ? b.credentials
-                : keyed != null ? this.basicPaths.inFrontOf(keyed, b.apiKeyScheme) : tokenCredentials;
+                : keyed != null ? this.basicPaths.inFrontOf(keyed) : tokenCredentials;
         this.apiKeyScheme = b.apiKeyScheme;
         this.maxKeysPerUser = b.maxKeysPerUser;
         this.maxApiKeyDays = b.maxApiKeyDays;
@@ -2109,7 +2109,9 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             return;
         }
         if (!csrfPasses(req, c)) {
-            reject(req, res, AuthErrorCode.CSRF_FAILED, csrfFailure(req, c.getUserId(), c.getFamilyId()));
+            String basic = basicPaths.originRefusal(req, trustedOrigins);
+            reject(req, res, AuthErrorCode.CSRF_FAILED, basic != null ? basic
+                    : csrfFailure(req, c.getUserId(), c.getFamilyId()));
             return;
         }
         req.attribute(PRINCIPAL, p);
@@ -2138,9 +2140,11 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
                 + ".trustedOrigins(...)";
     }
 
+    // @req SEC-FLOW-019
     private boolean csrfPasses(Request req, Credential c) {
-        return !csrfRequired(req, c) || csrfTokens.passes(req, c.getUserId(), c.getFamilyId())
-                && com.snoworca.naruserve.utils.auth.internal.Origins.passes(req, trustedOrigins);
+        return basicPaths.originRefusal(req, trustedOrigins) == null
+                && (!csrfRequired(req, c) || csrfTokens.passes(req, c.getUserId(), c.getFamilyId())
+                && com.snoworca.naruserve.utils.auth.internal.Origins.passes(req, trustedOrigins));
     }
 
     /**
@@ -2209,8 +2213,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
     /**
      * R29 (e): every method but GET, HEAD and OPTIONS (so MOVE or MKCOL too) authenticated by the {@code naru_at} cookie
-     * (COOKIE and BOTH modes) needs the signed double-submit CSRF token of its session; Bearer and API-key requests do
-     * not.
+     * (COOKIE and BOTH modes) needs the signed double-submit CSRF token of its session; Bearer, API-key and Basic
+     * requests do not.
      */
     // @req SEC-FLOW-006
     // @req SEC-FLOW-018
@@ -2218,10 +2222,14 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         if (transport == TokenTransport.HEADER || c.getApiKeyId() != null) {
             return false;
         }
-        if (isMethod(req, Method.GET) || isMethod(req, Method.HEAD) || isMethod(req, Method.OPTIONS)) {
-            return false;
-        }
-        return TransportCredentials.hasAccessCookie(req);
+        return !isSafeMethod(req) && TransportCredentials.hasAccessCookie(req);
+    }
+
+    /** True for GET, HEAD and OPTIONS, the methods no CSRF or Origin check covers. */
+    // @req SEC-FLOW-018
+    // @req SEC-FLOW-019
+    static boolean isSafeMethod(Request req) {
+        return isMethod(req, Method.GET) || isMethod(req, Method.HEAD) || isMethod(req, Method.OPTIONS);
     }
 
     /**
@@ -2629,15 +2637,17 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     /**
      * IR-FLOW-001: the one {@code WWW-Authenticate} value of an auth error, or null. Every 401 carries the Bearer
      * challenge, with {@code error="invalid_token"} only for {@code invalid_token}, followed by the key scheme without
-     * attributes when API keys are on; a 403 {@code insufficient_scope} of a JWT request carries
-     * {@code Bearer error="insufficient_scope"}; a 403 of a key-authenticated request and every other status none.
+     * attributes when API keys are on, and preceded by the Basic challenge on a path that accepts Basic; a 403
+     * {@code insufficient_scope} of a JWT request carries {@code Bearer error="insufficient_scope"}; a 403 of a
+     * key-authenticated request and every other status none.
      */
     // @req IR-FLOW-001
+    // @req IR-FLOW-004
     @Nullable String challenge(Request req, int status, String code) {
         if (status == 401) {
             String bearer = AuthErrorCode.INVALID_TOKEN.getCode().equals(code) ? "Bearer error=\"invalid_token\""
                     : "Bearer";
-            return apiKeys != null ? bearer + ", " + apiKeyScheme : bearer;
+            return basicPaths.challenge(req, apiKeys != null ? bearer + ", " + apiKeyScheme : bearer);
         }
         if (status == 403 && AuthErrorCode.INSUFFICIENT_SCOPE.getCode().equals(code) && !keyRequest(req)) {
             return "Bearer error=\"insufficient_scope\"";
@@ -4238,9 +4248,11 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         /**
          * Origins besides the request's own that may receive auth cookies and use them, for example an admin SPA on
          * another host: {@code .trustedOrigins("https://admin.example.com")}. Each is an absolute
-         * {@code http(s)://host[:port]} origin. Only {@code COOKIE} and {@code BOTH} transports read it.
+         * {@code http(s)://host[:port]} origin. {@code COOKIE} and {@code BOTH} transports read it for auth
+         * cookies, and every transport reads it for writes authenticated by Basic ({@link #basicAuth}).
          */
         // @req SEC-FLOW-007
+        // @req SEC-FLOW-019
         public Builder trustedOrigins(String... origins) {
             for (String o : origins) {
                 Objects.requireNonNull(o, "origin");

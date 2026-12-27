@@ -1,12 +1,12 @@
 package com.snoworca.naruserve.utils.auth;
 
 import com.snoworca.naruserve.Request;
-import com.snoworca.naruserve.utils.auth.internal.Base64Url;
 import com.snoworca.naruserve.utils.auth.internal.CredentialResolver;
-import java.nio.charset.StandardCharsets;
+import com.snoworca.naruserve.utils.auth.internal.Origins;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -17,7 +17,11 @@ import org.jspecify.annotations.Nullable;
  */
 // @req IR-APIKEY-006
 // @req SEC-APIKEY-012
+// @req IR-FLOW-004
+// @req SEC-FLOW-019
 final class BasicPaths {
+
+    private static final String CHALLENGE = BasicCredentials.SCHEME + " realm=\"NaruServe\", charset=\"UTF-8\"";
 
     private final List<String> prefixes;
     /** The auth mount; the admin path lies below it. */
@@ -45,43 +49,51 @@ final class BasicPaths {
     }
 
     /**
-     * Reads a Basic credential where {@link #accepts} says so and leaves every other request to {@code keys}, which
-     * ignores a Basic header. The password goes through the API key procedure as a key of {@code keyScheme}.
+     * The {@code WWW-Authenticate} value of a 401 to {@code req}: {@code others}, after the Basic challenge where Basic
+     * is accepted. Elsewhere a Basic challenge would open the browser's password prompt in the pages of the app.
+     */
+    // @req IR-FLOW-004
+    String challenge(Request req, String others) {
+        return accepts(req) ? CHALLENGE + ", " + others : others;
+    }
+
+    /** True when {@code req} carries a Basic credential that counts: its one {@code Authorization}, where accepted. */
+    // @req SEC-APIKEY-012
+    boolean reads(Request req) {
+        List<String> authorization = req.headers("Authorization");
+        return authorization.size() == 1 && ApiKeyCredentials.isScheme(authorization.get(0), BasicCredentials.SCHEME)
+                && accepts(req);
+    }
+
+    /**
+     * Verifies a Basic credential where {@link #reads} finds one and leaves every other request to {@code keys}, which
+     * ignores a Basic header.
      */
     // @req SEC-APIKEY-012
-    CredentialResolver inFrontOf(ApiKeyCredentials keys, String keyScheme) {
+    // @req SEC-APIKEY-013
+    CredentialResolver inFrontOf(ApiKeyCredentials keys) {
         if (prefixes.isEmpty()) {
             return keys;
         }
         return req -> {
-            List<String> authorization = req.headers("Authorization");
-            if (authorization.size() != 1 || !ApiKeyCredentials.isScheme(authorization.get(0), "Basic")
-                    || !accepts(req)) {
+            if (!reads(req)) {
                 return keys.resolve(req);
             }
             req.attribute(Auth.KEY_REQUEST, Boolean.TRUE);
-            return keys.verifyHeader(req, keyScheme + " " + password(authorization.get(0)));
+            return keys.verifyBasic(req, req.headers("Authorization").get(0));
         };
     }
 
-    /** The text after the first colon of the decoded value; "" (never a key) without a colon or a decodable value. */
-    // @req SEC-APIKEY-012
-    private static String password(String header) {
-        String value = header.trim().substring("Basic".length()).trim();
-        int end = value.length();
-        while (end > 0 && value.charAt(end - 1) == '=') {
-            end--;
-        }
-        String userAndPassword;
-        try {
-            // java.util.Base64 is absent on API 21; the two alphabets differ in two characters and the padding
-            userAndPassword = new String(Base64Url.decode(value.substring(0, end).replace('+', '-').replace('/', '_')),
-                    StandardCharsets.UTF_8);
-        } catch (IllegalArgumentException malformed) {
-            return "";
-        }
-        int colon = userAndPassword.indexOf(':');
-        return colon < 0 ? "" : userAndPassword.substring(colon + 1);
+    /**
+     * Why a write authenticated by Basic is refused with {@code csrf_failed}, or null when it is not, so also for every
+     * request that {@link #reads} no Basic. Browsers resend Basic credentials by themselves, so a present
+     * {@code Origin} must be the request's own or a trusted one; ordinary clients send none and pass.
+     */
+    // @req SEC-FLOW-019
+    @Nullable String originRefusal(Request req, Set<String> trustedOrigins) {
+        String foreign = Auth.isSafeMethod(req) || !reads(req) ? null : Origins.foreign(req, trustedOrigins);
+        return foreign == null ? null : "the Origin " + foreign + " is not trusted for a write with Basic credentials; "
+                + "add it with .trustedOrigins(...)";
     }
 
     private static boolean underAny(String path, List<String> prefixes) {
