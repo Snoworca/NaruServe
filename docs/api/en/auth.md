@@ -22,6 +22,7 @@
 | Write tests | [Test kit](#test-kit-authtesting), [HTTP test recipe](#http-test-recipe) |
 | Use the admin API | [Admin endpoints](#admin-endpoints-authadminroutes) |
 | Issue and use API keys | [Issuing API keys](#issuing-api-keys-authapikeys), [API key authentication](#api-key-authentication) |
+| Serve a client that knows only a user name and a password | [Basic on named paths](#basic-on-named-paths-basicauth) |
 | See more examples (APIs the sections describe without code) | [More examples](#more-examples) |
 | Look up a term | [Glossary](#glossary) |
 
@@ -148,13 +149,13 @@ curl -X POST http://localhost:8080/posts -H "Authorization: Bearer eyJ..."   # 2
 | `.cookies(Configurer<CookieOptions>)` | Shared attributes (for example `c -> c.domain("example.com")`) of the cookies auth sets ([Auth cookies](#auth-cookies)) | `res.cookie` options |
 | `.mountPath(path)` | The account endpoint mount, default `/auth`. The admin endpoints follow it at `/admin` below (default `/auth/admin`) | `app.use("/auth", router)` |
 | `.apiKeyScheme(name)` | The API key scheme name, default `ApiKey`. `Bearer`, `Basic`, `Digest`, `DPoP`, `Negotiate` (any case) and names that are not HTTP tokens are refused | — |
-| `.basicAuth(prefix...)` | Path prefixes that accept `Authorization: Basic` (a user name and an API key): the prefix and everything below it; repeated calls add prefixes. Off unless called. Needs `.apiKeys(store)`; the auth mount and every upgrade never accept Basic, also under `"/"`. `build()` refuses a malformed prefix and one whose every path is public | `app.use("/dav", basicAuth({...}))` of `express-basic-auth` |
+| `.basicAuth(prefix...)` | Path prefixes that accept `Authorization: Basic` (a user name and an API key): the prefix and everything below it; repeated calls add prefixes. Off unless called. Needs `.apiKeys(store)`; the auth mount and every upgrade never accept Basic, also under `"/"`. `build()` refuses a malformed prefix and one whose every path is public. [Basic on named paths](#basic-on-named-paths-basicauth) | `app.use("/dav", basicAuth({...}))` of `express-basic-auth` |
 | `.maxKeysPerUser(int)`, `.maxApiKeyDays(int)`, `.allowAdminScopesOnApiKeys(boolean)`, `.apiKeyFailureLimit(int max, long windowMillis)` | Live keys per user (default 20) / longest lifetime in days of a key issued through the key endpoints (default 365; `auth.apiKeys().issue` is not limited) / admin scopes `auth-*` on keys (default false) / failed key authentications per IP (default 100 per 15 minutes, 900000 ms). [API key authentication](#api-key-authentication) | — |
 | `.register(boolean)` | Self-registration `POST /auth/register`. Default false (no route). [Account endpoints](#account-endpoints-authroutes) | a signup route |
 | `.allowedAttributes(String... names)` | The attribute names a user may change on itself with `PATCH /auth/me` (for example `"displayName"`). None when not called (every attribute is 400). Repeated calls add names; the security field names (`passwordHash`, `ver`, `enabled`, `roles`) throw `IllegalArgumentException` ([example](#allowedattributes-and-patch-authme)) | an allow-list over `req.body` (like `_.pick`, but an unlisted name is refused with 400, not dropped) |
 | `.passwordPolicy(PasswordPolicy)`, `.breachedPasswordChecker(BreachedPasswordChecker)` | The rule of new passwords (default `PasswordPolicy.of(profile)`) / a breached-password check (none by default). [New-password policy](#new-password-policy-passwordpolicy-and-breachedpasswordchecker) | an `express-validator` length check |
 | `.authenticator(Authenticator)` | Replaces the password check of login (for example with a directory). [Password authenticator](#password-authenticator-spiauthenticator) | the passport `LocalStrategy` verify |
-| `.trustedOrigins(origin...)` | Origins besides the request's own that may receive and use auth cookies. [Origin check](#origin-check-and-trustedorigins) | not `cors({origin})` |
+| `.trustedOrigins(origin...)` | Origins besides the request's own that may receive and use auth cookies and, in every transport mode, send Basic writes. [Origin check](#origin-check-and-trustedorigins) | not `cors({origin})` |
 | `.recoveryFromEnv()` | `.recovery(true)` when the environment variable `NARU_AUTH_RECOVERY` is `1` or `true`; reads the environment only when the app calls it | — |
 | `.statelessAccess(true)` | Unguarded routes see a minimal principal without a store read (`getId()` only; `getUsername()` is empty). Apps use only `getId()` there | — |
 | `.userCacheTtl(ms)` | How long a loaded principal (user, roles, scopes) is reused; default 5000 ms, 0 reads the stores on every request. [Principal cache](#principal-cache-usercachettl) | an `lru-cache` around `deserializeUser` |
@@ -1503,7 +1504,7 @@ val auth = Auth.builder(System.getenv("JWT_SECRET"))
 
 ## CSRF: cookie-mode writes
 
-In `COOKIE` and `BOTH` modes a POST, PUT, PATCH or DELETE authenticated by the `naru_at` cookie (protected paths, and `POST /auth/password`, `POST /auth/me/apikeys`, `POST /auth/admin/apikeys`) passes only when the `X-CSRF-Token` header equals, in constant time, a `naru_csrf` cookie value whose HMAC matches the `sub` and `fam` of the presented access token; otherwise it is 403 `csrf_failed`. On a public path (`.permitPrefix`, or outside the `.protectOnly` range) a cookie write without a matching CSRF token or Origin is treated as anonymous, so a guard there (`auth.authenticated()`, `auth.require(...)` and so on) answers 401 `unauthenticated` and an unguarded handler sees `auth.userOrNull(req)` as `null`. A token is `base64url(random16) + "." + base64url(HMAC(csrf key, sub + "." + fam + "." + random16))`, with the key derived from the key-set secret with the label `"naru-csrf"` (a value made under an old kid still in rotation passes). Because it is bound to the family, a value of an old family planted from another path or domain never passes; with two or more `naru_csrf` cookies the request passes when any value equals the header and matches this request's family. GET, HEAD and OPTIONS, Bearer requests and API-key requests are not checked. Every cookie-delivered token response sets a new `naru_csrf` for the new pair's `sub` and `fam` and puts only `csrfToken` in the body; the browser app sends that value (or reads the `naru_csrf` cookie) as `X-CSRF-Token` on writes. Express counterpart: the signed double-submit cookie of `csrf-csrf`.
+In `COOKIE` and `BOTH` modes a request of any method except GET, HEAD and OPTIONS, authenticated by the `naru_at` cookie (protected paths, and `POST /auth/password`, `POST /auth/me/apikeys`, `POST /auth/admin/apikeys`) passes only when the `X-CSRF-Token` header equals, in constant time, a `naru_csrf` cookie value whose HMAC matches the `sub` and `fam` of the presented access token; otherwise it is 403 `csrf_failed`. On a public path (`.permitPrefix`, or outside the `.protectOnly` range) a cookie write without a matching CSRF token or Origin is treated as anonymous, so a guard there (`auth.authenticated()`, `auth.require(...)` and so on) answers 401 `unauthenticated` and an unguarded handler sees `auth.userOrNull(req)` as `null`. A token is `base64url(random16) + "." + base64url(HMAC(csrf key, sub + "." + fam + "." + random16))`, with the key derived from the key-set secret with the label `"naru-csrf"` (a value made under an old kid still in rotation passes). Because it is bound to the family, a value of an old family planted from another path or domain never passes; with two or more `naru_csrf` cookies the request passes when any value equals the header and matches this request's family. GET, HEAD and OPTIONS, Bearer requests, API-key requests and Basic requests are not checked (a Basic write has its own [Origin rule](#basic-on-named-paths-basicauth)). Every cookie-delivered token response sets a new `naru_csrf` for the new pair's `sub` and `fam` and puts only `csrfToken` in the body; the browser app sends that value (or reads the `naru_csrf` cookie) as `X-CSRF-Token` on writes. Express counterpart: the signed double-submit cookie of `csrf-csrf`.
 
 ```java
 // the browser side (sketch): fetch("/api/posts", {method: "POST", credentials: "include",
@@ -1562,7 +1563,7 @@ When a web app on another origin, or an app such as Capacitor, calls auth, the b
 |---|---|
 | `Authorization` | sending a Bearer access token, and sending an API key with the key scheme (`ApiKey` by default, `.apiKeyScheme(..)`) |
 | `Content-Type` | sending a JSON body (`application/json`: login, refresh and every auth body) |
-| `X-CSRF-Token` | a client that got cookie delivery sends cookie-authenticated writes (POST, PUT, PATCH, DELETE) and cookie refreshes |
+| `X-CSRF-Token` | a client that got cookie delivery sends cookie-authenticated writes (every method except GET, HEAD and OPTIONS) and cookie refreshes |
 | `Naru-Device` | sending the device token by header (HEADER mode, or a device token received in the body under BOTH) |
 
 A cross-origin request carrying a header that `allowedHeaders` lacks (for example `Naru-Device`) is blocked at preflight and **never reaches the server**, so nothing shows in the auth log either. Register `app.cors(...)` before `auth.install(app)` (registering it later makes the doctor fail the start). In BOTH mode, origins that should get body delivery (other-site SPAs, Capacitor apps) belong in `allowedOrigins` only, not in `trustedOrigins` (the builder's `.trustedOrigins(...)`, [Origin check](#origin-check-and-trustedorigins)). Adding them to `trustedOrigins` switches them to cookie delivery, yet SameSite=Strict cookies are not sent on cross-site requests, so such a client could never send the cookies back. `allowedOrigins` only lets the page read responses; `trustedOrigins` decides cookie delivery.
@@ -1881,7 +1882,7 @@ auth.install(app)
 
 ## Origin check and trustedOrigins
 
-In `COOKIE` and `BOTH` mode, every response that plants auth cookies and every request that uses a token that came by cookie (a cookie-authenticated protected-path write, logout steps 2 and 3) needs its `Origin` (or the origin of its `Referer` when there is no `Origin`) to be the request's own origin (from `req.isSecure()` and `Host`) or listed in `.trustedOrigins(...)`. `Origin: null` and a request with neither header fail. Login, register and setup check only the Origin, never a CSRF token. A failure is 403 `csrf_failed` in COOKIE mode; in BOTH mode login, register and setup choose body delivery instead of the 403. Origins compare as `scheme://host[:port]` (lower case, default port dropped), and `build()` refuses a `.trustedOrigins` value with a path. Express counterpart: the Origin-check middleware used alongside `csurf`.
+In `COOKIE` and `BOTH` mode, every response that plants auth cookies and every request that uses a token that came by cookie (a cookie-authenticated protected-path write, logout steps 2 and 3) needs its `Origin` (or the origin of its `Referer` when there is no `Origin`) to be the request's own origin (from `req.isSecure()` and `Host`) or listed in `.trustedOrigins(...)`. `Origin: null` and a request with neither header fail. Login, register and setup check only the Origin, never a CSRF token. A failure is 403 `csrf_failed` in COOKIE mode; in BOTH mode login, register and setup choose body delivery instead of the 403. Origins compare as `scheme://host[:port]` (lower case, default port dropped), and `build()` refuses a `.trustedOrigins` value with a path. `.trustedOrigins(...)` also serves Basic writes, in every transport mode (HEADER included). Their rule is milder: a request without an `Origin` passes, `Referer` is not read, and a foreign `Origin` is 403 `csrf_failed` ([Basic on named paths](#basic-on-named-paths-basicauth)). Express counterpart: the Origin-check middleware used alongside `csurf`.
 
 ```java
 Auth auth = Auth.builder(System.getenv("JWT_SECRET")).transport(TokenTransport.COOKIE)
@@ -1897,7 +1898,7 @@ val auth = Auth.builder(System.getenv("JWT_SECRET")).transport(TokenTransport.BO
 
 `.apiKeys(store)` turns keys on. It registers `/auth/me/apikeys` (`GET` lists the caller's keys with their `status` written as `active`, `expired` or `stale`, `POST` issues a PAT after re-checking the password, `DELETE /:id` deletes one of the caller's keys) and the three `/auth/admin/apikeys` routes ([API key issuance endpoints](#api-key-issuance-endpoints-pats-and-admin-issuance)). Off (the default), there are no key routes and `Authorization: ApiKey ...` is no credential (401 `unauthenticated`).
 
-A key is read only from `Authorization: <scheme> nk_<prefix8>_<secret32>`. The scheme is `.apiKeyScheme(..)` (default `ApiKey`, compared ignoring case) and the value must be exactly one RFC 9110 `token68` (`ApiKey a=b` is 401 `invalid_api_key`). Keys and JWTs are told apart by the **scheme**, not by the value's shape, so `Bearer nk_...` is a bad JWT (401 `invalid_token`). A key in the query string or a cookie is never read. In COOKIE and BOTH mode, a key together with a `naru_at` is 400 `invalid_request` on a protected path and anonymous on a public one (`naru_rt` is not counted as a credential). Two `Authorization` headers are 400 on a protected path or a credential endpoint and are not read (anonymous) on other public paths; a value a proxy merged into one line is one malformed credential judged by its first scheme.
+A key is read only from `Authorization: <scheme> nk_<prefix8>_<secret32>` and, on the paths of `.basicAuth(prefix...)`, as the password of [Basic](#basic-on-named-paths-basicauth). The scheme is `.apiKeyScheme(..)` (default `ApiKey`, compared ignoring case) and the value must be exactly one RFC 9110 `token68` (`ApiKey a=b` is 401 `invalid_api_key`). Keys and JWTs are told apart by the **scheme**, not by the value's shape, so `Bearer nk_...` is a bad JWT (401 `invalid_token`). A key in the query string or a cookie is never read. In COOKIE and BOTH mode, a key together with a `naru_at` is 400 `invalid_request` on a protected path and anonymous on a public one (`naru_rt` is not counted as a credential). Two `Authorization` headers are 400 on a protected path or a credential endpoint and are not read (anonymous) on other public paths; a value a proxy merged into one line is one malformed credential judged by its first scheme.
 
 Verification runs in this order, and when several conditions apply the earliest step answers: the secure-transport check, multiple credentials (400), the scheme, the key-only per-IP limit (429), parsing, the prefix lookup (a dummy hash compare when the prefix is unknown, and a byte-wise prefix re-compare, so a case-insensitive database collation cannot return another key), one constant-time compare of the secret's SHA-256, the expiry (`now >= expiresAt`, no leeway; `expiresAt` null never expires), the pending marker below, the owner read through the principal cache, the owner's `enabled` flag and `ver`, the endpoint restriction (403 `api_key_not_allowed`) and the scope guard (403 `insufficient_scope`). The owner is read only after the secret matched. Every failure is 401 `invalid_api_key`; a store error is 503 on a protected path and anonymous on a public one (logged at most once a minute). No hash slot and no failure floor are used. The key row is read from the store on every request (never cached), so a deleted, revoked or expired key stops on every node at the next request; the owner's `enabled`, `ver` and scopes go through the principal cache and reach other nodes within `userCacheTtl` (5 s).
 
@@ -1909,7 +1910,7 @@ A key request authenticates as its owner, with the effective scopes "the key cov
 
 **Admin scopes on keys**: a key covers an `auth-*` scope only by naming it (or its `resource:*`), never through `*`, with or without `.allowAdminScopesOnApiKeys(true)`, and no key covers a granted or held `*` (so a key never grants `admin`, never acts on a `*` holder and never adds someone to a `*` group). With the opt-in off, `auth-*` scopes left on a key are ignored, not deleted. The doctor WARNs at every start while the opt-in is on (role grants and reactivations made by a key persist after the key is deleted; review audit events by apiKeyId), and with it off WARNs with the number of keys that still hold `auth-*` scopes, or, when the store cannot count them (`countKeysWithAdminScopes()` is -1), WARNs at request time with the key id, at most once a minute. Under `MULTI_INSTANCE` an `ApiKeyStore` whose `supportsAtomicLimitInsert()` is false is a doctor FAIL (the app does not start).
 
-**401 and 403 challenges**: every auth 401 carries one `WWW-Authenticate` header. It is `Bearer`, with `error="invalid_token"` only when a JWT that was read is invalid or expired, followed with keys on by the key scheme without attributes (`Bearer, ApiKey`; with `.apiKeyScheme("ak")`, `Bearer error="invalid_token", ak`). A 403 `insufficient_scope` of a JWT request carries `Bearer error="insufficient_scope"`; a 403 of a key request (`insufficient_scope`, `api_key_not_allowed`) carries no `WWW-Authenticate`. `invalid_api_key` is signalled only by the body code.
+**401 and 403 challenges**: every auth 401 carries one `WWW-Authenticate` header. It is `Bearer`, with `error="invalid_token"` only when a JWT that was read is invalid or expired, followed with keys on by the key scheme without attributes (`Bearer, ApiKey`; with `.apiKeyScheme("ak")`, `Bearer error="invalid_token", ak`). On a path of `.basicAuth(prefix...)` the Basic challenge stands before them. A 403 `insufficient_scope` of a JWT request carries `Bearer error="insufficient_scope"`; a 403 of a key request (`insufficient_scope`, `api_key_not_allowed`) carries no `WWW-Authenticate`. `invalid_api_key` is signalled only by the body code.
 
 Express equivalent: `HeaderAPIKeyStrategy` of `passport-headerapikey` (an `Authorization: ApiKey ...` header).
 
@@ -1926,6 +1927,24 @@ val auth = Auth.builder(System.getenv("JWT_SECRET")).apiKeys(InMemoryApiKeyStore
 auth.install(app)
 app.get("/reports", auth.require("reports:read")) { req, res -> res.send(auth.user(req).id) }
 ```
+
+### Basic on named paths: basicAuth
+
+`.basicAuth(prefix...)` accepts `Authorization: Basic` at each prefix and everything below it, for clients that know only a user name and a password (a WebDAV client, a file manager). It is off by default and needs `.apiKeys(store)`. The user name is the key owner's and the password is an API key. The account password is never accepted (401 `invalid_api_key`). The key then works as in the key scheme: the same expiry, scopes and per-IP limit ([API key authentication](#api-key-authentication)).
+
+**Where:** `build()` refuses a prefix that does not start with `/`, holds a space or a character outside ASCII, holds `?`, `#` or `%`, holds a `.` or `..` segment, lies in the auth mount (default `/auth`) or names only public paths (inside `.permitPrefix`, or outside every `.protectOnly` prefix). The endpoints of the auth mount, the admin endpoints and WebSocket upgrades never accept Basic, also under the prefix `"/"`. On every other path a Basic header is no credential.
+
+**With a `naru_at` cookie:** In COOKIE and BOTH mode, Basic together with a `naru_at` cookie is 400 `invalid_request`. HEADER mode does not read the cookie, so Basic alone decides. (On a public path the 400 becomes an anonymous request.) One app can still serve cookie pages and a Basic path, because each client sends only one of the two.
+
+**Challenge:** a 401 carries `Basic realm="NaruServe", charset="UTF-8"` in `WWW-Authenticate`, before the other schemes, only on a named path. A 401 on any other path does not carry it, so the browser opens no password prompt over the pages of the app.
+
+**Secure transport:** In PROD a plain-text request that is not local is 403 `insecure_transport`; the credential is not read, and there is no challenge. Serve HTTPS ([The secure-transport rule](#the-secure-transport-rule)).
+
+**Origin:** browsers resend Basic by themselves, so a write checks its origin in every transport mode. No CSRF token is needed. When a request other than GET, HEAD and OPTIONS carries an `Origin`, it must be the request's own origin or listed in `.trustedOrigins(...)`; any other value, `null` included, is 403 `csrf_failed`. A request without an `Origin` passes.
+
+**A user name with a colon:** the credential is split at its first colon (RFC 7617), so an owner whose user name holds a `:` cannot use Basic. Such an owner sends the key in the API-key scheme instead: `Authorization: ApiKey <key>`.
+
+Express counterpart: `app.use("/dav", basicAuth({authorizer, challenge: true}))` of `express-basic-auth`. Example: [Cookie web pages and a Basic path](#cookie-web-pages-and-a-basic-path).
 
 ## Issuing API keys: auth.apiKeys()
 
@@ -2136,7 +2155,7 @@ app.get("/me") { req, res ->
 
 ## More examples
 
-Short examples for APIs the sections above describe without code. Each section links here. The snippets assume imports from `com.snoworca.naruserve.utils.auth` (`Auth`, `AuthPrincipal`) and its subpackages `.user` (`AuthUser`, `DuplicateUserException`), `.password` (`HashCost`), `.rbac` (`RoleStore`, `RolePolicy`), `.apikey` (`InMemoryApiKeyStore`) and `.testing` (`AuthTesting`).
+Short examples for APIs the sections above describe without code. Each section links here. The snippets assume imports from `com.snoworca.naruserve.utils.auth` (`Auth`, `AuthPrincipal`, `TokenTransport`) and its subpackages `.user` (`AuthUser`, `DuplicateUserException`), `.password` (`HashCost`), `.rbac` (`RoleStore`, `RolePolicy`), `.apikey` (`InMemoryApiKeyStore`) and `.testing` (`AuthTesting`).
 
 ### auth.authenticated()
 
@@ -2383,4 +2402,40 @@ app.server(o -> o.bindAddress("0.0.0.0"));   // reachable from other devices
 Auth auth = Auth.builder(System.getenv("JWT_SECRET")).build();   // PROD, the default mode
 app.use(auth);
 app.listen(8443);
+```
+
+### Cookie web pages and a Basic path
+
+One app whose web pages use auth cookies while `/dav` takes a user name and an API key ([Basic on named paths](#basic-on-named-paths-basicauth)). Express counterpart: `express-session` for the pages and `express-basic-auth` on `/dav`.
+
+```java
+Auth auth = Auth.builder(System.getenv("JWT_SECRET"))
+        .roles(RolePolicy.builder().role("member", "files:read", "files:write").build())
+        .transport(TokenTransport.COOKIE)   // web pages: auth cookies
+        .apiKeys(new InMemoryApiKeyStore())
+        .basicAuth("/dav")                  // clients: user name and API key
+        .build();
+app.use(auth);
+app.get("/api/files", (req, res) -> res.send("page of " + auth.user(req).getUsername()));
+app.get("/dav/*path", auth.require("files:read"),
+        (req, res) -> res.send("drive of " + auth.user(req).getUsername()));
+app.put("/dav/*path", auth.require("files:write"), (req, res) -> res.status(201).send("stored"));
+String kim = auth.users().create("kim", "kim-password-1".toCharArray(), "member").getId();
+String key = auth.apiKeys().issue(kim, "drive", null, "files:read", "files:write").getPlainKey();   // show it once
+// curl -u "kim:$NARU_KEY" https://files.example.com/dav/report.txt
+```
+
+```kotlin
+val auth = Auth.builder(System.getenv("JWT_SECRET"))
+    .roles(RolePolicy.builder().role("member", "files:read", "files:write").build())
+    .transport(TokenTransport.COOKIE)
+    .apiKeys(InMemoryApiKeyStore())
+    .basicAuth("/dav")
+    .build()
+app.use(auth)
+app.get("/api/files") { req, res -> res.send("page of ${auth.user(req).username}") }
+app.get("/dav/*path", auth.require("files:read")) { req, res -> res.send("drive of ${auth.user(req).username}") }
+app.put("/dav/*path", auth.require("files:write")) { _, res -> res.status(201).send("stored") }
+val kim = auth.users().create("kim", "kim-password-1".toCharArray(), "member")
+val key = auth.apiKeys().issue(kim.id!!, "drive", null, "files:read", "files:write").plainKey
 ```

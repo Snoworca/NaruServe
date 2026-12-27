@@ -13,6 +13,7 @@ The **common HTTP routing profile of 0.12.0** provides common Express 5 string p
 | `express()` | `RestApp.create()` | Default TinyHttpd 3.1.1 RAW, Gson 2.14.0 and console logger |
 | `app.listen(port, callback)` | `app.listen(port)` / `RestApp.start(port, routes)` | Returns after binding, failure throws; default 127.0.0.1 |
 | `passport`, `express-jwt`, `express-session` login | `Auth.builder(secret)...build()`, then `app.use(auth)` | Built-in login, refresh, roles and API keys; attach without a path. See [auth](auth.md) |
+| `app.use("/dav", basicAuth({authorizer}))` of `express-basic-auth` | `Auth.builder(secret).apiKeys(store).basicAuth("/dav")` | Off by default; the password is an API key, not the account password. See [Basic on named paths](auth.md#basic-on-named-paths-basicauth) |
 | `server.close()` | `app.shutdown(timeout, unit)` | Active work/resource cleanup and deadline |
 | `app.get/post/...` | Same-named two-argument handler or three-argument Middleware callbacks | Vararg callbacks and Kotlin fixed-arity overloads |
 | `app.route(path)` | `app.route(path)` | One Route identity/position created at the call |
