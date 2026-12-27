@@ -1,6 +1,7 @@
 package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.CachePolicy;
+import com.snoworca.naruserve.ContentSource;
 import com.snoworca.naruserve.ResourceResolver;
 import java.io.IOException;
 import java.io.InputStream;
@@ -129,6 +130,15 @@ final class FileResponder {
             res.dropFileHeaders(policy != null);
             throw e;
         }
+    }
+
+    /** Answers with the whole of {@code source} as {@code type}. */
+    // @req IR-HTTP-016
+    static void respond(DefaultRequest req, DefaultResponse res, ContentSource source, String type)
+            throws IOException {
+        long length = source.length();
+        res.header("X-Content-Type-Options", "nosniff").header("Content-Type", type);
+        res.sendBody(200, source.open(0), 0, length);
     }
 
     private static void answer(DefaultRequest req, DefaultResponse res, @Nullable InputStream in, int status,

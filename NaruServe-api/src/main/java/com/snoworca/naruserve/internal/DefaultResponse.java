@@ -2,6 +2,7 @@ package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.CachePolicy;
 import com.snoworca.naruserve.ConsoleLogger;
+import com.snoworca.naruserve.ContentSource;
 import com.snoworca.naruserve.Cookie;
 import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.Method;
@@ -50,6 +51,7 @@ import org.jspecify.annotations.Nullable;
 // @req IR-SSE-001
 // @req FR-SSE-001
 // @req IR-HTTP-014
+// @req IR-HTTP-016
 public final class DefaultResponse implements Response {
 
     private static final int CHUNK = 8192;
@@ -298,33 +300,88 @@ public final class DefaultResponse implements Response {
         answerFile(Objects.requireNonNull(file, "file"), disposition(filename));
     }
 
+    /** As {@link #file(File)} for bytes that are not a file, with the given Content-Type. */
+    // @req IR-HTTP-016
+    @Override
+    public void file(ContentSource source, String contentType) {
+        Objects.requireNonNull(source, "source");
+        checkHeader("Content-Type", contentType);
+        answerSource(source, contentType, null);
+    }
+
+    /** As {@link #download(File, String)}; the name is the only one a type can come from. */
+    // @req IR-HTTP-016
+    @Override
+    public void download(ContentSource source, String filename) {
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(filename, "filename");
+        answerSource(source, mimeType(filename), disposition(filename));
+    }
+
     // @req FR-STATIC-011
     private void answerFile(File file, @Nullable String disposition) {
-        DefaultMimeTypes m = mimeTypes != null ? mimeTypes : new DefaultMimeTypes(new AppLifecycle());
-        String type = m.lookup(file.getName(), Collections.<String, String>emptyMap());
-        DefaultRequest req = request;
-        if (req == null) {
-            Method method;
-            try {
-                method = Method.valueOf(ex.methodToken());
-            } catch (IllegalArgumentException e) {
-                method = Method.GET;
-            }
-            req = new DefaultRequest(ex, headRequest ? Method.HEAD : method, Collections.<String, String>emptyMap());
-        }
-        try {
+        String type = mimeType(file.getName());
+        answer(disposition, req -> {
             ResourceResolver r = FileResponder.tapped(FileResourceResolver.forFile(file), tap);
-            if (disposition != null) {
-                header("Content-Disposition", disposition);
-            }
+            attach(disposition);
             FileResponder.respond(req, this, r, file.getName(), type, null);
+        });
+    }
+
+    // @req IR-HTTP-016
+    private void answerSource(ContentSource source, String type, @Nullable String disposition) {
+        answer(disposition, req -> {
+            attach(disposition);
+            FileResponder.respond(req, this, source, type);
+        });
+    }
+
+    private String mimeType(String filename) {
+        DefaultMimeTypes m = mimeTypes != null ? mimeTypes : new DefaultMimeTypes(new AppLifecycle());
+        return m.lookup(filename, Collections.<String, String>emptyMap());
+    }
+
+    private void attach(@Nullable String disposition) {
+        if (disposition != null) {
+            header("Content-Disposition", disposition);
+        }
+    }
+
+    /** One {@link FileResponder} answer for the request of this response. */
+    private interface Answer {
+        void send(DefaultRequest req) throws IOException;
+    }
+
+    /** Runs {@code answer}: missing content is a 404 and any other I/O failure a 500 for the error path. */
+    // @req FR-STATIC-011
+    // @req IR-HTTP-016
+    private void answer(@Nullable String disposition, Answer answer) {
+        boolean answered = false;
+        try {
+            answer.send(answeredRequest());
+            answered = true;
         } catch (FileNotFoundException e) {
-            dropDisposition(disposition);
             throw new HttpException(404, null, e);
         } catch (IOException e) {
-            dropDisposition(disposition);
             throw new HttpException(500, null, e);
+        } finally {
+            if (!answered) {
+                dropDisposition(disposition);
+            }
         }
+    }
+
+    private DefaultRequest answeredRequest() {
+        if (request != null) {
+            return request;
+        }
+        Method method;
+        try {
+            method = Method.valueOf(ex.methodToken());
+        } catch (IllegalArgumentException e) {
+            method = Method.GET;
+        }
+        return new DefaultRequest(ex, headRequest ? Method.HEAD : method, Collections.<String, String>emptyMap());
     }
 
     /**
