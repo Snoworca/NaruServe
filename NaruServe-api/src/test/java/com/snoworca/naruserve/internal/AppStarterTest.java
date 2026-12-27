@@ -469,4 +469,110 @@ public class AppStarterTest {
         }
         assertEquals(0, hooks.registered.size());
     }
+
+    /** An adapter that reports {@code secure}, as a TLS or a plain engine does; port 0 is bound as 8080. */
+    private static SettingsCapturingAdapter reporting(boolean secure) {
+        return new SettingsCapturingAdapter() {
+            @Override
+            public boolean isSecure() {
+                return secure;
+            }
+        };
+    }
+
+    private static RestApp reportingApp(boolean secure, String bindAddress, RecordingLogger logger) {
+        return RestApp.builder().httpAdapter(reporting(secure)).jsonCodec(new StubJsonCodec()).logger(logger).build()
+                .server(o -> o.bindAddress(bindAddress));
+    }
+
+    /** The url() of the handles of listen(0) and of start(0) for each bind address, with {@code scheme}. */
+    private void assertUrls(boolean secure, String scheme) {
+        String[][] forms = {{"127.0.0.1", "127.0.0.1"}, {"0.0.0.0", "localhost"}, {"::", "localhost"},
+                {"::0", "localhost"}, {"0:0:0:0:0:0:0:0", "localhost"}, {"192.168.0.7", "192.168.0.7"},
+                {"myphone.local", "myphone.local"}, {"::1", "[::1]"}, {"fe80::1%en0", "[fe80::1%25en0]"}};
+        for (String[] form : forms) {
+            String expected = scheme + form[1] + ":8080";
+            ServerHandle listened = reportingApp(secure, form[0], new RecordingLogger()).listen(0);
+            assertEquals("listen on " + form[0], expected, listened.url());
+            listened.shutdown(1, TimeUnit.SECONDS);
+            ServerHandle started = AppStarter.start(reportingApp(secure, form[0], new RecordingLogger()), 0, a -> { },
+                    JVM, hooks);
+            assertEquals("start on " + form[0], expected, started.url());
+            started.shutdown(1, TimeUnit.SECONDS);
+        }
+        RestApp untouched = RestApp.builder().httpAdapter(reporting(secure)).jsonCodec(new StubJsonCodec())
+                .logger(new RecordingLogger()).build();
+        assertEquals("the default bind", scheme + "127.0.0.1:8080", untouched.listen(0).url());
+        untouched.shutdown(1, TimeUnit.SECONDS);
+    }
+
+    // FR-DX-015 AC-1
+    @Test
+    public void FR_DX_015_AC1_aSecureAdapterGivesHttpsUrlsForEveryBindForm() {
+        assertUrls(true, "https://");
+    }
+
+    // FR-DX-015 AC-2
+    @Test
+    public void FR_DX_015_AC2_aPlainAdapterKeepsHttpUrlsForEveryBindForm() {
+        assertUrls(false, "http://");
+    }
+
+    /** The start line of an app on {@code bindAddress}, asserted to be the only INFO line. */
+    private String startLine(boolean secure, String bindAddress, ClassLoader detect) {
+        RecordingLogger logger = new RecordingLogger();
+        ServerHandle h = AppStarter.start(reportingApp(secure, bindAddress, logger), 0, a -> { }, detect, hooks);
+        List<String> info = logger.info();
+        h.shutdown(1, TimeUnit.SECONDS);
+        assertEquals(info.toString(), 1, info.size());
+        return info.get(0);
+    }
+
+    private void assertStartLines(boolean secure, String scheme) {
+        String[][] lines = {{"127.0.0.1", scheme + "127.0.0.1:8080 (this device only)"},
+                {"0.0.0.0", scheme + "0.0.0.0:8080 - open " + scheme + "localhost:8080 or " + scheme
+                        + "<this-device-ip>:8080"},
+                {"::", scheme + "[::]:8080 - open " + scheme + "localhost:8080 or " + scheme
+                        + "<this-device-ip>:8080"},
+                {"10.0.0.5", scheme + "10.0.0.5:8080"}};
+        ClassLoader android = androidLike();
+        for (String[] line : lines) {
+            String expected = "Listening on " + line[1];
+            assertEquals(expected + ". Press Ctrl+C to stop.", startLine(secure, line[0], JVM));
+            assertEquals(expected, startLine(secure, line[0], android));
+        }
+    }
+
+    // FR-DX-015 AC-4
+    @Test
+    public void FR_DX_015_AC4_theStartLineOfASecureAdapterNamesOnlyHttpsUrls() {
+        assertStartLines(true, "https://");
+        assertFalse(startLine(true, "0.0.0.0", JVM).contains("http://"));
+    }
+
+    // FR-DX-015 AC-5
+    @Test
+    public void FR_DX_015_AC5_theStartLineOfAPlainAdapterKeepsItsHttpUrls() {
+        assertStartLines(false, "http://");
+    }
+
+    // FR-DX-015 AC-1: an adapter that fails to answer isSecure() ends the start like any other start failure
+    @Test
+    public void FR_DX_015_AC1_aFailingIsSecureEndsTheAppInsteadOfLeavingItBound() {
+        IllegalStateException boom = new IllegalStateException("no answer");
+        SettingsCapturingAdapter failing = new SettingsCapturingAdapter() {
+            @Override
+            public boolean isSecure() {
+                throw boom;
+            }
+        };
+        RestApp app = RestApp.builder().httpAdapter(failing).jsonCodec(new StubJsonCodec()).logger(log).build();
+        try {
+            app.listen(0);
+            fail("the failure was swallowed");
+        } catch (IllegalStateException e) {
+            assertSame(boom, e);
+        }
+        assertEquals(AppState.TERMINATED, app.state());
+    }
 }

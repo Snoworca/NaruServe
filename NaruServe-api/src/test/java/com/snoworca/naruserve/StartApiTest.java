@@ -376,6 +376,22 @@ public class StartApiTest {
         assertEquals("http://[::1]:8080", fixed("[::1]", 8080).url());
     }
 
+    // FR-DX-015 AC-3
+    @Test
+    public void FR_DX_015_AC3_theHandleGainsNoMemberAndACustomHandleKeepsTheHttpDefault() {
+        java.util.Set<String> members = new java.util.TreeSet<>();
+        for (Method m : ServerHandle.class.getDeclaredMethods()) {
+            if (!m.isSynthetic()) {
+                members.add(m.getName() + java.util.Arrays.toString(m.getParameterTypes()));
+            }
+        }
+        assertEquals(new java.util.TreeSet<>(java.util.Arrays.asList("port[]", "address[]", "state[]", "url[]",
+                "shutdown[long, class java.util.concurrent.TimeUnit]")), members);
+        assertEquals("http://127.0.0.1:8443", fixed("127.0.0.1", 8443).url());
+        assertEquals("http://localhost:8443", fixed("::0", 8443).url());
+        assertEquals("http://[fe80::1%25en0]:8443", fixed("fe80::1%en0", 8443).url());
+    }
+
     // FR-DX-013 AC-2: the handle of listen reports the bound port, also after listen(0)
     @Test
     public void FR_DX_013_AC2_handleOfListenUsesTheBoundPortAndTheBindAddress() {
