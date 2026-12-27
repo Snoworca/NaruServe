@@ -1844,18 +1844,19 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
                 && !(apiKeys != null && ApiKeyCredentials.isScheme(authorization.get(0), apiKeyScheme))) {
             return "authentication is required; send the access token as Authorization: Bearer <token>";
         }
-        if (req.method() == Method.OPTIONS && req.header("Origin") != null
+        if (isMethod(req, Method.OPTIONS) && req.header("Origin") != null
                 && req.header("Access-Control-Request-Method") != null) { // OPS-AUTH-025 AC-1, before the method hint (OPS-AUTH-029 AC-2)
             String why = "this is a CORS preflight that no app.cors(...) answered; register app.cors(...) before "
                     + "app.use(auth)";
             if (preflightWarned.compareAndSet(false, true)) {
-                logger.warn("auth: " + req.method() + " " + req.path() + " is a CORS preflight that reached auth, so "
+                logger.warn("auth: " + req.methodToken() + " " + req.path()
+                        + " is a CORS preflight that reached auth, so "
                         + "the browser sees a 401 and a CORS error; " + why.substring(why.indexOf("register"))
                         + ". Logged once");
             }
             return "authentication is required; " + why;
         }
-        if (authorization.isEmpty() && req.method() != Method.POST) {
+        if (authorization.isEmpty() && !isMethod(req, Method.POST)) {
             String path = canonical(req.path());
             for (String e : POST_ONLY) {
                 if (path.equals(join(mountPath, e))) { // OPS-AUTH-014 AC-2: a documented endpoint, no app route revealed
@@ -1872,7 +1873,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             if (near != null) {
                 return "authentication is required; " + near;
             }
-            if (req.method() == Method.POST) {
+            if (isMethod(req, Method.POST)) {
                 String endpoint = loginLikeEndpoint(canonical(req.path())); // OPS-AUTH-021 AC-4
                 if (endpoint != null) {
                     return "authentication is required; auth's " + endpoint + " endpoint is POST "
@@ -1881,11 +1882,12 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
                 }
             }
         }
-        if (mode == AuthMode.DEV && authorization.isEmpty() && (req.method() == Method.GET
-                || req.method() == Method.HEAD) && routeAt(req.path(), "GET")
+        if (mode == AuthMode.DEV && authorization.isEmpty() && (isMethod(req, Method.GET)
+                || isMethod(req, Method.HEAD)) && routeAt(req.path(), "GET")
                 && !underPrefix(canonical(req.path()), mountPath) && !isAdminPath(req) // OPS-AUTH-031 AC-1
                 && protectedRouteWarned.compareAndSet(false, true)) { // OPS-AUTH-030 AC-3
-            logger.warn("auth: " + req.method() + " " + req.path() + " is an app route that default deny protects, so "
+            logger.warn("auth: " + req.methodToken() + " " + req.path()
+                    + " is an app route that default deny protects, so "
                     + "it answered 401 without a token; only if it is meant to be public, build with .permit(\""
                     + req.path() + "\"); a route that should need a login needs no change. Logged once (DEV)"); // OPS-AUTH-032 AC-2
         }
@@ -1941,7 +1943,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         String bare = path.length() > 1 && path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
         for (PathRule r : permits) {
             if (r.path.equalsIgnoreCase(bare) // OPS-AUTH-025 AC-5: a case variant too
-                    && (!r.path.equals(path) || !r.methods.contains(req.method()))) {
+                    && (!r.path.equals(path) || !r.allows(req.methodToken()))) {
                 String which = r.methods.size() == 2 && r.methods.contains(Method.GET) && r.methods.contains(Method.HEAD)
                         ? "GET and HEAD" : r.methodList();
                 return ".permit(\"" + r.path + "\") makes only " + which + " of exactly " + r.path + " public";
@@ -1980,13 +1982,15 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     private void insecureTransportWarning(Request req) {
         if (req.header("X-Forwarded-For") != null && req.header("X-Forwarded-Proto") == null
                 && proxyProtoWarned.compareAndSet(false, true)) { // OPS-AUTH-027 AC-3
-            logger.warn("auth: " + req.method() + " " + req.path() + " came through a proxy (X-Forwarded-For) without "
+            logger.warn("auth: " + req.methodToken() + " " + req.path()
+                    + " came through a proxy (X-Forwarded-For) without "
                     + "X-Forwarded-Proto, so auth cannot see that the client used HTTPS; have the proxy send "
                     + "X-Forwarded-Proto (nginx: proxy_set_header X-Forwarded-Proto $scheme) and trust it with "
                     + "app.trustProxyHops(1). Logged once");
         }
         if (insecureTransportWarned.compareAndSet(false, true)) {
-            logger.warn("auth: " + req.method() + " " + req.path() + " " + "was refused with 403 insecure_transport: "
+            logger.warn("auth: " + req.methodToken() + " " + req.path()
+                    + " was refused with 403 insecure_transport: "
                     + "PROD serves protected paths and credential endpoints only over HTTPS or to local requests. "
                     + "Serve HTTPS through a TLS reverse proxy and set app.trustProxyHops(1) or "
                     + "app.trustProxyCidrs(...); for a LAN or device server without TLS, build with "
@@ -1998,7 +2002,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     /** FR-AUTH-010 AC-4: attached as a plain middleware without install, auth has no endpoints; it refuses loudly. */
     private void notInstalled(Request req, Response res, boolean guard) {
         if (notInstalledLogged.compareAndSet(false, true)) {
-            logger.error("auth: " + req.method() + " " + req.baseUrl() + req.path() // the full path under a prefix
+            logger.error("auth: " + req.methodToken() + " " + req.baseUrl() + req.path() // the full path under a prefix
                     + " reached auth, but auth was never installed, so "
                     + "it has no /auth endpoints, startup account or checks, and " + (guard // OPS-AUTH-029 AC-1
                     ? "every route without a guard is public; " : "every request that reaches it answers 500; ")
@@ -2209,8 +2213,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         if (transport == TokenTransport.HEADER || c.getApiKeyId() != null) {
             return false;
         }
-        Method m = req.method();
-        if (m != Method.POST && m != Method.PUT && m != Method.PATCH && m != Method.DELETE) {
+        if (!isMethod(req, Method.POST) && !isMethod(req, Method.PUT) && !isMethod(req, Method.PATCH)
+                && !isMethod(req, Method.DELETE)) {
             return false;
         }
         return TransportCredentials.hasAccessCookie(req);
@@ -2222,7 +2226,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
      */
     // @req SEC-FLOW-005
     private boolean jsonBodyOk(Request req, boolean authEndpoint, Response res) {
-        if (!authEndpoint || req.method() != Method.POST) {
+        if (!authEndpoint || !isMethod(req, Method.POST)) {
             return true;
         }
         String length = req.header("Content-Length");
@@ -2333,9 +2337,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             return false;
         }
         String path = req.path();
-        Method m = req.method();
         for (PathRule p : permits) {
-            if (p.matches(m, path)) {
+            if (p.matches(req.methodToken(), path)) {
                 return true;
             }
         }
@@ -2451,8 +2454,14 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         return !req.headers("Upgrade").isEmpty();
     }
 
+    /** Compares the wire token, because {@code Request.method()} throws for a method outside {@link Method}. */
+    // @req FR-AUTH-011
+    private static boolean isMethod(Request req, Method method) {
+        return method.name().equals(req.methodToken());
+    }
+
     private boolean isCredentialEndpoint(Request req) {
-        if (req.method() != Method.POST) {
+        if (!isMethod(req, Method.POST)) {
             return false;
         }
         String path = canonical(req.path());
@@ -2465,7 +2474,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     }
 
     private boolean isAnonymousEntry(Request req) {
-        if (req.method() != Method.POST) {
+        if (!isMethod(req, Method.POST)) {
             return false;
         }
         String path = canonical(req.path());
@@ -2663,10 +2672,10 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             // stay before isStoreFailure, which would otherwise answer it 503 as a store failure.
             respond(req, res, 413, coreCode(413), null, null);
         } else if (isStoreFailure(err)) {
-            logger.error("auth: a store failed in " + req.method() + " " + req.path() + "; answering 503", err);
+            logger.error("auth: a store failed in " + req.methodToken() + " " + req.path() + "; answering 503", err);
             respond(req, res, 503, AuthUnavailableException.SERVICE_UNAVAILABLE, null, null);
         } else {
-            logger.error("auth: " + req.method() + " " + req.baseUrl() + req.path() + " failed; answering 500"
+            logger.error("auth: " + req.methodToken() + " " + req.baseUrl() + req.path() + " failed; answering 500"
                     + (err.getMessage() != null && err.getMessage().startsWith("UserStore.") ? " (" + err.getMessage()
                     + ")" : ""), err); // OPS-AUTH-029 AC-3
             respond(req, res, 500, "INTERNAL_ERROR", null, null);
@@ -2701,7 +2710,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     private void auditWriteConflict(Request req) {
         AuthPrincipal p = userOrNull(req);
         audit.emit(audit.event(com.snoworca.naruserve.utils.auth.audit.AuditEvent.SECURITY_WRITE_CONFLICT,
-                req.method() + " " + req.path(), req, p == null ? null : p.getId(), p == null ? null : p.getApiKeyId(),
+                req.methodToken() + " " + req.path(), req, p == null ? null : p.getId(),
+                p == null ? null : p.getApiKeyId(),
                 p != null && isServiceAccount(p.getId())).outcome(com.snoworca.naruserve.utils.auth.audit.AuditEvent.Outcome.FAILURE)
                 .reason("the user store did not apply a security write").build());
     }
@@ -2753,7 +2763,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
      * code (group roles). OPTIONS passes on to Core, which answers it from the routes.
      */
     private void mountFallback(Request req, Response res, Next next) {
-        if (req.method() == Method.OPTIONS || res.isCommitted()) {
+        if (isMethod(req, Method.OPTIONS) || res.isCommitted()) {
             next.run();
             return;
         }
@@ -2779,7 +2789,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             respond(req, res, 405, "METHOD_NOT_ALLOWED", "this endpoint takes " + allow + " " + pattern, null);
             return;
         }
-        String why = "no auth endpoint serves " + req.method() + " " + path;
+        String why = "no auth endpoint serves " + req.methodToken() + " " + path;
         if (apiKeys == null && (underPrefix(path, join(mountPath, "/me/apikeys"))
                 || underPrefix(path, join(adminPath, "/apikeys")))) {
             why += "; API keys are off: build auth with .apiKeys(store)";
@@ -2845,7 +2855,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             AuthUnavailableException u = (AuthUnavailableException) err;
             String m = u.getMessage();
             if (m == null || !m.startsWith("auth event ")) { // OPS-AUTH-024 AC-1: EventCalls logged that failure
-                logger.error("auth: " + req.method() + " " + req.baseUrl() + req.path() + " is unavailable; answering "
+                logger.error("auth: " + req.methodToken() + " " + req.baseUrl() + req.path()
+                        + " is unavailable; answering "
                         + "503", u);
             }
             respond(req, res, 503, u.getCode(), null, u.getRetryAfterSeconds());
@@ -2854,7 +2865,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             respond(req, res, 400, "BAD_REQUEST", a.isShown() ? a.getMessage() : null, null); // OPS-AUTH-018 AC-1
         } else if (err instanceof AuthStateException) {
             if (!coreLogged) {
-                logger.error("auth: " + req.method() + " " + req.path() + " used auth in a wrong state; answering 500",
+                logger.error("auth: " + req.methodToken() + " " + req.path()
+                        + " used auth in a wrong state; answering 500",
                         err);
             }
             respond(req, res, 500, "INTERNAL_ERROR", null, null);
@@ -2890,7 +2902,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     public AuthPrincipal user(Request req) {
         AuthPrincipal p = userOrNull(req);
         if (p == null) {
-            throw new AuthStateException("auth.user(req) found no principal for " + req.method() + " " + req.path()
+            throw new AuthStateException("auth.user(req) found no principal for " + req.methodToken() + " " + req.path()
                     + (app == null ? "; auth is not installed on this app, so no request carries a principal: add "
                     + "app.use(auth) before the routes" // OPS-AUTH-026 AC-1
                     : "; on a public path use auth.userOrNull(req)"));
@@ -3745,8 +3757,19 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             this.path = path;
         }
 
-        boolean matches(Method m, String p) {
-            return methods.contains(m) && path.equals(p);
+        /** True when the rule names the method of this wire token; a token outside {@link Method} is never named. */
+        // @req FR-AUTH-011
+        boolean allows(String methodToken) {
+            for (Method m : methods) {
+                if (m.name().equals(methodToken)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        boolean matches(String methodToken, String p) {
+            return allows(methodToken) && path.equals(p);
         }
 
         String methodList() {
