@@ -69,15 +69,15 @@ app.multipart(config -> {
 
 | Option | Default | Inclusive range | Exceeded |
 |---|---|---|---|
-| maxFileSize | 32 MiB | 1..4294967296 bytes (4 GiB) | 413 |
-| maxRequestSize | 64 MiB | 1..4294967296 bytes (4 GiB) | 413 |
-| maxParts | 20 | 1..10000 | 413 |
-| memoryThreshold | 64 KiB | 1..16777216 bytes (16 MiB) | Spill file content to disk |
-| tempDirectory | java.io.tmpdir, app cache directory on Android | null throws NullPointerException | Storage failure gives 500 |
+| `maxFileSize` | 32 MiB | `1..1099511627776` (1 TiB) | `413` |
+| `maxRequestSize` | 64 MiB | `1..1099511627776` (1 TiB) | `413` |
+| `maxParts` | 20 | `1..10000` | `413` |
+| `memoryThreshold` | 64 KiB | `1..16777216` (16 MiB) | Spill file content to disk |
+| `tempDirectory` | `java.io.tmpdir`, the app cache directory on Android | `null` throws `NullPointerException` | Storage failure gives `500` |
 
-Small defaults target low-memory Android 5.0 use; this is not a claim of device testing. Increase them explicitly within the ranges. Unlimited values are unsupported: zero, negatives or values above the ceiling throw IllegalArgumentException naming the setting, preventing accidental unbounded storage/memory use.
+Small defaults target low-memory Android 5.0 use; this is not a claim of device testing. Increase them explicitly within the ranges. Unlimited values are unsupported: zero, negatives or values above the maximum throw `IllegalArgumentException` naming the setting, preventing accidental unbounded storage/memory use.
 
-java.io.tmpdir uses app-private cache storage on Android. If the directory is missing/unwritable or the disk is full, accessors such as req.file throw HttpException(500), since it is a server storage failure. Malformed multipart still gives 400. Limits count received bytes even without Content-Length or with chunked transfer.
+java.io.tmpdir uses app-private cache storage on Android. If the directory is missing/unwritable or the disk is full, accessors such as req.file throw HttpException(500), since it is a server storage failure (see [cleanup](#temporary-file-cleanup)). Malformed multipart still gives 400. Limits count received bytes even without Content-Length or with chunked transfer.
 
 Options are copied and frozen at listen. Retaining and changing the config object afterward does not change a running server.
 
@@ -90,6 +90,42 @@ Options are copied and frozen at listen. Retaining and changing the config objec
 ```java
 app.formLimit(2L * 1024 * 1024);   // 2 MiB for urlencoded bodies and aggregate multipart text fields
 ```
+
+## Large uploads
+
+One file and the whole request can each be raised to 1 TiB. File content goes through the disk, so heap use does not depend on the file size. Prepare the disk and the limits instead:
+
+- **Disk space**: every file part above `memoryThreshold` is stored in `tempDirectory` until the request ends or `save` succeeds. `save` copies the temporary file instead of moving it, so during the copy the temporary file and the destination need space at the same time. Concurrent uploads add up.
+- **Temporary directory**: the default temporary directory (`java.io.tmpdir`) can be small, or a file system held in memory instead of on disk. For large uploads, set `tempDirectory` to a directory on a disk with enough space. The directory must already exist.
+- **Request limit**: `maxRequestSize` covers the whole request body, so it must be larger than `maxFileSize` by what multipart adds: the delimiters, the part headers and the other parts. With equal limits, a file of exactly `maxFileSize` bytes does not fit in the request.
+
+```java
+File spoolDir = new File("/data/upload-tmp");
+if (!spoolDir.isDirectory() && !spoolDir.mkdirs() && !spoolDir.isDirectory()) {
+    throw new IOException("Cannot create upload temp directory: " + spoolDir);
+}
+
+app.multipart(config -> {
+    config.maxFileSize(10L * 1024 * 1024 * 1024);                          // 10 GiB per file
+    config.maxRequestSize(10L * 1024 * 1024 * 1024 + 2L * 1024 * 1024);    // plus 2 MiB for everything else
+    config.tempDirectory(spoolDir);
+});
+```
+
+Kotlin:
+
+```kotlin
+val spoolDir = File("/data/upload-tmp")
+check(spoolDir.isDirectory || spoolDir.mkdirs()) { "Cannot create upload temp directory: $spoolDir" }
+
+app.multipart { config ->
+    config.maxFileSize(10L * 1024 * 1024 * 1024)
+    config.maxRequestSize(10L * 1024 * 1024 * 1024 + 2L * 1024 * 1024)
+    config.tempDirectory(spoolDir)
+}
+```
+
+If you do not need a multipart form, let the client send the file as the raw request body. `req.bodyStream(maxBytes)` reads that raw request body directly, without a temporary copy. See [Raw body stream](request.md#raw-body-stream).
 
 ## UploadFile
 
@@ -115,11 +151,11 @@ public interface UploadFile extends AutoCloseable {
 | save(File) | Persist to a destination; success releases temporary content |
 | transferTo(OutputStream) | Copy to Android SAF, cloud storage or another output |
 | inputStream() | Read content yourself |
-| bytes() | Read at most 8 MiB / 8388608 bytes; larger parts throw IllegalStateException naming size and limit |
+| `bytes()` | Read at most 8 MiB / 8388608 bytes; larger parts throw `IllegalStateException` naming size and limit |
 
 The fixed bytes limit prevents accidentally loading a large file into the heap; use streams, transferTo or save for larger parts. transferTo flushes but does not close the target: the caller owns it. After save/close/request completion, content access is forbidden, but name, filename, contentType and size metadata remains readable.
 
-req.parts returns every part in body order, including text parts whose filename is null. An empty browser file input sends filename="": it is still a file part, represented by a non-null UploadFile with empty filename and size zero. Check for missing or zero-size files, or use req.requireFile(name).
+`req.parts()` returns every part in body order as `List<UploadFile>`, text fields included; the `filename()` of a text field is `null`. An empty browser file input sends filename="": it is still a file part, represented by a non-null UploadFile with empty filename and size zero. Check for missing or zero-size files, or use req.requireFile(name).
 
 The API uses File and streams rather than java.nio.file.Path, which is unavailable on Android 5.0.
 
@@ -134,7 +170,9 @@ Malformed multipart, limit and storage failures enter the common ordered error p
 ## Temporary-file cleanup
 
 - Files larger than memoryThreshold spool to temporary storage rather than buffering the whole request.
-- Cleanup runs after request completion, successful save, a size-limit rejection, disconnect and app shutdown.
+- Temporary files are deleted when the request ends, after a successful `save()`, after a `413` for a passed limit, on client disconnect and at app `shutdown`.
+- When a temporary file cannot be written, for example on a full disk, the result is `500` and every temporary file of the request is deleted, those of earlier parts included.
+- A `save(dest)` that fails while copying rethrows the exception. It deletes `dest` if it did not exist before the call; an existing `dest` stays as the copy left it. The old content of an existing file is truncated when the copy starts, so it cannot be restored. The uploaded content stays available until the request ends, so you can save it elsewhere.
 - Normal request cleanup waits for response completion, active callbacks, queued continuations and every pending `Deferred` returned from an async callback. Sending an early 202 does not release uploads while such work still owns them. You may save within the active handler or in the producer covered by that returned result.
 - Return the pending result through `app.getAsync`/`app.methodAsync`, and settle it only after the producer's last upload or input access. A detached thread or a `Deferred` merely stored in a variable does not acquire that lease. After cleanup, content access fails; persist data with `save` for later use. Abort/timeout/shutdown can cancel pending ownership, and late settlement cannot reopen it. See [lifetime](lifecycle.md#deferred-callbacks-and-request-resources).
 - save and close first close streams obtained from that part, then delete its temporary file, so Windows open handles do not block deletion. Failed deletions remain tracked for a shutdown retry.
