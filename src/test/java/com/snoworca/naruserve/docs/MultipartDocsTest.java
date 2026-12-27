@@ -46,15 +46,24 @@ public final class MultipartDocsTest {
             contains(page, lineWith(m, "| `maxParts`"), "20", "`1..10000`", "`413`");
             contains(page, lineWith(m, "| `memoryThreshold`"), "64 KiB", "`1..16777216` (16 MiB)");
             contains(page, lineWith(m, ko ? "무제한 설정 허용 여부" : "Unlimited values"), "`IllegalArgumentException`",
-                    ko ? "허용하지 않습니다" : "unsupported");
+                    ko ? "허용하지 않습니다. 범위는 양 끝을 포함하며" : "Unlimited values are unsupported");
             contains(page, lineWith(m, ko ? "`req.parts()`는" : "`req.parts()` returns"), "`List<UploadFile>`",
                     ko ? "텍스트 필드까지 포함" : "text fields included");
-            contains(page, lineWith(m, ko ? "- 텍스트 필드(" : "- Text parts without"), "formLimit", "1 MiB", "413",
-                    ko ? "메모리" : "memory");
-            contains(page, lineWith(m, "| `bytes()`"), "8 MiB", "`IllegalStateException`");
-            contains(page, lineWith(cleanup(page), ko ? "임시 파일은 요청이 끝날 때" : "Temporary files are deleted"), "`save()`",
-                    "`413`", "`shutdown`", ko ? "끊었을 때" : "disconnect", ko ? "요청이 끝날 때" : "when the request ends");
+            contains(page, lineWith(m, ko ? "- 텍스트 필드(" : "- Text parts without"),
+                    ko ? "디스크로 옮기지 않고 메모리에 둡니다. 한 요청의 텍스트 필드 내용 합계는 `app.formLimit(bytes)`(기본 1 MiB)로"
+                            + " 제한하며, 넘으면 `413`입니다"
+                            : "remain in memory. app.formLimit, default 1 MiB, limits their aggregate content for one request;"
+                            + " exceeding it gives 413",
+                    ko ? "필드 하나가 아니라 요청 전체 합계입니다" : "an aggregate rather than per-field bound");
+            contains(page, lineWith(m, "| `bytes()`"), "8 MiB", "`IllegalStateException`",
+                    ko ? "를 넘는 파트는" : "larger parts throw");
+            contains(page, cleanup(page), ko
+                    ? "임시 파일은 요청이 끝날 때, `save()`가 성공한 뒤, 한도를 넘어 `413`으로 답한 뒤, 클라이언트가 중간에 끊었을 때,"
+                            + " 앱을 `shutdown`할 때 지워집니다."
+                    : "Temporary files are deleted when the request ends, after a successful `save()`, after a `413` for a"
+                            + " passed limit, on client disconnect and at app `shutdown`.");
         }
+        contains(EN, doc(EN), "| Option | Default | Inclusive range | Exceeded |");
         assertEquals("one UploadFile block", uploadFileBlock(KO), uploadFileBlock(EN));
         assertEquals("the block declares what the interface declares", declarations(source("UploadFile")),
                 declarations(uploadFileBlock(KO)));
@@ -83,21 +92,31 @@ public final class MultipartDocsTest {
     // OPS-MULTIPART-002 AC-3, OPS-MULTIPART-002 AC-7
     @Test
     public void OPS_MULTIPART_002_AC3_diskSpaceOfLargeUploads() throws IOException {
-        contains(KO, lineWith(large(KO), "**디스크 공간**"), "`memoryThreshold`를 넘는 파일 파트", "`tempDirectory`",
-                "요청이 끝나거나 `save`가 성공할 때까지", "복사", "동시에", "동시 업로드", "더해집니다");
-        contains(EN, lineWith(large(EN), "**Disk space**"), "file part above `memoryThreshold`", "`tempDirectory`",
-                "until the request ends or `save` succeeds", "copies", "at the same time", "Concurrent uploads add up");
+        contains(KO, lineWith(large(KO), "**디스크 공간**"),
+                "`memoryThreshold`를 넘는 파일 파트는 모두 요청이 끝나거나 `save`가 성공할 때까지 `tempDirectory`에 저장됩니다.",
+                "`save`는 임시 파일을 옮기지 않고 복사하므로", "임시 파일과 저장할 파일의 공간이 동시에 필요합니다.",
+                "동시 업로드가 쓰는 공간은 모두 더해집니다.");
+        contains(EN, lineWith(large(EN), "**Disk space**"),
+                "every file part above `memoryThreshold` is stored in `tempDirectory` until the request ends or `save` succeeds.",
+                "`save` copies the temporary file instead of moving it",
+                "the temporary file and the destination need space at the same time.", "Concurrent uploads add up.");
     }
 
     // OPS-MULTIPART-002 AC-4, OPS-MULTIPART-002 AC-7: the example sets a directory and leaves room for the overhead
     @Test
     public void OPS_MULTIPART_002_AC4_tempDirectoryAndRoomForTheOverhead() throws IOException {
-        contains(KO, lineWith(large(KO), "**임시 폴더**"), "작거나", "메모리", "`tempDirectory`");
-        contains(EN, lineWith(large(EN), "**Temporary directory**"), "small", "memory", "`tempDirectory`");
-        contains(KO, lineWith(large(KO), "**요청 한도**"), "`maxRequestSize`", "`maxFileSize`보다", "구분자", "파트 헤더",
-                "다른 파트", "같은 값이면", "들어가지 않습니다");
-        contains(EN, lineWith(large(EN), "**Request limit**"), "`maxRequestSize`", "larger than `maxFileSize`",
-                "delimiters", "part headers", "other parts", "equal limits", "does not fit");
+        contains(KO, lineWith(large(KO), "**임시 폴더**"),
+                "용량이 작거나, 디스크가 아니라 메모리에 있는 파일 시스템일 수 있습니다.",
+                "공간이 넉넉한 디스크의 폴더를 `tempDirectory`로 정하세요.");
+        contains(EN, lineWith(large(EN), "**Temporary directory**"),
+                "can be small, or a file system held in memory instead of on disk.",
+                "set `tempDirectory` to a directory on a disk with enough space.");
+        contains(KO, lineWith(large(KO), "**요청 한도**"), "`maxFileSize`보다 multipart가 더하는 만큼 커야 합니다.",
+                "구분자, 파트 헤더, 다른 파트가 여기에 들어갑니다.",
+                "두 한도가 같은 값이면 크기가 정확히 `maxFileSize`인 파일은 요청에 들어가지 않습니다.");
+        contains(EN, lineWith(large(EN), "**Request limit**"),
+                "it must be larger than `maxFileSize` by what multipart adds: the delimiters, the part headers and the other parts.",
+                "With equal limits, a file of exactly `maxFileSize` bytes does not fit in the request.");
         for (String page : new String[] {KO, EN}) {
             for (String lang : new String[] {"java", "kotlin"}) {
                 List<String> examples = new ArrayList<>(ReadmeDocsTest.blocks(large(page), lang));
