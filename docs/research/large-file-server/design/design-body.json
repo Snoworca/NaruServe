@@ -1,0 +1,742 @@
+{
+ "design_items": [
+  {
+   "heading_path": "1. Target, scope and placement / Target and scope documents",
+   "id": "D-001",
+   "line_end": 9,
+   "line_start": 9,
+   "statement": "New requirements of this run SHALL be authored under a new product target `0.13.0`, because `0.12.0` is already published."
+  },
+  {
+   "heading_path": "1. Target, scope and placement / Target and scope documents",
+   "id": "D-002",
+   "line_end": 10,
+   "line_start": 10,
+   "statement": "Requirements SHALL go to the existing scope documents ENGINE, BUILD, DX, HTTP, APP, STATIC, MULTIPART, FLOW, APIKEY, AUTH, PROXY and REL, with no new scope document."
+  },
+  {
+   "heading_path": "1. Target, scope and placement / Target and scope documents",
+   "id": "D-003",
+   "line_end": 11,
+   "line_start": 11,
+   "statement": "Existing requirements whose text contradicts an item below SHALL be updated in the same authoring call, narrowing each prohibition instead of deleting it."
+  },
+  {
+   "heading_path": "1. Target, scope and placement / Target and scope documents",
+   "id": "D-004",
+   "line_end": 12,
+   "line_start": 12,
+   "statement": "The run SHALL leave the version in `build.gradle`, the merge to `main` and the Maven Central publication to the release step that follows the verified run."
+  },
+  {
+   "heading_path": "1. Target, scope and placement / Code size",
+   "id": "D-005",
+   "line_end": 16,
+   "line_start": 16,
+   "statement": "New logic SHALL live in new classes, so that `DefaultRestApp` stays at or below 1500 lines and `Auth` gains only its builder method, delegating calls and the method-token correction of D-055."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Adapter",
+   "id": "D-006",
+   "line_end": 22,
+   "line_start": 22,
+   "statement": "`TinyHttpdAdapter` SHALL gain the public constructor `TinyHttpdAdapter(TlsConfig tls)`, where `TlsConfig` is the TinyHttpd type, null throws `NullPointerException`, and the engine listens with that configuration on the one `listen(port)` port."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Adapter",
+   "id": "D-007",
+   "line_end": 23,
+   "line_start": 23,
+   "statement": "The no-argument constructor SHALL keep serving plain HTTP exactly as in 0.12.0."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Adapter",
+   "id": "D-008",
+   "line_end": 24,
+   "line_start": 24,
+   "statement": "The TLS documentation SHALL state that one app serves one listener, that a redirect from HTTP needs a second app, and that the app supplies and renews its certificate."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Core",
+   "id": "D-009",
+   "line_end": 28,
+   "line_start": 28,
+   "statement": "`HttpAdapter` SHALL gain a default method `isSecure()` returning false, which `TinyHttpdAdapter` overrides to report its TLS configuration, and Core carries no other TLS notion."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Core",
+   "id": "D-010",
+   "line_end": 29,
+   "line_start": 29,
+   "statement": "`ServerHandle.url()` and every URL of the start line SHALL use `https://` when the adapter reports secure and `http://` otherwise, wildcard binds included."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Core",
+   "id": "D-011",
+   "line_end": 30,
+   "line_start": 30,
+   "statement": "`RestApp` SHALL gain the static methods `create(HttpAdapter adapter)` and `start(int port, HttpAdapter adapter, Configurer<RestApp> routes)`, which use the bootstrap JSON codec and logger with the given adapter and otherwise behave like `create()` and `start(int, Configurer)`."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Core",
+   "id": "D-012",
+   "line_end": 31,
+   "line_start": 31,
+   "statement": "The bootstrap `AppFactory` SPI SHALL gain a default method that creates the app for a given adapter and, unless overridden, throws `UnsupportedOperationException`."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Dependencies",
+   "id": "D-013",
+   "line_end": 35,
+   "line_start": 35,
+   "statement": "`naruserve-tinyhttpd` SHALL expose `tinyhttpd-core` as an `api` dependency (POM scope compile) while `tinyhttpd-websocket` stays an implementation dependency."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Dependencies",
+   "id": "D-014",
+   "line_end": 36,
+   "line_start": 36,
+   "statement": "`naruserve` SHALL keep `naruserve-tinyhttpd` at POM scope runtime, and the documentation tells TLS apps to declare `naruserve-tinyhttpd` themselves."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Dependencies",
+   "id": "D-015",
+   "line_end": 37,
+   "line_start": 37,
+   "statement": "The dependency-rule build check SHALL continue to refuse a TinyHttpd type in the source or public signatures of every module other than `NaruServe-tinyhttpd`, whose only exposed TinyHttpd type is `TlsConfig` in that constructor."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Behaviour over TLS",
+   "id": "D-016",
+   "line_end": 41,
+   "line_start": 41,
+   "statement": "Over a real TLS socket, HTTP requests, WebSocket upgrades (WSS) and SSE streams SHALL work through the adapter with `req.isSecure()` true."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Behaviour over TLS",
+   "id": "D-017",
+   "line_end": 42,
+   "line_start": 42,
+   "statement": "`req.isSecure()` SHALL follow the existing proxy trust rule on a TLS listener too, so `X-Forwarded-Proto: http` from a trusted peer yields false."
+  },
+  {
+   "heading_path": "2. TLS passage (issue #67) / Behaviour over TLS",
+   "id": "D-018",
+   "line_end": 43,
+   "line_start": 43,
+   "statement": "A `PROD` auth app on a TLS adapter SHALL accept remote HTTPS requests without `insecure_transport` and set its cookies with `Secure`."
+  },
+  {
+   "heading_path": "3. Raw body limit (issue #68) / Limits",
+   "id": "D-019",
+   "line_end": 49,
+   "line_start": 49,
+   "statement": "`rawBodyLimit(bytes)` and `bodyStream(maxBytes)` SHALL accept 1 to 1099511627776 bytes, keep the 1 MiB default and refuse every other value, zero and negative ones included, with `IllegalArgumentException`."
+  },
+  {
+   "heading_path": "3. Raw body limit (issue #68) / Limits",
+   "id": "D-020",
+   "line_end": 50,
+   "line_start": 50,
+   "statement": "`jsonLimit` and `formLimit` SHALL keep their 1 GiB maximum through a constant of their own."
+  },
+  {
+   "heading_path": "3. Raw body limit (issue #68) / Limits",
+   "id": "D-021",
+   "line_end": 51,
+   "line_start": 51,
+   "statement": "`Proxy.bodyLimit` SHALL accept the same range as `rawBodyLimit`, with its default and the proxy `totalTimeout` default unchanged."
+  },
+  {
+   "heading_path": "3. Raw body limit (issue #68) / Limits",
+   "id": "D-022",
+   "line_end": 52,
+   "line_start": 52,
+   "statement": "Bodies longer than 1 GiB and 4 GiB, with a declared length or chunked, SHALL stream to the end with exact `long` counts and heap use independent of the body size."
+  },
+  {
+   "heading_path": "3. Raw body limit (issue #68) / Limits",
+   "id": "D-023",
+   "line_end": 53,
+   "line_start": 53,
+   "statement": "Exceeding a raised limit SHALL follow the existing rule: 413 before reading for a declared length and `BodyTooLargeException` while reading a chunked body."
+  },
+  {
+   "heading_path": "3. Raw body limit (issue #68) / Limits",
+   "id": "D-024",
+   "line_end": 54,
+   "line_start": 54,
+   "statement": "The documentation SHALL tell proxy mounts for large transfers to raise `totalTimeout`, and say that a client still sending after a 413 can see a reset connection."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Public type",
+   "id": "D-025",
+   "line_end": 60,
+   "line_start": 60,
+   "statement": "Core SHALL gain the public interface `com.snoworca.naruserve.ContentSource` with `long length()`, `long lastModified()` in epoch milliseconds, `@Nullable String etag()`, `InputStream open(long offset) throws IOException` and `default void close() throws IOException`."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Public type",
+   "id": "D-026",
+   "line_end": 61,
+   "line_start": 61,
+   "statement": "`Response` SHALL gain `file(ContentSource source, String contentType)` and `download(ContentSource source, String filename)`, the latter with the headers and content type of `download(File, String)`, as default methods that throw `UnsupportedOperationException` unless implemented."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Public type",
+   "id": "D-027",
+   "line_end": 62,
+   "line_start": 62,
+   "statement": "The `ContentSource` types and their documentation SHALL name no Android type in Core and show a SAF source only as an application example."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Shared processing",
+   "id": "D-028",
+   "line_end": 66,
+   "line_start": 66,
+   "statement": "`File` and `ContentSource` responses SHALL run through one implementation of conditional and range evaluation, with `File` keeping its own re-stat after open."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Shared processing",
+   "id": "D-029",
+   "line_end": 67,
+   "line_start": 67,
+   "statement": "A source response SHALL answer a single range with 206, an unsatisfiable one with 416, a matching condition with 304 and several ranges with a full 200, as a `File` response does."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Shared processing",
+   "id": "D-030",
+   "line_end": 68,
+   "line_start": 68,
+   "statement": "The framework SHALL read `length()`, `lastModified()` and `etag()` once each per response, before anything is committed."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Shared processing",
+   "id": "D-031",
+   "line_end": 69,
+   "line_start": 69,
+   "statement": "The body SHALL be read only from `open(offset)` with the first byte of the range as offset, without skipping or reading any earlier byte."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Shared processing",
+   "id": "D-032",
+   "line_end": 70,
+   "line_start": 70,
+   "statement": "`open` SHALL be called at most once per response and never for HEAD, 304, 412 or 416."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Shared processing",
+   "id": "D-033",
+   "line_end": 71,
+   "line_start": 71,
+   "statement": "The framework SHALL close the opened stream once and then call `source.close()` exactly once on every outcome: normal end, client abort, error, bodyless answer and a call refused before the commit."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Shared processing",
+   "id": "D-034",
+   "line_end": 72,
+   "line_start": 72,
+   "statement": "An exception from closing a stream or a source SHALL be logged without changing the response."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Shared processing",
+   "id": "D-035",
+   "line_end": 73,
+   "line_start": 73,
+   "statement": "A source stream that ends before the declared length SHALL abort the connection, and bytes beyond the declared length are never sent."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Shared processing",
+   "id": "D-036",
+   "line_end": 74,
+   "line_start": 74,
+   "statement": "Offsets and lengths beyond 2 GiB SHALL be exact in headers and body."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Unknown and invalid metadata",
+   "id": "D-037",
+   "line_end": 78,
+   "line_start": 78,
+   "statement": "`lastModified()` of -1 SHALL omit `Last-Modified` and skip the date conditions, and a null `etag()` omits `ETag` and derives none."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Unknown and invalid metadata",
+   "id": "D-038",
+   "line_end": 79,
+   "line_start": 79,
+   "statement": "`length()` of -1 SHALL give a full 200 without `Content-Length`, `Accept-Ranges` or range handling, framed by the adapter."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Unknown and invalid metadata",
+   "id": "D-039",
+   "line_end": 80,
+   "line_start": 80,
+   "statement": "`etag()` SHALL be a complete entity tag, quoted and optionally prefixed with `W/`, and an invalid tag or a length or time below -1 throws `IllegalArgumentException` before the commit."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Unknown and invalid metadata",
+   "id": "D-040",
+   "line_end": 81,
+   "line_start": 81,
+   "statement": "A weak tag SHALL satisfy `If-None-Match` only, never `If-Range` or `If-Match`."
+  },
+  {
+   "heading_path": "4. Responses from any source (issue #69) / Unchanged behaviour",
+   "id": "D-041",
+   "line_end": 85,
+   "line_start": 85,
+   "statement": "`res.file(File)`, `res.download(File, ...)`, static files and the `ResourceResolver` SPI SHALL keep their present results, and `staticFiles` accepts no `ContentSource`."
+  },
+  {
+   "heading_path": "5. Multipart limits (issue #70) / Limits",
+   "id": "D-042",
+   "line_end": 91,
+   "line_start": 91,
+   "statement": "`maxFileSize` and `maxRequestSize` SHALL accept 1 to 1099511627776 bytes and keep their defaults of 32 MiB and 64 MiB."
+  },
+  {
+   "heading_path": "5. Multipart limits (issue #70) / Limits",
+   "id": "D-043",
+   "line_end": 92,
+   "line_start": 92,
+   "statement": "A file part larger than 4 GiB SHALL be spooled, reported by `size()` and saved with an exact length and heap use independent of the part size."
+  },
+  {
+   "heading_path": "5. Multipart limits (issue #70) / Limits",
+   "id": "D-044",
+   "line_end": 93,
+   "line_start": 93,
+   "statement": "A part or request over its limit SHALL give 413 with its temporary files deleted."
+  },
+  {
+   "heading_path": "5. Multipart limits (issue #70) / Limits",
+   "id": "D-045",
+   "line_end": 94,
+   "line_start": 94,
+   "statement": "A write failure while spooling, a full disk included, SHALL give 500 and delete every temporary file of the request."
+  },
+  {
+   "heading_path": "5. Multipart limits (issue #70) / Limits",
+   "id": "D-046",
+   "line_end": 95,
+   "line_start": 95,
+   "statement": "When `UploadFile.save` fails while copying, it SHALL delete the destination if the file did not exist before the call, and rethrow the failure; a destination that existed before is left as the copy left it."
+  },
+  {
+   "heading_path": "5. Multipart limits (issue #70) / Limits",
+   "id": "D-047",
+   "line_end": 96,
+   "line_start": 96,
+   "statement": "The documentation SHALL state the disk space that large uploads need, how to set `tempDirectory`, that `maxRequestSize` needs room for the multipart overhead, and that `bodyStream` avoids the temporary copy."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Setting",
+   "id": "D-048",
+   "line_end": 102,
+   "line_start": 102,
+   "statement": "`Auth.Builder` SHALL gain `basicAuth(String... prefixes)`, off unless called, where repeated calls add prefixes and each prefix covers itself and everything below it."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Setting",
+   "id": "D-049",
+   "line_end": 103,
+   "line_start": 103,
+   "statement": "`build()` SHALL report as `AuthConfigException` violations a `basicAuth` without `.apiKeys(store)`, an empty call, a prefix that is null, not absolute, non-ASCII or has a query, fragment, dot segment or escape, a prefix inside the auth mount or admin path, and a prefix whose every path is public, which means equal to or below a `.permitPrefix` prefix, or neither equal to, inside nor above any `.protectOnly` prefix when those are set; a partly public prefix is accepted."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Setting",
+   "id": "D-050",
+   "line_end": 104,
+   "line_start": 104,
+   "statement": "Path matching SHALL compare the same canonical path as the protected-range check (lower case, merged slashes, decoded escapes), and a request path with a dot segment or an undecodable escape never accepts Basic."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Setting",
+   "id": "D-051",
+   "line_end": 105,
+   "line_start": 105,
+   "statement": "The auth mount, the admin endpoints and WebSocket upgrades SHALL never accept Basic, also under the prefix `/`."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Credential",
+   "id": "D-052",
+   "line_end": 109,
+   "line_start": 109,
+   "statement": "On a named path the credential SHALL be decoded as RFC 7617 with UTF-8 and split at the first colon, by a decoder that works on API 21."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Credential",
+   "id": "D-053",
+   "line_end": 110,
+   "line_start": 110,
+   "statement": "The password SHALL be verified only by the existing API-key procedure, including its owner state, expiry, revocation, scopes, usage record and per-address failure limit, and never by password hashing or login limits."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Credential",
+   "id": "D-054",
+   "line_end": 111,
+   "line_start": 111,
+   "statement": "After the key is verified, the user name normalised as at login SHALL equal the key owner's user name, and a mismatch, a malformed value, an account password, an expired key and a revoked key all give 401 `invalid_api_key` with the same body and one counted failure."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Credential",
+   "id": "D-055",
+   "line_end": 112,
+   "line_start": 112,
+   "statement": "`Auth` SHALL read the request method as a token wherever it now calls `req.method()`, so that requests with methods such as `PROPFIND`, `MKCOL` and `MOVE` pass through `app.use(auth)` and get the same authentication and access rules."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Credential",
+   "id": "D-056",
+   "line_end": 113,
+   "line_start": 113,
+   "statement": "A principal from Basic SHALL be an API-key principal with `getApiKeyId()` and the key scopes set, so role and account rules treat it as the same key sent in the `ApiKey` scheme."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Combination with other credentials",
+   "id": "D-057",
+   "line_end": 117,
+   "line_start": 117,
+   "statement": "Bearer, `ApiKey` and cookie credentials SHALL keep working alone on named paths in every `TokenTransport` mode."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Combination with other credentials",
+   "id": "D-058",
+   "line_end": 118,
+   "line_start": 118,
+   "statement": "On a named path, Basic together with a `naru_at` cookie that the transport reads SHALL be refused with 400 `invalid_request`, while in `HEADER` mode the cookie is absent and Basic is used."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Combination with other credentials",
+   "id": "D-059",
+   "line_end": 119,
+   "line_start": 119,
+   "statement": "Outside named paths a Basic header SHALL be ignored as today, so a cookie on the same request still authenticates it."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Combination with other credentials",
+   "id": "D-060",
+   "line_end": 120,
+   "line_start": 120,
+   "statement": "On a public path below a named prefix, Basic SHALL attach the principal only when the key is valid and the checks of D-058 and D-063 pass, and otherwise the request runs anonymously, so their 400 and 403 answers occur on protected paths only."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Challenge and transport",
+   "id": "D-061",
+   "line_end": 124,
+   "line_start": 124,
+   "statement": "A 401 where Basic is accepted (a named path outside the auth mount and admin path, not an upgrade, without a dot segment or undecodable escape) SHALL carry one `WWW-Authenticate` value that starts with `Basic realm=\"NaruServe\", charset=\"UTF-8\"` followed by the existing challenges, and every other 401 keeps the present value."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Challenge and transport",
+   "id": "D-062",
+   "line_end": 125,
+   "line_start": 125,
+   "statement": "A plain-text remote request in `PROD` SHALL be answered with 403 `insecure_transport` before any Basic challenge or key check."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Cross-origin writes",
+   "id": "D-063",
+   "line_end": 129,
+   "line_start": 129,
+   "statement": "A Basic request whose method is not GET, HEAD or OPTIONS and whose `Origin` is present but neither the request's own origin nor in `trustedOrigins`, `null` included, SHALL be refused with 403 `csrf_failed` in every transport mode."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Cross-origin writes",
+   "id": "D-064",
+   "line_end": 130,
+   "line_start": 130,
+   "statement": "A Basic request without `Origin` SHALL pass that check, whatever its `Referer`, and needs no `X-CSRF-Token`."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Cross-origin writes",
+   "id": "D-065",
+   "line_end": 131,
+   "line_start": 131,
+   "statement": "The `trustedOrigins` setting SHALL be accepted together with `basicAuth` in every transport mode."
+  },
+  {
+   "heading_path": "6. Basic authentication on named paths (issue #71) / Cross-origin writes",
+   "id": "D-099",
+   "line_end": 133,
+   "line_start": 133,
+   "statement": "The cookie CSRF token and `Origin` check of SEC-FLOW-006 SHALL cover every method token except GET, HEAD and OPTIONS, with unchanged results for POST, PUT, PATCH and DELETE."
+  },
+  {
+   "heading_path": "7. Preconditions (issue #72) / File responses",
+   "id": "D-066",
+   "line_end": 139,
+   "line_start": 139,
+   "statement": "GET and HEAD responses from `res.file`, `res.download`, static files and `ContentSource` SHALL evaluate `If-Match`, else `If-Unmodified-Since`, then the existing `If-None-Match`, else `If-Modified-Since`, then `Range` with `If-Range`."
+  },
+  {
+   "heading_path": "7. Preconditions (issue #72) / File responses",
+   "id": "D-067",
+   "line_end": 140,
+   "line_start": 140,
+   "statement": "A failed precondition SHALL answer 412 through the error renderer, keeping `ETag` and `Last-Modified`, before any file or source is opened."
+  },
+  {
+   "heading_path": "7. Preconditions (issue #72) / File responses",
+   "id": "D-068",
+   "line_end": 141,
+   "line_start": 141,
+   "statement": "`If-Match` SHALL use strong comparison over a list parsed with respect for quoted commas, with repeated header lines joined and `*` matching any existing resource."
+  },
+  {
+   "heading_path": "7. Preconditions (issue #72) / File responses",
+   "id": "D-069",
+   "line_end": 142,
+   "line_start": 142,
+   "statement": "`If-Unmodified-Since` SHALL be ignored when `If-Match` is present, when its date is invalid or when the modified time is unknown, and is compared in whole seconds."
+  },
+  {
+   "heading_path": "7. Preconditions (issue #72) / File responses",
+   "id": "D-070",
+   "line_end": 143,
+   "line_start": 143,
+   "statement": "A request without the two headers SHALL be answered as in 0.12.0."
+  },
+  {
+   "heading_path": "7. Preconditions (issue #72) / Handler helper",
+   "id": "D-071",
+   "line_end": 147,
+   "line_start": 147,
+   "statement": "`Request` SHALL gain `checkPreconditions(@Nullable String etag, long lastModified)`, which returns normally when the conditions hold and throws `HttpException` with status 412 when they fail."
+  },
+  {
+   "heading_path": "7. Preconditions (issue #72) / Handler helper",
+   "id": "D-072",
+   "line_end": 148,
+   "line_start": 148,
+   "statement": "`Request` SHALL gain `checkPreconditions(File file)`, which uses the validators that `res.file` sends for that file and treats a missing file as not existing."
+  },
+  {
+   "heading_path": "7. Preconditions (issue #72) / Handler helper",
+   "id": "D-073",
+   "line_end": 149,
+   "line_start": 149,
+   "statement": "A null tag with a time of -1 SHALL mean that the resource does not exist, so any `If-Match`, `*` included, fails and `If-Unmodified-Since` is ignored."
+  },
+  {
+   "heading_path": "7. Preconditions (issue #72) / Handler helper",
+   "id": "D-074",
+   "line_end": 150,
+   "line_start": 150,
+   "statement": "For methods other than GET and HEAD the helper SHALL also evaluate `If-None-Match`, with weak comparison, after the two headers, so that `If-None-Match: *` allows creation only."
+  },
+  {
+   "heading_path": "7. Preconditions (issue #72) / Handler helper",
+   "id": "D-075",
+   "line_end": 151,
+   "line_start": 151,
+   "statement": "The documentation SHALL say that the helper checks only the moment of the call and that the app holds its own lock around check and write."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Public API",
+   "id": "D-076",
+   "line_end": 157,
+   "line_start": 157,
+   "statement": "`Response` SHALL gain `throttle(long bytesPerSecond)` and `onProgress(ProgressListener listener)`, both returning `Response`, as default methods that throw `UnsupportedOperationException` unless implemented."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Public API",
+   "id": "D-077",
+   "line_end": 158,
+   "line_start": 158,
+   "statement": "`Request` SHALL gain `throttle(long bytesPerSecond)` and `onProgress(ProgressListener listener)`, both returning `Request`, with the same default."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Public API",
+   "id": "D-078",
+   "line_end": 159,
+   "line_start": 159,
+   "statement": "`com.snoworca.naruserve.ProgressListener` SHALL be a `@FunctionalInterface` with `void onProgress(long transferred, long total) throws Exception`, where total is -1 when unknown."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Public API",
+   "id": "D-079",
+   "line_end": 160,
+   "line_start": 160,
+   "statement": "A rate outside 1 to 1099511627776 SHALL throw `IllegalArgumentException`, a null listener `NullPointerException`, and a repeated call replaces the earlier value."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Public API",
+   "id": "D-080",
+   "line_end": 161,
+   "line_start": 161,
+   "statement": "The response methods SHALL throw `IllegalStateException` after the response is committed, and the request methods after `bodyStream` was first called."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Coverage",
+   "id": "D-081",
+   "line_end": 165,
+   "line_start": 165,
+   "statement": "The response settings SHALL apply to every response body, whether from `send`, `html`, `json`, `stream`, `relay`, `file`, `download` or a static file mount, except SSE and WebSocket."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Coverage",
+   "id": "D-082",
+   "line_end": 166,
+   "line_start": 166,
+   "statement": "The request settings SHALL apply to `bodyStream` only, which covers proxy uploads."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Coverage",
+   "id": "D-083",
+   "line_end": 167,
+   "line_start": 167,
+   "statement": "Without a setting the copy path SHALL keep its present reads, writes and allocations."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Rate and callbacks",
+   "id": "D-084",
+   "line_end": 171,
+   "line_start": 171,
+   "statement": "The average rate of a throttled transfer of at least 5 seconds SHALL lie within 10 percent of the setting when source and peer are faster, with bursts of at most 100 ms worth of bytes and never less than one byte."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Rate and callbacks",
+   "id": "D-085",
+   "line_end": 172,
+   "line_start": 172,
+   "statement": "The listener SHALL be called on the copying thread at most once per 200 ms, plus once at the end of a normally completed transfer, and never for a bodyless response or after an abort."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Rate and callbacks",
+   "id": "D-086",
+   "line_end": 173,
+   "line_start": 173,
+   "statement": "`transferred` SHALL count body bytes handed to or taken from the engine without headers or chunk framing, with total being the range length for a 206."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Rate and callbacks",
+   "id": "D-087",
+   "line_end": 174,
+   "line_start": 174,
+   "statement": "An exception from the listener SHALL be logged once per transfer while the transfer, later calls and resource cleanup continue."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Waiting",
+   "id": "D-088",
+   "line_end": 178,
+   "line_start": 178,
+   "statement": "A throttle wait SHALL happen between reads and writes, outside every lock, so that `minBodyRate` and the write timeout do not count it and stay active against slow peers."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Waiting",
+   "id": "D-089",
+   "line_end": 179,
+   "line_start": 179,
+   "statement": "A signalled abort SHALL end a throttle wait at once, no single wait is longer than the larger of 100 ms and the time of one byte at the set rate, and a disconnect that the engine does not signal is noticed at the next read or write that reaches the socket, without extra flushes."
+  },
+  {
+   "heading_path": "8. Throttling and progress (issue #73) / Waiting",
+   "id": "D-090",
+   "line_end": 180,
+   "line_start": 180,
+   "statement": "A server shutdown SHALL end every throttle wait at once and let the transfer continue unthrottled within the shutdown timeout."
+  },
+  {
+   "heading_path": "9. Documentation, compatibility and evidence / Documentation",
+   "id": "D-091",
+   "line_end": 186,
+   "line_start": 186,
+   "statement": "The Korean and English pages of `docs/api/` SHALL describe every new API with its Express counterpart and compiled Java and Kotlin examples."
+  },
+  {
+   "heading_path": "9. Documentation, compatibility and evidence / Documentation",
+   "id": "D-092",
+   "line_end": 187,
+   "line_start": 187,
+   "statement": "Migration notes for 0.13.0 SHALL list the raised maxima, the new default SPI and API methods and the exposed `tinyhttpd-core` dependency."
+  },
+  {
+   "heading_path": "9. Documentation, compatibility and evidence / Compatibility",
+   "id": "D-093",
+   "line_end": 191,
+   "line_start": 191,
+   "statement": "Every new method on `Request`, `Response`, `HttpAdapter` and `AppFactory` SHALL be a default method, so that existing implementations compile and link."
+  },
+  {
+   "heading_path": "9. Documentation, compatibility and evidence / Compatibility",
+   "id": "D-094",
+   "line_end": 192,
+   "line_start": 192,
+   "statement": "Every changed Android-bound module SHALL pass Java 8 bytecode and the API 21 check, with a Kotlin compile-and-run test for each new public API."
+  },
+  {
+   "heading_path": "9. Documentation, compatibility and evidence / Compatibility",
+   "id": "D-095",
+   "line_end": 193,
+   "line_start": 193,
+   "statement": "Servlet applications SHALL get every Core feature of this run except the TLS constructor, with container limits documented as outside NaruServe."
+  },
+  {
+   "heading_path": "9. Documentation, compatibility and evidence / Evidence",
+   "id": "D-096",
+   "line_end": 197,
+   "line_start": 197,
+   "statement": "Acceptance for sizes above 1 GiB and 4 GiB SHALL be shown by automated tests that generate and discard the bytes instead of storing them, except one test that spools a multipart part larger than 4 GiB to disk."
+  },
+  {
+   "heading_path": "9. Documentation, compatibility and evidence / Evidence",
+   "id": "D-097",
+   "line_end": 198,
+   "line_start": 198,
+   "statement": "Tests that need more than about a minute or several GiB of disk SHALL run in a separate Gradle task that the run and the release execute, while boundary arithmetic stays in the default build."
+  },
+  {
+   "heading_path": "9. Documentation, compatibility and evidence / Evidence",
+   "id": "D-098",
+   "line_end": 199,
+   "line_start": 199,
+   "statement": "TLS tests SHALL use a key pair generated for the test and never a real credential."
+  }
+ ],
+ "integration_items": [
+  {
+   "heading_path": "10. Integration / Between issues",
+   "id": "I-001",
+   "line_end": 205,
+   "line_start": 205,
+   "statement": "A throttled, progress-reported range of a `ContentSource` SHALL send the exact range, report its length as total and close the source once."
+  },
+  {
+   "heading_path": "10. Integration / Between issues",
+   "id": "I-002",
+   "line_end": 206,
+   "line_start": 206,
+   "statement": "A `ContentSource` with a failing `If-Match` SHALL answer 412 without opening the source and still close it once."
+  },
+  {
+   "heading_path": "10. Integration / Between issues",
+   "id": "I-003",
+   "line_end": 207,
+   "line_start": 207,
+   "statement": "A Basic-authenticated PUT over TLS on a named path SHALL stream a body through `bodyStream` with a raised limit and see `req.isSecure()` true."
+  },
+  {
+   "heading_path": "10. Integration / Between issues",
+   "id": "I-004",
+   "line_end": 208,
+   "line_start": 208,
+   "statement": "A throttled `bodyStream` SHALL still enforce its byte limit with `BodyTooLargeException`."
+  },
+  {
+   "heading_path": "10. Integration / Between issues",
+   "id": "I-005",
+   "line_end": 209,
+   "line_start": 209,
+   "statement": "A proxy mount SHALL relay an upload longer than 1 GiB when its limits and `totalTimeout` allow it."
+  },
+  {
+   "heading_path": "10. Integration / Between issues",
+   "id": "I-006",
+   "line_end": 210,
+   "line_start": 210,
+   "statement": "One app SHALL serve its web pages with cookie authentication and a named path with Basic at the same time."
+  }
+ ],
+ "out_of_scope": []
+}

@@ -2,7 +2,7 @@
 import sys,shutil; sys.path.insert(0,__file__.rsplit('/',1)[0]); from common import *
 s=int(sys.argv[1]); SD=f"{WR}waves/stage-{s}"; P=json.load(open(f"{SD}/prep.json"))
 for l in P['lanes']:
-  w=l['wave'].replace(R+'-',''); lid=l['laneId']; wt=f".claude/worktrees/naruserve-proxy-{w}"; H=f"{SD}/{lid}"
+  w=l['wave'].replace(R+'-',''); lid=l['laneId']; wt=f".claude/worktrees/large-file-server-{w}"; H=f"{SD}/{lid}"
   os.makedirs(H,exist_ok=True)
   for f in ("lane-manifest.json","deferred-srs-mutations.jsonl"): shutil.copy(f"{wt}/.kiwi/{f}",H)
   shutil.copytree(f"{wt}/.kiwi/sessions",f"{H}/kiwi-sessions",dirs_exist_ok=True)

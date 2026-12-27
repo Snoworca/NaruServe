@@ -1,0 +1,1081 @@
+{
+ "candidate_matches": [
+  {
+   "requirement_id": "FR-ENGINE-011",
+   "classification": "potential-conflict",
+   "issue": 67,
+   "quote": "No class of `NaruServe-tinyhttpd` references TinyHttpd's `TlsConfig` or calls the builder's `tls(...)` or a `listen(..., TlsConfig)` overload",
+   "why": "Forbids the feature outright; the same AC says req.isSecure() is false without proxy trust, which is also false on a TLS listener.",
+   "location": "AC-5",
+   "source": "docs/spec/06.engine-adapter.srs.md:1279"
+  },
+  {
+   "requirement_id": "FR-ENGINE-011",
+   "classification": "potential-conflict",
+   "issue": 67,
+   "quote": "reflection finds no `com.snoworca.tinyhttpd` type in any public or protected constructor, method or field signature of any public class of `NaruServe-tinyhttpd`",
+   "why": "A public constructor taking TlsConfig breaks it. Needs a narrow exception for TlsConfig (the no-argument constructor stays).",
+   "location": "AC-1",
+   "source": "docs/spec/06.engine-adapter.srs.md:1275"
+  },
+  {
+   "requirement_id": "FR-ENGINE-011",
+   "classification": "potential-conflict",
+   "issue": 67,
+   "quote": "whose public signatures expose no TinyHttpd type",
+   "why": "Requirement sentence with the same prohibition as AC-1.",
+   "location": "Requirement",
+   "source": "docs/spec/06.engine-adapter.srs.md:1266"
+  },
+  {
+   "requirement_id": "CON-BUILD-009",
+   "classification": "potential-conflict",
+   "issue": 67,
+   "quote": "never `api`, so no TinyHttpd artifact is on the `compileClasspath` of any other module",
+   "why": "tinyhttpd-core must become an api dependency for TlsConfig. NaruServe has NaruServe-tinyhttpd in implementation, so tinyhttpd-core then reaches the compileClasspath of NaruServe and checkDependencyRules (build.gradle, compileConfigurations check) fails.",
+   "location": "AC-4",
+   "source": "docs/spec/02.build.srs.md:675"
+  },
+  {
+   "requirement_id": "CON-BUILD-009",
+   "classification": "potential-conflict",
+   "issue": 67,
+   "quote": "and only in `implementation` scope",
+   "why": "Requirement sentence with the same prohibition as AC-4. tinyhttpd-websocket can stay implementation.",
+   "location": "Requirement",
+   "source": "docs/spec/02.build.srs.md:664"
+  },
+  {
+   "requirement_id": "CON-BUILD-016",
+   "classification": "potential-conflict",
+   "issue": 67,
+   "quote": "it declares it by Maven coordinates in `implementation` scope (never `api`), and no other module has a TinyHttpd artifact on its `compileClasspath`",
+   "why": "Second statement of the CON-BUILD-009 scope rule; both must change together.",
+   "location": "AC-1",
+   "source": "docs/spec/02.build.srs.md:1283"
+  },
+  {
+   "requirement_id": "FR-DX-012",
+   "classification": "potential-conflict",
+   "issue": 67,
+   "quote": "Reflection finds on `RestApp` exactly one method named `start`",
+   "why": "start() always uses RestApp.create() and so the no-argument TinyHttpdAdapter. A TLS app must use RestApp.builder().httpAdapter(...) and listen(), which writes no start line. \"The start log is https\" is therefore reachable only with a new start path (this AC changes) or a line outside start (FR-DX-014 AC-2 changes).",
+   "location": "AC-1",
+   "source": "docs/spec/16.developer-experience.srs.md:913"
+  },
+  {
+   "requirement_id": "FR-DX-014",
+   "classification": "potential-conflict",
+   "issue": 67,
+   "quote": "`listen` logs no start line",
+   "why": "See FR-DX-012: a builder-made TLS app has only listen(). This AC forbids logging there.",
+   "location": "AC-2",
+   "source": "docs/spec/16.developer-experience.srs.md:1047"
+  },
+  {
+   "requirement_id": "FR-DX-014",
+   "classification": "potential-update",
+   "issue": 67,
+   "quote": "exactly one start line at INFO that begins with `Listening on http://`",
+   "why": "Must be https:// on a TLS adapter, also in the wildcard form with two URLs (AppStarter.java:144-146).",
+   "location": "AC-1",
+   "source": "docs/spec/16.developer-experience.srs.md:1046"
+  },
+  {
+   "requirement_id": "FR-DX-013",
+   "classification": "potential-update",
+   "issue": 67,
+   "quote": "`url()` shall be `http://<address>:<port>` with the actual bound port",
+   "why": "Must be https:// when the adapter serves TLS (ServerUrls.java:22).",
+   "location": "Requirement",
+   "source": "docs/spec/16.developer-experience.srs.md:978"
+  },
+  {
+   "requirement_id": "FR-DX-013",
+   "classification": "potential-update",
+   "issue": 67,
+   "quote": "`url()` returns `http://127.0.0.1:<port>` for the default bind",
+   "why": "Each asserted form needs its https counterpart.",
+   "location": "AC-2",
+   "source": "docs/spec/16.developer-experience.srs.md:987"
+  },
+  {
+   "requirement_id": "IR-HTTP-007",
+   "classification": "potential-update",
+   "issue": 67,
+   "quote": "finds `HttpExchange.webSocket` and `StreamDrain.attach` the only added methods of those types",
+   "why": "Core cannot know the scheme today. If the adapter reports it through a new default method on HttpAdapter, this list changes. HttpAdapterSpiTest already pins further additions (onAbort, responseStatus, responseBytesWritten, retainRequest, StreamDrain.abort), so the prose is already behind the test.",
+   "location": "AC-4",
+   "source": "docs/spec/04.http-core.srs.md:3855"
+  },
+  {
+   "requirement_id": "OPS-REL-006",
+   "classification": "potential-update",
+   "issue": 67,
+   "quote": "shall record TLS/WSS on the TinyHttpd adapter as an explicit post-v1 item",
+   "why": "The whole requirement, with AC-1 to AC-3 and their docs tests (ApiMarkersDocsTest, WaveFiveDocsTest), stops being true. Its second reason, separate API 21 TLS testing, remains an open limit to state.",
+   "location": "Requirement",
+   "source": "docs/spec/15.release.srs.md:1143"
+  },
+  {
+   "requirement_id": "OPS-REL-002",
+   "classification": "potential-update",
+   "issue": 67,
+   "quote": "actual post-v1 exclusions, including template rendering, low-end tuning, TLS/WSS, suspend handlers",
+   "why": "TLS/WSS leaves the post-v1 exclusion list (ApiMarkersDocsTest POST_V1_KEYS).",
+   "location": "AC-5",
+   "source": "docs/spec/15.release.srs.md:752"
+  },
+  {
+   "requirement_id": "OPS-ENGINE-002",
+   "classification": "potential-update",
+   "issue": 67,
+   "quote": "states that the TinyHttpd adapter has no TLS listener in v1",
+   "why": "docs/api/defaults.md must describe the TLS constructor instead.",
+   "location": "AC-3",
+   "source": "docs/spec/06.engine-adapter.srs.md:1397"
+  },
+  {
+   "requirement_id": "OPS-AUTH-004",
+   "classification": "potential-update",
+   "issue": 67,
+   "quote": "the three ways out: serve HTTPS through a TLS reverse proxy with app.trustProxyHops(n) or app.trustProxyCidrs(...)",
+   "why": "The adapter's own TLS is a fourth way out; the WARN and the auth.md text saying the default engine has no HTTPS (docs/api/auth.md:281, :171, :1804) become wrong or incomplete.",
+   "location": "Requirement",
+   "source": "docs/spec/17.auth.srs.md:2472"
+  },
+  {
+   "requirement_id": "OPS-AUTH-014",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "the server log names the ways to serve the request (a TLS proxy with proxy trust, .allowInsecureTransport, DEV)",
+   "why": "Message stays usable but should follow the OPS-AUTH-004 wording.",
+   "location": "AC-3",
+   "source": "docs/spec/17.auth.srs.md:3151"
+  },
+  {
+   "requirement_id": "SEC-FLOW-001",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "only when req.isSecure() is true or the request is local",
+   "why": "A TLS exchange passes through this rule unchanged.",
+   "location": "Requirement",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:64"
+  },
+  {
+   "requirement_id": "SEC-FLOW-002",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "PROD with .allowInsecureTransport(\"TLS adapter pending\")",
+   "why": "The reason string is only sample text; the opt-in stays.",
+   "location": "AC-1",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:155"
+  },
+  {
+   "requirement_id": "SEC-FLOW-009",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "Secure present exactly when req.isSecure() is true",
+   "why": "Gives the Secure cookie criterion with no auth change.",
+   "location": "AC-4",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:918"
+  },
+  {
+   "requirement_id": "FR-WS-003",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "Same-origin comparison uses scheme `https` when `req.isSecure()` is true",
+   "why": "WSS same-origin check relies on it.",
+   "location": "AC-3",
+   "source": "docs/spec/11.websocket.srs.md:561"
+  },
+  {
+   "requirement_id": "FR-ENGINE-008",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "and a request without these headers keeps the adapter's",
+   "why": "TLS supplies true as the adapter value; proxy trust keeps overriding it.",
+   "location": "AC-2",
+   "source": "docs/spec/06.engine-adapter.srs.md:887"
+  },
+  {
+   "requirement_id": "SEC-ENGINE-003",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "read `X-Forwarded-Proto` for `req.isSecure()` only when the direct socket peer is trusted",
+   "why": "Proxy rule must hold when the adapter value is already true.",
+   "location": "Requirement",
+   "source": "docs/spec/06.engine-adapter.srs.md:1809"
+  },
+  {
+   "requirement_id": "IR-ENGINE-002",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "no parameter, return or field type of `ServerSettings` or `ErrorRenderer` lies outside `java.*` and `com.snoworca.naruserve` packages",
+   "why": "TLS settings must not travel through ServerSettings; the adapter constructor holds them.",
+   "location": "AC-3",
+   "source": "docs/spec/06.engine-adapter.srs.md:166"
+  },
+  {
+   "requirement_id": "FR-ENGINE-009",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "that builds the app with `RestApp.builder()` from a new `TinyHttpdAdapter`",
+   "why": "The no-argument constructor must stay.",
+   "location": "Requirement",
+   "source": "docs/spec/06.engine-adapter.srs.md:963"
+  },
+  {
+   "requirement_id": "CON-BUILD-018",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "no dependency is added and all other pins/scopes are unchanged",
+   "why": "Describes the 3.1.1 bump. The pinned version already has TlsConfig, so no version change is needed; only the scope moves.",
+   "location": "AC-1",
+   "source": "docs/spec/02.build.srs.md:1506"
+  },
+  {
+   "requirement_id": "CON-BUILD-019",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "In this criterion a main dependency is an `api`, `implementation` or `runtimeOnly` declaration",
+   "why": "The per-module dependency set stays true when only the scope changes.",
+   "location": "AC-3",
+   "source": "docs/spec/02.build.srs.md:1566"
+  },
+  {
+   "requirement_id": "CON-BUILD-021",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "no TinyHttpd artifact is on the `compileClasspath` of `NaruServe-kotlin`",
+   "why": "Stays true only while NaruServe keeps NaruServe-tinyhttpd in implementation. Consumers who want TLS must add naruserve-tinyhttpd themselves; document it.",
+   "location": "AC-8",
+   "source": "docs/spec/02.build.srs.md:1796"
+  },
+  {
+   "requirement_id": "FR-REL-005",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "`naruserve-tinyhttpd` declares `com.snoworca:tinyhttpd-core` and `com.snoworca:tinyhttpd-websocket`",
+   "why": "AC names no scope for these two; the POM scope of tinyhttpd-core moves from runtime to compile. naruserve keeps naruserve-tinyhttpd in runtime scope.",
+   "location": "AC-2",
+   "source": "docs/spec/15.release.srs.md:509"
+  },
+  {
+   "requirement_id": "CON-BUILD-010",
+   "classification": "dependency",
+   "issue": 67,
+   "quote": "leave every file inside the TinyHttpd checkout unmodified",
+   "why": "A TLS gap in TinyHttpd may not be patched here.",
+   "location": "Requirement",
+   "source": "docs/spec/02.build.srs.md:739"
+  },
+  {
+   "requirement_id": "FR-HTTP-031",
+   "classification": "potential-update",
+   "issue": 68,
+   "quote": "validate `maxBytes` against the range `1..1073741824`",
+   "why": "Raw maximum rises.",
+   "location": "Requirement",
+   "source": "docs/spec/04.http-core.srs.md:5227"
+  },
+  {
+   "requirement_id": "FR-HTTP-031",
+   "classification": "potential-update",
+   "issue": 68,
+   "quote": "`bodyStream(1073741825)` throw `IllegalArgumentException`",
+   "why": "This value becomes valid; the boundary moves to the new maximum.",
+   "location": "AC-3",
+   "source": "docs/spec/04.http-core.srs.md:5237"
+  },
+  {
+   "requirement_id": "IR-APP-009",
+   "classification": "potential-update",
+   "issue": 68,
+   "quote": "with the range `1..1073741824`",
+   "why": "rawBodyLimit maximum rises; default and guard stay.",
+   "location": "Requirement",
+   "source": "docs/spec/05.application.srs.md:4447"
+  },
+  {
+   "requirement_id": "IR-APP-009",
+   "classification": "potential-update",
+   "issue": 68,
+   "quote": "`rawBodyLimit(1073741825)` throw `IllegalArgumentException`",
+   "why": "This value becomes valid.",
+   "location": "AC-3",
+   "source": "docs/spec/05.application.srs.md:4457"
+  },
+  {
+   "requirement_id": "FR-PROXY-002",
+   "classification": "potential-update",
+   "issue": 68,
+   "quote": "`bodyLimit` within `1..1073741824`",
+   "why": "Only if Proxy.bodyLimit is raised too. This, not FR-PROXY-008 as the issue says, owns the range.",
+   "location": "Requirement",
+   "source": "docs/spec/22.reverse-proxy.srs.md:354"
+  },
+  {
+   "requirement_id": "FR-PROXY-002",
+   "classification": "potential-update",
+   "issue": 68,
+   "quote": "`bodyLimit(0)` and `bodyLimit(1073741825)` throw `IllegalArgumentException`",
+   "why": "Same condition.",
+   "location": "AC-3",
+   "source": "docs/spec/22.reverse-proxy.srs.md:364"
+  },
+  {
+   "requirement_id": "OPS-DX-008",
+   "classification": "potential-update",
+   "issue": 68,
+   "quote": "`bodyStream(maxBytes)` takes `1..1073741824`",
+   "why": "Documented range in request.md, both languages.",
+   "location": "AC-1",
+   "source": "docs/spec/16.developer-experience.srs.md:1418"
+  },
+  {
+   "requirement_id": "OPS-DX-008",
+   "classification": "potential-update",
+   "issue": 68,
+   "quote": "range `1..1073741824`, default 1 MiB",
+   "why": "Documented range in app.md, both languages.",
+   "location": "AC-5",
+   "source": "docs/spec/16.developer-experience.srs.md:1422"
+  },
+  {
+   "requirement_id": "FR-PROXY-008",
+   "classification": "dependency",
+   "issue": 68,
+   "quote": "read the client body through `req.bodyStream(n)` when `.bodyLimit(n)` is set",
+   "why": "States no maximum. If the core maximum were lower than bodyLimit accepts, this call would throw, so keep bodyLimit <= raw maximum.",
+   "location": "Requirement",
+   "source": "docs/spec/22.reverse-proxy.srs.md:1015"
+  },
+  {
+   "requirement_id": "FR-PROXY-007",
+   "classification": "dependency",
+   "issue": 68,
+   "quote": "forwards a 1 GiB body through a mount with `.bodyLimit(1073741824)` without an `OutOfMemoryError`",
+   "why": "Stays valid; pattern for the larger constant-heap test.",
+   "location": "AC-7",
+   "source": "docs/spec/22.reverse-proxy.srs.md:940"
+  },
+  {
+   "requirement_id": "OPS-DX-010",
+   "classification": "dependency",
+   "issue": 68,
+   "quote": "with its parameter types, default, accepted range",
+   "why": "proxy.md:115 states 1..1073741824 and must follow FR-PROXY-002.",
+   "location": "AC-2",
+   "source": "docs/spec/16.developer-experience.srs.md:1605"
+  },
+  {
+   "requirement_id": "IR-JSON-002",
+   "classification": "dependency",
+   "issue": 68,
+   "quote": "values below 1 or above 1073741824 throw `IllegalArgumentException`",
+   "why": "Must stay. LimitedInputStream.byteLimit and JsonBodyReader.MAX_LIMIT are shared by the JSON, form and raw limits, so the raw maximum needs its own constant.",
+   "location": "AC-2",
+   "source": "docs/spec/07.json.srs.md:153"
+  },
+  {
+   "requirement_id": "IR-MULTIPART-001",
+   "classification": "dependency",
+   "issue": 68,
+   "quote": "default 1048576 and inclusive range 1 to 1073741824",
+   "why": "formLimit maximum must stay (same shared constant).",
+   "location": "AC-4",
+   "source": "docs/spec/09.multipart.srs.md:66"
+  },
+  {
+   "requirement_id": "FR-HTTP-020",
+   "classification": "dependency",
+   "issue": 68,
+   "quote": "requires a positive limit at construction",
+   "why": "Long arithmetic throughout; keeps enforcing the limit.",
+   "location": "Requirement",
+   "source": "docs/spec/04.http-core.srs.md:2221"
+  },
+  {
+   "requirement_id": "FR-HTTP-030",
+   "classification": "dependency",
+   "issue": 68,
+   "quote": "return the request body bytes as received",
+   "why": "One-read rule and stream ownership unchanged.",
+   "location": "Requirement",
+   "source": "docs/spec/04.http-core.srs.md:5120"
+  },
+  {
+   "requirement_id": "FR-ENGINE-003",
+   "classification": "dependency",
+   "issue": 68,
+   "quote": "The adapter never calls `maxRequestBodyBytes` or `maxDrainBytes` on the builder",
+   "why": "No engine cap below the new maximum; the core stays the only limiter.",
+   "location": "AC-7",
+   "source": "docs/spec/06.engine-adapter.srs.md:443"
+  },
+  {
+   "requirement_id": "FR-APP-028",
+   "classification": "dependency",
+   "issue": 68,
+   "quote": "count the request body bytes read through `req.bodyStream()`",
+   "why": "in= counter must be correct past 4 GiB.",
+   "location": "Requirement",
+   "source": "docs/spec/05.application.srs.md:4614"
+  },
+  {
+   "requirement_id": "FR-SVL-010",
+   "classification": "dependency",
+   "issue": 68,
+   "quote": "deliver the raw body bytes to `req.bodyStream()`",
+   "why": "Same limit on the servlet adapter.",
+   "location": "Requirement",
+   "source": "docs/spec/14.servlet-adapter.srs.md:2020"
+  },
+  {
+   "requirement_id": "IR-STATIC-001",
+   "classification": "potential-conflict",
+   "issue": 69,
+   "quote": "reflection finds no public or protected method of `RestApp`, `StaticOptions` or `Response` that accepts a `ResourceResolver`",
+   "why": "Blocks the natural res.xxx(ResourceResolver, path) shape. Either change this AC or use a separate source type; a second abstraction beside ResourceResolver needs a reason, since object.md:522 names ResourceResolver as the SAF route.",
+   "location": "AC-3",
+   "source": "docs/spec/10.static-files.srs.md:66"
+  },
+  {
+   "requirement_id": "IR-STATIC-001",
+   "classification": "potential-update",
+   "issue": 69,
+   "quote": "whose built-in `java.io.File` resolver is the only v1 implementation",
+   "why": "App-supplied sources become possible; the \"SAF resolver is a post-v1 P5 item\" decision in AC-3 also changes.",
+   "location": "Requirement",
+   "source": "docs/spec/10.static-files.srs.md:56"
+  },
+  {
+   "requirement_id": "IR-HTTP-014",
+   "classification": "potential-update",
+   "issue": 69,
+   "quote": "The exact `Response` method set asserted by `HttpApiSurfaceTest` is re-pointed to the current set plus",
+   "why": "A new Response method changes the pinned set; add it as a default method that throws UnsupportedOperationException, as AC-2 does. The clause \"Response declares no stream(InputStream, long) overload\" stays.",
+   "location": "AC-3",
+   "source": "docs/spec/04.http-core.srs.md:5054"
+  },
+  {
+   "requirement_id": "FR-STATIC-009",
+   "classification": "dependency",
+   "issue": 69,
+   "quote": "send `ETag`, `Last-Modified` from the modification time truncated to whole seconds and `Accept-Ranges: bytes`",
+   "why": "File rules stay; arbitrary sources share them. A null source ETag or unknown time or length needs its own rule, because the File form always has both.",
+   "location": "Requirement",
+   "source": "docs/spec/10.static-files.srs.md:1038"
+  },
+  {
+   "requirement_id": "FR-STATIC-010",
+   "classification": "dependency",
+   "issue": 69,
+   "quote": "answer several ranges or a malformed `Range` header with the full `200`",
+   "why": "Shared Range rules; matches the multipart/byteranges exclusion.",
+   "location": "Requirement",
+   "source": "docs/spec/10.static-files.srs.md:1134"
+  },
+  {
+   "requirement_id": "FR-STATIC-011",
+   "classification": "dependency",
+   "issue": 69,
+   "quote": "skipped to the range start and limited to the range length, through `HttpExchange.commit`",
+   "why": "True for File bodies. \"Do not read the front\" needs an open-at-position path beside this skip loop, without changing file behaviour.",
+   "location": "AC-4",
+   "source": "docs/spec/10.static-files.srs.md:1244"
+  },
+  {
+   "requirement_id": "FR-STATIC-011",
+   "classification": "dependency",
+   "issue": 69,
+   "quote": "all read through the built-in `java.io.File` `ResourceResolver`",
+   "why": "Must stay true after the shared code is generalised.",
+   "location": "AC-5",
+   "source": "docs/spec/10.static-files.srs.md:1245"
+  },
+  {
+   "requirement_id": "FR-STATIC-006",
+   "classification": "dependency",
+   "issue": 69,
+   "quote": "re-check the canonical path and the symbolic-link components after opening a file",
+   "why": "FileResponder has FileResourceResolver-only stat and re-check branches; sources skip them, files must not.",
+   "location": "Requirement",
+   "source": "docs/spec/10.static-files.srs.md:743"
+  },
+  {
+   "requirement_id": "FR-STATIC-003",
+   "classification": "dependency",
+   "issue": 69,
+   "quote": "Every static `200`, `206`, `304` and listing response",
+   "why": "nosniff and the 8192-byte buffer apply to the shared path.",
+   "location": "AC-3",
+   "source": "docs/spec/10.static-files.srs.md:482"
+  },
+  {
+   "requirement_id": "FR-HTTP-037",
+   "classification": "dependency",
+   "issue": 69,
+   "quote": "The response closes the relayed stream exactly once",
+   "why": "Same close-once contract as the new source.",
+   "location": "AC-8",
+   "source": "docs/spec/04.http-core.srs.md:5718"
+  },
+  {
+   "requirement_id": "FR-HTTP-014",
+   "classification": "dependency",
+   "issue": 69,
+   "quote": "closes the input stream exactly once after a successful copy, after a read failure, and after `res.abort(...)`",
+   "why": "Copy path reused.",
+   "location": "AC-5",
+   "source": "docs/spec/04.http-core.srs.md:1718"
+  },
+  {
+   "requirement_id": "CON-BUILD-015",
+   "classification": "dependency",
+   "issue": 69,
+   "quote": "No main class of `NaruServe-api` references a type under `android.*`",
+   "why": "ParcelFileDescriptor and similar types stay in the app.",
+   "location": "AC-1",
+   "source": "docs/spec/02.build.srs.md:1228"
+  },
+  {
+   "requirement_id": "FR-SVL-003",
+   "classification": "dependency",
+   "issue": 69,
+   "quote": "`res.file` and `res.download` on a file serve the whole file, a single `Range`",
+   "why": "Source responses need the same check on the servlet adapter.",
+   "location": "AC-4",
+   "source": "docs/spec/14.servlet-adapter.srs.md:439"
+  },
+  {
+   "requirement_id": "IR-MULTIPART-001",
+   "classification": "potential-update",
+   "issue": 70,
+   "quote": "`maxFileSize` and `maxRequestSize` accept 1 to 4294967296",
+   "why": "Maximum rises; defaults in AC-2 stay.",
+   "location": "AC-3",
+   "source": "docs/spec/09.multipart.srs.md:65"
+  },
+  {
+   "requirement_id": "OPS-MULTIPART-001",
+   "classification": "dependency",
+   "issue": 70,
+   "quote": "no limit accepts an unlimited value with the inclusive ranges of IR-MULTIPART-001 AC-3",
+   "why": "Refers to the range by ID, but multipart.md:72-73, defaults.md:18-19 and their English pages state 4 GiB.",
+   "location": "AC-1",
+   "source": "docs/spec/09.multipart.srs.md:864"
+  },
+  {
+   "requirement_id": "FR-MULTIPART-002",
+   "classification": "dependency",
+   "issue": 70,
+   "quote": "counting accumulated received bytes",
+   "why": "413 rules unchanged.",
+   "location": "Requirement",
+   "source": "docs/spec/09.multipart.srs.md:372"
+  },
+  {
+   "requirement_id": "FR-MULTIPART-004",
+   "classification": "dependency",
+   "issue": 70,
+   "quote": "keeps the used heap, measured after `System.gc()` before the upload and while the handler holds the `UploadFile`, from growing by 8 MiB or more",
+   "why": "Bounded-heap rule extends to larger files.",
+   "location": "AC-2",
+   "source": "docs/spec/09.multipart.srs.md:583"
+  },
+  {
+   "requirement_id": "FR-MULTIPART-006",
+   "classification": "dependency",
+   "issue": 70,
+   "quote": "delete temporary upload files when their request ends, after a successful `save`, after a `413` and when the client disconnects mid-upload",
+   "why": "A write failure such as a full disk is not named here, so the \"disk full deletes the temp file\" criterion needs a new AC. FAT32 caps a file at 4 GiB - 1.",
+   "location": "Requirement",
+   "source": "docs/spec/09.multipart.srs.md:762"
+  },
+  {
+   "requirement_id": "FR-SVL-004",
+   "classification": "dependency",
+   "issue": 70,
+   "quote": "through the core parser reading `requestBody()`",
+   "why": "Same limits on the servlet adapter.",
+   "location": "Requirement",
+   "source": "docs/spec/14.servlet-adapter.srs.md:547"
+  },
+  {
+   "requirement_id": "SEC-APIKEY-001",
+   "classification": "potential-conflict",
+   "issue": 71,
+   "quote": "shall read an API key only from `Authorization: <scheme> nk_<prefix8>_<secret32>`, where the scheme is the configured `.apiKeyScheme`",
+   "why": "A key inside Basic credentials is a second presentation form that this sentence forbids.",
+   "location": "Requirement",
+   "source": "docs/spec/21.auth-api-keys.srs.md:132"
+  },
+  {
+   "requirement_id": "SEC-FLOW-006",
+   "classification": "potential-conflict",
+   "issue": 71,
+   "quote": "API-key-authenticated writes pass without any X-CSRF-Token",
+   "why": "A Basic request is key-authenticated, yet browsers resend Basic automatically. The CSRF defence the issue requires contradicts this for Basic; limit the AC to the key scheme header.",
+   "location": "AC-6",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:608"
+  },
+  {
+   "requirement_id": "IR-FLOW-001",
+   "classification": "potential-conflict",
+   "issue": 71,
+   "quote": "shall carry exactly one WWW-Authenticate header whose Bearer challenge has",
+   "why": "Issue: a 401 on a Basic path sends WWW-Authenticate: Basic. Decide between replacing the challenge and appending Basic to the one combined header, and whether 429 or invalid_api_key answers carry it.",
+   "location": "Requirement",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:374"
+  },
+  {
+   "requirement_id": "IR-FLOW-001",
+   "classification": "potential-update",
+   "issue": 71,
+   "quote": "API keys enabled with the default scheme, no credential -> one header WWW-Authenticate: Bearer, ApiKey",
+   "why": "True only outside Basic paths. An XHR from the web app to a Basic path would open the browser prompt.",
+   "location": "AC-3",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:384"
+  },
+  {
+   "requirement_id": "IR-APIKEY-005",
+   "classification": "potential-update",
+   "issue": 71,
+   "quote": "as the key challenge name in every 401 `WWW-Authenticate` header",
+   "why": "\"Every 401\" fails if a Basic path sends only Basic.",
+   "location": "Requirement",
+   "source": "docs/spec/21.auth-api-keys.srs.md:2419"
+  },
+  {
+   "requirement_id": "SEC-FLOW-004",
+   "classification": "potential-update",
+   "issue": 71,
+   "quote": "HEADER reads only Authorization: Bearer, COOKIE reads only the naru_at cookie, BOTH reads both",
+   "why": "On a Basic path the middleware also reads Basic, in every mode. Basic plus naru_at should follow AC-5 (key header plus cookie gives 400) unless decided otherwise.",
+   "location": "Requirement",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:297"
+  },
+  {
+   "requirement_id": "SEC-FLOW-007",
+   "classification": "potential-update",
+   "issue": 71,
+   "quote": "whenever a token that arrived by cookie is used on refresh, logout, a protected-path write",
+   "why": "The Origin check covers cookie tokens in COOKIE and BOTH only. A Basic write needs one in every mode, HEADER included, with a rule for non-browser clients that send neither Origin nor Referer.",
+   "location": "Requirement",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:672"
+  },
+  {
+   "requirement_id": "SEC-APIKEY-004",
+   "classification": "potential-update",
+   "issue": 71,
+   "quote": "shall decide a key request in exactly this order",
+   "why": "The username-owner comparison is a new step after the owner read; mismatch should answer 401 invalid_api_key and be counted.",
+   "location": "Requirement",
+   "source": "docs/spec/21.auth-api-keys.srs.md:393"
+  },
+  {
+   "requirement_id": "OPS-AUTH-008",
+   "classification": "potential-update",
+   "issue": 71,
+   "quote": "uses a scheme other than Bearer (and other than the API-key scheme when keys are on) answers 401 unauthenticated",
+   "why": "Basic on a named path is now a credential; elsewhere the sentence stays true.",
+   "location": "AC-3",
+   "source": "docs/spec/17.auth.srs.md:2744"
+  },
+  {
+   "requirement_id": "CON-APIKEY-001",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "shall accept exactly one scheme name with no aliases",
+   "why": ".apiKeyScheme(\"Basic\") stays refused. Enable Basic through a separate builder option, not as an alias.",
+   "location": "Requirement",
+   "source": "docs/spec/21.auth-api-keys.srs.md:269"
+  },
+  {
+   "requirement_id": "SEC-APIKEY-002",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "answer 400 `invalid_request` when two or more `Authorization` headers arrive",
+   "why": "Basic plus Bearer headers follow it.",
+   "location": "Requirement",
+   "source": "docs/spec/21.auth-api-keys.srs.md:201"
+  },
+  {
+   "requirement_id": "SEC-APIKEY-005",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "key-only per-IP counter",
+   "why": "Failed Basic keys must count here.",
+   "location": "Requirement",
+   "source": "docs/spec/21.auth-api-keys.srs.md:474"
+  },
+  {
+   "requirement_id": "SEC-APIKEY-007",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "shall authenticate as the key's owner user",
+   "why": "Basic yields the same principal and effective scopes.",
+   "location": "Requirement",
+   "source": "docs/spec/21.auth-api-keys.srs.md:1028"
+  },
+  {
+   "requirement_id": "SEC-APIKEY-008",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "answer 403 `api_key_not_allowed` when a key-authenticated request calls any of the eight credential endpoints",
+   "why": "Must hold for Basic; safest is refusing a Basic path that covers the auth mount.",
+   "location": "Requirement",
+   "source": "docs/spec/21.auth-api-keys.srs.md:1098"
+  },
+  {
+   "requirement_id": "SEC-APIKEY-011",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "verify an API key on a WebSocket Upgrade before the 101 response using the same header and scheme rules",
+   "why": "Decide whether Basic paths cover upgrades.",
+   "location": "Requirement",
+   "source": "docs/spec/21.auth-api-keys.srs.md:2339"
+  },
+  {
+   "requirement_id": "SEC-FLOW-001",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "shall otherwise answer 403 insecure_transport before reading any credential",
+   "why": "Applies before Basic is read; satisfies the criterion.",
+   "location": "Requirement",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:64"
+  },
+  {
+   "requirement_id": "SEC-FLOW-002",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "shall disable the secure-transport check in PROD mode",
+   "why": "Opt-in would let Basic keys travel in plain text with no short lifetime; consider a WARN.",
+   "location": "Requirement",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:147"
+  },
+  {
+   "requirement_id": "SEC-FLOW-003",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "subject-required credential endpoints judged exact",
+   "why": "Endpoint classes unchanged.",
+   "location": "Requirement",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:216"
+  },
+  {
+   "requirement_id": "FR-FLOW-001",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "multiple credentials and the API-key procedure",
+   "why": "Decision order that Basic joins at the key step.",
+   "location": "Requirement",
+   "source": "docs/spec/19.auth-transport-and-endpoints.srs.md:442"
+  },
+  {
+   "requirement_id": "SEC-AUTH-005",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "on public paths shall attach a principal only for a valid token",
+   "why": "Rule for a Basic path that is also public.",
+   "location": "Requirement",
+   "source": "docs/spec/17.auth.srs.md:1300"
+  },
+  {
+   "requirement_id": "IR-TOKEN-001",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "Without .apiKeys(store) the API key authenticator is not installed",
+   "why": "Basic paths without .apiKeys(store) should fail build() (FR-AUTH-001).",
+   "location": "AC-5",
+   "source": "docs/spec/18.auth-tokens.srs.md:1330"
+  },
+  {
+   "requirement_id": "FR-AUTH-001",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "throw one AuthConfigException that lists all violations found",
+   "why": "Validation of the new option joins the aggregate.",
+   "location": "Requirement",
+   "source": "docs/spec/17.auth.srs.md:708"
+  },
+  {
+   "requirement_id": "IR-AUTH-003",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "The auth-owned codes that 00 names are exactly",
+   "why": "Reuse existing codes; a new one changes this list.",
+   "location": "AC-3",
+   "source": "docs/spec/17.auth.srs.md:1615"
+  },
+  {
+   "requirement_id": "SEC-AUTH-008",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "Authorization header values, plaintext API keys or prefix plus secret",
+   "why": "Decoded Basic values must stay out of logs too.",
+   "location": "Requirement",
+   "source": "docs/spec/17.auth.srs.md:2113"
+  },
+  {
+   "requirement_id": "OPS-AUTH-002",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "describe() names the mode (DEV/PROD), profile, deployment, transport",
+   "why": "Should name Basic paths.",
+   "location": "AC-1",
+   "source": "docs/spec/17.auth.srs.md:2055"
+  },
+  {
+   "requirement_id": "OPS-DX-006",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "compares the table's method column with the public methods of `Auth.Builder` by reflection",
+   "why": "A new builder method fails the docs test until both auth.md pages have a row.",
+   "location": "AC-1",
+   "source": "docs/spec/16.developer-experience.srs.md:1358"
+  },
+  {
+   "requirement_id": "CON-AUTH-002",
+   "classification": "dependency",
+   "issue": 71,
+   "quote": "never com.snoworca.naruserve.internal",
+   "why": "Auth uses Core public API and JDK only; java.util.Base64 is Android API 26. The existing internal Base64Url handles the URL alphabet, while Basic uses the standard alphabet with padding, so the decoder needs extending.",
+   "location": "Requirement",
+   "source": "docs/spec/17.auth.srs.md:136"
+  },
+  {
+   "requirement_id": "FR-STATIC-009",
+   "classification": "potential-update",
+   "issue": 72,
+   "quote": "a non-matching `If-None-Match` gives `200` even when `If-Modified-Since` would match",
+   "why": "With a failing If-Match or If-Unmodified-Since the answer is 412 first, for GET and HEAD.",
+   "location": "AC-2",
+   "source": "docs/spec/10.static-files.srs.md:1047"
+  },
+  {
+   "requirement_id": "FR-STATIC-009",
+   "classification": "potential-update",
+   "issue": 72,
+   "quote": "(such as `res.file` in a `POST` handler), `If-None-Match`, `If-Modified-Since`, `Range` and `If-Range` are ignored",
+   "why": "Must say whether the two new headers are also ignored there (the helper then owns PUT and DELETE).",
+   "location": "AC-2",
+   "source": "docs/spec/10.static-files.srs.md:1047"
+  },
+  {
+   "requirement_id": "FR-STATIC-010",
+   "classification": "potential-update",
+   "issue": 72,
+   "quote": "answer a single satisfiable byte range of a static, `res.file` or `res.download` response with `206`",
+   "why": "A failing precondition gives 412 before Range is evaluated, 416 included.",
+   "location": "Requirement",
+   "source": "docs/spec/10.static-files.srs.md:1134"
+  },
+  {
+   "requirement_id": "IR-HTTP-014",
+   "classification": "potential-update",
+   "issue": 72,
+   "quote": "The exact `Response` method set asserted by `HttpApiSurfaceTest` is re-pointed to the current set plus",
+   "why": "Only if the helper is a Response method.",
+   "location": "AC-3",
+   "source": "docs/spec/04.http-core.srs.md:5054"
+  },
+  {
+   "requirement_id": "IR-HTTP-013",
+   "classification": "potential-update",
+   "issue": 72,
+   "quote": "the exact `Request` method set asserted by `HttpApiSurfaceTest` is re-pointed to the 0.10.0 set plus",
+   "why": "Only if the helper is a Request method.",
+   "location": "AC-4",
+   "source": "docs/spec/04.http-core.srs.md:4976"
+  },
+  {
+   "requirement_id": "FR-STATIC-011",
+   "classification": "dependency",
+   "issue": 72,
+   "quote": "evaluate Range, ETag and conditional requests in engine-free code of `NaruServe-api`",
+   "why": "Both headers and the helper belong in the same code.",
+   "location": "Requirement",
+   "source": "docs/spec/10.static-files.srs.md:1233"
+  },
+  {
+   "requirement_id": "FR-STATIC-003",
+   "classification": "dependency",
+   "issue": 72,
+   "quote": "Decision: `416` responses from a mount or from `res.file`/`res.download` also carry",
+   "why": "412 should carry nosniff in the same way.",
+   "location": "AC-3",
+   "source": "docs/spec/10.static-files.srs.md:482"
+  },
+  {
+   "requirement_id": "IR-HTTP-008",
+   "classification": "dependency",
+   "issue": 72,
+   "quote": "withHeader",
+   "why": "412 uses the standard error path and may carry ETag; StandardErrors already has reason 412.",
+   "location": "Title",
+   "source": "docs/spec/04.http-core.srs.md:3937"
+  },
+  {
+   "requirement_id": "IR-HTTP-014",
+   "classification": "potential-update",
+   "issue": 73,
+   "quote": "The exact `Response` method set asserted by `HttpApiSurfaceTest` is re-pointed to the current set plus",
+   "why": "New throttle or progress methods on Response change the pinned set.",
+   "location": "AC-3",
+   "source": "docs/spec/04.http-core.srs.md:5054"
+  },
+  {
+   "requirement_id": "IR-HTTP-013",
+   "classification": "potential-update",
+   "issue": 73,
+   "quote": "the exact `Request` method set asserted by `HttpApiSurfaceTest` is re-pointed to the 0.10.0 set plus",
+   "why": "New methods on Request change the pinned set.",
+   "location": "AC-4",
+   "source": "docs/spec/04.http-core.srs.md:4976"
+  },
+  {
+   "requirement_id": "FR-HTTP-030",
+   "classification": "dependency",
+   "issue": 73,
+   "quote": "a second `bodyStream()` returns the same object as the first",
+   "why": "A throttled or observed stream must keep identity, one-read and close rules.",
+   "location": "AC-6",
+   "source": "docs/spec/04.http-core.srs.md:5133"
+  },
+  {
+   "requirement_id": "FR-HTTP-035",
+   "classification": "dependency",
+   "issue": 73,
+   "quote": "isolate a listener's `RuntimeException` so later listeners and the transfer cleanup still run",
+   "why": "Model for progress callbacks; abort must also wake a throttled wait.",
+   "location": "Requirement",
+   "source": "docs/spec/04.http-core.srs.md:5532"
+  },
+  {
+   "requirement_id": "FR-HTTP-037",
+   "classification": "dependency",
+   "issue": 73,
+   "quote": "copy the body after the handler returns",
+   "why": "The throttle runs in the post-handler copy on the worker thread.",
+   "location": "Requirement",
+   "source": "docs/spec/04.http-core.srs.md:5702"
+  },
+  {
+   "requirement_id": "FR-HTTP-014",
+   "classification": "dependency",
+   "issue": 73,
+   "quote": "the copy reads with an 8192-byte buffer",
+   "why": "Chunk size bounds the smallest pacing step and callback rate.",
+   "location": "AC-4",
+   "source": "docs/spec/04.http-core.srs.md:1717"
+  },
+  {
+   "requirement_id": "IR-ENGINE-001",
+   "classification": "dependency",
+   "issue": 73,
+   "quote": "`minBodyRate(int bytesPerSecond)` 240, 1..104857600; `maxWorkers(int)` 64, 1..1024",
+   "why": "Each throttled transfer holds one of 64 workers for its whole length.",
+   "location": "AC-2",
+   "source": "docs/spec/06.engine-adapter.srs.md:64"
+  },
+  {
+   "requirement_id": "FR-ENGINE-003",
+   "classification": "dependency",
+   "issue": 73,
+   "quote": "`minRequestBodyRate` 240 bytes per second",
+   "why": "TinyHttpd 3.1.1 counts only time blocked in a socket read (Connection.bodyRead), so waits outside reads are not charged; prove by socket test.",
+   "location": "Requirement",
+   "source": "docs/spec/06.engine-adapter.srs.md:429"
+  },
+  {
+   "requirement_id": "FR-ENGINE-006",
+   "classification": "dependency",
+   "issue": 73,
+   "quote": "in-flight requests may complete until the deadline and are force-closed only there",
+   "why": "A throttle wait must end on stop and not hold a worker past the deadline.",
+   "location": "AC-1",
+   "source": "docs/spec/06.engine-adapter.srs.md:714"
+  },
+  {
+   "requirement_id": "FR-APP-028",
+   "classification": "dependency",
+   "issue": 73,
+   "quote": "on the same `BodyState` counting path as the other body readers",
+   "why": "Reuse its counts for progress.",
+   "location": "Requirement",
+   "source": "docs/spec/05.application.srs.md:4614"
+  },
+  {
+   "requirement_id": "FR-KT-003",
+   "classification": "dependency",
+   "issue": 73,
+   "quote": "is a Java functional interface annotated `@FunctionalInterface` with exactly one abstract method",
+   "why": "Progress callback shape.",
+   "location": "Requirement",
+   "source": "docs/spec/13.kotlin-compatibility.srs.md:259"
+  },
+  {
+   "requirement_id": "OPS-REL-013",
+   "classification": "potential-update",
+   "issue": 66,
+   "quote": "every current installation coordinate in README, docs/api and examples shall be 0.12.0",
+   "why": "Epic release: 0.13.0 needs a successor, following OPS-REL-010 to OPS-REL-013.",
+   "location": "Requirement",
+   "source": "docs/spec/15.release.srs.md:1812"
+  },
+  {
+   "requirement_id": "OPS-REL-015",
+   "classification": "potential-update",
+   "issue": 66,
+   "quote": "treats the 0.12.0 records as CURRENT for version 0.12.0 and passes",
+   "why": "The evidence gate must move to 0.13.0 records.",
+   "location": "AC-4",
+   "source": "docs/spec/15.release.srs.md:1882"
+  },
+  {
+   "requirement_id": "OPS-REL-017",
+   "classification": "potential-update",
+   "issue": 66,
+   "quote": "shall present 0.12.0 as the published release on Maven Central and GitHub",
+   "why": "Changes only after 0.13.0 is published.",
+   "location": "Requirement",
+   "source": "docs/spec/15.release.srs.md:1996"
+  },
+  {
+   "requirement_id": "FR-KT-001",
+   "classification": "dependency",
+   "issue": 66,
+   "quote": "when a package lacks `@NullMarked`",
+   "why": "Applies to every new public type.",
+   "location": "Requirement",
+   "source": "docs/spec/13.kotlin-compatibility.srs.md:56"
+  },
+  {
+   "requirement_id": "CON-HTTP-002",
+   "classification": "dependency",
+   "issue": 66,
+   "quote": "free of `java.util.Optional`, `java.util.function`, `java.util.stream` and `java.nio.file` types",
+   "why": "Applies to every new public signature.",
+   "location": "Requirement",
+   "source": "docs/spec/04.http-core.srs.md:2501"
+  }
+ ],
+ "scopes": [
+  "ENGINE",
+  "BUILD",
+  "HTTP",
+  "APP",
+  "STATIC",
+  "MULTIPART",
+  "FLOW",
+  "APIKEY",
+  "AUTH",
+  "PROXY",
+  "DX",
+  "REL"
+ ],
+ "status_note": "All 528 live requirements are verified/evolving. The other 37 are discarded (27 evolving, 10 deprecated); none is cited here. issue 66 marks epic-wide release or cross-cutting matches."
+}

@@ -1,8 +1,8 @@
 # usage: snapshot.py <stage>
 import sys,json; sys.path.insert(0,__file__.rsplit('/',1)[0]); from common import *
 s=int(sys.argv[1]); SD=f"{WR}waves/stage-{s}"; os.makedirs(SD,exist_ok=True)
-l=json.loads(sh("speckiwi","list","--format","full","--json")); su=json.loads(sh("speckiwi","summary","--target","0.12.0","--json"))
-json.dump({"transport":"speckiwi-list-json","target":"0.12.0","list":l,"summary":su},open(f"{SD}/readiness-snapshot.json","w"))
+l=json.loads(sh("speckiwi","list","--format","full","--json")); su=json.loads(sh("speckiwi","summary","--target","0.13.0","--json"))
+json.dump({"transport":"speckiwi-list-json","target":"0.13.0","list":l,"summary":su},open(f"{SD}/readiness-snapshot.json","w"))
 # dependency report
 import glob,re
 txt="".join(open(f).read() for f in glob.glob('docs/spec/*.srs.md'))

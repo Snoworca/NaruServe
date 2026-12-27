@@ -13,7 +13,7 @@ app({"event":"intent","verb":"integrate-lane","stage":s,"wave":"all","inputs_dig
 merges=[]
 for w,lid in lanes:
   n=int(w.split('-')[1]); br=f"kiwi/orch/{R}/{lid}"; head=vl[lid]['head']
-  open('/tmp/orch-mm.txt','w').write(f"merge: wave {n} of the naruserve-proxy run into the integration branch\n\nOrch-Run: {R}\nOrch-Verb: integrate-lane\nOrch-Wave: {n}\nOrch-Stage: {s}\nOrch-Lane: {lid}\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n")
+  open('/tmp/orch-mm.txt','w').write(f"merge: wave {n} of the large-file-server run into the integration branch\n\nOrch-Run: {R}\nOrch-Verb: integrate-lane\nOrch-Wave: {n}\nOrch-Stage: {s}\nOrch-Lane: {lid}\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n")
   r=subprocess.run(["git","merge","--no-ff","-q","-F","/tmp/orch-mm.txt",br],capture_output=True,text=True)
   if r.returncode!=0: print("MERGE CONFLICT",w,r.stdout,r.stderr); sys.exit(2)
   mc=sh("git","rev-parse","--short","HEAD"); merges.append(mc)

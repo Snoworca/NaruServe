@@ -2,7 +2,7 @@
 # usage: hostbuild.sh <dir> — full Maven-mode build, prints exit and JUnit totals
 cd "$1" || exit 2
 ./gradlew -PtinyHttpdFromMaven=true build -q > /tmp/orch-build-$(basename "$1").log 2>&1; ec=$?
-python3 - <<'PY'
+/usr/bin/python3 -I - <<'PY'
 import glob,xml.etree.ElementTree as E
 t=f=e=s=0
 for p in glob.glob('**/build/test-results/**/*.xml',recursive=True):

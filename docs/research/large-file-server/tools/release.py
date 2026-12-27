@@ -4,6 +4,6 @@ s=int(sys.argv[1]); applied=json.loads(sys.argv[2]); SD=f"{WR}waves/stage-{s}"; 
 app({"event":"result","verb":"replay-deferred-mutations","stage":s,"wave":"all","proof":{"kind":"fs-exists","ref":f"kiwi/orchestrator/{R}/replay-applied.jsonl"},"outputs":{"applied":applied,"skipped":json.loads(sys.argv[3]) if len(sys.argv)>3 else []}})
 rel=[]
 for l in P['lanes']:
-  w=l['wave'].replace(R+'-',''); wt=f".claude/worktrees/naruserve-proxy-{w}"
+  w=l['wave'].replace(R+'-',''); wt=f".claude/worktrees/large-file-server-{w}"
   if os.path.exists(wt): sh("git","worktree","remove","--force",wt); rel.append(wt)
 app({"event":"result","verb":"release-lane","stage":s,"wave":"all","proof":{"kind":"fs-exists","ref":f"{SD}/{P['lanes'][0]['laneId']}/lane-manifest.json"},"outputs":{"released":rel,"branches_kept":True,"harvested_before_release":True}})

@@ -5,7 +5,7 @@ SD=f"{WR}waves/stage-{s}"; gd=sha(G); snap=f"{SD}/readiness-snapshot.json"; N=no
 viol=[]
 for w in waves:
   for q in reqs_of(N[w]):
-    o=json.loads(sh("speckiwi","orchestrate","readiness","check","--target","0.12.0","--snapshot",snap,"--req",q,"--json",check=False))
+    o=json.loads(sh("speckiwi","orchestrate","readiness","check","--target","0.13.0","--snapshot",snap,"--req",q,"--json",check=False))
     for v in o.get('violations',[]): viol.append({"wave":w,**{k:v.get(k) for k in ('id','status','stability','hardDependenciesSatisfied','lifecycleReady','evidenceDrift','ownershipVerified')}})
 print("readiness violations:",json.dumps(viol))
 if any((not v['lifecycleReady']) or v['evidenceDrift'] or (not v['ownershipVerified']) for v in viol): print("NOT READY"); sys.exit(2)

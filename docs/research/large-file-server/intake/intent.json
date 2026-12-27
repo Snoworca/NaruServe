@@ -1,0 +1,897 @@
+{
+ "key_entities": [
+  "TinyHttpdAdapter",
+  "TlsConfig",
+  "HttpAdapter SPI",
+  "AppFactory SPI",
+  "ServerHandle.url()",
+  "RestApp.start log",
+  "RestApp.rawBodyLimit",
+  "Request.bodyStream",
+  "BodyTooLargeException",
+  "Proxy.bodyLimit",
+  "ContentSource (proposed)",
+  "ResourceResolver",
+  "FileResponder",
+  "Response.file / download",
+  "MultipartOptions.maxFileSize / maxRequestSize",
+  "Auth.Builder.basicAuth (proposed)",
+  "API key / ApiKeyStore",
+  "TokenTransport",
+  "trustedOrigins",
+  "WWW-Authenticate",
+  "Request.checkPreconditions (proposed)",
+  "If-Match / If-Unmodified-Since",
+  "throttle / onProgress / ProgressListener (proposed)",
+  "minBodyRate / writeTimeout"
+ ],
+ "ambiguities": [
+  {
+   "id": "Q-1",
+   "issue": 67,
+   "question": "Shape of the TLS entry point on the adapter?",
+   "options": [
+    "new TinyHttpdAdapter(TlsConfig)",
+    "static factory TinyHttpdAdapter.https(tls)",
+    "constructor taking a Configurer<TinyHttpd.Builder>"
+   ],
+   "default": "Add public TinyHttpdAdapter(TlsConfig tls); null throws NullPointerException; the no-arg constructor stays plain HTTP. One listener on the listen(port) port.",
+   "reason": "The PRD names this shape; a raw builder hook would let apps bypass the NaruServe limits.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-2",
+    "PRD-3",
+    "PRD-10"
+   ]
+  },
+  {
+   "id": "Q-2",
+   "issue": 67,
+   "question": "How does an app reach a TLS adapter from the one-line entry points? RestApp.create() and RestApp.start(port, routes) always use the AppFactory adapter, and only start() writes the 'Listening on' line, so today no TLS app could get an https start log.",
+   "options": [
+    "RestApp.builder().httpAdapter(...).jsonCodec(...) only; the start log is reachable only through a custom AppFactory",
+    "add RestApp.create(HttpAdapter) and RestApp.start(int, HttpAdapter, Configurer<RestApp>), backed by a default method on the AppFactory SPI"
+   ],
+   "default": "Add create(HttpAdapter) and start(int, HttpAdapter, Configurer<RestApp>) that keep the bootstrap codec and logger; builder() keeps working and logs nothing.",
+   "reason": "PRD-9 requires an https start log, only start() logs, and the overload takes a neutral HttpAdapter, so Core gains no TLS API.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-3",
+    "PRD-4",
+    "PRD-9"
+   ]
+  },
+  {
+   "id": "Q-3",
+   "issue": 67,
+   "question": "How does Core learn the scheme for ServerHandle.url() and the start log?",
+   "options": [
+    "default method boolean isSecure() (false) on the HttpAdapter SPI",
+    "String scheme() on the SPI",
+    "infer from the port"
+   ],
+   "default": "Add a default boolean secure indicator returning false to HttpAdapter; ServerHandle.url() and every URL in the start line, including the wildcard-bind variants, use https when it is true.",
+   "reason": "A default method keeps custom adapters source compatible and existing output byte-identical.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-4",
+    "PRD-9",
+    "PRD-10"
+   ]
+  },
+  {
+   "id": "Q-4",
+   "issue": 67,
+   "question": "Is an additional plain-HTTP listener or HTTP-to-HTTPS redirect offered with TLS?",
+   "options": [
+    "no",
+    "second port",
+    "redirect listener"
+   ],
+   "default": "No. One app serves one listener; run a second RestApp for a redirect.",
+   "reason": "Matches Node, where https.createServer listens on one port, and the PRD does not ask for it.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-2"
+   ]
+  },
+  {
+   "id": "Q-5",
+   "issue": 67,
+   "question": "Which artifacts expose tinyhttpd-core at compile scope?",
+   "options": [
+    "api dependency in naruserve-tinyhttpd only",
+    "also re-export naruserve-tinyhttpd from naruserve and naruserve-android"
+   ],
+   "default": "naruserve-tinyhttpd declares tinyhttpd-core as api (tinyhttpd-websocket stays implementation). naruserve keeps the adapter at runtime scope; TLS apps add naruserve-tinyhttpd to their dependencies, and the docs say so.",
+   "reason": "Smallest exposure that makes the constructor compile; apps without TLS see no new compile types.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-5"
+   ]
+  },
+  {
+   "id": "Q-6",
+   "issue": 67,
+   "question": "With TLS on and proxy trust configured, what is req.isSecure() when a trusted peer sends X-Forwarded-Proto: http?",
+   "options": [
+    "existing rule: a trusted header overrides the socket",
+    "TLS always wins"
+   ],
+   "default": "Keep the documented rule (false).",
+   "reason": "app.md already documents this case and PRD-10 forbids changing existing behaviour.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-7",
+    "PRD-11"
+   ]
+  },
+  {
+   "id": "Q-7",
+   "issue": 67,
+   "question": "Are the client certificate (mTLS) and TLS session exposed on Request?",
+   "options": [
+    "no",
+    "new Request accessor"
+   ],
+   "default": "No. TlsConfig.clientAuth can still reject clients in the handshake.",
+   "reason": "Not requested, and it would put a TLS API in Core.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-3"
+   ]
+  },
+  {
+   "id": "Q-8",
+   "issue": 68,
+   "question": "New maximum of rawBodyLimit and bodyStream(maxBytes)?",
+   "options": [
+    "1 TiB (1099511627776)",
+    "16 GiB / 64 GiB",
+    "Long.MAX_VALUE"
+   ],
+   "default": "1..1099511627776; default stays 1 MiB; out of range stays IllegalArgumentException.",
+   "reason": "PRD-65 proposes it: finite, above any realistic single file on these devices.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-12",
+    "PRD-14",
+    "PRD-65"
+   ]
+  },
+  {
+   "id": "Q-9",
+   "issue": 68,
+   "question": "Do jsonLimit and formLimit keep the 1 GiB maximum although they share a constant with the raw limit?",
+   "options": [
+    "split the constants",
+    "raise all"
+   ],
+   "default": "Split them; JSON and form stay at 1 GiB.",
+   "reason": "PRD-13 states it; those bodies are held in memory.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-13"
+   ]
+  },
+  {
+   "id": "Q-10",
+   "issue": 68,
+   "question": "Is Proxy.bodyLimit raised too?",
+   "options": [
+    "yes, same 1 TiB maximum",
+    "keep 1 GiB"
+   ],
+   "default": "Yes. Its default stays the app's rawBodyLimit and totalTimeout stays 5 minutes; the docs tell large-transfer mounts to raise totalTimeout.",
+   "reason": "The proxy reads through bodyStream(n), so a lower cap would block uploads the app accepts.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-15",
+    "PRD-67"
+   ]
+  },
+  {
+   "id": "Q-11",
+   "issue": 69,
+   "question": "Name and shape of the source abstraction? The public ResourceResolver exists but is path-keyed and has no open-at-offset.",
+   "options": [
+    "new interface ContentSource",
+    "reuse or extend ResourceResolver",
+    "abstract class"
+   ],
+   "default": "New public interface com.snoworca.naruserve.ContentSource: long length(), long lastModified() (epoch ms), @Nullable String etag(), InputStream open(long offset) throws IOException, default void close() throws IOException. ResourceResolver stays unchanged and unaccepted by public methods.",
+   "reason": "IR-STATIC-001 AC-3 forbids Response methods taking ResourceResolver, and seeking needs an offset; File.length()/lastModified() names are familiar.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-20",
+    "PRD-22",
+    "PRD-25"
+   ]
+  },
+  {
+   "id": "Q-12",
+   "issue": 69,
+   "question": "Which Response methods accept a source, and where does the content type come from?",
+   "options": [
+    "res.file(source, contentType) and res.download(source, filename)",
+    "contentType() on the source",
+    "new method res.source(...)"
+   ],
+   "default": "Overloads: file(ContentSource source, String contentType), and download(ContentSource source, String filename) with the type taken from the filename extension like download(File, filename). Added as default methods throwing UnsupportedOperationException, as IR-HTTP-014 did.",
+   "reason": "Same verbs as the File API; the explicit type mirrors res.stream(in, contentType) because a source has no extension.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-20",
+    "PRD-24",
+    "PRD-28"
+   ]
+  },
+  {
+   "id": "Q-13",
+   "issue": 69,
+   "question": "Who opens and who closes?",
+   "options": [
+    "framework opens and closes; the source has a close hook",
+    "app opens; framework closes only the stream"
+   ],
+   "default": "The framework calls open(offset) at most once, only when a body is sent, never for HEAD, 304, 412 or 416. It closes the returned stream once and then calls source.close() exactly once on every outcome, including refusal before the commit. The app never closes it after the hand-over.",
+   "reason": "Same ownership rule as res.stream, and an Android file descriptor must be released even when nothing is opened.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-25",
+    "PRD-26"
+   ]
+  },
+  {
+   "id": "Q-14",
+   "issue": 69,
+   "question": "What if a source cannot seek?",
+   "options": [
+    "open(offset) contract: the source skips internally",
+    "framework falls back to open(0) and skips"
+   ],
+   "default": "open(offset) must return a stream positioned at offset; a source that cannot seek skips inside open. The framework never re-reads or skips.",
+   "reason": "One contract, and it proves that the prefix is not read when seeking is possible.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-25",
+    "PRD-27"
+   ]
+  },
+  {
+   "id": "Q-15",
+   "issue": 69,
+   "question": "ETag form and strength supplied by a source?",
+   "options": [
+    "quoted entity tag as sent, strong or W/",
+    "bare value quoted by the framework"
+   ],
+   "default": "etag() returns the complete quoted tag, optionally W/-prefixed; an invalid tag throws IllegalArgumentException before the commit. Weak tags match If-None-Match but never If-Range or If-Match. null means no ETag header; the framework does not derive one from length and time.",
+   "reason": "Same format as ResourceResolver.etag and RFC 9110; a derived strong tag could be false for non-file data.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-20",
+    "PRD-24",
+    "PRD-47"
+   ]
+  },
+  {
+   "id": "Q-16",
+   "issue": 69,
+   "question": "What if the length or modified time is unknown?",
+   "options": [
+    "-1 means unknown",
+    "reject"
+   ],
+   "default": "lastModified() -1 omits Last-Modified and skips date conditions. length() -1 sends a full 200 with adapter framing, no Accept-Ranges, and ignores Range. Values below -1 throw IllegalArgumentException.",
+   "reason": "Android providers may not report a size; -1 already means unknown in res.relay.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-20",
+    "PRD-24"
+   ]
+  },
+  {
+   "id": "Q-17",
+   "issue": 69,
+   "question": "What if the stream ends before the declared length or the source changes while being answered?",
+   "options": [
+    "abort the response",
+    "retry as for File"
+   ],
+   "default": "Read the metadata once per response; a short stream aborts the connection, a longer one is cut. No stat-and-retry.",
+   "reason": "Same rule as res.relay; the File retry depends on re-reading the file system.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-24",
+    "PRD-27"
+   ]
+  },
+  {
+   "id": "Q-18",
+   "issue": 69,
+   "question": "Can staticFiles mount sources?",
+   "options": [
+    "no",
+    "staticFiles(prefix, provider)"
+   ],
+   "default": "No; only res.file and res.download.",
+   "reason": "The PRD asks for response support only and keeps static files unchanged.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-20",
+    "PRD-28"
+   ]
+  },
+  {
+   "id": "Q-19",
+   "issue": 70,
+   "question": "New maximum of maxFileSize and maxRequestSize?",
+   "options": [
+    "1 TiB both",
+    "8/16 GiB"
+   ],
+   "default": "1..1099511627776 for both; defaults 32 MiB and 64 MiB stay; maxParts and memoryThreshold are unchanged.",
+   "reason": "PRD-66 aligns it with the raw body maximum.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-29",
+    "PRD-30",
+    "PRD-66"
+   ]
+  },
+  {
+   "id": "Q-20",
+   "issue": 70,
+   "question": "Status when the temporary disk is full?",
+   "options": [
+    "keep HttpException(500)",
+    "507 Insufficient Storage"
+   ],
+   "default": "Keep 500 and delete the temporary files.",
+   "reason": "multipart.md documents 500; the PRD only asks for cleanup.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-33"
+   ]
+  },
+  {
+   "id": "Q-21",
+   "issue": 70,
+   "question": "Is streaming a part to the app without a temporary file offered?",
+   "options": [
+    "no",
+    "part streaming API"
+   ],
+   "default": "No. Large parts still spool to tempDirectory; the docs state the disk space needed and point to bodyStream for direct writes.",
+   "reason": "The issue only raises limits.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-29",
+    "PRD-31"
+   ]
+  },
+  {
+   "id": "Q-22",
+   "issue": 71,
+   "question": "Builder option name and arguments?",
+   "options": [
+    ".basicAuth(String... prefixes)",
+    ".apiKeyBasic(path)",
+    ".permitBasic(path)"
+   ],
+   "default": "Auth.Builder.basicAuth(String... prefixes); repeated calls add; not calling it leaves Basic off.",
+   "reason": "Varargs prefixes mirror .protectOnly(prefix...), and basicAuth recalls express-basic-auth.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-34"
+   ]
+  },
+  {
+   "id": "Q-23",
+   "issue": 71,
+   "question": "How is the path matched?",
+   "options": [
+    "prefix at segment boundary, normalised like protectOnly",
+    "exact raw path like permit"
+   ],
+   "default": "The prefix and everything below it, on the normalised path used by protectOnly. ASCII only; '/' is allowed. Paths with dot segments or undecodable escapes never accept Basic. The auth mount and admin endpoints never accept Basic, and a prefix inside the mount is a build() violation.",
+   "reason": "WebDAV needs a whole subtree; ambiguous paths should not widen what is accepted.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-34",
+    "PRD-39"
+   ]
+  },
+  {
+   "id": "Q-24",
+   "issue": 71,
+   "question": "What if .basicAuth is set without .apiKeys(store)?",
+   "options": [
+    "build() violation",
+    "ignore with WARN"
+   ],
+   "default": "AuthConfigException, aggregated with the other violations.",
+   "reason": "The password can only be an API key, so the option could never succeed.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-35"
+   ]
+  },
+  {
+   "id": "Q-25",
+   "issue": 71,
+   "question": "Does .basicAuth itself protect the path? A prefix that is public or outside .protectOnly would never challenge, so Basic clients would never send credentials.",
+   "options": [
+    "it only adds a credential type; build() rejects a prefix wholly public",
+    "it also protects the path"
+   ],
+   "default": "It only adds a credential type. A prefix wholly outside the protected range is a build() violation. On public subpaths valid Basic attaches the principal and invalid Basic is anonymous.",
+   "reason": "Keeps one source of truth for protection and surfaces the misconfiguration at build time.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-34",
+    "PRD-38"
+   ]
+  },
+  {
+   "id": "Q-26",
+   "issue": 71,
+   "question": "Challenge content on Basic paths?",
+   "options": [
+    "Basic only",
+    "Basic first, then the existing challenges in the same header",
+    "separate header lines"
+   ],
+   "default": "One header: Basic realm=\"NaruServe\", charset=\"UTF-8\", followed by the existing Bearer and key-scheme challenges. Other paths are unchanged. Client compatibility with the combined header must be tested.",
+   "reason": "auth.md promises exactly one WWW-Authenticate header, and the other schemes still work there.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-38"
+   ]
+  },
+  {
+   "id": "Q-27",
+   "issue": 71,
+   "question": "Is the realm configurable?",
+   "options": [
+    "fixed",
+    "optional .basicRealm(String)"
+   ],
+   "default": "Fixed \"NaruServe\"; no option in 0.13.0.",
+   "reason": "Not requested, and it can be added later without a break.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-38"
+   ]
+  },
+  {
+   "id": "Q-28",
+   "issue": 71,
+   "question": "How are username and key parsed and compared?",
+   "options": [
+    "normalise like login and split at the first colon",
+    "byte-exact"
+   ],
+   "default": "UTF-8, split at the first ':'; the name is normalised as at login (NFKC, lower case) and compared with the key owner's username after the key check. Malformed values, wrong name, account password, expired or revoked key all give the same 401 invalid_api_key. Usernames containing ':' cannot use Basic.",
+   "reason": "Same username rule as login, and one code reveals nothing about which half was wrong.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-37",
+    "PRD-40"
+   ]
+  },
+  {
+   "id": "Q-29",
+   "issue": 71,
+   "question": "Do Basic failures count against a limit, and are key rules applied?",
+   "options": [
+    "reuse the API key rules",
+    "separate limiter"
+   ],
+   "default": "Reuse them: apiKeyFailureLimit per IP, 429, scopes, getApiKeyId() set, requireRole gives 403 api_key_not_allowed. Password hashing and login limits are never touched.",
+   "reason": "Basic is another transport for the same key.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-35",
+    "PRD-37",
+    "PRD-40"
+   ]
+  },
+  {
+   "id": "Q-30",
+   "issue": 71,
+   "question": "Do other credentials still work on a Basic path, and what if two arrive?",
+   "options": [
+    "all configured credentials work alone; two are 400",
+    "Basic only",
+    "Basic wins"
+   ],
+   "default": "Bearer, ApiKey and cookie keep working alone. Basic plus a naru_at cookie that the transport reads is 400 invalid_request; in HEADER mode the cookie is absent, so Basic succeeds. Outside Basic paths the Basic header is ignored and the cookie authenticates.",
+   "reason": "PRD-68 and the existing multiple-credential rule.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-36",
+    "PRD-39",
+    "PRD-43",
+    "PRD-63",
+    "PRD-68"
+   ]
+  },
+  {
+   "id": "Q-31",
+   "issue": 71,
+   "question": "Which Basic requests get the cross-origin check, and what about Referer and Origin: null?",
+   "options": [
+    "every method except GET, HEAD, OPTIONS",
+    "POST, PUT, PATCH, DELETE only"
+   ],
+   "default": "Every method except GET, HEAD, OPTIONS, so MOVE, COPY, MKCOL, LOCK and PROPPATCH are covered. An Origin that is neither the request's own nor in trustedOrigins, including null, is 403 csrf_failed; without Origin the request passes and Referer is not consulted. No X-CSRF-Token. Active in every transport mode.",
+   "reason": "PRD-69; WebDAV adds write methods that the cookie list does not name.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-42",
+    "PRD-69"
+   ]
+  },
+  {
+   "id": "Q-32",
+   "issue": 71,
+   "question": "Does Basic authenticate WebSocket upgrades?",
+   "options": [
+    "no",
+    "yes, like an API key"
+   ],
+   "default": "No; an upgrade with only Basic is 401 without a Basic challenge.",
+   "reason": "Browsers attach Basic to cross-site handshakes automatically, and no requested client needs it.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-34",
+    "PRD-42"
+   ]
+  },
+  {
+   "id": "Q-33",
+   "issue": 71,
+   "question": "Order of the insecure-transport check and the challenge?",
+   "options": [
+    "403 first",
+    "401 challenge first"
+   ],
+   "default": "403 insecure_transport first, without a Basic challenge, so a client is never invited to send a key in clear text.",
+   "reason": "Same order as the documented key checks.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-41"
+   ]
+  },
+  {
+   "id": "Q-34",
+   "issue": 72,
+   "question": "Which responses and methods evaluate the two headers?",
+   "options": [
+    "GET and HEAD of staticFiles, res.file, res.download and sources",
+    "every method"
+   ],
+   "default": "GET and HEAD of all file responses, as the existing conditionals. A missing file stays 404.",
+   "reason": "The current file code evaluates conditionals only for GET and HEAD.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-44",
+    "PRD-49"
+   ]
+  },
+  {
+   "id": "Q-35",
+   "issue": 72,
+   "question": "Form of the 412 file response?",
+   "options": [
+    "same path as 416",
+    "empty body"
+   ],
+   "default": "412 through the same error renderer as 416, keeping ETag and Last-Modified; evaluated before If-None-Match, If-Range and Range.",
+   "reason": "Consistent with the existing 416; RFC 9110 order.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-44",
+    "PRD-46"
+   ]
+  },
+  {
+   "id": "Q-36",
+   "issue": 72,
+   "question": "Helper API for app handlers?",
+   "options": [
+    "throwing req.checkPreconditions(...)",
+    "boolean like Express req.fresh",
+    "res method that sends 412"
+   ],
+   "default": "void req.checkPreconditions(@Nullable String etag, long lastModified) throws HttpException(412) when a condition fails; call it before reading the body or changing anything.",
+   "reason": "req.queryInt already throws HttpException(400), and a throw cannot be ignored by mistake.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-45",
+    "PRD-46"
+   ]
+  },
+  {
+   "id": "Q-37",
+   "issue": 72,
+   "question": "How does an app get the ETag that res.file sends? The derivation is internal.",
+   "options": [
+    "overload taking File",
+    "public ETag utility"
+   ],
+   "default": "Add checkPreconditions(File), using the same validators as res.file; a missing file counts as not existing.",
+   "reason": "Otherwise the common PUT-over-a-file case cannot match the tag the client received.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-45"
+   ]
+  },
+  {
+   "id": "Q-38",
+   "issue": 72,
+   "question": "How is a not-yet-existing resource expressed?",
+   "options": [
+    "(null, -1)",
+    "separate method"
+   ],
+   "default": "etag null and lastModified -1 mean it does not exist: any If-Match, including *, is 412 and If-Unmodified-Since is ignored. An existing resource must pass at least one validator.",
+   "reason": "RFC 9110: If-Match * is false without a current representation; -1 already means absent.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-45",
+    "PRD-47"
+   ]
+  },
+  {
+   "id": "Q-39",
+   "issue": 72,
+   "question": "Does the helper also evaluate If-None-Match for writes (PUT with If-None-Match: * means create only)?",
+   "options": [
+    "yes, 412 on a match for methods other than GET and HEAD",
+    "no"
+   ],
+   "default": "Yes, after the two new headers, with weak comparison; ignored by the helper on GET and HEAD.",
+   "reason": "RFC 9110 order, and create-only PUT is the other half of overwrite protection. This goes slightly beyond the two headers the issue names.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-44",
+    "PRD-45"
+   ]
+  },
+  {
+   "id": "Q-40",
+   "issue": 72,
+   "question": "Unparsable dates, sub-second times and weak tags?",
+   "options": [
+    "RFC 9110 rules",
+    "reject with 400"
+   ],
+   "default": "An invalid If-Unmodified-Since is ignored; times compare in whole seconds; a weak tag on either side never satisfies If-Match; repeated If-Match lines are joined.",
+   "reason": "Matches the existing date parsing and RFC 9110.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-47",
+    "PRD-48"
+   ]
+  },
+  {
+   "id": "Q-41",
+   "issue": 73,
+   "question": "Names of the per-request methods?",
+   "options": [
+    "throttle(bytesPerSecond) and onProgress(listener) on both req and res",
+    "rateLimit(...)",
+    "options object"
+   ],
+   "default": "res.throttle(long), res.onProgress(ProgressListener), req.throttle(long), req.onProgress(ProgressListener). The res methods return Response; the req methods return Request.",
+   "reason": "In Express 'rate limit' means request counting, and onProgress sits beside onAbort.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-50"
+   ]
+  },
+  {
+   "id": "Q-42",
+   "issue": 73,
+   "question": "Listener signature?",
+   "options": [
+    "(long transferred, long total)",
+    "event object"
+   ],
+   "default": "@FunctionalInterface ProgressListener { void onProgress(long transferred, long total) throws Exception; } with total -1 when unknown. transferred counts body bytes without headers or chunk framing; for a 206, total is the length of the range.",
+   "reason": "Works as a Kotlin lambda; -1 is the existing unknown marker.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-53"
+   ]
+  },
+  {
+   "id": "Q-43",
+   "issue": 73,
+   "question": "Callback frequency?",
+   "options": [
+    "time-based cap",
+    "byte-based cap"
+   ],
+   "default": "At most one call per 200 ms per transfer, plus one final call when the transfer completes normally. No final call on abort (res.onAbort reports it) and none for bodyless responses.",
+   "reason": "A time cap bounds the cost at any speed, and the final call lets a UI reach 100%.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-53"
+   ]
+  },
+  {
+   "id": "Q-44",
+   "issue": 73,
+   "question": "Callback thread, and exceptions?",
+   "options": [
+    "transfer thread, synchronous",
+    "separate executor"
+   ],
+   "default": "The thread copying the body; a slow callback slows that transfer. Exceptions are logged once per transfer and the transfer continues; later calls still run.",
+   "reason": "No extra thread on small devices; the isolation matches onAbort listeners.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-51",
+    "PRD-54"
+   ]
+  },
+  {
+   "id": "Q-45",
+   "issue": 73,
+   "question": "Range and accuracy of the rate?",
+   "options": [
+    "1..1 TiB/s, within 10% on transfers of 5 s or more",
+    "no tolerance stated"
+   ],
+   "default": "1..1099511627776 bytes/s, otherwise IllegalArgumentException; the average stays within 10% for transfers lasting at least 5 seconds, with bursts of at most 100 ms of the rate or one byte.",
+   "reason": "Every NaruServe setting has a finite range; short transfers cannot be averaged fairly.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-52"
+   ]
+  },
+  {
+   "id": "Q-46",
+   "issue": 73,
+   "question": "Which bodies are covered?",
+   "options": [
+    "all response bodies except SSE and WebSocket; raw bodyStream only",
+    "also JSON, form and multipart"
+   ],
+   "default": "Response: send, json, stream, relay, file, download. Request: only bodyStream, so the proxy upload is covered too. Not body(), form() or parts().",
+   "reason": "PRD-50 names response bodies and raw request bodies.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-50"
+   ]
+  },
+  {
+   "id": "Q-47",
+   "issue": 73,
+   "question": "When may they be set?",
+   "options": [
+    "before the transfer starts",
+    "any time"
+   ],
+   "default": "res: before the response is committed; req: before bodyStream is first called. Later calls throw IllegalStateException; a repeated call replaces the value.",
+   "reason": "Same rule as status and header, and an unused transfer path needs no checks.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-50",
+    "PRD-51"
+   ]
+  },
+  {
+   "id": "Q-48",
+   "issue": 73,
+   "question": "How does throttling avoid minBodyRate and writeTimeout cuts?",
+   "options": [
+    "wait outside socket reads and writes",
+    "disable the timeouts for the transfer"
+   ],
+   "default": "Wait between small reads and writes, never inside one; both limits stay active against slow peers. In TinyHttpd, minBodyRate counts only time blocked on the socket and writeTimeout covers one write call. The servlet docs note that container rate limits are outside NaruServe.",
+   "reason": "Keeps slowloris protection while a deliberately slow transfer survives.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-56"
+   ]
+  },
+  {
+   "id": "Q-49",
+   "issue": 73,
+   "question": "What does shutdown do to a throttled transfer?",
+   "options": [
+    "lift the throttle at STOPPING and let it finish within the timeout",
+    "abort at STOPPING",
+    "stay throttled until the deadline"
+   ],
+   "default": "At STOPPING the wait ends and the transfer continues unthrottled within the shutdown timeout, then is force-closed. An abort wakes the wait at once and closes the source.",
+   "reason": "Satisfies 'ends the wait at once' and keeps the documented graceful shutdown.",
+   "needs_user": false,
+   "prd_items": [
+    "PRD-55"
+   ]
+  }
+ ],
+ "contradictions": [
+  {
+   "a": "PRD-2: public constructor taking TinyHttpd's TlsConfig",
+   "b": "FR-ENGINE-011 AC-1 (no TinyHttpd type in any public signature) and AC-5 (no class references TlsConfig), both verified and tested by AdapterSurfaceTest",
+   "resolution": "Amend both criteria first: TlsConfig in that one constructor is the only allowed engine type; tls wiring is allowed in the adapter."
+  },
+  {
+   "a": "PRD-5: expose tinyhttpd-core from naruserve-tinyhttpd",
+   "b": "build.gradle checkDependencyRules: TinyHttpd must stay off the compile classpath of every other module. An api dependency should make it appear transitively in modules that depend on the adapter (inferred, not run)",
+   "resolution": "Amend the rule to allow tinyhttpd-core arriving through NaruServe-tinyhttpd; keep the ban on direct declarations and on Core references."
+  },
+  {
+   "a": "PRD-9: https start log",
+   "b": "Only RestApp.start(port, routes) logs, and it always uses the AppFactory adapter, so a TLS adapter cannot reach it",
+   "resolution": "Q-2: add create/start overloads taking an HttpAdapter."
+  },
+  {
+   "a": "PRD-2, PRD-7, PRD-8: TLS and WSS in the adapter",
+   "b": "OPS-REL-006, defaults.md, auth.md and the insecure_transport WARN say TinyHttpd has no TLS; OPS-REL-006 and object.md 14.3/20.3 ask for separate API 21 TLS and certificate tests",
+   "resolution": "Supersede the statements and update the WARN text. Verify on JVM sockets and with the API 21 signature check; document that Android 5.0 TLS was not tested on a device."
+  },
+  {
+   "a": "U-2: the user asks whether HTTPS need not be attached to NaruServe",
+   "b": "PRD-2: add the constructor",
+   "resolution": "U-4 settles it: the user approved the TLS issue as recommended."
+  },
+  {
+   "a": "PRD-12, PRD-65: raw limit up to 1 TiB",
+   "b": "FR-HTTP-031, IR-APP-009 and the docs fix the range at 1..1073741824",
+   "resolution": "Update the requirements, boundary tests and docs; defaults do not change."
+  },
+  {
+   "a": "PRD-15, PRD-67: Proxy.bodyLimit up to 1 TiB",
+   "b": "proxy.md fixes 1 GiB, and the default totalTimeout of 5 minutes cuts long transfers anyway",
+   "resolution": "Raise the maximum, keep the timeout default, document raising totalTimeout."
+  },
+  {
+   "a": "PRD-29, PRD-66: multipart up to 1 TiB",
+   "b": "multipart.md and defaults.md fix 4 GiB",
+   "resolution": "Update the range and boundary tests; defaults do not change."
+  },
+  {
+   "a": "PRD-20: source with open-at-offset",
+   "b": "object.md line 522 plans ResourceResolver for SAF sources, while IR-STATIC-001 AC-3 forbids Response methods accepting it",
+   "resolution": "Add the separate ContentSource type (Q-11); leave ResourceResolver as it is and record the deviation."
+  },
+  {
+   "a": "PRD-28: res.file, res.download and static behaviour does not change",
+   "b": "PRD-44: file responses start answering 412",
+   "resolution": "PRD-49 bounds it: only requests carrying If-Match or If-Unmodified-Since change; list it in the change notes."
+  },
+  {
+   "a": "PRD-38: Basic challenge on designated paths",
+   "b": "auth.md: every auth 401 has one WWW-Authenticate header starting with Bearer",
+   "resolution": "Keep one header; put Basic first on designated paths only (Q-26)."
+  },
+  {
+   "a": "PRD-69: a Basic write without Origin is allowed",
+   "b": "SEC-FLOW-007: cookie writes without Origin and Referer fail; auth.md: API key requests need no CSRF check",
+   "resolution": "Add a separate Basic rule; cookie and ApiKey-scheme rules stay unchanged."
+  },
+  {
+   "a": "PRD-36, PRD-63: web cookie and Basic together in one app",
+   "b": "PRD-68: Basic plus naru_at is 400. naru_at has Path=/, so a browser logged in to the web UI that also sends Basic to the designated path always gets 400",
+   "resolution": "Keep PRD-68: the promise is per path and client, and WebDAV clients send no naru_at. Document that browsers should use the cookie alone there, or a separate host."
+  },
+  {
+   "a": "PRD-55: shutdown ends the throttle wait at once",
+   "b": "app.md: shutdown waits for in-flight requests until the timeout",
+   "resolution": "End the wait, not the transfer: continue unthrottled within the timeout (Q-49)."
+  },
+  {
+   "a": "PRD-64: publish 0.13.0 to Maven Central",
+   "b": "Epic text in U-1: publishing needs separate approval",
+   "resolution": "U-5 is the later user instruction and gives that approval; publish only after the PRD-60 to PRD-62 checks pass."
+  }
+ ]
+}

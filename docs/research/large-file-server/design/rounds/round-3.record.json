@@ -1,0 +1,1023 @@
+{
+ "loop": "D",
+ "scope": "design",
+ "roundIndex": 3,
+ "mode": "normal",
+ "cap": 20,
+ "streakBefore": 0,
+ "frozenDenominator": 167,
+ "verifiers": [
+  "design-verifier-r3"
+ ],
+ "rows": [
+  {
+   "id": "Q-1",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-2",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-3",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-4",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-5",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-6",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-7",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-8",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-9",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-10",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-11",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-12",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-13",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-14",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-15",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-16",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-17",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-18",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-19",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-20",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-21",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-22",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-23",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-24",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-25",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-26",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-27",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-28",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-29",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-30",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-31",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-32",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-33",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-34",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-35",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-36",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-37",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-38",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-39",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-40",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-41",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-42",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-43",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-44",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-45",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-46",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-47",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-48",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "Q-49",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-001",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-002",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-003",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-004",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-005",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-006",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-007",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-008",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-009",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-010",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-011",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-012",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-013",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-014",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-015",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-016",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-017",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-018",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-019",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-020",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-021",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-022",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-023",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-024",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-025",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-026",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-027",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-028",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-029",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-030",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-031",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-032",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-033",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-034",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-035",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-036",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-037",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-038",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-039",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-040",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-041",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-042",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-043",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-044",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-045",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-046",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-047",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-048",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-049",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-050",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-051",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-052",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-053",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-054",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-055",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-056",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-057",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-058",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-059",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-060",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-061",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-062",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-063",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-064",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-065",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-066",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-067",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-068",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-069",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-070",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-071",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-072",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-073",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-074",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-075",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-076",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-077",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-078",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-079",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-080",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-081",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-082",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-083",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-084",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-085",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-086",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-087",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-088",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-089",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-090",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-091",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-092",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-093",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-094",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-095",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-096",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-097",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-098",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "D-099",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "I-001",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "I-002",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "I-003",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "I-004",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "I-005",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "I-006",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-001",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-002",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-003",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-004",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-005",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-006",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-007",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-008",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-009",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-010",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-011",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-012",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  },
+  {
+   "id": "C-013",
+   "verdict": "pass",
+   "kept": false,
+   "verifier": "design-verifier-r3"
+  }
+ ],
+ "fixAppliedThisRound": false,
+ "regression": {
+  "failingTests": [],
+  "baselineFailingTests": [],
+  "exitCode": 0
+ },
+ "residual": []
+}
