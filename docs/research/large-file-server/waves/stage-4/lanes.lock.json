@@ -1,0 +1,64 @@
+{
+  "lane_cap": 4,
+  "depends": {
+    "2026-12-27.NaruServe.large-file-server-wave-11": [],
+    "2026-12-27.NaruServe.large-file-server-wave-12": []
+  },
+  "declaration": "docs/research/large-file-server/waves/waves.json",
+  "declaration_digests": {
+    "2026-12-27.NaruServe.large-file-server-wave-11": "48852eb4bc270305655c61651220c747dcc644ca103e7bdc2435728c37d89494",
+    "2026-12-27.NaruServe.large-file-server-wave-12": "ddd7d752e16bed4c3e7e130a6687b5bfa00d9f284bb51e6b0f305567b806ad48"
+  },
+  "sds_digests": {},
+  "lane_count": 2,
+  "stage_count": 1,
+  "lanes": [
+    {
+      "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-11",
+      "stage": 1,
+      "wave": "2026-12-27.NaruServe.large-file-server-wave-11",
+      "sds": null,
+      "writeSet": [
+        "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+        "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicCredentials.java",
+        "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/TransportCredentials.java",
+        "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java",
+        "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+        "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java",
+        "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/utils/auth/BasicAuthKotlinTest.kt",
+        "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+        "docs/api/auth.md",
+        "docs/api/en/auth.md",
+        "docs/api/en/express-migration.md",
+        "docs/api/express-migration.md",
+        "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java"
+      ]
+    },
+    {
+      "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-12",
+      "stage": 1,
+      "wave": "2026-12-27.NaruServe.large-file-server-wave-12",
+      "sds": null,
+      "writeSet": [
+        "NaruServe-api/src/main/java/com/snoworca/naruserve/ProgressListener.java",
+        "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+        "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+        "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+        "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+        "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+        "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferCoverageTest.java",
+        "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "index": 1,
+      "laneIds": [
+        "lane-2026-12-27.NaruServe.large-file-server-wave-11",
+        "lane-2026-12-27.NaruServe.large-file-server-wave-12"
+      ]
+    }
+  ],
+  "conflicts": []
+}
