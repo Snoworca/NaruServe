@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -528,6 +529,27 @@ public class BuildChecksTest {
             ":NaruServe-filelog|testCompileClasspath"}) {
             assertTrue(reached, report.contains(reached + "|com.snoworca:tinyhttpd-core:3.1.1"));
         }
+    }
+
+    // CON-BUILD-022 AC-4 — the same on NaruServe-android, whose test classpaths carry a version constraint on every
+    // artifact of the main one: a constraint is no declaration
+    @Test
+    public void con_BUILD_022_AC4_coreThroughTheAdapterPassesOnAndroid() throws IOException {
+        assumeTrue(BuildLayoutTest.androidIncluded());
+        appendBuild("project(':NaruServe-android') { dependencies { api project(':NaruServe-tinyhttpd') } }");
+        BuildResult result = runnerWithOuterSdk(":checkDependencyRules").build();
+        assertEquals(TaskOutcome.SUCCESS, result.task(":checkDependencyRules").getOutcome());
+    }
+
+    // CON-BUILD-022 AC-5 — a version constraint on the adapter is no dependency on it, so it excuses no leaked core
+    @Test
+    public void con_BUILD_022_AC5_aConstraintOnTheAdapterExcusesNoLeakedCore() throws IOException {
+        appendBuild("project(':NaruServe') { dependencies { api project(':NaruServe-tinyhttpd') } }\n"
+                + "project(':NaruServe-kotlin') { dependencies { constraints {\n"
+                + "    implementation project(':NaruServe-tinyhttpd')\n"
+                + "} } }");
+        String out = runner(":checkDependencyRules").buildAndFail().getOutput();
+        assertTrue(out, out.contains("com.snoworca:tinyhttpd-core on compileClasspath of :NaruServe-kotlin "));
     }
 
     // CON-BUILD-022 AC-5, CON-BUILD-022 AC-1 — a direct declaration fails in any configuration, also in a module that
