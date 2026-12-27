@@ -431,6 +431,65 @@ public class AppStarterTest {
         h.shutdown(1, TimeUnit.SECONDS);
     }
 
+    // FR-DX-014 AC-3: a logger that fails on the stopping line does not keep the hook from stopping the app
+    @Test
+    public void FR_DX_014_AC3_aLoggerThatThrowsOnTheStoppingLineDoesNotKeepTheAppRunning() {
+        RecordingLogger failing = new RecordingLogger() {
+            @Override
+            public void info(String message) {
+                if (message.startsWith("Stopping")) {
+                    throw new IllegalStateException("disk full");
+                }
+            }
+        };
+        ServerHandle h = AppStarter.start(app().logger(failing), 0, a -> { }, JVM, hooks);
+        hooks.registered.get(0).run();
+        assertEquals(AppState.TERMINATED, h.state());
+    }
+
+    /** {@code app} whose method {@code name} answers with {@code answer} instead. */
+    private static RestApp overriding(RestApp app, String name, java.util.concurrent.Callable<Object> answer) {
+        return (RestApp) java.lang.reflect.Proxy.newProxyInstance(JVM, new Class<?>[] {RestApp.class}, (p, m, args) -> {
+            if (m.getName().equals(name)) {
+                return answer.call();
+            }
+            try {
+                return m.invoke(app, args);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                throw e.getCause();
+            }
+        });
+    }
+
+    // FR-DX-014 AC-5: an app already stopping when its hook is registered may have run its onStop, so the hook goes too
+    @Test
+    public void FR_DX_014_AC5_anAppThatIsStoppingWhenItsHookIsRegisteredLeavesNoHook() {
+        RestApp app = app();
+        AppStarter.start(overriding(app, "state", () -> AppState.STOPPING), 0, a -> { }, JVM, hooks);
+        assertEquals(Arrays.asList("bind", "hook"), events);
+        assertEquals(Collections.emptyList(), hooks.registered);
+        app.shutdown(1, TimeUnit.SECONDS);
+    }
+
+    // FR-DX-012 AC-6: the caller gets the failure of the lambda, not the one of the clean-up after it
+    @Test
+    public void FR_DX_012_AC6_aFailingShutdownDoesNotHideTheFailureOfTheLambda() {
+        IllegalStateException failure = new IllegalStateException("lambda");
+        IllegalStateException cleanUp = new IllegalStateException("clean-up");
+        RestApp app = overriding(app(), "shutdown", () -> {
+            throw cleanUp;
+        });
+        try {
+            AppStarter.start(app, 0, a -> {
+                throw failure;
+            }, JVM, hooks);
+            fail("lambda failure swallowed");
+        } catch (IllegalStateException e) {
+            assertSame(failure, e);
+            assertEquals(Arrays.asList(cleanUp), Arrays.asList(e.getSuppressed()));
+        }
+    }
+
     // FR-DX-014 AC-6
     @Test
     public void FR_DX_014_AC6_aHookOfATerminatedAppDoesNothingAndRemovalIsRepeatable() {
@@ -610,6 +669,8 @@ public class AppStarterTest {
         String local = ":8080 (this device only)";
         String[][] lines = {{"127.0.0.1", scheme + "127.0.0.1" + local}, {"127.0.0.2", scheme + "127.0.0.2" + local},
                 {"::1", scheme + "[::1]" + local}, {"localhost", scheme + "localhost" + local},
+                {"[::1]", scheme + "[::1]" + local}, {"LOCALHOST", scheme + "LOCALHOST" + local},
+                {"0:0:0:0:0:0:0:1", scheme + "[0:0:0:0:0:0:0:1]" + local},
                 {"0.0.0.0", scheme + "0.0.0.0" + open}, {"::", scheme + "[::]" + open},
                 {"::0", scheme + "[::0]" + open}, {"0:0:0:0:0:0:0:0", scheme + "[0:0:0:0:0:0:0:0]" + open},
                 {"10.0.0.5", scheme + "10.0.0.5:8080"}};
