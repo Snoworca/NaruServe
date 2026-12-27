@@ -2,9 +2,11 @@ package com.snoworca.naruserve.utils.auth;
 
 import com.snoworca.naruserve.Request;
 import com.snoworca.naruserve.utils.auth.internal.CredentialResolver;
+import com.snoworca.naruserve.utils.auth.internal.Origins;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -16,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 // @req IR-APIKEY-006
 // @req SEC-APIKEY-012
 // @req IR-FLOW-004
+// @req SEC-FLOW-019
 final class BasicPaths {
 
     private static final String CHALLENGE = BasicCredentials.SCHEME + " realm=\"NaruServe\", charset=\"UTF-8\"";
@@ -54,7 +57,7 @@ final class BasicPaths {
         return accepts(req) ? CHALLENGE + ", " + others : others;
     }
 
-    /** True when {@code req} carries a Basic credential that counts: one {@code Authorization} header, on a covered path. */
+    /** True when {@code req} carries a Basic credential that counts: its one {@code Authorization}, where accepted. */
     // @req SEC-APIKEY-012
     boolean reads(Request req) {
         List<String> authorization = req.headers("Authorization");
@@ -79,6 +82,18 @@ final class BasicPaths {
             req.attribute(Auth.KEY_REQUEST, Boolean.TRUE);
             return keys.verifyBasic(req, req.headers("Authorization").get(0));
         };
+    }
+
+    /**
+     * Why a write authenticated by Basic is refused with {@code csrf_failed}, or null when it is not, so also for every
+     * request that {@link #reads} no Basic. Browsers resend Basic credentials by themselves, so a present
+     * {@code Origin} must be the request's own or a trusted one; ordinary clients send none and pass.
+     */
+    // @req SEC-FLOW-019
+    @Nullable String originRefusal(Request req, Set<String> trustedOrigins) {
+        String foreign = Auth.isSafeMethod(req) || !reads(req) ? null : Origins.foreign(req, trustedOrigins);
+        return foreign == null ? null : "the Origin " + foreign + " is not trusted for a write with Basic credentials; "
+                + "add it with .trustedOrigins(...)";
     }
 
     private static boolean underAny(String path, List<String> prefixes) {

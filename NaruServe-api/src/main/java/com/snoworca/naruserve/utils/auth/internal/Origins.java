@@ -6,11 +6,13 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The Origin check of cookie mode: the request's {@code Origin}, or the origin of its {@code Referer} when there is no
- * {@code Origin}, must be the request's own origin or a trusted one. {@code Origin: null} and a request with neither
- * header fail closed. Origins compare as {@code scheme://host[:port]}, lower case, default port dropped.
+ * The Origin checks of auth. Cookie mode ({@link #passes}): the request's {@code Origin}, or the origin of its
+ * {@code Referer} when there is no {@code Origin}, must be the request's own origin or a trusted one.
+ * {@code Origin: null} and a request with neither header fail closed. Basic writes ({@link #foreign}): only a present
+ * {@code Origin} is judged. Origins compare as {@code scheme://host[:port]}, lower case, default port dropped.
  */
 // @req SEC-FLOW-007
+// @req SEC-FLOW-019
 public final class Origins {
 
     private Origins() {
@@ -86,10 +88,26 @@ public final class Origins {
         if (header == null) {
             header = req.header("Referer");
         }
-        if (header == null) {
-            return false;
+        return header != null && isOwnOrTrusted(req, header, trusted);
+    }
+
+    /**
+     * The first {@code Origin} value of the request that is neither its own origin nor in {@code trusted}, or null when
+     * there is none, so also without an {@code Origin}. Every line counts, and {@code null}, an empty value and one
+     * that is no http or https origin are foreign; {@code Referer} is not read.
+     */
+    // @req SEC-FLOW-019
+    public static @Nullable String foreign(Request req, Set<String> trusted) {
+        for (String origin : req.headers("Origin")) {
+            if (!isOwnOrTrusted(req, origin, trusted)) {
+                return origin;
+            }
         }
-        String origin = of(header.trim());
+        return null;
+    }
+
+    private static boolean isOwnOrTrusted(Request req, String url, Set<String> trusted) {
+        String origin = of(url.trim());
         if (origin == null) {
             return false;
         }

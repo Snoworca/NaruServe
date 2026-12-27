@@ -2109,7 +2109,9 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             return;
         }
         if (!csrfPasses(req, c)) {
-            reject(req, res, AuthErrorCode.CSRF_FAILED, csrfFailure(req, c.getUserId(), c.getFamilyId()));
+            String basic = basicPaths.originRefusal(req, trustedOrigins);
+            reject(req, res, AuthErrorCode.CSRF_FAILED, basic != null ? basic
+                    : csrfFailure(req, c.getUserId(), c.getFamilyId()));
             return;
         }
         req.attribute(PRINCIPAL, p);
@@ -2138,9 +2140,11 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
                 + ".trustedOrigins(...)";
     }
 
+    // @req SEC-FLOW-019
     private boolean csrfPasses(Request req, Credential c) {
-        return !csrfRequired(req, c) || csrfTokens.passes(req, c.getUserId(), c.getFamilyId())
-                && com.snoworca.naruserve.utils.auth.internal.Origins.passes(req, trustedOrigins);
+        return basicPaths.originRefusal(req, trustedOrigins) == null
+                && (!csrfRequired(req, c) || csrfTokens.passes(req, c.getUserId(), c.getFamilyId())
+                && com.snoworca.naruserve.utils.auth.internal.Origins.passes(req, trustedOrigins));
     }
 
     /**
@@ -2209,8 +2213,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
     /**
      * R29 (e): every method but GET, HEAD and OPTIONS (so MOVE or MKCOL too) authenticated by the {@code naru_at} cookie
-     * (COOKIE and BOTH modes) needs the signed double-submit CSRF token of its session; Bearer and API-key requests do
-     * not.
+     * (COOKIE and BOTH modes) needs the signed double-submit CSRF token of its session; Bearer, API-key and Basic
+     * requests do not.
      */
     // @req SEC-FLOW-006
     // @req SEC-FLOW-018
@@ -2218,10 +2222,14 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         if (transport == TokenTransport.HEADER || c.getApiKeyId() != null) {
             return false;
         }
-        if (isMethod(req, Method.GET) || isMethod(req, Method.HEAD) || isMethod(req, Method.OPTIONS)) {
-            return false;
-        }
-        return TransportCredentials.hasAccessCookie(req);
+        return !isSafeMethod(req) && TransportCredentials.hasAccessCookie(req);
+    }
+
+    /** True for GET, HEAD and OPTIONS, the methods no CSRF or Origin check covers. */
+    // @req SEC-FLOW-018
+    // @req SEC-FLOW-019
+    static boolean isSafeMethod(Request req) {
+        return isMethod(req, Method.GET) || isMethod(req, Method.HEAD) || isMethod(req, Method.OPTIONS);
     }
 
     /**
@@ -4240,9 +4248,11 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         /**
          * Origins besides the request's own that may receive auth cookies and use them, for example an admin SPA on
          * another host: {@code .trustedOrigins("https://admin.example.com")}. Each is an absolute
-         * {@code http(s)://host[:port]} origin. Only {@code COOKIE} and {@code BOTH} transports read it.
+         * {@code http(s)://host[:port]} origin. {@code COOKIE} and {@code BOTH} transports read it for auth
+         * cookies, and every transport reads it for writes authenticated by Basic ({@link #basicAuth}).
          */
         // @req SEC-FLOW-007
+        // @req SEC-FLOW-019
         public Builder trustedOrigins(String... origins) {
             for (String o : origins) {
                 Objects.requireNonNull(o, "origin");
