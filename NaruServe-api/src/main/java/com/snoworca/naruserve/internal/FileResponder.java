@@ -6,6 +6,7 @@ import com.snoworca.naruserve.ResourceResolver;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
@@ -146,18 +147,20 @@ final class FileResponder {
                     "ContentSource.lastModified " + modified + " is below " + Preconditions.UNKNOWN_TIME);
         }
         if (tag != null && !isEntityTag(tag)) {
-            throw new IllegalArgumentException("ContentSource.etag is not a quoted entity tag: " + tag);
+            throw new IllegalArgumentException("ContentSource.etag is not a quoted US-ASCII entity tag: " + tag);
         }
     }
 
     /**
      * Whether the one reader of entity-tag lists finds {@code tag} as itself and finds no {@code *}, the only member
-     * that matches content without a tag.
+     * that matches content without a tag. A character outside US-ASCII is refused: an adapter may send it as other
+     * bytes, and a client that returns the tag would never match it.
      */
     // @req FR-STATIC-014
     private static boolean isEntityTag(String tag) {
         List<String> list = Collections.singletonList(tag);
-        return Preconditions.matchesWeakly(list, tag) && !Preconditions.matchesWeakly(list, null);
+        return StandardCharsets.US_ASCII.newEncoder().canEncode(tag) && Preconditions.matchesWeakly(list, tag)
+                && !Preconditions.matchesWeakly(list, null);
     }
 
     /** What the conditional and range headers of one request ask of content with the given validators. */

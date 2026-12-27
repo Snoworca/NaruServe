@@ -167,6 +167,18 @@ public class ContentSourceMetadataTest {
         }
     }
 
+    // An adapter may write such a character as other bytes, so a client that returns the tag would never match it.
+    @Test
+    public void FR_STATIC_014_AC9_aTagOutsideAsciiIsRefused() { // FR-STATIC-014 AC-9
+        for (String bad : new String[] {"\"\u00e9\"", "W/\"v\u00ff\"", "\"\u0080\""}) {
+            RecordingSource s = source(1000, MODIFIED, bad);
+            assertEquals(bad, IllegalArgumentException.class, refusal(res -> res.file(s, "text/plain")).getClass());
+            assertEquals(bad, IllegalArgumentException.class, refusal(res -> res.download(s, "a.txt")).getClass());
+            assertEquals(bad, Collections.emptyList(), s.bodyCalls());
+        }
+        assertEquals("\"!~\"", send(source(1000, MODIFIED, "\"!~\""), "GET").header("ETag"));
+    }
+
     @Test
     public void FR_STATIC_014_AC7_valuesBelowMinusOneAreRefusedAndZeroIsValid() { // FR-STATIC-014 AC-7
         for (long bad : new long[] {-2, Long.MIN_VALUE}) {

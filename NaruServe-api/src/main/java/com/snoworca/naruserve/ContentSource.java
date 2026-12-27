@@ -31,7 +31,7 @@ public interface ContentSource {
 
     /**
      * The complete entity tag with its quotes, for example {@code "v1"} or the weak {@code W/"v1"}, or null for none.
-     * A weak tag never makes {@code If-Range} hold.
+     * It holds US-ASCII characters only. A weak tag never makes {@code If-Range} hold.
      */
     @Nullable String etag();
 
