@@ -19,9 +19,11 @@ public interface ServerHandle {
 
     /**
      * The address to open: {@code http://<address>:<port>} with the bound port, {@code localhost} for a wildcard
-     * bind address and brackets around an IPv6 literal.
+     * bind address and brackets around an IPv6 literal. The handles of {@code listen} and {@code start} use
+     * {@code https://} when the app's adapter serves TLS; this default always uses {@code http://}.
      */
     // @req FR-DX-013
+    // @req FR-DX-015
     default String url() {
         return ServerUrls.of(address(), port());
     }

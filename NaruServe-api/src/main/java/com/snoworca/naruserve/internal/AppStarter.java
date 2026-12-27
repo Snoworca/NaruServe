@@ -136,14 +136,16 @@ public final class AppStarter {
         }
     }
 
+    // @req FR-DX-015
     private static void log(RestApp app, ServerHandle handle, boolean jvm) {
         String address = handle.address();
         int port = handle.port();
         StringBuilder line = new StringBuilder("Listening on ");
         if (ServerUrls.isWildcard(address)) {
-            line.append("http://").append(ServerUrls.bracketed(address)).append(':').append(port)
-                    .append(" - open http://localhost:").append(port).append(" or http://<this-device-ip>:")
-                    .append(port);
+            String url = handle.url();
+            String scheme = ServerUrls.scheme(url.startsWith("https://"));
+            line.append(scheme).append(ServerUrls.bracketed(address)).append(':').append(port).append(" - open ")
+                    .append(url).append(" or ").append(scheme).append("<this-device-ip>:").append(port);
         } else {
             line.append(handle.url());
             if (DefaultRestApp.isLoopback(address)) {
