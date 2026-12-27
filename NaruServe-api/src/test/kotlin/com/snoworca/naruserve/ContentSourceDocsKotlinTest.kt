@@ -34,12 +34,27 @@ class ContentSourceDocsKotlinTest {
 
     @Test
     fun `OPS-DX-013 AC-1 the pages document the five members and their unknown and invalid values`() {
-        val members = listOf("| `length()` |", "| `lastModified()` |", "| `etag()` |", "| `open(offset)` |", "| `close()` |",
-            "`W/\"v1\"`", "`IllegalArgumentException`", "`Content-Length`", "`Accept-Ranges`", "`Last-Modified`")
-        states(members + listOf("전체 바이트 수", "epoch 밀리초", "따옴표까지 포함한 완전한 엔티티 태그",
-            "`null`. 응답에 `ETag`가 없고", "기본 구현은 아무것도 하지 않습니다", "`-1`보다 작거나"),
-            members + listOf("size in bytes", "epoch milliseconds", "complete entity tag with its quotes",
-                "`null`: the response has no `ETag`", "The default does nothing", "is below `-1`"))
+        val common = listOf("| `open(offset)` |", "`\"v1\"`", "`W/\"v1\"`")
+        states(common + listOf(
+            "| `length()` | 전체 바이트 수 | `-1`. 응답에 `Content-Length`와 `Accept-Ranges`가 없고, `Range`를 무시하고 전체를 보냅니다 |",
+            "| `lastModified()` | 수정 시각(epoch 밀리초) | `-1`. 응답에 `Last-Modified`가 없고, 날짜 조건을 무시합니다 |",
+            "| `etag()` | 따옴표까지 포함한 완전한 엔티티 태그.",
+            "| `null`. 응답에 `ETag`가 없고, 길이와 시각으로 만들어 내지도 않습니다 |",
+            "| `offset` 위치부터 읽는 스트림 |",
+            "| `close()` | 소스가 직접 쥔 자원을 놓습니다. 기본 구현은 아무것도 하지 않습니다 |",
+            "`length()`나 `lastModified()`가 `-1`보다 작거나 `etag()`가 완전한 엔티티 태그가 아니면, 응답을 보내기 전에 " +
+                "`res.file`·`res.download` 호출이 `IllegalArgumentException`을 던집니다."),
+            common + listOf(
+                "| `length()` | The whole size in bytes | `-1`: the response has no `Content-Length` and no `Accept-Ranges`, " +
+                    "and `Range` is ignored in favor of the whole content |",
+                "| `lastModified()` | The modification time in epoch milliseconds | `-1`: the response has no `Last-Modified`, " +
+                    "and date conditions are ignored |",
+                "| `etag()` | A complete entity tag with its quotes:",
+                "| `null`: the response has no `ETag`, and none is derived from length and time |",
+                "| A stream that reads from position `offset` |",
+                "| `close()` | Releases what the source itself holds. The default does nothing |",
+                "When `length()` or `lastModified()` is below `-1`, or `etag()` is not a complete entity tag, the `res.file` " +
+                    "or `res.download` call throws `IllegalArgumentException` before anything is sent."))
     }
 
     @Test
@@ -53,23 +68,30 @@ class ContentSourceDocsKotlinTest {
 
     @Test
     fun `OPS-DX-013 AC-3 the pages state the close contract and the length mismatch`() {
-        states(listOf("연 스트림을 먼저 한 번 닫고, 그다음 `source.close()`를 정확히 한 번", "거부된 호출과 본문 없는 응답",
+        states(listOf("연 스트림을 먼저 한 번 닫고, 그다음 `source.close()`를 정확히 한 번", "거부된 호출과 본문 없는 응답(`HEAD`, `304`, `412`, `416`)도 마찬가지이며",
             "소스 객체 하나는 응답 하나에만", "앱 로거에 기록만 하고 응답은 바꾸지 않습니다",
-            "`length()`보다 먼저 끝나면 연결을 끊어", "남는 바이트는 보내지 않습니다"),
+            "`length()`보다 먼저 끝나면 연결을 끊어 응답을 중단합니다", "스트림이 더 길면 남는 바이트는 보내지 않습니다"),
             listOf("closes the opened stream once and then calls `source.close()` exactly once",
-                "a refused call and an answer without a body", "a source object serves one response",
+                "That includes a refused call and an answer without a body (`HEAD`, `304`, `412`, `416`)", "a source object serves one response",
                 "only written to the app logger; it does not change the response",
-                "ends before `length()` aborts the response by closing the connection", "are not sent"))
+                "ends before `length()` aborts the response by closing the connection",
+                "Surplus bytes of a longer stream are not sent"))
     }
 
     @Test
     fun `OPS-DX-013 AC-4 the pages show the source forms beside the file forms with Express and the statuses`() {
-        val rows = listOf("| `res.file(file)` | `res.sendFile(path)` |", "| `res.file(source, contentType)` |",
-            "| `res.download(file, filename)` | `res.download(path, name)` |", "| `res.download(source, filename)` |")
-        states(rows + listOf("`res.sendFile`과 `res.download`는 경로만 받습니다", "범위 하나는 `206`", "충족할 수 없는 범위는 `416`",
-            "조건은 `304`", "여러 범위는 전체를 담은 `200`", "약한 태그는 `If-Range`를 충족하지 못합니다"),
-            rows + listOf("`res.sendFile` and `res.download` take only a path", "A single range gives `206`",
-                "an unsatisfiable one `416`", "condition `304`", "several ranges the full `200`",
+        val rows = listOf("| `res.file(file)` | `res.sendFile(path)` |", "| `res.download(file, filename)` | `res.download(path, name)` |")
+        states(rows + listOf(
+            "| `res.file(source, contentType)` | 없음. 가장 가까운 것은 `res.sendFile` | 인자 |",
+            "| `res.download(source, filename)` | 없음. 가장 가까운 것은 `res.download` | `filename`의 확장자로 결정 | `attachment` |",
+            "`res.sendFile`과 `res.download`는 경로만 받습니다", "범위 하나는 `206`", "충족할 수 없는 범위는 `416`",
+            "맞는 `If-None-Match`·`If-Modified-Since` 조건은 `304`", "여러 범위는 전체를 담은 `200`", "약한 태그는 `If-Range`를 충족하지 못합니다"),
+            rows + listOf(
+                "| `res.file(source, contentType)` | None; the nearest is `res.sendFile` | Argument |",
+                "| `res.download(source, filename)` | None; the nearest is `res.download` | From the extension of `filename` | " +
+                    "`attachment` |",
+                "`res.sendFile` and `res.download` take only a path", "A single range gives `206`",
+                "an unsatisfiable one `416`", "a matching `If-None-Match` or `If-Modified-Since` condition `304`", "several ranges the full `200`",
                 "A weak tag never satisfies `If-Range`"))
     }
 

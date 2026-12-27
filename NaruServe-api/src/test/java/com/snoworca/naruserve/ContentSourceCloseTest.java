@@ -165,6 +165,34 @@ public class ContentSourceCloseTest {
         assertEquals(OPENED_AND_CLOSED, atCommit.events());
     }
 
+    @Test
+    public void REL_STATIC_001_AC2_anAbortThatFailsInTheAdapterClosesOnce() { // REL-STATIC-001 AC-2
+        for (Runnable failure : new Runnable[] {
+            () -> {
+                throw new IllegalStateException("adapter abort");
+            },
+            () -> {
+                throw new AssertionError("adapter abort");
+            }}) {
+            ClosingSource source = new ClosingSource(SIZE);
+            RecordingExchange ex = new RecordingExchange("GET", "/s");
+            ex.onAbort = failure;
+            AtomicReference<List<String>> afterAbort = new AtomicReference<>();
+            handle(ex, res -> {
+                res.file(source, TYPE);
+                try {
+                    res.abort(null);
+                } catch (IllegalStateException | AssertionError expected) {
+                    // whether abort passes it on is not what this test is about
+                }
+                afterAbort.set(source.events());
+            });
+            assertEquals(1, ex.aborts.get());
+            assertEquals("closed by the abort itself", OPENED_AND_CLOSED, afterAbort.get());
+            assertEquals(OPENED_AND_CLOSED, source.events());
+        }
+    }
+
     @Test(timeout = 60000)
     public void REL_STATIC_001_AC2_anAbortRacingTheEndOfTheCopyClosesOnce() throws Exception { // REL-STATIC-001 AC-2
         for (int i = 0; i < 300; i++) {
