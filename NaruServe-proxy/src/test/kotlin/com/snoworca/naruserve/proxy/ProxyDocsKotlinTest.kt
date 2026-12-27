@@ -3,6 +3,7 @@ package com.snoworca.naruserve.proxy
 import com.snoworca.naruserve.HttpException
 import com.snoworca.naruserve.RestApp
 import com.snoworca.naruserve.spi.JsonCodec
+import com.snoworca.naruserve.testing.TestCertificates
 import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest

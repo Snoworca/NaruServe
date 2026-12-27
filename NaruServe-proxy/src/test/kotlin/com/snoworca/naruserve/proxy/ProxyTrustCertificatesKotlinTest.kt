@@ -2,6 +2,7 @@ package com.snoworca.naruserve.proxy
 
 import com.snoworca.naruserve.RestApp
 import com.snoworca.naruserve.testing.TestApp
+import com.snoworca.naruserve.testing.TestCertificates
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
 import org.junit.After

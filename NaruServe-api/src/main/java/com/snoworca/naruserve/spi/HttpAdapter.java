@@ -36,4 +36,13 @@ public interface HttpAdapter {
     /** Final release: waits at most the adapter's fixed margin for its threads to end. */
     // @req IR-HTTP-007
     void release();
+
+    /**
+     * Whether this adapter serves TLS on its port; the answer never changes over the adapter's life. The default is
+     * false. A single request's {@code isSecure()} may differ behind a trusted proxy.
+     */
+    // @req IR-HTTP-015
+    default boolean isSecure() {
+        return false;
+    }
 }

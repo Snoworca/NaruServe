@@ -109,6 +109,16 @@ final class RawWebSocketClient implements Closeable {
         Socket s = new Socket();
         try {
             s.connect(new InetSocketAddress("127.0.0.1", port), 5000);
+        } catch (IOException | RuntimeException e) {
+            s.close();
+            throw e;
+        }
+        return over(s, request);
+    }
+
+    /** {@link #raw} over the connected socket {@code s}, for example a TLS one; closes it on failure. */
+    static RawWebSocketClient over(Socket s, String request) throws IOException {
+        try {
             s.setSoTimeout(2000);
             s.getOutputStream().write(request.getBytes(StandardCharsets.ISO_8859_1));
             s.getOutputStream().flush();

@@ -10,7 +10,9 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
+import com.snoworca.naruserve.testing.StubJsonCodec;
 import com.snoworca.naruserve.testing.TestSupport;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
@@ -34,10 +36,15 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 // @req OPS-REL-008 AC-1 AC-2 AC-3; IR-HTTP-009 AC-8
 public class HttpAdapterSpiTest {
+
+    @Rule
+    public final TemporaryFolder temp = new TemporaryFolder();
 
     private static final List<Class<?>> SPI_TYPES = Arrays.<Class<?>>asList(HttpAdapter.class, ExchangeHandler.class,
             HttpExchange.class, UpgradeHandler.class, StreamDrain.class, WebSocketEndpoint.class,
@@ -502,10 +509,16 @@ public class HttpAdapterSpiTest {
     private static List<String> signatures(Class<?> type) {
         List<String> out = new ArrayList<>();
         for (java.lang.reflect.Method m : type.getDeclaredMethods()) {
-            if (m.isSynthetic() || !java.lang.reflect.Modifier.isPublic(m.getModifiers())) {
-                continue;
-            }
-            StringBuilder sb = new StringBuilder(type.getSimpleName()).append('.').append(m.getName()).append('(');
+            out.addAll(signatures(m));
+        }
+        return out;
+    }
+
+    /** The one signature of {@code m}, or none when it is synthetic or not public. */
+    private static List<String> signatures(java.lang.reflect.Method m) {
+        List<String> out = new ArrayList<>();
+        if (!m.isSynthetic() && java.lang.reflect.Modifier.isPublic(m.getModifiers())) {
+            StringBuilder sb = new StringBuilder(m.getDeclaringClass().getSimpleName()).append('.').append(m.getName()).append('(');
             Type[] params = m.getGenericParameterTypes();
             for (int i = 0; i < params.length; i++) {
                 sb.append(i == 0 ? "" : ",").append(params[i].getTypeName());
@@ -533,7 +546,7 @@ public class HttpAdapterSpiTest {
         return out;
     }
 
-    // SDS-AC-1; IR-HTTP-007 AC-4, IR-WS-002 AC-5
+    // IR-HTTP-015 AC-3 (re-states IR-HTTP-007 AC-4), IR-WS-002 AC-5; SDS-AC-1
     @Test
     public void sdsAc1_IR_HTTP_007_AC4_IR_WS_002_AC5_wave6SpiIsKeptAndOnlyWebSocketAndAttachAreAdded()
             throws Exception {
@@ -548,6 +561,9 @@ public class HttpAdapterSpiTest {
         added.removeAll(WAVE_6_SPI);
         Collections.sort(added);
         assertEquals(Arrays.asList(
+                // IR-HTTP-015 AC-3: a bootstrap provider's app over a given adapter, and the adapter's TLS answer.
+                "AppFactory.create(com.snoworca.naruserve.spi.HttpAdapter)->com.snoworca.naruserve.RestApp",
+                "HttpAdapter.isSecure()->boolean",
                 // IR-HTTP-009 AC-1: additive default preserves all historical abstract SPI members.
                 "HttpExchange.onAbort(java.lang.Runnable)->void",
                 // IR-HTTP-009 AC-8: exactly typed optional adapter-owned observations.
@@ -559,6 +575,13 @@ public class HttpAdapterSpiTest {
                         + "com.snoworca.naruserve.spi.WebSocketEndpoint)->void",
                 "StreamDrain.abort()->void",
                 "StreamDrain.attach(java.io.OutputStream)->void"), added);
+        for (Class<?> type : WAVE_6_TYPES) {
+            for (java.lang.reflect.Method m : type.getDeclaredMethods()) {
+                if (added.containsAll(signatures(m)) && !signatures(m).isEmpty()) {
+                    assertTrue(m + " is a default method", m.isDefault());
+                }
+            }
+        }
         java.lang.reflect.Method webSocket =
                 HttpExchange.class.getMethod("webSocket", WebSocketSettings.class, WebSocketEndpoint.class);
         assertTrue(webSocket.isDefault());
@@ -612,7 +635,7 @@ public class HttpAdapterSpiTest {
         }
     }
 
-    // SDS-AC-2; IR-HTTP-007 AC-4
+    // IR-HTTP-015 AC-3 (re-states IR-HTTP-007 AC-4); SDS-AC-2
     @Test
     public void sdsAc2_IR_HTTP_007_AC4_streamDrainStaysFunctionalAndEventStreamAttachesTheDrainStream()
             throws Exception {
@@ -909,5 +932,114 @@ public class HttpAdapterSpiTest {
         assertEquals(101, f.get(5, TimeUnit.SECONDS).status());
         assertEquals(4096, channel.settings().maxMessageBytes());
         assertEquals(2000L, channel.settings().pingIntervalMillis());
+    }
+
+    // IR-HTTP-015 AC-1: isSecure() is a default method answering false; an adapter written without it links and reports
+    // false
+    @Test
+    public void IR_HTTP_015_AC1_anAdapterWithoutTheOverrideReportsNotSecure() throws Exception {
+        java.lang.reflect.Method m = HttpAdapter.class.getMethod("isSecure");
+        assertTrue(m.isDefault());
+        assertEquals(boolean.class, m.getReturnType());
+        assertEquals(HttpAdapter.class, Wave3Adapter.class.getMethod("isSecure").getDeclaringClass());
+        assertFalse(new Wave3Adapter().isSecure());
+        assertFalse(new InMemoryHttpAdapter().isSecure());
+    }
+
+    /** A provider written against the one-method AppFactory. */
+    public static final class CreateOnlyFactory implements AppFactory {
+        @Override
+        public RestApp create() {
+            return RestApp.builder().httpAdapter(new InMemoryHttpAdapter()).jsonCodec(new StubJsonCodec()).build();
+        }
+    }
+
+    private static java.net.URL codeSource(Class<?> type) {
+        return type.getProtectionDomain().getCodeSource().getLocation();
+    }
+
+    // IR-HTTP-015 AC-2: create(HttpAdapter) throws UnsupportedOperationException unless overridden, and a provider of
+    // create() alone is found by the ServiceLoader lookup of RestApp.create(). The lookup uses RestApp's own class
+    // loader, so the test loads the api, the fixtures and the provider in a loader of their own with a services file.
+    @Test
+    public void IR_HTTP_015_AC2_aCreateOnlyProviderStillServesRestAppCreate() throws Exception {
+        assertTrue(AppFactory.class.getMethod("create", HttpAdapter.class).isDefault());
+        try {
+            new CreateOnlyFactory().create(new InMemoryHttpAdapter());
+            fail("a provider without the override created an app for a given adapter");
+        } catch (UnsupportedOperationException expected) {
+            assertTrue(expected.getMessage(), expected.getMessage().contains(CreateOnlyFactory.class.getName()));
+        }
+
+        File root = temp.newFolder();
+        File services = new File(root, "META-INF/services/" + AppFactory.class.getName());
+        assertTrue(services.getParentFile().mkdirs());
+        try (OutputStream out = new FileOutputStream(services)) {
+            out.write(CreateOnlyFactory.class.getName().getBytes(StandardCharsets.UTF_8));
+        }
+        java.net.URL[] urls = {root.toURI().toURL(), codeSource(RestApp.class), codeSource(CreateOnlyFactory.class),
+                codeSource(InMemoryHttpAdapter.class)};
+        try (java.net.URLClassLoader loader = new java.net.URLClassLoader(urls,
+                ClassLoader.getSystemClassLoader().getParent())) {
+            Class<?> restApp = loader.loadClass(RestApp.class.getName());
+            assertNotEquals("the api is loaded apart from the test's own copy", RestApp.class, restApp);
+            Object app = restApp.getMethod("create").invoke(null);
+            assertTrue(restApp.isInstance(app));
+        }
+    }
+
+    // IR-HTTP-015 AC-4: no public or protected member of NaruServe-api names a TLS or key-store type, and the only
+    // public SPI members whose names speak of TLS are the two isSecure() methods
+    @Test
+    public void IR_HTTP_015_AC4_isSecureIsTheOnlyTlsNotionOfThePublicTypes() throws Exception {
+        java.util.regex.Pattern types = java.util.regex.Pattern.compile(
+                "javax\\.net\\.ssl|java\\.security\\.cert|java\\.security\\.(KeyStore|KeyPair|PrivateKey)");
+        java.util.regex.Pattern names = java.util.regex.Pattern.compile(
+                "(?i)tls|ssl|certificate|cipher|keystore|truststore|protocols|secure");
+        assertTrue("the scan bites", types.matcher("void x.f(javax.net.ssl.SSLContext)").find());
+        File sources = new File(checkoutRoot(), "NaruServe-api/src/main/java");
+        List<File> files = new ArrayList<>();
+        javaFiles(sources, files);
+        assertFalse(files.isEmpty());
+        List<String> hits = new ArrayList<>();
+        java.util.Set<String> spiNames = new java.util.TreeSet<>();
+        for (File f : files) {
+            String path = f.getPath().substring(sources.getPath().length() + 1);
+            if (!path.endsWith("package-info.java")) {
+                scanTls(Class.forName(path.replace(".java", "").replace(File.separatorChar, '.'), false,
+                        HttpAdapter.class.getClassLoader()), types, names, hits, spiNames);
+            }
+        }
+        assertEquals(Collections.emptyList(), hits);
+        assertEquals(new java.util.TreeSet<>(Arrays.asList("HttpAdapter.isSecure", "HttpExchange.isSecure")), spiNames);
+    }
+
+    /** Adds the exposed members of {@code type} and its nested types that match to {@code hits} and {@code spiNames}. */
+    private static void scanTls(Class<?> type, java.util.regex.Pattern types, java.util.regex.Pattern names,
+            List<String> hits, java.util.Set<String> spiNames) {
+        int hidden = java.lang.reflect.Modifier.PUBLIC | java.lang.reflect.Modifier.PROTECTED;
+        if ((type.getModifiers() & hidden) == 0) {
+            return;
+        }
+        List<java.lang.reflect.Member> members = new ArrayList<>();
+        Collections.addAll(members, type.getDeclaredMethods());
+        Collections.addAll(members, type.getDeclaredConstructors());
+        Collections.addAll(members, type.getDeclaredFields());
+        for (java.lang.reflect.Member m : members) {
+            if ((m.getModifiers() & hidden) == 0 || m.isSynthetic()) {
+                continue;
+            }
+            String text = m instanceof java.lang.reflect.Field ? ((java.lang.reflect.Field) m).toGenericString()
+                    : ((java.lang.reflect.Executable) m).toGenericString();
+            if (types.matcher(text).find()) {
+                hits.add(text);
+            }
+            if (type.getPackage() == HttpAdapter.class.getPackage() && names.matcher(m.getName()).find()) {
+                spiNames.add(type.getSimpleName() + "." + m.getName());
+            }
+        }
+        for (Class<?> nested : type.getDeclaredClasses()) {
+            scanTls(nested, types, names, hits, spiNames);
+        }
     }
 }

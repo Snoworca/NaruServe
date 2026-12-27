@@ -40,4 +40,14 @@ public final class TestSupport {
     public static String maskRequestId(String body) {
         return body.replaceAll("\"requestId\":\"[^\"]*\"", "\"requestId\":\"*\"");
     }
+
+    /** The major version in the class file of a top-level {@code type}: 52 is Java 8. */
+    public static int classFileMajorVersion(Class<?> type) throws java.io.IOException {
+        try (java.io.DataInputStream in = new java.io.DataInputStream(
+                type.getResourceAsStream(type.getSimpleName() + ".class"))) {
+            in.readInt(); // magic
+            in.readUnsignedShort(); // minor version
+            return in.readUnsignedShort();
+        }
+    }
 }
