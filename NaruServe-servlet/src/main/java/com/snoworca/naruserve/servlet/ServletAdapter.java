@@ -4,6 +4,8 @@ import com.snoworca.naruserve.spi.ErrorRenderer;
 import com.snoworca.naruserve.spi.ExchangeHandler;
 import com.snoworca.naruserve.spi.HttpAdapter;
 import com.snoworca.naruserve.spi.ServerSettings;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -13,6 +15,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
+import javax.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -276,5 +279,18 @@ public final class ServletAdapter implements HttpAdapter {
     // @req IR-SVL-001
     @Nullable ServerSettings settings() {
         return settings;
+    }
+
+    /** The adapter's own answer: fixed header values and the standard body, never sendError, nothing logged. */
+    // @req FR-SVL-002
+    void reject(HttpServletResponse res, int status, boolean close) throws IOException {
+        byte[] body = errorRenderer().render(status).getBytes(StandardCharsets.UTF_8);
+        res.setStatus(status);
+        res.setHeader("Content-Type", ErrorRenderer.JSON_TYPE);
+        if (close) {
+            res.setHeader("Connection", "close");
+        }
+        res.setHeader("Content-Length", Integer.toString(body.length));
+        res.getOutputStream().write(body);
     }
 }

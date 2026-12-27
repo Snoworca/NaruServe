@@ -85,6 +85,8 @@ final class ServletExchange implements HttpExchange {
     /** An ordinary body was started and its transport still works, so an abort has to be made visible to the client. */
     private boolean bodyOpen;
     private boolean cutBody;
+    /** The exchange was aborted before any answer started, so the container would send an empty 200. */
+    private boolean unanswered;
     /**
      * Dispatches to the context and path that a forward sent here, or null for a request that came directly. A dispatch
      * without a path goes to the URI of the client, so it would run the servlet in front again.
@@ -382,6 +384,7 @@ final class ServletExchange implements HttpExchange {
             aborting = true;
             aborted = true;
             cutBody = bodyOpen && !finished;
+            unanswered = !started && !finished;
             finished = true;
             task = drainTask;
         }
@@ -673,11 +676,13 @@ final class ServletExchange implements HttpExchange {
         AsyncContext ac;
         boolean finishContext;
         boolean cut;
+        boolean refuse;
         synchronized (this) {
             if (!finished || asyncStarting || aborting || !aborted && retentions.isRetained()) return;
             ac = async;
             finishContext = ac != null && completed.compareAndSet(false, true);
             cut = cutBody;
+            refuse = unanswered;
         }
         if (finishContext) {
             try {
@@ -690,6 +695,7 @@ final class ServletExchange implements HttpExchange {
                         forwarded.accept(ac);
                     }
                 } else {
+                    if (refuse) refuse();
                     ac.complete();
                 }
             } catch (IllegalStateException ignored) {
@@ -697,6 +703,17 @@ final class ServletExchange implements HttpExchange {
             }
         }
         retireIfDone();
+    }
+
+    /** Sends the standard 500 of a request that ends without an answer; nothing else can start a response any more. */
+    // @req FR-STATIC-014
+    private void refuse() {
+        if (adapter == null || res.isCommitted()) return;
+        try {
+            adapter.reject(res, 500, true);
+        } catch (IOException | RuntimeException ignored) {
+            // The client is gone; the request ends either way.
+        }
     }
 
     /** Status and headers: Content-Length through setHeader, every other header through addHeader, in order. */

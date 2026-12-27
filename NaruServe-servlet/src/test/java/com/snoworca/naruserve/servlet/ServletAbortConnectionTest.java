@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
@@ -249,6 +250,73 @@ public class ServletAbortConnectionTest {
         } finally {
             server.stop();
         }
+    }
+
+    // FR-STATIC-014 AC-10, FR-SVL-009 AC-4: a late answer whose source cannot be opened, then the async timeout or a stop
+    @Test(timeout = 60000)
+    public void FR_STATIC_014_AC10_aLateSourceThatCannotBeOpenedIsNeverAnEmpty200() throws Exception {
+        for (boolean stop : new boolean[] {false, true}) {
+            ContainerRule web = new ContainerRule();
+            AtomicInteger aborts = new AtomicInteger();
+            try {
+                if (!stop) {
+                    web.filter((req, res, chain) -> {
+                        chain.doFilter(req, res);
+                        if (req.isAsyncStarted()) {
+                            req.getAsyncContext().setTimeout(500);
+                        }
+                    });
+                }
+                ServletAdapter adapter = new ServletAdapter();
+                RestApp late = SharedApp.onJetty(web, adapter, "/*", null, routes -> routes.get("/closed",
+                        (req, res, next) -> {
+                            res.onAbort(aborts::incrementAndGet);
+                            later(r -> {
+                                try {
+                                    r.file(unreadable(), "text/plain");
+                                } catch (RuntimeException expected) {
+                                    // nobody answers after this
+                                }
+                            }).handle(req, res, next);
+                        }));
+                if (stop) {
+                    Thread stopping = new Thread(() -> {
+                        LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(500));
+                        late.shutdown(200, TimeUnit.MILLISECONDS);
+                    });
+                    stopping.start();
+                }
+                String text = get(web.port(), "/closed");
+                assertFalse("stop=" + stop + ": " + text, text.startsWith("HTTP/1.1 200"));
+                assertEquals("abort notices", 1, aborts.get());
+            } finally {
+                web.after();
+            }
+        }
+    }
+
+    private static ContentSource unreadable() {
+        return new ContentSource() {
+            @Override
+            public long length() {
+                return -1;
+            }
+
+            @Override
+            public long lastModified() {
+                return -1;
+            }
+
+            @Override
+            public @Nullable String etag() {
+                return null;
+            }
+
+            @Override
+            public InputStream open(long offset) throws IOException {
+                throw new IOException("the source cannot be opened");
+            }
+        };
     }
 
     /** A servlet that forwards its first request to {@code target}, if given, and answers every other with a page. */

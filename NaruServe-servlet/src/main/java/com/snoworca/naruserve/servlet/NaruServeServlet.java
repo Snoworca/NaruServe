@@ -1,9 +1,7 @@
 package com.snoworca.naruserve.servlet;
 
-import com.snoworca.naruserve.spi.ErrorRenderer;
 import com.snoworca.naruserve.spi.ExchangeHandler;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -50,14 +48,14 @@ final class NaruServeServlet extends HttpServlet {
         }
         ExchangeHandler handler = adapter.enter();
         if (handler == null) {
-            reject(res, 503, true);
+            adapter.reject(res, 503, true);
             return;
         }
         boolean tracked = false;
         try {
             String path = ServletPath.remainder(req.getRequestURI(), req.getContextPath(), prefix);
             if (path == null) {
-                reject(res, 404, false);
+                adapter.reject(res, 404, false);
                 return;
             }
             ServletExchange ex = new ServletExchange(req, res, path, adapter);
@@ -79,18 +77,5 @@ final class NaruServeServlet extends HttpServlet {
         } finally {
             if (!tracked) adapter.leave();
         }
-    }
-
-    /** The adapter's own answer: fixed header values and the standard body, never sendError, nothing logged. */
-    // @req FR-SVL-002
-    void reject(HttpServletResponse res, int status, boolean close) throws IOException {
-        byte[] body = adapter.errorRenderer().render(status).getBytes(StandardCharsets.UTF_8);
-        res.setStatus(status);
-        res.setHeader("Content-Type", ErrorRenderer.JSON_TYPE);
-        if (close) {
-            res.setHeader("Connection", "close");
-        }
-        res.setHeader("Content-Length", Integer.toString(body.length));
-        res.getOutputStream().write(body);
     }
 }
