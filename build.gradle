@@ -289,6 +289,11 @@ def configurePublishing = { Project p ->
     }
 }
 
+// @req CON-BUILD-023 AC-1 AC-2
+// The classes of longRunningTest, with their nested ones: tests that need more than about a minute or several GiB of
+// disk. The class name alone selects the task, so a module gains such a test without a build change.
+def longRunningTestClasses = ['**/*LongRunningTest.class', '**/*LongRunningTest$*.class']
+
 configure(naruProjects) { p ->
     apply plugin: 'java-library'
     apply plugin: 'org.jetbrains.kotlin.jvm'
@@ -299,6 +304,18 @@ configure(naruProjects) { p ->
     test {
         useJUnit()
     }
+
+    // @req CON-BUILD-023 AC-1 AC-2 AC-3
+    // Not a dependency of check, so the default build never runs it; a release runs ./gradlew longRunningTest.
+    p.tasks.register('longRunningTest', Test) {
+        description = 'Runs the *LongRunningTest classes, which the default build leaves out.'
+        group = 'verification'
+        testClassesDirs = p.sourceSets.test.output.classesDirs
+        classpath = p.sourceSets.test.runtimeClasspath
+        useJUnit()
+        include longRunningTestClasses
+    }
+    p.tasks.withType(Test).matching { it.name != 'longRunningTest' }.configureEach { exclude longRunningTestClasses }
 
     // @req CON-BUILD-019
     // javadoc fails with "No public or protected classes found to document" on a module whose main sources are only
