@@ -44,6 +44,18 @@ public class TlsWayOutTest {
                 "naru_at=SECRET-COOKIE-XYZ", "User-Agent", "SECRET-AGENT-XYZ");
     }
 
+    /** A secret in every header that a server commonly reads. */
+    private static String[] secretHeaders() {
+        List<String> headers = new ArrayList<>();
+        for (String name : new String[] {"Authorization", "Cookie", "User-Agent", "Host", "Origin", "Referer",
+            "X-CSRF-Token", "Naru-Device", "Accept", "Accept-Language", "X-Forwarded-For", "X-Forwarded-Proto",
+            "X-Forwarded-Host", "X-Real-IP", "X-Request-Id"}) {
+            headers.add(name);
+            headers.add("SECRET-" + name);
+        }
+        return headers.toArray(new String[0]);
+    }
+
     private List<String> warns() {
         return RecordingLogger.matching(f.logger.lines, "(?s)WARN .*insecure_transport.*");
     }
@@ -86,7 +98,7 @@ public class TlsWayOutTest {
         start(REMOTE, false, b -> b.permit("/health"));
         assertEquals(200, f.get("/health").status());
         assertEquals("public path", 0, warns().size());
-        login();
+        f.post("/auth/login?access_token=SECRET-QUERY-XYZ", W8.login("alice", "SECRET-PW-XYZ"), secretHeaders());
         assertEquals("refused", 1, warns().size());
         assertFalse(f.logger.lines.toString(), f.logger.lines.toString().contains("SECRET-"));
     }
