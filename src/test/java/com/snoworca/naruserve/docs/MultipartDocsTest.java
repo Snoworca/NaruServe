@@ -4,7 +4,6 @@ import static com.snoworca.naruserve.docs.WaveFiveDocsTest.contains;
 import static com.snoworca.naruserve.docs.WaveFiveDocsTest.doc;
 import static com.snoworca.naruserve.docs.WaveFiveDocsTest.lineWith;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -18,21 +17,12 @@ public final class MultipartDocsTest {
     private static final String KO = "multipart.md";
     private static final String EN = "en/multipart.md";
 
-    /** The text of {@code page} from the heading {@code heading} to the next heading of level two. */
-    private static String section(String page, String heading) throws IOException {
-        String text = doc(page);
-        int start = text.indexOf("\n" + heading + "\n");
-        assertFalse(page + " has no section " + heading, start < 0);
-        int end = text.indexOf("\n## ", start + 1);
-        return end < 0 ? text.substring(start) : text.substring(start, end);
-    }
-
     private static String large(String page) throws IOException {
-        return section(page, page.equals(KO) ? "## 큰 파일 업로드" : "## Large uploads");
+        return ReleaseNotesDocsTest.section(doc(page), page.equals(KO) ? "## 큰 파일 업로드" : "## Large uploads");
     }
 
     private static String cleanup(String page) throws IOException {
-        return section(page, page.equals(KO) ? "## 임시 파일 정리" : "## Temporary-file cleanup");
+        return ReleaseNotesDocsTest.section(doc(page), page.equals(KO) ? "## 임시 파일 정리" : "## Temporary-file cleanup");
     }
 
     private static String uploadFileBlock(String page) throws IOException {
@@ -124,5 +114,7 @@ public final class MultipartDocsTest {
                 "호출 전에 없던 `dest`는 지우고", "이미 있던 `dest`는 복사가 멈춘 상태 그대로");
         contains(EN, lineWith(cleanup(EN), "fails while copying"), "`save(dest)`", "rethrows the exception",
                 "deletes `dest` if it did not exist before the call", "as the copy left it");
+        contains(KO, lineWith(cleanup(KO), "같은 `dest`에"), "동시에 저장하지 마세요");
+        contains(EN, lineWith(cleanup(EN), "to the same `dest`"), "at the same time");
     }
 }

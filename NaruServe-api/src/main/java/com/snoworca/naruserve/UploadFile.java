@@ -34,6 +34,7 @@ public interface UploadFile extends AutoCloseable {
      * {@link IllegalStateException}, with {@code destination} untouched, once the request has ended. When the copy
      * fails, the exception is rethrown, a {@code destination} that did not exist before the call is deleted, one that
      * existed stays as the copy left it, and the content can still be read until the request ends.
+     * Two saves must not write the same {@code destination} at the same time: one that fails may delete the other's file.
      */
     void save(File destination) throws IOException;
 

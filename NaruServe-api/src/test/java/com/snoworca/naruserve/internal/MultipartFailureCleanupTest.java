@@ -102,7 +102,10 @@ public class MultipartFailureCleanupTest {
         return failing(0, Step.OPEN, new IOException("unused"));
     }
 
-    /** Posts {@code body} to {@code handler}; {@code contentLength} -1 sends none, as a chunked request. */
+    /**
+     * Posts {@code body} to {@code handler} and checks that the end of the request left no temp file;
+     * {@code contentLength} -1 sends none, as a chunked request.
+     */
     private int post(MultipartSettings s, SpoolRegistry.Opener opener, byte[] body, long contentLength,
             RouteHandler handler) {
         InMemoryHttpAdapter adapter = new InMemoryHttpAdapter();
@@ -118,7 +121,9 @@ public class MultipartFailureCleanupTest {
             if (contentLength >= 0) {
                 r.header("Content-Length", String.valueOf(contentLength));
             }
-            return adapter.send(r).status();
+            int status = adapter.send(r).status();
+            assertNoTempFile(); // before the shutdown, which deletes every temp file of the app itself
+            return status;
         } finally {
             app.shutdown(5, TimeUnit.SECONDS);
         }
@@ -149,7 +154,6 @@ public class MultipartFailureCleanupTest {
         byte[] fits = body(500, 1024);
         assertEquals(200, post(s, recording(), fits, fits.length, readsParts()));
         assertEquals(Arrays.<Object>asList(2), seen);
-        assertNoTempFile();
 
         opened.clear();
         seen.clear();
@@ -157,7 +161,6 @@ public class MultipartFailureCleanupTest {
         assertEquals(413, post(s, recording(), over, over.length, readsParts()));
         assertEquals("the first part was spooled", 1, opened.size());
         assertEquals(Collections.emptyList(), seen);
-        assertNoTempFile();
     }
 
     // FR-MULTIPART-007 AC-3: the body arrives in small pieces, so the refused part is on disk too when its limit is passed
@@ -191,7 +194,6 @@ public class MultipartFailureCleanupTest {
         assertEquals(413, post(s, recording(), body(500, 30000), -1, readsParts()));
         assertEquals("both parts were spooled", 2, opened.size());
         assertEquals(Collections.emptyList(), seen);
-        assertNoTempFile();
     }
 
     // FR-MULTIPART-007 AC-5, CON-BUILD-023 AC-4: maxRequestSize 5368709120 accepts that declared length, one more is 413
@@ -202,11 +204,9 @@ public class MultipartFailureCleanupTest {
         assertEquals(413, post(s, recording(), body(500), 5368709121L, readsParts()));
         assertEquals(Collections.emptyList(), opened);
         assertEquals(Collections.emptyList(), seen);
-        assertNoTempFile();
 
         assertEquals(200, post(s, recording(), body(500), 5368709120L, readsParts()));
         assertEquals(Arrays.<Object>asList(1), seen);
-        assertNoTempFile();
     }
 
     // FR-MULTIPART-007 AC-6: opening, writing or closing the second temp file fails
@@ -230,7 +230,6 @@ public class MultipartFailureCleanupTest {
                 }));
                 assertEquals(step.name(), Arrays.<Object>asList(500, full, 0), seen);
                 assertEquals(step.name(), 2, opened.size());
-                assertNoTempFile();
             }
         }
     }
@@ -247,7 +246,6 @@ public class MultipartFailureCleanupTest {
                         res.status(507).send("disk full");
                     }
                 }));
-        assertNoTempFile();
     }
 
     // FR-MULTIPART-007 AC-6: no temp file can be created for the second part, the one of the first part is deleted
@@ -397,7 +395,6 @@ public class MultipartFailureCleanupTest {
                         res.send("ok");
                     }));
             assertEquals(Arrays.<Object>asList("full", 1), seen);
-            assertNoTempFile();
             assertEquals(retry ? 30000 : 0, dest.length());
         }
     }
