@@ -21,6 +21,7 @@ import com.snoworca.naruserve.testing.StubJsonCodec;
 import com.snoworca.naruserve.testing.TestApp;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -255,6 +256,77 @@ public class ContentSourceCloseTest {
                     assertEquals(failure.toString(), 1, ex.aborts.get());
                     assertEquals(failure.toString(), 0, ex.finishes.get());
                     assertEquals(failure.toString(), READ_AND_CLOSED, source.events());
+                }
+            }
+        }
+    }
+
+    /** Where an answer with a body can break; each step gets the failure to throw. */
+    private enum Broken {
+        OPEN, COMMIT, READ, WRITE, FINISH, STREAM_CLOSE, SOURCE_CLOSE;
+
+        void in(ClosingSource source, RecordingExchange ex, Throwable failure) {
+            Runnable thrower = () -> {
+                if (failure instanceof Error) {
+                    throw (Error) failure;
+                }
+                throw (RuntimeException) failure;
+            };
+            switch (this) {
+                case OPEN:
+                    source.openFailure = failure;
+                    break;
+                case COMMIT:
+                    ex.onCommit = thrower;
+                    break;
+                case READ:
+                    source.readFailure = failure;
+                    break;
+                case WRITE:
+                    ex.onWrite = thrower;
+                    break;
+                case FINISH:
+                    ex.finishFailure = new IOException(failure);
+                    break;
+                case STREAM_CLOSE:
+                    source.streamCloseFailure = failure;
+                    break;
+                default:
+                    source.closeFailure = failure;
+            }
+        }
+    }
+
+    // REL-STATIC-001 AC-2, REL-STATIC-001 AC-3, REL-STATIC-001 AC-8: every step, for a call in the handler and for a call
+    // on another thread after the handler returned
+    @Test
+    public void REL_STATIC_001_AC3_everyBrokenStepClosesOnceInTheHandlerAndAfterIt() {
+        for (Broken step : Broken.values()) {
+            for (Throwable failure : new Throwable[] {new IllegalStateException("step"), new AssertionError("step")}) {
+                for (boolean late : new boolean[] {false, true}) {
+                    String name = step + " " + failure + (late ? " late" : " in the handler");
+                    ClosingSource source = new ClosingSource(SIZE);
+                    RecordingExchange ex = new RecordingExchange("GET", "/s");
+                    step.in(source, ex, failure);
+                    if (late) {
+                        handle(ex, res -> { });
+                        onThread(() -> {
+                            try {
+                                response.get().file(source, TYPE);
+                            } catch (IllegalStateException | AssertionError expected) {
+                                assertSame(name, failure, expected);
+                            }
+                        });
+                    } else {
+                        handle(ex, file(source));
+                    }
+                    List<String> closes = new ArrayList<>(source.events());
+                    closes.removeAll(Arrays.asList("open(0)", "read"));
+                    assertEquals(name, step == Broken.OPEN ? CLOSED : Arrays.asList("stream.close", "source.close"), closes);
+                    if (step == Broken.COMMIT || step == Broken.READ || step == Broken.WRITE) {
+                        assertEquals(name, ResponseState.ABORTED, state());
+                        assertEquals(name, 1, ex.aborts.get());
+                    }
                 }
             }
         }
