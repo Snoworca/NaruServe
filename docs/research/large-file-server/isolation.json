@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "2026-12-27.NaruServe.large-file-server",
+  "profile": "worktree-parallel",
+  "reason": "The Agent tool launches workers with isolation: \"worktree\" under .claude/worktrees/, which .gitignore ignores. No --serial option. The user's standing instruction runs verification subagents one at a time; it does not limit workers.",
+  "worktree_root": ".claude/worktrees/",
+  "worktree_root_ignored": true,
+  "build_note": "Every build uses -PtinyHttpdFromMaven=true: the sibling TinyHttpd checkout is not the verified commit."
+}
