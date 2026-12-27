@@ -74,12 +74,19 @@ final class ApiKeyCredentials implements CredentialResolver {
         }
         if (authorization.size() == 1 && isScheme(authorization.get(0), auth.apiKeyScheme())) {
             req.attribute(Auth.KEY_REQUEST, Boolean.TRUE);
-            if (auth.transport() != TokenTransport.HEADER && Auth.accessCookieCount(req) > 0) {
-                throw TransportCredentials.multiple();
-            }
+            refuseBesideAccessCookie(req);
             return verifyHeader(req, authorization.get(0));
         }
         return tokens.resolve(req);
+    }
+
+    /** 400 when a {@code naru_at} cookie that the transport reads comes with the key or Basic header of {@code req}. */
+    // @req SEC-APIKEY-002
+    // @req SEC-FLOW-016
+    private void refuseBesideAccessCookie(Request req) {
+        if (auth.transport() != TokenTransport.HEADER && Auth.accessCookieCount(req) > 0) {
+            throw TransportCredentials.multiple();
+        }
     }
 
     /**
@@ -100,11 +107,14 @@ final class ApiKeyCredentials implements CredentialResolver {
 
     /**
      * The credential of one Basic {@code Authorization} value of {@code req}: a user name and an API key of that user as
-     * the password, in the order and with the per-IP limit of {@link #verifyHeader}. Every 401 has the same message, so
-     * the answer tells neither whether the user exists nor whether the key was valid.
+     * the password, in the order and with the per-IP limit of {@link #verifyHeader}. Beside a cookie access token that
+     * the transport reads it is 400 before that limit and any lookup. Every 401 has the same message, so the answer
+     * tells neither whether the user exists nor whether the key was valid.
      */
     // @req SEC-APIKEY-013
+    // @req SEC-FLOW-016
     Credential verifyBasic(Request req, String header) throws Exception {
+        refuseBesideAccessCookie(req);
         return counted(req, () -> {
             BasicCredentials basic = BasicCredentials.parse(header);
             if (basic == null) {
