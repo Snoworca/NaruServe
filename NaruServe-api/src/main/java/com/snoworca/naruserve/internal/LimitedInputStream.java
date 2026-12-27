@@ -95,6 +95,8 @@ public final class LimitedInputStream extends FilterInputStream {
     /** {@code bytes} checked against 1..{@link #MAX_STREAMED_LIMIT}, the range of a streamed body. */
     // @req IR-APP-009
     // @req IR-APP-010
+    // @req FR-HTTP-031
+    // @req FR-HTTP-038
     static long streamedByteLimit(String name, long bytes) {
         return byteLimit(name, bytes, MAX_STREAMED_LIMIT);
     }
