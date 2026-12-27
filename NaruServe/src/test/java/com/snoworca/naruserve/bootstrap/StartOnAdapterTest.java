@@ -221,8 +221,11 @@ public class StartOnAdapterTest {
     private List<String> runChild(String classPath) throws Exception {
         File output = folder.newFile();
         String java = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
-        Process child = new ProcessBuilder(java, "--add-opens", "java.base/java.lang=ALL-UNNAMED", "-cp", classPath,
-                Child.class.getName()).redirectErrorStream(true).redirectOutput(output).start();
+        List<String> command = new ArrayList<>(Arrays.asList(java, "-cp", classPath, Child.class.getName()));
+        if (!"1.8".equals(System.getProperty("java.specification.version"))) { // Java 8 has no modules to open
+            command.addAll(1, Arrays.asList("--add-opens", "java.base/java.lang=ALL-UNNAMED"));
+        }
+        Process child = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(output).start();
         try {
             assertTrue("the child did not end", child.waitFor(40, TimeUnit.SECONDS));
             List<String> lines = new ArrayList<>();
