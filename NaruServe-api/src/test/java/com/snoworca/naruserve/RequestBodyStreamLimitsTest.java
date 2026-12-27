@@ -17,6 +17,7 @@ import com.snoworca.naruserve.testing.RecordingExchange;
 import com.snoworca.naruserve.testing.StubJsonCodec;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,6 +39,7 @@ import org.junit.Test;
 public class RequestBodyStreamLimitsTest {
 
     private static final long MIB = 1048576L;
+    private static final long TIB = 1099511627776L;
 
     /** {@code size} bytes whose value depends on the position, so a returned prefix can be checked byte for byte. */
     private static byte[] pattern(int size) {
@@ -215,14 +217,14 @@ public class RequestBodyStreamLimitsTest {
         assertTooLargeAfter((Drained) seen.get(4), overApp, (int) MIB, MIB);
     }
 
-    // FR-HTTP-031 AC-3: bodyStream(0), bodyStream(-1) and bodyStream(1073741825) throw IllegalArgumentException
+    // FR-HTTP-038 AC-1: 0, -1, 1099511627777 and Long.MAX_VALUE throw IllegalArgumentException
     @Test
-    public void FR_HTTP_031_AC3_outOfRangeLimitsThrowIllegalArgumentException() {
+    public void FR_HTTP_038_AC1_outOfRangeLimitsThrowIllegalArgumentException() {
         InMemoryHttpAdapter a = new InMemoryHttpAdapter();
         RestApp app = RestApp.builder().httpAdapter(a).jsonCodec(new StubJsonCodec()).build();
         List<Object> seen = Collections.synchronizedList(new ArrayList<>());
         app.post("/p", (req, res) -> {
-            for (long bad : new long[] {0L, -1L, 1073741825L}) {
+            for (long bad : new long[] {0L, -1L, TIB + 1, Long.MAX_VALUE}) {
                 try {
                     req.bodyStream(bad);
                     seen.add("bodyStream(" + bad + ") returned");
@@ -239,41 +241,43 @@ public class RequestBodyStreamLimitsTest {
         } finally {
             app.shutdown(5, TimeUnit.SECONDS);
         }
-        assertEquals(3, seen.size());
+        assertEquals(4, seen.size());
         for (Object o : seen) {
             assertTrue(String.valueOf(o), o instanceof IllegalArgumentException);
             String m = ((IllegalArgumentException) o).getMessage();
-            assertTrue(m, m != null && m.contains("1..1073741824"));
+            assertTrue(m, m != null && m.contains("1..1099511627776 bytes"));
         }
     }
 
-    // FR-HTTP-031 AC-3: bodyStream(1) and bodyStream(1073741824), the ends of the range, are accepted
+    // FR-HTTP-038 AC-1: 1, 1073741824, 1073741825 and 1099511627776 are accepted
     @Test
-    public void FR_HTTP_031_AC3_theEndsOfTheRangeAreAccepted() throws Exception {
+    public void FR_HTTP_038_AC1_theRangeUpToOneTebibyteIsAccepted() throws Exception {
         byte[] one = pattern(1);
         Drained low = post(-1, one, r -> r.bodyStream(1L), false);
         assertTrue(String.valueOf(low.tooLarge), low.tooLarge == null);
         assertArrayEquals(one, low.bytes);
         byte[] body = pattern(4096);
-        Drained high = post(-1, body, r -> r.bodyStream(1073741824L), false, "Content-Length", "4096");
-        assertTrue(String.valueOf(high.tooLarge), high.tooLarge == null);
-        assertArrayEquals(body, high.bytes);
+        for (long limit : new long[] {1073741824L, 1073741825L, TIB}) {
+            Drained high = post(-1, body, r -> r.bodyStream(limit), false, "Content-Length", "4096");
+            assertTrue(limit + ": " + high.tooLarge, high.tooLarge == null);
+            assertArrayEquals(body, high.bytes);
+        }
         // bodyStream(1) still enforces its one byte
         assertTooLargeAfter(post(-1, pattern(2), r -> r.bodyStream(1L), false), pattern(2), 1, 1);
     }
 
     /** An adapter request input that counts the bytes and read calls that reached it. */
     static final class CountingInput extends InputStream {
-        final ByteArrayInputStream source;
+        final InputStream source;
         final AtomicLong reads = new AtomicLong();
         final AtomicLong bytes = new AtomicLong();
 
-        CountingInput(byte[] body) {
-            source = new ByteArrayInputStream(body);
+        CountingInput(InputStream source) {
+            this.source = source;
         }
 
         @Override
-        public int read() {
+        public int read() throws IOException {
             reads.incrementAndGet();
             int b = source.read();
             if (b >= 0) {
@@ -283,7 +287,7 @@ public class RequestBodyStreamLimitsTest {
         }
 
         @Override
-        public int read(byte[] b, int off, int len) {
+        public int read(byte[] b, int off, int len) throws IOException {
             reads.incrementAndGet();
             int n = source.read(b, off, len);
             if (n > 0) {
@@ -293,7 +297,7 @@ public class RequestBodyStreamLimitsTest {
         }
 
         @Override
-        public long skip(long n) {
+        public long skip(long n) throws IOException {
             reads.incrementAndGet();
             long s = source.skip(n);
             bytes.addAndGet(s);
@@ -307,6 +311,10 @@ public class RequestBodyStreamLimitsTest {
         final CountingInput input;
 
         CountingExchange(byte[] body, String... headerPairs) {
+            this(new ByteArrayInputStream(body), headerPairs);
+        }
+
+        CountingExchange(InputStream body, String... headerPairs) {
             recording = new RecordingExchange("POST", "/p", headerPairs);
             input = new CountingInput(body);
         }
@@ -589,5 +597,100 @@ public class RequestBodyStreamLimitsTest {
             return r.bodyStream(1024L);
         }, false);
         assertArrayEquals(body, d.bytes);
+    }
+
+    // FR-HTTP-038 AC-2: a declared 5368709121 bytes make bodyStream(5368709120) under the default rawBodyLimit, and
+    // bodyStream() under rawBodyLimit(5368709120), throw HttpException 413 before the adapter input is read
+    @Test
+    public void FR_HTTP_038_AC2_aDeclaredLengthOneOverFiveGibibytesIsRefusedBeforeAnyRead() {
+        long limit = 5368709120L;
+        assert413BeforeAnyRead(declared(-1, 10, "5368709121", r -> r.bodyStream(limit)));
+        assert413BeforeAnyRead(declared(limit, 10, "5368709121", Request::bodyStream));
+        assertEquals("returned", declared(-1, 10, "5368709120", r -> r.bodyStream(limit))[0]);
+        assertEquals("returned", declared(limit, 10, "5368709120", Request::bodyStream)[0]);
+    }
+
+    /** {@code length} zero bytes that exist only as a position, so skipping gigabytes costs nothing. */
+    private static final class VirtualBody extends InputStream {
+        private long left;
+
+        VirtualBody(long length) {
+            left = length;
+        }
+
+        @Override
+        public int read() {
+            if (left == 0) {
+                return -1;
+            }
+            left--;
+            return 0;
+        }
+
+        @Override
+        public long skip(long n) {
+            long s = Math.max(0, Math.min(n, left));
+            left -= s;
+            return s;
+        }
+    }
+
+    /** Skips to one byte before {@code end}, reads that byte, and returns what the next read does. */
+    private static Object nextReadAfter(long bodyLength, long limit, long end, String... headerPairs) {
+        DefaultRestApp app = new DefaultRestApp();
+        CountingExchange ex = new CountingExchange(new VirtualBody(bodyLength), headerPairs);
+        List<Object> seen = Collections.synchronizedList(new ArrayList<>());
+        app.post("/p", (req, res) -> {
+            InputStream in = req.bodyStream(limit);
+            assertEquals(end - 1, in.skip(end - 1));
+            assertEquals(0, in.read());
+            try {
+                seen.add(in.read());
+            } catch (BodyTooLargeException e) {
+                seen.add(e);
+            }
+            res.send("ack");
+        });
+        app.freeze();
+        app.dispatcher().handle(ex);
+        assertEquals("the handler failed: " + ex.recording, 1, seen.size());
+        return seen.get(0);
+    }
+
+    // FR-HTTP-038 AC-3, CON-BUILD-023 AC-4: the boundary arithmetic of raised limits without transferring the bytes:
+    // a body of undeclared length hands out exactly the limit, and the read of the next byte throws with that limit()
+    @Test
+    public void FR_HTTP_038_AC3_theReadAfterARaisedLimitThrows() {
+        for (long limit : new long[] {1073741826L, 4294967297L, TIB}) {
+            Object over = nextReadAfter(limit + 1, limit, limit);
+            assertTrue(limit + ": " + over, over instanceof BodyTooLargeException);
+            assertEquals(limit, ((BodyTooLargeException) over).limit());
+            assertEquals("a body of exactly the limit ends there", -1, nextReadAfter(limit, limit, limit));
+        }
+    }
+
+    // FR-HTTP-038 AC-4, FR-HTTP-038 AC-5, CON-BUILD-023 AC-4: a body longer than 1 GiB and 4 GiB ends after its exact
+    // length, declared (the input holds one byte more, which is not read) or not
+    @Test
+    public void FR_HTTP_038_AC4_AC5_aBodyBeyondOneAndFourGibibytesEndsAtItsExactLength() {
+        for (long length : new long[] {1073741825L, 4294967297L}) {
+            assertEquals(-1, nextReadAfter(length + 1, TIB, length, "Content-Length", String.valueOf(length)));
+            assertEquals(-1, nextReadAfter(length, TIB, length));
+        }
+    }
+
+    // FR-HTTP-038 AC-9: the classes this limit changed are Java 8 bytecode (major 52); the build's animalsnifferMain
+    // task checks the same classes against android-api-level-21
+    @Test
+    public void FR_HTTP_038_AC9_theChangedClassesAreJava8Bytecode() throws Exception {
+        for (String name : new String[] {"Request", "RestApp", "MultipartOptions", "internal/DefaultRequest",
+                "internal/DefaultRestApp", "internal/LimitedInputStream", "internal/MultipartSettings"}) {
+            try (InputStream in = Request.class.getResourceAsStream(name + ".class")) {
+                DataInputStream data = new DataInputStream(in);
+                assertEquals(name, 0xCAFEBABE, data.readInt());
+                data.readUnsignedShort();
+                assertEquals(name, 52, data.readUnsignedShort());
+            }
+        }
     }
 }
