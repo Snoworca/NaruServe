@@ -10,6 +10,7 @@ import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.testing.InMemoryWebSocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -199,6 +200,20 @@ public class BasicPathsTest {
     }
 
     private static String message(ClientResponse r) {
-        return String.valueOf(W8.object(r).get("message"));
+        return String.valueOf(((Map<?, ?>) W8.object(r).get("error")).get("message"));
+    }
+
+    // component evidence only, not a citation (the credential rules are SEC-APIKEY-013): a value that does not decode to
+    // <name>:<key> is an invalid key and never authenticates
+    @Test
+    public void malformedValuesNeverAuthenticate() throws Exception {
+        start(b -> b.basicAuth("/dav"));
+        assertOwner("/dav/a");
+        String keyAlone = Base64.getEncoder().encodeToString(key.getBytes(StandardCharsets.UTF_8));
+        for (String value : new String[] {"Basic", "Basic %%%", "Basic " + keyAlone}) {
+            ClientResponse r = f.get("/dav/a", "Authorization", value);
+            assertEquals(value + ": " + r.text(), 401, r.status());
+            assertEquals(value, "invalid_api_key", W8.code(r));
+        }
     }
 }
