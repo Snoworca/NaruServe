@@ -10,6 +10,7 @@ import com.snoworca.naruserve.testing.RecordingExchange;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -133,6 +134,24 @@ public class PreconditionsTest {
         for (String invalid : new String[] {"", "garbage", "0", "2023-11-14T22:13:19Z", SECOND_BEFORE + " x"}) {
             assertTrue(invalid, unmodifiedSince(invalid, MODIFIED));
         }
+    }
+
+    // FR-HTTP-039 AC-8: only the three RFC 9110 forms, in GMT and in their exact case and width, are HTTP dates
+    @Test
+    public void FR_HTTP_039_AC8_aDateOutsideTheHttpGrammarIsIgnored() {
+        List<String> compared = new ArrayList<>();
+        for (String invalid : new String[] {"Tue, 14 Nov 2023 22:13:20 +0900", "Tue, 14 Nov 2023 22:13:19 UTC",
+            "Tue, 14 Nov 2023 12:13:20 PST", "Tue, 14 Nov 2023 22:13:20 GMT+09:00", "tue, 14 nov 2023 22:13:19 gmt",
+            "Tue, 14 November 2023 22:13:19 GMT", "Tuesday, 14-Nov-23 22:13:19 UTC", "Tue, 14-Nov-23 22:13:19 GMT",
+            "tue nov 14 22:13:19 2023", "Mon, 14 Nov 2023 22:13:19 GMT"}) {
+            if (!unmodifiedSince(invalid, MODIFIED)) {
+                compared.add(invalid);
+            }
+        }
+        assertEquals(Collections.<String>emptyList(), compared);
+        assertFalse(unmodifiedSince("Sun, 05 Nov 2023 22:13:19 GMT", MODIFIED));
+        assertFalse(unmodifiedSince("Sunday, 05-Nov-23 22:13:19 GMT", MODIFIED));
+        assertFalse(unmodifiedSince("Sun Nov  5 22:13:19 2023", MODIFIED));
     }
 
     // FR-HTTP-039 AC-9
