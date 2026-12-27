@@ -2,7 +2,6 @@ package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.CachePolicy;
 import com.snoworca.naruserve.ResourceResolver;
-import com.snoworca.naruserve.common.HttpHeaderValues;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.ParsePosition;
@@ -12,6 +11,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -26,6 +26,16 @@ final class FileResponder {
 
     private static final String IMF = "EEE, dd MMM yyyy HH:mm:ss zzz";
     private static final String[] DATE_FORMATS = {IMF, "EEEE, dd-MMM-yy HH:mm:ss zzz", "EEE MMM d HH:mm:ss yyyy"};
+
+    private static final String MONTH = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
+    private static final String DAY = "(Mon|Tue|Wed|Thu|Fri|Sat|Sun)";
+    private static final String LONG_DAY = "(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)";
+    private static final String TIME = "[0-9]{2}:[0-9]{2}:[0-9]{2}";
+    /** The RFC 9110 HTTP-date grammar: IMF-fixdate, RFC 850 or asctime, case-sensitive and in GMT only. */
+    private static final Pattern HTTP_DATE = Pattern.compile(
+            DAY + ", [0-9]{2} " + MONTH + " [0-9]{4} " + TIME + " GMT"
+            + "|" + LONG_DAY + ", [0-9]{2}-" + MONTH + "-[0-9]{2} " + TIME + " GMT"
+            + "|" + DAY + " " + MONTH + " ([0-9]{2}| [0-9]) " + TIME + " [0-9]{4}");
 
     private FileResponder() {
     }
@@ -71,14 +81,14 @@ final class FileResponder {
         }
         long seconds = modified / 1000;
         String method = req.methodToken();
-        boolean conditional = "GET".equals(method) || "HEAD".equals(method);
+        boolean conditional = Preconditions.isGetOrHead(method);
 
         int status = 200;
         long[] range = null;
         if (conditional) {
             List<String> inm = req.headers("If-None-Match");
             if (!inm.isEmpty()) {
-                status = noneMatch(HttpHeaderValues.commaSeparated(inm), tag) ? 304 : 200;
+                status = Preconditions.matchesWeakly(inm, tag) ? 304 : 200;
             } else {
                 long ims = parseDate(req.header("If-Modified-Since"));
                 status = ims != Long.MIN_VALUE && ims / 1000 >= seconds ? 304 : 200;
@@ -149,26 +159,6 @@ final class FileResponder {
     // @req FR-STATIC-009
     static String etag(long length, long modified) {
         return "\"" + Long.toHexString(length) + "-" + Long.toHexString(modified) + "\"";
-    }
-
-    /** RFC 9110 weak comparison against a list of entity tags or {@code *}. */
-    // @req FR-STATIC-009
-    static boolean noneMatch(@Nullable String ifNoneMatch, String etag) {
-        if (ifNoneMatch == null) {
-            return false;
-        }
-        String mine = weakless(etag);
-        for (String t : ifNoneMatch.split(",")) {
-            String v = t.trim();
-            if (v.equals("*") || weakless(v).equals(mine)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static String weakless(String tag) {
-        return tag.startsWith("W/") ? tag.substring(2) : tag;
     }
 
     /**
@@ -260,6 +250,16 @@ final class FileResponder {
             }
         }
         return Long.MIN_VALUE;
+    }
+
+    /**
+     * {@link #parseDate} for a value in the HTTP-date grammar, else {@link Long#MIN_VALUE}: that parser alone also
+     * reads other zones, letter cases and name lengths.
+     */
+    // @req FR-HTTP-039 AC-8
+    static long parseHttpDate(@Nullable String value) {
+        boolean valid = value != null && HTTP_DATE.matcher(value.trim()).matches();
+        return valid ? parseDate(value) : Long.MIN_VALUE;
     }
 
     static String format(long millis) {

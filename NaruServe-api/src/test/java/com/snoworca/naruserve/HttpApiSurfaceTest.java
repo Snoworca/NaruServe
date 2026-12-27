@@ -88,7 +88,8 @@ public class HttpApiSurfaceTest {
     // SDS-AC-1; IR-HTTP-001 AC-1; IR-APP-004 AC-3 adds application and service from wave 4; SDS-AC-11 of
     // docs/sds/2026-10-19.naruserve.naruserve-v1-wave-5-3.sds.md; FR-COOKIE-002 AC-8 adds the cookie readers; IR-MULTIPART-002 AC-6 adds
     // form, file, files and parts; IR-HTTP-010 AC-2 adds socketAddress and requestId; IR-HTTP-013 AC-4 adds bodyStream,
-    // bodyStream(long), headerNames, rawHeaders and isFromTrustedProxy with every earlier signature unchanged
+    // bodyStream(long), headerNames, rawHeaders and isFromTrustedProxy with every earlier signature unchanged;
+    // IR-HTTP-017 AC-1 adds the two checkPreconditions overloads
     @Test
     public void sdsAc1_IR_HTTP_001_AC1_requestDeclaresTheWave3Methods() throws Exception {
         assertTrue(Request.class.isInterface());
@@ -115,7 +116,9 @@ public class HttpApiSurfaceTest {
                 "socketAddress()->String", "requestId()->String",
                 // 0.12.0: IR-HTTP-013 AC-4 (re-points IR-HTTP-010 AC-2)
                 "bodyStream()->InputStream", "bodyStream(long)->InputStream", "headerNames()->Set",
-                "rawHeaders()->List", "isFromTrustedProxy()->boolean"),
+                "rawHeaders()->List", "isFromTrustedProxy()->boolean",
+                // 0.13.0: IR-HTTP-017 AC-1
+                "checkPreconditions(String,long)->void", "checkPreconditions(File)->void"),
                 signatures(Request.class));
         for (String name : new String[] {"queries", "headers"}) {
             assertEquals(name, "java.util.List<java.lang.String>",
@@ -274,6 +277,8 @@ public class HttpApiSurfaceTest {
                 // wave 6: IR-MULTIPART-002 AC-6
                 "Request.form[class java.lang.String]#return",
                 "Request.file[class java.lang.String]#return",
+                // 0.13.0: IR-HTTP-017 AC-11
+                "Request.checkPreconditions[class java.lang.String, long]#p0",
                 "UploadFile.filename[]#return",
                 "UploadFile.contentType[]#return"),
                 nullablePositions(Request.class, Response.class, UploadFile.class));
@@ -669,6 +674,32 @@ public class HttpApiSurfaceTest {
                 KotlinContractChecks.keywordFailures(Collections.<Class<?>>singletonList(Request.class)));
         for (java.lang.reflect.Method m : requestAMethods()) {
             assertTrue(m.getName(), m.getName().matches("[a-z][A-Za-z]*"));
+        }
+    }
+
+    // IR-HTTP-017 AC-1: default methods throwing UnsupportedOperationException naming the implementing class, the
+    // MinimalRequest test double compiles unchanged, and DefaultRequest overrides both publicly
+    @Test
+    public void IR_HTTP_017_AC1_checkPreconditionsDefaultsThrowAndDefaultRequestOverrides() throws Exception {
+        Request minimal = new RequestIdAndSocketAddressTest.MinimalRequest();
+        String expected = RequestIdAndSocketAddressTest.MinimalRequest.class.getName() + " has no ";
+        Object[][] calls = {{new Class<?>[] {String.class, long.class}, new Object[] {null, -1L}},
+            {new Class<?>[] {java.io.File.class}, new Object[] {new java.io.File("f")}}};
+        for (Object[] c : calls) {
+            Class<?>[] parameters = (Class<?>[]) c[0];
+            java.lang.reflect.Method m = Request.class.getMethod("checkPreconditions", parameters);
+            assertTrue(m.toString(), m.isDefault());
+            assertEquals(m.toString(), void.class, m.getReturnType());
+            try {
+                m.invoke(minimal, (Object[]) c[1]);
+                fail(m + " of a bare Request returned");
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                assertEquals(m.toString(), UnsupportedOperationException.class, e.getCause().getClass());
+                assertTrue(e.getCause().getMessage(), e.getCause().getMessage().startsWith(expected));
+            }
+            java.lang.reflect.Method override = com.snoworca.naruserve.internal.DefaultRequest.class
+                    .getDeclaredMethod("checkPreconditions", parameters);
+            assertTrue(override.toString(), Modifier.isPublic(override.getModifiers()));
         }
     }
 
