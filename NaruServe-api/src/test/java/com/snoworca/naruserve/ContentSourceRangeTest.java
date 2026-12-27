@@ -214,11 +214,33 @@ public class ContentSourceRangeTest {
 
         assertEquals("bytes 5368709119-5368709119/5368709120",
                 send(s, "GET", "Range", "bytes=5368709119-").header("Content-Range"));
-        assertEquals(416, send(s, "GET", "Range", "bytes=5368709120-").status());
+        ClientResponse refused = send(s, "GET", "Range", "bytes=5368709120-");
+        assertEquals(416, refused.status());
+        assertEquals("bytes */5368709120", refused.header("Content-Range"));
         RecordingSource longRunning = big(4294967298L);
         assertEquals("4294967298", send(longRunning, "HEAD").header("Content-Length"));
         assertEquals("bytes 4294967297-4294967297/4294967298",
                 send(longRunning, "GET", "Range", "bytes=4294967297-").header("Content-Range"));
+    }
+
+    // CON-BUILD-023 AC-4: 4294967295, -1 in its low 32 bits, is a known length and not the -1 of an unknown one
+    @Test
+    public void con_BUILD_023_AC4_oneByteBelowFourGibIsAKnownLength() {
+        ClientResponse last = send(new RecordingSource(4294967295L, MODIFIED, "\"big\""), "GET",
+                "Range", "bytes=4294967294-");
+        assertEquals(206, last.status());
+        assertEquals("bytes 4294967294-4294967294/4294967295", last.header("Content-Range"));
+        assertEquals("bytes", last.header("Accept-Ranges"));
+    }
+
+    // CON-BUILD-023 AC-4: a source that ends with 3 or 4 GiB of its length missing aborts the response
+    @Test
+    public void con_BUILD_023_AC4_aSourceThatEndsGibibytesEarlyAborts() {
+        for (long length : new long[] {3221225472L, 4294967296L}) {
+            RecordingExchange ex = exchange(new RecordingSource(length, MODIFIED, "\"short\"", 0), new RecordingLogger());
+            assertEquals(length + " finished", 0, ex.finishes.get());
+            assertEquals(length + " aborted", 1, ex.aborts.get());
+        }
     }
 
     /** {@code length} bytes that exist only as a position, so that gigabytes are copied without being made. */
@@ -246,15 +268,21 @@ public class ContentSourceRangeTest {
         };
     }
 
-    private static void assertCopied(long expected, int status, long sourceLength, String... headers) {
-        RecordingLogger log = new RecordingLogger();
+    /** The exchange of one GET answered with {@code source}, whose body is only counted. */
+    private static RecordingExchange exchange(ContentSource source, RecordingLogger log, String... headers) {
         DefaultRestApp app = (DefaultRestApp) RestApp.builder().httpAdapter(new InMemoryHttpAdapter())
                 .jsonCodec(new StubJsonCodec()).logger(log).build();
-        app.get("/s", (req, res) -> res.file(virtual(sourceLength), TYPE));
+        app.get("/s", (req, res) -> res.file(source, TYPE));
         app.freeze();
         RecordingExchange ex = new RecordingExchange("GET", "/s", headers);
         ex.keepBody = false;
         app.dispatcher().handle(ex);
+        return ex;
+    }
+
+    private static void assertCopied(long expected, int status, long sourceLength, String... headers) {
+        RecordingLogger log = new RecordingLogger();
+        RecordingExchange ex = exchange(virtual(sourceLength), log, headers);
         assertEquals(status, ex.status);
         assertEquals(Collections.singletonList(String.valueOf(expected)), ex.committed("Content-Length"));
         assertEquals("the length given to the engine", expected, ex.contentLength);

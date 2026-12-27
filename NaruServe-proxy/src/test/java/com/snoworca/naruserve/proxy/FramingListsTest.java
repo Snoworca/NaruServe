@@ -43,6 +43,13 @@ public class FramingListsTest {
         assertEquals(5, length("5,5,5"));
     }
 
+    // SEC-PROXY-003 AC-2, FR-PROXY-023 AC-4: elements that differ only above their low 32 bits do not agree
+    @Test
+    public void fr_PROXY_023_AC4_elementsAreComparedBeyondInt() {
+        assertEquals(4294967297L, length("4294967297, 4294967297"));
+        assertEquals(FramingLists.INVALID_LENGTH, length("4294967297, 1"));
+    }
+
     // SEC-PROXY-003 AC-5: optional whitespace (spaces and tabs) around an element is trimmed
     @Test
     public void sec_PROXY_003_AC5_owsAroundElementsIsTrimmed() {

@@ -548,6 +548,24 @@ public class ProxyRequestBodyTest {
         assertTrue(a.backendHead, a.backendHead.contains("\r\ncontent-length: 5368709120\r\n"));
     }
 
+    // CON-BUILD-023 AC-4, FR-PROXY-023 AC-4: declared lengths whose low 32 bits are -1 and -2 as an int are lengths, not
+    // the proxy's marks for a chunked, an invalid or an undeclared body
+    @Test(timeout = 30000)
+    public void con_BUILD_023_AC4_aLengthOneBelowFourGibibytesReachesTheBackend() throws IOException {
+        assertForwardedLength("4294967295");
+    }
+
+    // CON-BUILD-023 AC-4, FR-PROXY-023 AC-4: see above, two below
+    @Test(timeout = 30000)
+    public void con_BUILD_023_AC4_aLengthTwoBelowFourGibibytesReachesTheBackend() throws IOException {
+        assertForwardedLength("4294967294");
+    }
+
+    private void assertForwardedLength(String length) throws IOException {
+        Attempt a = attempt(p -> p.bodyLimit(5368709120L), length);
+        assertTrue(a.backendHead, a.backendHead.contains("\r\ncontent-length: " + length + "\r\n"));
+    }
+
     // CON-BUILD-023 AC-4, FR-PROXY-023 AC-4: the whole declared length is copied, not its low 32 bits, which are 1 here:
     // the backend gets every byte the client sends before it stops
     @Test(timeout = 30000)

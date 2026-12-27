@@ -2,6 +2,7 @@ package com.snoworca.naruserve;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -699,6 +700,28 @@ public class RequestBodyStreamLimitsTest {
         long length = 3221225472L;
         assertEquals(-1, nextReadAfter(length + 1, TIB, length, "Content-Length", String.valueOf(length)));
         assert413BeforeAnyRead(declared(-1, 10, String.valueOf(length), r -> r.bodyStream(1024L)));
+    }
+
+    // FR-HTTP-038 AC-1: a repeated bodyStream call compares limits beyond int in full: 4294967297 is not 1
+    @Test
+    public void FR_HTTP_038_AC1_aRepeatedCallComparesLimitsBeyondInt() {
+        assertEquals("returned", declared(-1, 0, r -> {
+            InputStream first = r.bodyStream(TIB);
+            assertSame(first, r.bodyStream(TIB));
+            return first;
+        })[0]);
+        Object other = declared(-1, 0, r -> {
+            r.bodyStream(4294967297L);
+            return r.bodyStream(1L);
+        })[0];
+        assertTrue(String.valueOf(other), other instanceof IllegalStateException);
+    }
+
+    // FR-HTTP-038 AC-4: Content-Length elements that differ only above their low 32 bits do not agree on a length
+    @Test
+    public void FR_HTTP_038_AC4_aContentLengthListComparesElementsBeyondInt() {
+        assertEquals("returned", declared(-1, 0, "1, 4294967297", r -> r.bodyStream(1024L))[0]);
+        assert413BeforeAnyRead(declared(-1, 0, "4294967297, 4294967297", r -> r.bodyStream(1024L)));
     }
 
     // FR-HTTP-038 AC-9: the classes this limit changed are Java 8 bytecode (major 52); the build's animalsnifferMain
