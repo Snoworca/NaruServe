@@ -143,6 +143,14 @@ public class CheckPreconditionsTest {
         assertFalse(holds("PUT", null, MODIFIED, "If-Unmodified-Since", SECOND_BEFORE));
     }
 
+    // FR-HTTP-039 AC-8 — a repeated field is a list of dates, which is no HTTP date, in one line or in several
+    @Test
+    public void FR_HTTP_039_AC8_repeatedIfUnmodifiedSinceIsIgnored() {
+        assertTrue(holds("PUT", TAG, MODIFIED, "If-Unmodified-Since", SECOND_BEFORE + ", " + SECOND_BEFORE));
+        assertTrue(holds("PUT", TAG, MODIFIED, "If-Unmodified-Since", SECOND_BEFORE, "If-Unmodified-Since",
+                SECOND_BEFORE));
+    }
+
     // IR-HTTP-017 AC-5
     @Test
     public void IR_HTTP_017_AC5_writesAlsoFailOnAMatchingIfNoneMatch() {
