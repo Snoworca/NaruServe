@@ -14,6 +14,7 @@ import com.snoworca.naruserve.ServerHandle;
 import com.snoworca.naruserve.internal.DefaultRestApp;
 import com.snoworca.naruserve.spi.JsonCodec;
 import com.snoworca.naruserve.testing.RecordingLogger;
+import com.snoworca.naruserve.testing.TestSupport;
 import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
 import java.io.File;
 import java.io.StringReader;
@@ -78,6 +79,7 @@ public class StartOnAdapterTest {
     public void FR_DX_016_AC11_aSecondStartOnAnAdapterInUseLeavesTheFirstAppServing() throws Exception {
         TinyHttpdAdapter adapter = new TinyHttpdAdapter();
         ServerHandle first = RestApp.start(0, adapter, routes(new RecordingLogger()));
+        Map<String, Object> bound = TestSupport.fieldsOf(adapter);
         try {
             RestApp[] second = new RestApp[1];
             try {
@@ -86,6 +88,7 @@ public class StartOnAdapterTest {
             } catch (AdapterInUseException expected) {
                 assertEquals(AppState.TERMINATED, second[0].state());
             }
+            assertEquals("server and logger stay those of the first app", bound, TestSupport.fieldsOf(adapter));
             assertEquals(AppState.RUNNING, first.state());
             assertEquals(200, status(first.url() + "/x"));
         } finally {

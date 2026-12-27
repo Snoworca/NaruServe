@@ -18,6 +18,7 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -122,10 +123,11 @@ public class ServletAdapterTest {
 
     // FR-DX-016 AC-11
     @Test
-    public void FR_DX_016_AC11_aRefusedSecondAppLeavesTheFirstOneServing() {
+    public void FR_DX_016_AC11_aRefusedSecondAppLeavesTheFirstOneServing() throws Exception {
         ServletAdapter adapter = new ServletAdapter();
         RestApp first = RestApp.builder().httpAdapter(adapter).jsonCodec(SharedApp.CODEC).build();
         first.listen(0);
+        Map<String, Object> bound = TestSupport.fieldsOf(adapter);
         try {
             RestApp second = RestApp.builder().httpAdapter(adapter).jsonCodec(SharedApp.CODEC).build();
             try {
@@ -134,6 +136,7 @@ public class ServletAdapterTest {
             } catch (AdapterInUseException expected) {
                 assertEquals(AppState.TERMINATED, second.state());
             }
+            assertEquals("handler, settings and pool stay those of the first app", bound, TestSupport.fieldsOf(adapter));
             assertNotNull("the first app still takes requests", adapter.enter());
             adapter.leave();
         } finally {

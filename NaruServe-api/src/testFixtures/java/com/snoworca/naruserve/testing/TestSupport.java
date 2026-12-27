@@ -50,4 +50,17 @@ public final class TestSupport {
             return in.readUnsignedShort();
         }
     }
+
+    /** The value of every instance field {@code target}'s class declares, to show that a refused call changed none. */
+    public static java.util.Map<String, Object> fieldsOf(Object target) throws IllegalAccessException {
+        java.util.Map<String, Object> values = new java.util.TreeMap<>();
+        for (java.lang.reflect.Field f : target.getClass().getDeclaredFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                f.setAccessible(true);
+                Object value = f.get(target);
+                values.put(f.getName(), f.getType().isPrimitive() ? value : System.identityHashCode(value));
+            }
+        }
+        return values;
+    }
 }

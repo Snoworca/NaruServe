@@ -33,6 +33,7 @@ public class AppStarterTest {
     /** Records the order of binds and hook registrations. */
     static final class Adapter extends SettingsCapturingAdapter {
         final List<String> events;
+        volatile long stopMillis = -1;
 
         Adapter(List<String> events) {
             this.events = events;
@@ -42,6 +43,11 @@ public class AppStarterTest {
         public void bind(ServerSettings s, ExchangeHandler h) {
             events.add("bind");
             super.bind(s, h);
+        }
+
+        @Override
+        public void stop(long timeout, TimeUnit unit) {
+            stopMillis = unit.toMillis(timeout);
         }
     }
 
@@ -405,7 +411,24 @@ public class AppStarterTest {
             }
         }
         assertEquals(Arrays.asList("Stopping (grace 5s)"), stopping);
+        long grace = adapter.stopMillis;
+        assertTrue("the adapter gets the 5 s grace: " + grace, grace > 3000 && grace <= 5000);
         assertEquals("the hook removed itself", 0, hooks.registered.size());
+    }
+
+    // FR-DX-012 AC-3: the server runs, so a logger that fails on the start line does not fail the start
+    @Test
+    public void FR_DX_012_AC3_aLoggerThatThrowsOnTheStartLineDoesNotFailTheStart() {
+        RecordingLogger failing = new RecordingLogger() {
+            @Override
+            public void info(String message) {
+                throw new IllegalStateException("disk full");
+            }
+        };
+        ServerHandle h = AppStarter.start(app().logger(failing), 0, a -> { }, JVM, hooks);
+        assertEquals(AppState.RUNNING, h.state());
+        assertEquals(1, hooks.registered.size());
+        h.shutdown(1, TimeUnit.SECONDS);
     }
 
     // FR-DX-014 AC-6
@@ -542,7 +565,7 @@ public class AppStarterTest {
         String[][] forms = {{"127.0.0.1", "127.0.0.1"}, {"0.0.0.0", "localhost"}, {"::", "localhost"},
                 {"::0", "localhost"}, {"0:0:0:0:0:0:0:0", "localhost"}, {"192.168.0.7", "192.168.0.7"},
                 {"myphone.local", "myphone.local"}, {"::1", "[::1]"}, {"fe80::1%en0", "[fe80::1%25en0]"},
-                {"FE80::1%vEth0", "[fe80::1%25vEth0]"}, {"FD00::A", "[fd00::a]"},
+                {"FE80::1%vEth0", "[fe80::1%25vEth0]"}, {"FD00::A", "[fd00::a]"}, {"MyPhone.local", "MyPhone.local"},
                 {"[fe80::1%vEth0]", "[fe80::1%25vEth0]"}};
         for (String[] form : forms) {
             String expected = scheme + form[1] + ":8080";
