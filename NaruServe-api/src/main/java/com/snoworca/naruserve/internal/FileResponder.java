@@ -46,6 +46,8 @@ final class FileResponder {
 
     /** The length of content whose size is not known. */
     private static final long UNKNOWN_LENGTH = -1;
+    /** The time of content without one. Not -1, the value of a source, because a file may carry that time. */
+    private static final long NO_TIME = Long.MIN_VALUE;
 
     private FileResponder() {
     }
@@ -125,7 +127,7 @@ final class FileResponder {
         long modified = source.lastModified();
         String tag = source.etag();
         checkMetadata(length, modified, tag);
-        Evaluation e = new Evaluation(req, length, modified, tag);
+        Evaluation e = new Evaluation(req, length, modified == Preconditions.UNKNOWN_TIME ? NO_TIME : modified, tag);
         InputStream in = null;
         if (e.hasContent()) {
             in = "HEAD".equals(req.methodToken()) ? new ByteArrayInputStream(new byte[0])
@@ -143,10 +145,19 @@ final class FileResponder {
             throw new IllegalArgumentException(
                     "ContentSource.lastModified " + modified + " is below " + Preconditions.UNKNOWN_TIME);
         }
-        // The one reader of entity-tag lists finds a complete tag as itself; "*" is a list member but no tag.
-        if (tag != null && ("*".equals(tag) || !Preconditions.matchesWeakly(Collections.singletonList(tag), tag))) {
+        if (tag != null && !isEntityTag(tag)) {
             throw new IllegalArgumentException("ContentSource.etag is not a quoted entity tag: " + tag);
         }
+    }
+
+    /**
+     * Whether the one reader of entity-tag lists finds {@code tag} as itself and finds no {@code *}, the only member
+     * that matches content without a tag.
+     */
+    // @req FR-STATIC-014
+    private static boolean isEntityTag(String tag) {
+        List<String> list = Collections.singletonList(tag);
+        return Preconditions.matchesWeakly(list, tag) && !Preconditions.matchesWeakly(list, null);
     }
 
     /** What the conditional and range headers of one request ask of content with the given validators. */
@@ -176,7 +187,7 @@ final class FileResponder {
                 return Preconditions.matchesWeakly(inm, tag);
             }
             long ims = parseDate(req.header("If-Modified-Since"));
-            return ims != Long.MIN_VALUE && modified != Preconditions.UNKNOWN_TIME && ims / 1000 >= modified / 1000;
+            return ims != Long.MIN_VALUE && modified != NO_TIME && ims / 1000 >= modified / 1000;
         }
 
         private long @Nullable [] requestedRange(DefaultRequest req) {
@@ -223,7 +234,7 @@ final class FileResponder {
         if (e.tag != null) {
             res.header("ETag", e.tag);
         }
-        if (e.modified != Preconditions.UNKNOWN_TIME) {
+        if (e.modified != NO_TIME) {
             res.header("Last-Modified", format(e.modified / 1000 * 1000));
         }
         if (e.length != UNKNOWN_LENGTH) {
@@ -325,7 +336,7 @@ final class FileResponder {
             return v.equals(etag);
         }
         long d = parseDate(v);
-        return d != Long.MIN_VALUE && modified != Preconditions.UNKNOWN_TIME && d / 1000 == modified / 1000;
+        return d != Long.MIN_VALUE && modified != NO_TIME && d / 1000 == modified / 1000;
     }
 
     /** IMF-fixdate, RFC 850 or asctime in epoch millis; {@link Long#MIN_VALUE} when absent or unparsable. */
