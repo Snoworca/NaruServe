@@ -32,12 +32,12 @@ public class PreconditionsTest {
 
     /** If-Match alone, against {@code etag} and an unknown modification time. */
     private static boolean ifMatch(@Nullable String etag, String... values) {
-        return Preconditions.hold(lines(values), null, etag, -1);
+        return Preconditions.hold(lines(values), lines(), etag, -1);
     }
 
     /** If-Unmodified-Since alone, against {@code modified}. */
     private static boolean unmodifiedSince(String date, long modified) {
-        return Preconditions.hold(Collections.<String>emptyList(), date, "\"a\"", modified);
+        return Preconditions.hold(lines(), lines(date), "\"a\"", modified);
     }
 
     // FR-HTTP-039 AC-1
@@ -104,9 +104,9 @@ public class PreconditionsTest {
     public void FR_HTTP_039_AC6_ifMatchHidesIfUnmodifiedSince() {
         String older = "Mon, 13 Nov 2023 00:00:00 GMT";
         String newer = "Wed, 15 Nov 2023 00:00:00 GMT";
-        assertTrue(Preconditions.hold(lines("\"a\""), older, "\"a\"", MODIFIED));
-        assertFalse(Preconditions.hold(lines("\"b\""), newer, "\"a\"", MODIFIED));
-        assertFalse(Preconditions.hold(lines(""), newer, "\"a\"", MODIFIED));
+        assertTrue(Preconditions.hold(lines("\"a\""), lines(older), "\"a\"", MODIFIED));
+        assertFalse(Preconditions.hold(lines("\"b\""), lines(newer), "\"a\"", MODIFIED));
+        assertFalse(Preconditions.hold(lines(""), lines(newer), "\"a\"", MODIFIED));
     }
 
     // FR-HTTP-039 AC-7
@@ -115,7 +115,7 @@ public class PreconditionsTest {
         assertTrue(unmodifiedSince(SAME_SECOND, MODIFIED));
         assertTrue(unmodifiedSince("Tue, 14 Nov 2023 22:13:21 GMT", MODIFIED));
         assertFalse(unmodifiedSince(SECOND_BEFORE, MODIFIED));
-        assertTrue(Preconditions.hold(Collections.<String>emptyList(), null, "\"a\"", MODIFIED));
+        assertTrue(Preconditions.hold(lines(), lines(), "\"a\"", MODIFIED));
     }
 
     // FR-HTTP-039 AC-8

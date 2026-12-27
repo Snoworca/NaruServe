@@ -60,7 +60,7 @@ final class Preconditions {
     // @req IR-HTTP-017 AC-2 AC-3 AC-5 AC-6 AC-10
     private static void require(Request req, boolean exists, @Nullable String etag, long modified) {
         List<String> ifMatch = req.headers("If-Match");
-        boolean holds = exists ? hold(ifMatch, req.header("If-Unmodified-Since"), etag, modified) : ifMatch.isEmpty();
+        boolean holds = exists ? hold(ifMatch, req.headers("If-Unmodified-Since"), etag, modified) : ifMatch.isEmpty();
         if (holds && exists && !isGetOrHead(req.methodToken())) {
             holds = !matchesWeakly(req.headers("If-None-Match"), etag);
         }
@@ -78,15 +78,16 @@ final class Preconditions {
     /**
      * Whether {@code If-Match}, or without it {@code If-Unmodified-Since}, holds for an existing resource with the
      * tag {@code etag} (null when unknown) and the epoch milliseconds {@code modified} ({@link #UNKNOWN_TIME} when
-     * unknown). {@code ifMatch} has the header lines in arrival order, empty when the header is absent.
+     * unknown). Both lists have the header lines in arrival order and are empty when the header is absent. More than one
+     * date is no HTTP date, so it is ignored.
      */
     // @req FR-HTTP-039 AC-1 AC-2 AC-4 AC-5 AC-6 AC-7 AC-8
-    static boolean hold(List<String> ifMatch, @Nullable String ifUnmodifiedSince, @Nullable String etag,
+    static boolean hold(List<String> ifMatch, List<String> ifUnmodifiedSince, @Nullable String etag,
             long modified) {
         if (!ifMatch.isEmpty()) {
             return matches(ifMatch, etag, false);
         }
-        long date = FileResponder.parseHttpDate(ifUnmodifiedSince);
+        long date = FileResponder.parseHttpDate(HttpHeaderValues.commaSeparated(ifUnmodifiedSince));
         return date == Long.MIN_VALUE || modified == UNKNOWN_TIME || date / 1000 >= modified / 1000;
     }
 
