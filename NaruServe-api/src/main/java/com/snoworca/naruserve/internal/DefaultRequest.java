@@ -12,6 +12,7 @@ import com.snoworca.naruserve.TypeRef;
 import com.snoworca.naruserve.UploadFile;
 import com.snoworca.naruserve.spi.HttpExchange;
 import com.snoworca.naruserve.spi.JsonCodec;
+import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Type;
 import java.util.AbstractMap;
@@ -503,6 +504,18 @@ public final class DefaultRequest implements Request {
     @Override
     public boolean isFromTrustedProxy() {
         return proxyTrust.trustsPeer(ex.remoteAddress());
+    }
+
+    // @req IR-HTTP-017 AC-1 AC-2
+    @Override
+    public void checkPreconditions(@Nullable String etag, long lastModified) {
+        Preconditions.check(this, etag, lastModified);
+    }
+
+    // @req IR-HTTP-017 AC-1 AC-7
+    @Override
+    public void checkPreconditions(File file) {
+        Preconditions.check(this, Objects.requireNonNull(file, "file"));
     }
 
     // @req FR-JSON-001

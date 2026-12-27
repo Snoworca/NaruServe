@@ -70,7 +70,7 @@ final class FileResponder {
         }
         long seconds = modified / 1000;
         String method = req.methodToken();
-        boolean conditional = "GET".equals(method) || "HEAD".equals(method);
+        boolean conditional = Preconditions.isGetOrHead(method);
 
         int status = 200;
         long[] range = null;

@@ -1,6 +1,11 @@
 package com.snoworca.naruserve.internal;
 
+import com.snoworca.naruserve.HttpException;
+import com.snoworca.naruserve.Request;
 import com.snoworca.naruserve.common.HttpHeaderValues;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -10,6 +15,7 @@ import org.jspecify.annotations.Nullable;
  * tag nor {@code *} matches nothing, and reading resumes after the next comma.
  */
 // @req FR-HTTP-039 AC-1 AC-2 AC-3 AC-4 AC-5 AC-6 AC-7 AC-8 AC-9
+// @req IR-HTTP-017 AC-2 AC-3 AC-4 AC-5 AC-6 AC-7 AC-8 AC-10 AC-12
 final class Preconditions {
 
     /** The modification time of a resource whose time is not known. */
@@ -19,6 +25,54 @@ final class Preconditions {
     private static final String WEAK_PREFIX = "W/";
 
     private Preconditions() {
+    }
+
+    /** {@link Request#checkPreconditions(String, long)}; the arguments are checked before any header is read. */
+    // @req IR-HTTP-017 AC-2 AC-3 AC-4 AC-12
+    static void check(Request req, @Nullable String etag, long lastModified) {
+        if (etag != null && tagEnd(etag, 0) != etag.length()) {
+            throw new IllegalArgumentException("etag is not a quoted entity tag: " + etag);
+        }
+        if (lastModified < UNKNOWN_TIME) {
+            throw new IllegalArgumentException("lastModified " + lastModified + " is below " + UNKNOWN_TIME);
+        }
+        require(req, etag != null || lastModified != UNKNOWN_TIME, etag, lastModified);
+    }
+
+    /**
+     * {@link Request#checkPreconditions(File)}: the stat and tag of {@code res.file}. What exists but {@code res.file}
+     * refuses has no known tag.
+     */
+    // @req IR-HTTP-017 AC-7 AC-8
+    static void check(Request req, File file) {
+        long[] stat;
+        try {
+            stat = FileResourceResolver.forFile(file).stat(file.getName());
+        } catch (FileNotFoundException e) {
+            require(req, file.exists(), null, file.lastModified());
+            return;
+        } catch (IOException e) {
+            throw new HttpException(500, null, e);
+        }
+        require(req, true, FileResponder.etag(stat[0], stat[1]), stat[1]);
+    }
+
+    // @req IR-HTTP-017 AC-2 AC-3 AC-5 AC-6 AC-10
+    private static void require(Request req, boolean exists, @Nullable String etag, long modified) {
+        List<String> ifMatch = req.headers("If-Match");
+        boolean holds = exists ? hold(ifMatch, req.header("If-Unmodified-Since"), etag, modified) : ifMatch.isEmpty();
+        if (holds && exists && !isGetOrHead(req.methodToken())) {
+            holds = !matchesWeakly(req.headers("If-None-Match"), etag);
+        }
+        if (!holds) {
+            throw new HttpException(412);
+        }
+    }
+
+    /** Whether {@code methodToken} is a method whose {@code If-None-Match} answers 304 instead of 412. */
+    // @req IR-HTTP-017 AC-6 AC-10
+    static boolean isGetOrHead(String methodToken) {
+        return "GET".equals(methodToken) || "HEAD".equals(methodToken);
     }
 
     /**
