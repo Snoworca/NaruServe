@@ -1997,8 +1997,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
                     + " was refused with 403 insecure_transport: "
                     + "PROD serves protected paths and credential endpoints only over HTTPS or to local requests. "
                     + "Serve HTTPS on the adapter itself with new TinyHttpdAdapter(TlsConfig), or through a TLS reverse "
-                    + "proxy and set app.trustProxyHops(1) or app.trustProxyCidrs(...); for a LAN or device server without TLS, build with "
-                    + ".allowInsecureTransport(\"reason\"); for local testing, build with .mode(AuthMode.DEV). "
+                    + "proxy and set app.trustProxyHops(1) or app.trustProxyCidrs(...); for a LAN or device "
+                    + "server without TLS, build with .allowInsecureTransport(\"reason\"); for local testing, build with .mode(AuthMode.DEV). "
                     + "Logged once");
         }
     }

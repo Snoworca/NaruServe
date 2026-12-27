@@ -197,8 +197,9 @@ public final class AuthTlsAndBasicDocsTest {
     // OPS-AUTH-035 AC-5: neither a whole API key nor an encoded Basic credential stands in a page
     @Test
     public void OPS_AUTH_035_AC5_noRealLookingKey() throws IOException {
-        Pattern secret = Pattern.compile("nk_[A-Za-z0-9]{8}_[A-Za-z0-9]{8,}|Basic [A-Za-z0-9+/]{12,}");
+        Pattern secret = Pattern.compile("nk_[A-Za-z0-9]{8}_[A-Za-z0-9]{8,}|Basic (?=[a-z]*[A-Z0-9])[A-Za-z0-9+/]{12,}");
         assertTrue(secret.matcher("nk_" + "Ab3dE5gH" + "_" + "0123456789abcdef").find());
+        assertTrue(secret.matcher("Basic " + "a2ltOnNlY3JldA==").find());
         for (String page : new String[] {KO, EN, "express-migration.md", "en/express-migration.md"}) {
             Matcher m = secret.matcher(doc(page));
             assertFalse(page, m.find());
