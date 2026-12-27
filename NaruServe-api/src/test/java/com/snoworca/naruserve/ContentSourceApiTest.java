@@ -132,7 +132,7 @@ public class ContentSourceApiTest {
         return new RecordingSource(300, 1700000000123L, "\"v1\"");
     }
 
-    private interface Call {
+    interface Call {
         void on(Response res) throws Exception;
     }
 
