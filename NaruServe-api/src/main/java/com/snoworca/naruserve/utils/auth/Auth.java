@@ -2205,16 +2205,17 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     }
 
     /**
-     * R29 (e): a POST, PUT, PATCH or DELETE authenticated by the {@code naru_at} cookie (COOKIE and BOTH modes) needs
-     * the signed double-submit CSRF token of its session; Bearer and API-key requests and safe methods do not.
+     * R29 (e): every method but GET, HEAD and OPTIONS (so MOVE or MKCOL too) authenticated by the {@code naru_at} cookie
+     * (COOKIE and BOTH modes) needs the signed double-submit CSRF token of its session; Bearer and API-key requests do
+     * not.
      */
     // @req SEC-FLOW-006
+    // @req SEC-FLOW-018
     private boolean csrfRequired(Request req, Credential c) {
         if (transport == TokenTransport.HEADER || c.getApiKeyId() != null) {
             return false;
         }
-        if (!isMethod(req, Method.POST) && !isMethod(req, Method.PUT) && !isMethod(req, Method.PATCH)
-                && !isMethod(req, Method.DELETE)) {
+        if (isMethod(req, Method.GET) || isMethod(req, Method.HEAD) || isMethod(req, Method.OPTIONS)) {
             return false;
         }
         return TransportCredentials.hasAccessCookie(req);
