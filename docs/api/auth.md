@@ -148,6 +148,7 @@ curl -X POST http://localhost:8080/posts -H "Authorization: Bearer eyJ..."   # 2
 | `.cookies(Configurer<CookieOptions>)` | auth가 심는 쿠키의 공통 속성(예: `c -> c.domain("example.com")`)([auth 쿠키](#auth-쿠키)) | `res.cookie` 옵션 |
 | `.mountPath(path)` | 계정 엔드포인트 마운트. 기본 `/auth`. 관리 엔드포인트는 그 아래 `/admin`(기본 `/auth/admin`)으로 따라갑니다 | `app.use("/auth", router)` |
 | `.apiKeyScheme(name)` | API 키 스킴 이름. 기본 `ApiKey`. `Bearer`·`Basic`·`Digest`·`DPoP`·`Negotiate`(대소문자 무시)와 토큰 문자가 아닌 이름은 거부 | — |
+| `.basicAuth(prefix...)` | `Authorization: Basic`(사용자 이름과 API 키)을 받는 경로 접두사. 그 경로와 아래 전부이고, 여러 번 부르면 더해집니다. 부르지 않으면 꺼짐. `.apiKeys(store)`가 있어야 하고, auth 마운트와 모든 upgrade는 `"/"`를 써도 Basic을 받지 않습니다. 잘못된 접두사와 모든 경로가 공개인 접두사는 `build()`가 거부 | `app.use("/dav", basicAuth({...}))` (`express-basic-auth`) |
 | `.maxKeysPerUser(int)`, `.maxApiKeyDays(int)`, `.allowAdminScopesOnApiKeys(boolean)`, `.apiKeyFailureLimit(int max, long windowMillis)` | 사용자당 살아 있는 키 수(기본 20) / 키 엔드포인트로 발급하는 키의 최대 수명 일수(기본 365, `auth.apiKeys().issue`는 제한 없음) / 키에 관리 스코프 `auth-*` 허용(기본 false) / IP당 키 인증 실패 한도(기본 15분 900000 ms에 100회). [API 키 인증](#api-키-인증) | — |
 | `.register(boolean)` | `POST /auth/register` 자가 가입. 기본 false(라우트 없음). [계정 엔드포인트](#계정-엔드포인트-authroutes) | 가입 라우트 |
 | `.allowedAttributes(String... names)` | 사용자가 `PATCH /auth/me`로 스스로 바꿀 수 있는 속성 이름(예: `"displayName"`). 부르지 않으면 없음(모든 속성이 400). 여러 번 부르면 더해지고, 보안 필드 이름(`passwordHash`, `ver`, `enabled`, `roles`)은 `IllegalArgumentException` ([예제](#allowedattributes와-patch-authme)) | `req.body`의 허용 목록(`_.pick`과 비슷하지만 목록에 없는 이름은 버리지 않고 400으로 거부) |
