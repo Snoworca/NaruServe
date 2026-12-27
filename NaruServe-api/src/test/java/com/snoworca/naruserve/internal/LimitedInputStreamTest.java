@@ -238,4 +238,17 @@ public class LimitedInputStreamTest {
         assertEquals(-1, small.read(buf, 0, 8));
         assertEquals(5, under.taken);
     }
+
+    // CON-BUILD-023 AC-4, FR-HTTP-038 AC-3: a bulk read of an undeclared body under a limit beyond int still hands out
+    // its bytes and then the end
+    @Test
+    public void con_BUILD_023_AC4_bulkReadsUnderALimitBeyondIntReachTheEnd() throws IOException {
+        for (long limit : new long[] {2147483648L, 4294967296L, LimitedInputStream.MAX_STREAMED_LIMIT}) {
+            InputStream in = new LimitedInputStream(new CountingSource(10), limit, -1);
+            byte[] buf = new byte[8];
+            assertEquals(8, in.read(buf, 0, 8));
+            assertEquals(2, in.read(buf, 0, 8));
+            assertEquals(-1, in.read(buf, 0, 8));
+        }
+    }
 }

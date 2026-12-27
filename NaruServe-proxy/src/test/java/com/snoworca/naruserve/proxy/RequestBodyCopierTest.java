@@ -1,6 +1,7 @@
 package com.snoworca.naruserve.proxy;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -63,6 +64,37 @@ public class RequestBodyCopierTest {
         RequestBodyCopier.copyChunked(new FullReads(rest), 'h', socket);
         assertArrayEquals("c\r\nhello, world\r\n0\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1),
                 socket.toByteArray());
+    }
+
+    // CON-BUILD-023 AC-4, FR-PROXY-023 AC-4: a declared length beyond int is copied to its last byte; the source and the
+    // sink only count, so nothing of the body is held
+    @Test(timeout = 30000)
+    public void con_BUILD_023_AC4_aDeclaredLengthBeyondIntIsCopiedInFull() throws Exception {
+        long length = 4294967297L;
+        InputStream endless = new InputStream() {
+            @Override
+            public int read() {
+                return 0;
+            }
+
+            @Override
+            public int read(byte[] b, int off, int len) {
+                return len;
+            }
+        };
+        long[] written = {0};
+        RequestBodyCopier.copyLength(endless, new OutputStream() {
+            @Override
+            public void write(int b) {
+                written[0]++;
+            }
+
+            @Override
+            public void write(byte[] b, int off, int len) {
+                written[0] += len;
+            }
+        }, length);
+        assertEquals(length, written[0]);
     }
 
     /** The backend socket's output: counts the writes that reach it and keeps their bytes. */
