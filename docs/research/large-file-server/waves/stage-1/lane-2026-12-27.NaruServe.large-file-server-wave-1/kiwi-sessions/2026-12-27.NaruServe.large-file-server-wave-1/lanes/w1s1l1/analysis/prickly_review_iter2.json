@@ -1,0 +1,6 @@
+{"pass":"prickly-review","iter":2,"kept":[],"dropped":[
+{"axis":"iter1 finding closed","reason":"Closed. On javac 'Signature' values and literal strings, the old regex missed the bound in <L:Lx/C;>, <L::Lx/Y;>, <LISTENER::Lx/Y;> and <L:Lx/C;:Lx/Y;:Lx/Z;...>; the new regex reports every type in each."},
+{"axis":"':' exclusion loses a reference","reason":"No loss. In 1,000,000 random strings over signature characters, every old match without ':' is also a new match at the same position. A name containing ':' is no longer matched whole, but javac and Kotlin/JVM do not emit such class names (by reasoning, not run)."},
+{"axis":"other signature forms hide a type","reason":"None found. Wildcards (+, -, *), arrays, type variables starting with L, throws of a bounded type variable, and arguments of Outer<Y>.Inner<Z> lose no type. For an inner class of a generic type the outer class name is reported, which carries the package every ban matches on."},
+{"axis":"regression on current modules","reason":"./gradlew -PtinyHttpdFromMaven=true checkClassReferences checkNoCoroutines: BUILD SUCCESSFUL. BuildChecksTest was read, not run."}
+]}

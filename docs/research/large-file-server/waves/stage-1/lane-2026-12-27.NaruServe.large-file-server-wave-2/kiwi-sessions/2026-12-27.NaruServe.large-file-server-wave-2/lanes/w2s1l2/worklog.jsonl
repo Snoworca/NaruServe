@@ -1,0 +1,7 @@
+{"ts": "2026-12-27T02:05:56Z", "run_id": "2026-12-27.NaruServe.large-file-server-wave-2", "event": "tdd_red_confirmed", "req": "FR-HTTP-039", "failed": 11}
+{"ts": "2026-12-27T02:05:56Z", "run_id": "2026-12-27.NaruServe.large-file-server-wave-2", "event": "test_green", "req": "FR-HTTP-039"}
+{"ts": "2026-12-27T02:05:56Z", "run_id": "2026-12-27.NaruServe.large-file-server-wave-2", "event": "tdd_red_confirmed", "req": "IR-HTTP-017", "failed": 17}
+{"ts": "2026-12-27T02:05:56Z", "run_id": "2026-12-27.NaruServe.large-file-server-wave-2", "event": "test_green", "req": "IR-HTTP-017"}
+{"ts": "2026-12-27T02:05:56Z", "run_id": "2026-12-27.NaruServe.large-file-server-wave-2", "event": "prickly_review_done", "iter": 1, "finding_summary": {"kept": 2, "dropped": 9}}
+{"ts": "2026-12-27T02:05:56Z", "run_id": "2026-12-27.NaruServe.large-file-server-wave-2", "event": "prickly_review_done", "iter": 2, "finding_summary": {"kept": 0, "dropped": 9}}
+{"ts": "2026-12-27T02:05:56Z", "run_id": "2026-12-27.NaruServe.large-file-server-wave-2", "event": "run_done", "regression": "partial"}

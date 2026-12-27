@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.snoworca.naruserve.build.BuildLayoutTest" tests="46" skipped="0" failures="2" errors="0" timestamp="2026-12-27T02:02:01.377Z" hostname="Sungbeomui-Macmini.local" time="0.16">
+  <properties/>
+  <testcase name="con_BUILD_022_AC3_androidReleaseCompileClasspathHoldsNoTinyHttpd" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="ops_BUILD_003_AC2_apiDocsNameFinalModulesWithoutUndecidedMarker" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.004"/>
+  <testcase name="con_BUILD_021_AC5_slf4jModuleDeclaresOnlySlf4jApiBesidesTheApi" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="con_BUILD_021_AC6_onlyTheAndroidModuleDeclaresTheLogcatLogger" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.003"/>
+  <testcase name="con_BUILD_006_AC1_AC4_AC6_AC7_runtimeClasspathsHoldExactlyTheDeclaredMainDependencies" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="con_BUILD_021_AC3_gsonModuleDeclaresOnlyGsonBesidesTheApi" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.002"/>
+  <testcase name="con_BUILD_006_AC5_AC9_compileOnlyServletApisAndGsonExposedToBootstrap" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001">
+    <failure message="java.lang.AssertionError: NaruServe expected:&lt;[com.snoworca:tinyhttpd-core:3.1.1]&gt; but was:&lt;[]&gt;" type="java.lang.AssertionError">java.lang.AssertionError: NaruServe expected:&lt;[com.snoworca:tinyhttpd-core:3.1.1]&gt; but was:&lt;[]&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at com.snoworca.naruserve.build.BuildLayoutTest.con_BUILD_006_AC5_AC9_compileOnlyServletApisAndGsonExposedToBootstrap(BuildLayoutTest.java:288)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="con_BUILD_019_AC2_rootBuildConfiguresTheProxyModuleLikeTheOtherLibraryModules" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.022"/>
+  <testcase name="con_BUILD_019_AC5_defaultBundlesNeitherDeclareNorResolveTheProxy" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.002"/>
+  <testcase name="con_BUILD_010_AC2_repoHoldsNoTinyHttpdSourcesOrPatches" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.055"/>
+  <testcase name="con_BUILD_001_AC1_gradleWrapperIsTheOnlyBuildTool" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="con_BUILD_021_AC1_compileOnlyIsTheNullabilityLibraryEverywhereAndTheServletApisInTheServletModule" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.005"/>
+  <testcase name="fr_BUILD_001_AC6_docsShowThePickFirstsOfTheTinyHttpdNotices" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="sdsAc7_CON_BUILD_011_AC1_jspecifyCompileOnlyEverywhereAndNeverAtRuntime" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="ops_BUILD_004_AC1_claudeMdModuleLineNamesTheProxy" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="con_KT_001_AC4_checkNoCoroutinesLeavesTheClassReferencePrefixesUnchanged" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="con_BUILD_006_AC8_apiHasTestFixtures" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="ops_BUILD_003_AC3_AC4_claudeMdModuleLineAndNoRestKotlin" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="con_BUILD_017_AC2_noModuleBuildFile" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="con_BUILD_021_AC8_gsonIsApiThroughTheBootstrapAndTinyHttpdStaysOffTheKotlinCompileClasspath" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.005"/>
+  <testcase name="con_BUILD_019_AC4_proxyRuntimeClasspathHoldsOnlyTheApi" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="con_BUILD_017_AC1_rootBuildFileHoldsPluginsCompileDependenciesAndChecks" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="ops_BUILD_002_AC1_AC5_junitAndKotlinTestStdlibInEveryModule" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="sdsAc20_OPS_BUILD_003_AC1_readmeNamesTinyHttpdCommit" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="con_BUILD_017_AC1_onlyReferenceToAnotherScriptIsTheGuardedReleaseApply" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="fr_BUILD_001_AC2_rootBuildConfiguresTheAndroidLibraryWithoutSourcesOrKotlin" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="con_BUILD_019_AC1_settingsIncludesTheProxyModuleAndKeepsTheRootName" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="sdsAc19_CON_BUILD_010_AC1_tinyHttpdCheckoutHasNoChanges" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="con_BUILD_007_AC1_AC2_kotlinStdlibOnlyInKotlinModule" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.003"/>
+  <testcase name="con_BUILD_017_AC3_claudeMdStatesReleaseScriptException" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="fr_BUILD_001_AC4_androidReleaseClasspathsHoldNaruServeAndTheLogcatLogger" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="sdsAc2_CON_BUILD_005_AC1_mainSourcesUseModulePackages" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.009"/>
+  <testcase name="CON_HTTP_001_AC2_AC3_apiMainHoldingSpiAndDispatcherIsClassRefCheckedAndSniffedAtApi21" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="fr_BUILD_001_AC3_releaseAarManifestHoldsMinSdk21AndOnlyTheInternetPermission" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="con_BUILD_021_AC2_apiRuntimeClasspathHoldsNoArtifact" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="ops_BUILD_003_AC1_settingsGradleAndClaudeMdNameTheSameVerifiedCommit" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="con_BUILD_019_AC6_proxyMainClassesAreReleaseEightMajor52" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="con_BUILD_019_AC3_AC5_mainDependenciesOfEveryModuleWithTheProxyOnTheApiOnly" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0">
+    <failure message="java.lang.AssertionError: expected:&lt;{:NaruServe-api=[:], :NaruServe-servlet=[api:[':NaruServe-api']], :NaruServe-tinyhttpd=[api:[':NaruServe-api','com.snoworca:tinyhttpd-core:3.1.1'],implementation:['com.snoworca:tinyhttpd-websocket:3.1.1']], :NaruServe-gson=[api:[':NaruServe-api','com.google.code.gson:gson:2.14.0']], :NaruServe=[api:[':NaruServe-api',':NaruServe-gson'],implementation:[':NaruServe-tinyhttpd']], :NaruServe-kotlin=[api:[':NaruServe',&quot;org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}&quot;]], :NaruServe-slf4j=[api:[':NaruServe-api','org.slf4j:slf4j-api:1.7.36']], :NaruServe-filelog=[api:[':NaruServe-api']], :NaruServe-logcat=[api:[':NaruServe-api']], :NaruServe-proxy=[api:[':NaruServe-api']], :NaruServe-android=[api:[':NaruServe',':NaruServe-logcat']]}&gt; but was:&lt;{:NaruServe-api=[:], :NaruServe-servlet=[api:[':NaruServe-api']], :NaruServe-tinyhttpd=[api:[':NaruServe-api'],implementation:['com.snoworca:tinyhttpd-core:3.1.1','com.snoworca:tinyhttpd-websocket:3.1.1']], :NaruServe-gson=[api:[':NaruServe-api','com.google.code.gson:gson:2.14.0']], :NaruServe=[api:[':NaruServe-api',':NaruServe-gson'],implementation:[':NaruServe-tinyhttpd']], :NaruServe-kotlin=[api:[':NaruServe',&quot;org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}&quot;]], :NaruServe-slf4j=[api:[':NaruServe-api','org.slf4j:slf4j-api:1.7.36']], :NaruServe-filelog=[api:[':NaruServe-api']], :NaruServe-logcat=[api:[':NaruServe-api']], :NaruServe-proxy=[api:[':NaruServe-api']], :NaruServe-android=[api:[':NaruServe',':NaruServe-logcat']]}&gt;" type="java.lang.AssertionError">java.lang.AssertionError: expected:&lt;{:NaruServe-api=[:], :NaruServe-servlet=[api:[':NaruServe-api']], :NaruServe-tinyhttpd=[api:[':NaruServe-api','com.snoworca:tinyhttpd-core:3.1.1'],implementation:['com.snoworca:tinyhttpd-websocket:3.1.1']], :NaruServe-gson=[api:[':NaruServe-api','com.google.code.gson:gson:2.14.0']], :NaruServe=[api:[':NaruServe-api',':NaruServe-gson'],implementation:[':NaruServe-tinyhttpd']], :NaruServe-kotlin=[api:[':NaruServe',&quot;org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}&quot;]], :NaruServe-slf4j=[api:[':NaruServe-api','org.slf4j:slf4j-api:1.7.36']], :NaruServe-filelog=[api:[':NaruServe-api']], :NaruServe-logcat=[api:[':NaruServe-api']], :NaruServe-proxy=[api:[':NaruServe-api']], :NaruServe-android=[api:[':NaruServe',':NaruServe-logcat']]}&gt; but was:&lt;{:NaruServe-api=[:], :NaruServe-servlet=[api:[':NaruServe-api']], :NaruServe-tinyhttpd=[api:[':NaruServe-api'],implementation:['com.snoworca:tinyhttpd-core:3.1.1','com.snoworca:tinyhttpd-websocket:3.1.1']], :NaruServe-gson=[api:[':NaruServe-api','com.google.code.gson:gson:2.14.0']], :NaruServe=[api:[':NaruServe-api',':NaruServe-gson'],implementation:[':NaruServe-tinyhttpd']], :NaruServe-kotlin=[api:[':NaruServe',&quot;org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}&quot;]], :NaruServe-slf4j=[api:[':NaruServe-api','org.slf4j:slf4j-api:1.7.36']], :NaruServe-filelog=[api:[':NaruServe-api']], :NaruServe-logcat=[api:[':NaruServe-api']], :NaruServe-proxy=[api:[':NaruServe-api']], :NaruServe-android=[api:[':NaruServe',':NaruServe-logcat']]}&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at com.snoworca.naruserve.build.BuildLayoutTest.con_BUILD_019_AC3_AC5_mainDependenciesOfEveryModuleWithTheProxyOnTheApiOnly(BuildLayoutTest.java:873)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="con_BUILD_006_AC3_apiRuntimeClasspathHoldsNoArtifact" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="con_BUILD_021_AC7_apiAppliesJavaTestFixturesForTheInMemoryAdapter" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="ops_BUILD_003_AC6_apiDocsStateTheDefaultKotlinAndAndroidModuleSets" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="ops_BUILD_003_AC5_servletDocKeepsJakartaMarker" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="con_BUILD_021_AC4_servletApisAreCompileOnlyAndNeverAtRuntime" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.001"/>
+  <testcase name="sdsAc1_CON_BUILD_002_AC1_AC2_AC3_settingsIncludesTheNineModulesTheAndroidModuleAndRootName" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <testcase name="sdsAc6_CON_BUILD_004_AC1_AC2_allMainAndTestClassesAreMajor52" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.035"/>
+  <testcase name="fr_BUILD_001_AC1_settingsResolvesTheSdkFromLocalPropertiesThenAndroidHomeThenSdkRoot" classname="com.snoworca.naruserve.build.BuildLayoutTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,158 @@
+{
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-1",
+ "wave": "wave-1",
+ "status": "complete",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-1",
+ "base_sha": "f67e9441d019cb0ae7f04b6b7eba391806e8dad2",
+ "head_sha": "1b0b4820b39468f8b7bc35f1cbf488ef306628cc",
+ "commits": [
+  {
+   "sha": "c762db4a6592cc3731f38cb1e11547f2d2999882",
+   "subject": "test(build): tinyhttpd-core is api of the adapter and stays out of other modules",
+   "req": "CON-BUILD-022",
+   "kind": "test"
+  },
+  {
+   "sha": "2bdfea93d02cb12ed112bde5b9955f2d366f45f7",
+   "subject": "feat(build): expose tinyhttpd-core as api of NaruServe-tinyhttpd only",
+   "req": "CON-BUILD-022",
+   "kind": "implementation"
+  },
+  {
+   "sha": "b6b940a883c1eb510616b89fd256761fd2e50d11",
+   "subject": "test(build): *LongRunningTest classes run in longRunningTest only",
+   "req": "CON-BUILD-023",
+   "kind": "test"
+  },
+  {
+   "sha": "2f893acde084d3dccd9611aed98740f4b7789c36",
+   "subject": "feat(build): add the longRunningTest task to every module",
+   "req": "CON-BUILD-023",
+   "kind": "implementation"
+  },
+  {
+   "sha": "229a42eb81fc2815f182ce98d774e8c7a92b82b5",
+   "subject": "test(build): router and session are refused on annotation-processor classpaths",
+   "req": "CON-BUILD-022",
+   "kind": "test"
+  },
+  {
+   "sha": "f181ffc950fb78e6c201a38cf8e54bdd8c15a543",
+   "subject": "fix(build): apply the router and session rule to annotation-processor classpaths",
+   "req": "CON-BUILD-022",
+   "kind": "implementation"
+  },
+  {
+   "sha": "1b0b4820b39468f8b7bc35f1cbf488ef306628cc",
+   "subject": "refactor(build): share the environment without an Android SDK in BuildChecksTest",
+   "req": "CON-BUILD-022",
+   "kind": "review"
+  }
+ ],
+ "requirements": {
+  "landed": [
+   "CON-BUILD-022",
+   "CON-BUILD-023"
+  ],
+  "failed": null,
+  "held": [],
+  "notes": "CON-BUILD-023 is only partly shown: the placement clause of AC-3 and AC-4 wait for later waves. The deferred queue keeps it in_progress."
+ },
+ "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/.kiwi/deferred-srs-mutations.jsonl",
+ "reports": [
+  "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-1/lanes/w1s1l1/reports/pm-final.md",
+  "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-1/lanes/w1s1l1/analysis",
+  "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/.kiwi/sessions/2026-12-27.naruserve.self-w1/analysis"
+ ],
+ "red_evidence": [
+  {
+   "req": "CON-BUILD-022",
+   "test": "BuildChecksTest.con_BUILD_022_* (9 cases), BuildLayoutTest.con_BUILD_006_AC5_AC9 and con_BUILD_019_AC3_AC5, PublishedPomTest.fr_REL_005_AC2",
+   "red_output": "63 tests completed, 12 failed. Examples: 'tinyhttpd-core is api expected:<[compil]e> but was:<[runtim]e>'; UnexpectedBuildSuccess for con_BUILD_022_AC5_coreWithoutAnAdapterDependencyFails. Reasons per test: analysis/red-022-messages.txt"
+  },
+  {
+   "req": "CON-BUILD-022",
+   "test": "BuildChecksTest.con_BUILD_022_AC6_bootstrapMainReferencingATinyHttpdTypeFails (type-parameter bound probes added after review)",
+   "red_output": "AssertionError: EngineInClassBound -> com/snoworca/tinyhttpd/TlsConfig (missing from the reported hits). analysis/red-022-fix1-messages.txt"
+  },
+  {
+   "req": "CON-BUILD-023",
+   "test": "LongRunningTestTaskTest: 3 of its 4 cases; the source placement case passes from the start because no such class exists",
+   "red_output": "4 tests completed, 3 failed. \"Task 'longRunningTest' not found in root project 'NaruServe-build' and its subprojects.\" analysis/red-023-messages.txt"
+  },
+  {
+   "req": "CON-BUILD-022",
+   "test": "BuildChecksTest.con_BUILD_022_AC5_routerOrSessionOnAnAnnotationProcessorClasspathFails",
+   "red_output": "6 tests, 1 failed: missing 'com.snoworca:tinyhttpd-router on annotationProcessor of :NaruServe-slf4j'. /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/.kiwi/sessions/2026-12-27.naruserve.self-w1/analysis/red-fnd001.log"
+  }
+ ],
+ "review_outcome": {
+  "status": "NEEDS_USER",
+  "kept_findings": 0,
+  "reason": "test-sufficiency-gap on CON-BUILD-023 AC-4 and AC-5; the code review itself passed (check_review_round PASS, round 2)",
+  "rounds": 2,
+  "fixed": [
+   "FND-001",
+   "CC-002"
+  ],
+  "dismissed": [
+   {
+    "id": "CC-001",
+    "reason": "needs a new fixture file outside the lane write set"
+   }
+  ]
+ },
+ "intentionally_empty": null,
+ "design_refuted": [],
+ "srs_deltas": [
+  {
+   "req": "CON-BUILD-023",
+   "ac": "AC-3",
+   "problem": "Only the clause 'a failing *LongRunningTest test fails the task' is tested, although the coverage tool reports AC-3 as cited. The clause that slow or large tests, including the multipart part above 4 GiB, are in a *LongRunningTest class can be met only when later waves add them.",
+   "evidence": "No *LongRunningTest class exists; longRunningTest reports NO-SOURCE in all 10 modules. The longest single test in the result files found on this machine took 16.3 s, so none of those had to move."
+  },
+  {
+   "req": "CON-BUILD-023",
+   "ac": "AC-4",
+   "problem": "Untested and uncited: there is no rule checked with real bytes yet whose boundary arithmetic a default-build test could cover. Each wave that adds a *LongRunningTest class must add and cite that test.",
+   "evidence": "speckiwi coverage --tests: CON-BUILD-023 AC-4 cited=false"
+  },
+  {
+   "req": "CON-BUILD-023",
+   "ac": "status",
+   "problem": "The deferred queue leaves CON-BUILD-023 at in_progress because of the AC-3, AC-4 and AC-5 gaps. It sets CON-BUILD-022 to implemented and already holds one add_completed_work call for it, so do not add a second.",
+   "evidence": ".kiwi/deferred-srs-mutations.jsonl, accepted by orchestrate replay plan"
+  },
+  {
+   "req": "CON-BUILD-023",
+   "ac": "AC-5",
+   "problem": "Not a test criterion: it asks for evidence of a run. No test can cite it honestly; mark it non-test and record the evidence below.",
+   "evidence": "./gradlew -PtinyHttpdFromMaven=true longRunningTest, 2026-12-27, commit 2f893acde084d3dccd9611aed98740f4b7789c36, exit status 0 (all 10 module tasks NO-SOURCE). Log: /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-1/lanes/w1s1l1/analysis/longRunningTest-on-commit.log. The command carries the lane's Maven-mode flag; plain ./gradlew longRunningTest was not run."
+  },
+  {
+   "req": "CON-BUILD-022",
+   "ac": "AC-5",
+   "problem": "'any classpath of any module' is covered for main, test, test-fixtures, Android variant and annotation-processor classpaths, not for Kotlin compiler-plugin toolchain configurations. Confirm this reading or widen the rule.",
+   "evidence": "review round 2 FND-101 (dropped), /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/.kiwi/sessions/2026-12-27.naruserve.self-w1/analysis/prickly_recheck_iter1.json"
+  }
+ ],
+ "out_of_lease_paths": [],
+ "test_sufficiency": {
+  "gaps": 2,
+  "detail": "9 of 11 criteria cited; gaps CON-BUILD-023 AC-4, AC-5. No filling pass was run: AC-4 has no rule to test yet and AC-5 is run evidence."
+ },
+ "regression": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build",
+  "tests": 4866,
+  "failures": 0,
+  "exit_code": 0,
+  "head_sha": "1b0b4820b39468f8b7bc35f1cbf488ef306628cc"
+ },
+ "bootstrap": "not-applicable",
+ "notes": [
+  "Subagents can only be launched detached here; each was awaited in the same turn through its result file.",
+  "The kiwi-coder child hung once on a shell call and was stopped and resumed; no work was lost.",
+  "The pinned run id has capitals and fails the kiwi-pm run_id pattern; it was used as given.",
+  "speckiwi CLI 5.12.6 is newer than the 5.7.0 that wrote the CLAUDE.md block; no upgrade was run."
+ ]
+}

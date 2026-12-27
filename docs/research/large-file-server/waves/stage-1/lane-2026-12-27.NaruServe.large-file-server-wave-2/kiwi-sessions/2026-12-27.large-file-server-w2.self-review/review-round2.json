@@ -1,0 +1,81 @@
+{
+ "resolved_findings": [
+  "FND-001"
+ ],
+ "findings": [
+  {
+   "id": "R2-001",
+   "verdict": "drop",
+   "title": "A leap-second date (23:59:60) matches the new grammar but is ignored",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "line_range": "109-112"
+   },
+   "description": "RFC 9110 allows second 60, and the new pattern accepts it, but the non-lenient FileResponder.parseDate rejects it, so If-Unmodified-Since is ignored.",
+   "evidence": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true :NaruServe-api:test --tests '*ProbeTest' -i (temporary probe in the scratchpad copies of HEAD d1a9f01 and of 883d013; Preconditions.hold with If-Unmodified-Since only)",
+    "output": "HEAD: 'ignored ims-unread Sat, 31 Dec 2016 23:59:60 GMT'; 883d013: the same line",
+    "intent_output": "FR-HTTP-039 AC-8: the three forms 'are read, as for If-Modified-Since'"
+   },
+   "drop_reason": "Not introduced by this range (883d013 answers the same), and it equals the If-Modified-Since reading that AC-8 names."
+  },
+  {
+   "id": "R2-002",
+   "verdict": "drop",
+   "title": "RFC 850 two-digit years more than 20 years ahead are read as 19xx",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "line_range": "229-242"
+   },
+   "description": "SimpleDateFormat uses an 80/20-year window where RFC 9110 uses 50 years: 'Friday, 01-Jan-60' is read as 1960 and 'Thursday, 01-Jan-60' (2060) is ignored.",
+   "evidence": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true :NaruServe-api:test --tests '*ProbeTest' -i (temporary probe in the scratchpad copies of HEAD d1a9f01 and of 883d013; Preconditions.hold with If-Unmodified-Since only)",
+    "output": "HEAD and 883d013 alike: 'ignored ims-unread Thursday, 01-Jan-60 00:00:00 GMT', 'COMPARED ims-read Friday, 01-Jan-60 00:00:00 GMT'",
+    "intent_output": "FR-HTTP-039 AC-8: the three forms 'are read, as for If-Modified-Since'"
+   },
+   "drop_reason": "Not introduced by this range; it is the shared parser's behaviour, which AC-8 names as the reference."
+  }
+ ],
+ "clean_code": [
+  {
+   "id": "CC-001",
+   "principle": "Duplication (DRY) / single responsibility",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "line_range": "28-36, 104-112"
+   },
+   "description": "The three HTTP-date forms are now described twice: as SimpleDateFormat patterns in FileResponder.DATE_FORMATS (FileResponder.java:27) and as the regex here. The null check and trim are also done in both httpDate and parseDate. A strict reader next to parseDate would keep the date grammar in one place and leave Preconditions with precondition logic only."
+  }
+ ],
+ "coverage_rows": [
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+   "hunks_total": 4,
+   "anchors": [
+    "import java.util.regex.Pattern;",
+    "HTTP_DATE",
+    "        long date = httpDate(ifUnmodifiedSince);",
+    "    private static long httpDate(@Nullable String value) {"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "import java.util.ArrayList;",
+    "FR_HTTP_039_AC8_aDateOutsideTheHttpGrammarIsIgnored"
+   ]
+  }
+ ],
+ "checked": [
+  "FND-001 resolved for IMF-fixdate, RFC 850 and asctime: other zones, letter case, name length and mixed forms were compared at 883d013 and are ignored at HEAD. The new test fails on the 883d013 main code (9 of its 10 values compared; the weekday mismatch was already ignored) and passes at HEAD.",
+  "No valid date wrongly ignored in 30000 random instants (1970-2040), each as IMF-fixdate, RFC 850, asctime with a zero-padded day and asctime with a space-padded day (RFC 850 written with the weekday of its real year): 0 mishandled, with the one-second boundary and surrounding space/tab checked.",
+  "Real TinyHttpd socket, PUT with checkPreconditions: 412 for one-second-earlier dates in all three forms, for asctime with a two-space day and for padded asctime; 200 for the same second, +0900 and lower case.",
+  "null, empty and blank values, impossible dates (30 Feb, 24:00, minute 60, day 00) and wrong weekdays are ignored.",
+  "Regex cost on 1,000,000-character values: at most about 2 ms per call.",
+  "If-Modified-Since and If-Range: FileResponder.java is not in the range, both still call parseDate directly, and parseDate results were the same for all probed values before and after.",
+  "API 21 / Java 8: :NaruServe-api:animalsnifferMain and compilation succeed.",
+  "NaruServe-api tests matching *Preconditions*, *Static*, *FileR*, *Conditional* pass at HEAD (not the full suite).",
+  "Preconditions.java has 4 @@ hunks, not 3: import, constants, the call in hold, the httpDate method."
+ ]
+}

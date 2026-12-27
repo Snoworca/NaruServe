@@ -1,0 +1,67 @@
+> Task :checkDependencyRules
+> Task :NaruServe:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-api:compileKotlin NO-SOURCE
+> Task :NaruServe-api:compileJava UP-TO-DATE
+> Task :NaruServe-gson:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-gson:compileKotlin NO-SOURCE
+> Task :NaruServe-gson:compileJava UP-TO-DATE
+> Task :NaruServe-tinyhttpd:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-tinyhttpd:compileKotlin NO-SOURCE
+> Task :NaruServe-tinyhttpd:compileJava UP-TO-DATE
+> Task :NaruServe:compileKotlin NO-SOURCE
+> Task :NaruServe:compileJava UP-TO-DATE
+> Task :NaruServe:checkClassReferences
+> Task :NaruServe:processResources UP-TO-DATE
+> Task :NaruServe:classes UP-TO-DATE
+> Task :NaruServe:jar UP-TO-DATE
+> Task :NaruServe-logcat:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-logcat:compileKotlin NO-SOURCE
+> Task :NaruServe-logcat:compileJava UP-TO-DATE
+> Task :NaruServe-logcat:processResources NO-SOURCE
+> Task :NaruServe-logcat:classes UP-TO-DATE
+> Task :NaruServe-logcat:jar UP-TO-DATE
+> Task :NaruServe-gson:processResources NO-SOURCE
+> Task :NaruServe-gson:classes UP-TO-DATE
+> Task :NaruServe-gson:jar UP-TO-DATE
+> Task :NaruServe-api:processResources UP-TO-DATE
+> Task :NaruServe-api:classes UP-TO-DATE
+> Task :NaruServe-api:jar UP-TO-DATE
+> Task :NaruServe-android:preBuild UP-TO-DATE
+> Task :NaruServe-android:preReleaseBuild UP-TO-DATE
+> Task :NaruServe-android:generateReleaseResValues UP-TO-DATE
+> Task :NaruServe-android:generateReleaseResources UP-TO-DATE
+> Task :NaruServe-android:packageReleaseResources UP-TO-DATE
+> Task :NaruServe-android:processReleaseNavigationResources UP-TO-DATE
+> Task :NaruServe-android:parseReleaseLocalResources UP-TO-DATE
+> Task :NaruServe-android:generateReleaseRFile UP-TO-DATE
+> Task :NaruServe-android:javaPreCompileRelease UP-TO-DATE
+> Task :NaruServe-android:compileReleaseJavaWithJavac NO-SOURCE
+> Task :NaruServe-android:checkClassReferences
+> Task :NaruServe-api:checkClassReferences
+> Task :NaruServe-filelog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-filelog:compileKotlin NO-SOURCE
+> Task :NaruServe-filelog:compileJava UP-TO-DATE
+> Task :NaruServe-filelog:checkClassReferences
+> Task :NaruServe-gson:checkClassReferences
+> Task :NaruServe-kotlin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-kotlin:compileKotlin UP-TO-DATE
+> Task :NaruServe-kotlin:compileJava NO-SOURCE
+> Task :NaruServe-kotlin:checkClassReferences
+> Task :NaruServe-logcat:checkClassReferences
+> Task :NaruServe-proxy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-proxy:compileKotlin NO-SOURCE
+> Task :NaruServe-proxy:compileJava UP-TO-DATE
+> Task :NaruServe-proxy:checkClassReferences
+> Task :NaruServe-servlet:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-servlet:compileKotlin NO-SOURCE
+> Task :NaruServe-servlet:compileJava UP-TO-DATE
+> Task :NaruServe-servlet:checkClassReferences
+> Task :NaruServe-slf4j:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-slf4j:compileKotlin NO-SOURCE
+> Task :NaruServe-slf4j:compileJava UP-TO-DATE
+> Task :NaruServe-slf4j:checkClassReferences
+> Task :NaruServe-tinyhttpd:checkClassReferences
+
+BUILD SUCCESSFUL in 437ms
+35 actionable tasks: 12 executed, 23 up-to-date

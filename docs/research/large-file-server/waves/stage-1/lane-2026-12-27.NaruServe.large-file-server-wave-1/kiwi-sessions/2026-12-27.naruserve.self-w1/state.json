@@ -1,0 +1,85 @@
+{
+ "run_id": "2026-12-27.naruserve.self-w1",
+ "skill": "kiwi-review-fix-loop",
+ "schema_version": "1.0.0",
+ "started_at": "2026-12-27T03:05:00Z",
+ "mode": "self",
+ "mode_flags": [
+  "--keep-clean-code",
+  "--loops 20"
+ ],
+ "phase": "8",
+ "finding_queue": [],
+ "fix_iter": 1,
+ "recheck_iter": 1,
+ "clean_code_round": 1,
+ "clean_code_dismissed": [
+  {
+   "id": "CC-001",
+   "principle": "Single responsibility",
+   "location": "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java:33-47",
+   "reason": "needs a new fixture file outside the lane write set"
+  }
+ ],
+ "clean_code_skip": false,
+ "guarantee_scope": "build.gradle and its build tests: CON-BUILD-022 and CON-BUILD-023, Gradle 8.14.3, JDK 17, Maven mode, Android SDK present or absent",
+ "declared_limits": [],
+ "limits": {
+  "round_cap": 20,
+  "token_budget": null
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "tree_sha": "7c1a134cccd9e939487de7bc4793e4617b40d909",
+   "head_sha": "2f893acde084d3dccd9611aed98740f4b7789c36",
+   "scope": "full",
+   "scope_widen_reason": "first round",
+   "files": [
+    "build.gradle",
+    "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+    "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+    "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java",
+    "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java"
+   ],
+   "tokens_used": 139914,
+   "residual_count": 0,
+   "coverage_passed": true,
+   "findings": [
+    {
+     "id": "FND-001",
+     "tier": "block",
+     "family": "classpath-coverage",
+     "introduced_by_round": null
+    }
+   ]
+  },
+  {
+   "round": 2,
+   "tree_sha": "58eb75763976d87873b3819a63e3ee0b124cdbb8",
+   "head_sha": "1b0b4820b39468f8b7bc35f1cbf488ef306628cc",
+   "scope": "since-prev",
+   "scope_widen_reason": null,
+   "files": [
+    "build.gradle",
+    "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java"
+   ],
+   "tokens_used": 101560,
+   "residual_count": 0,
+   "coverage_passed": true,
+   "findings": []
+  }
+ ],
+ "regression_cmd": null,
+ "regression_scope": "full",
+ "regression_pass": true,
+ "failed": false,
+ "regression_baseline": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build",
+  "exit_code": 0,
+  "passed": 4865,
+  "failed": 0,
+  "failed_test_ids": [],
+  "head_sha": "2f893acde084d3dccd9611aed98740f4b7789c36"
+ }
+}

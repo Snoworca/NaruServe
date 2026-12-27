@@ -1,0 +1,285 @@
+{
+ "schema_version": "1.0.0",
+ "run_id": "2026-12-27.NaruServe.large-file-server-wave-1",
+ "sds_path": null,
+ "target": "0.13.0",
+ "req_ids": [
+  "CON-BUILD-022",
+  "CON-BUILD-023"
+ ],
+ "mode": "normal",
+ "flags": [
+  "--loops 20",
+  "--defer-srs-mutation"
+ ],
+ "spawn_context": "pm-child",
+ "started_at": "2026-12-27T01:54:24Z",
+ "updated_at": "2026-12-27T03:02:32Z",
+ "phase": "done",
+ "next_resume_hint": null,
+ "failed": false,
+ "regression_baseline": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build",
+  "head_sha": "bd89368cb265ec2c405c52ed0d4e0707dc381014",
+  "failing_tests": [],
+  "total_tests": 4851,
+  "captured_at": "2026-12-27",
+  "note": "P.4 pin of run 2026-12-27.NaruServe.large-file-server"
+ },
+ "red_evidence": [
+  {
+   "req": "CON-BUILD-022",
+   "command": "./gradlew -PtinyHttpdFromMaven=true :test --tests ...",
+   "exit_code": 1,
+   "captured_failure": "see analysis/red-022-messages.txt",
+   "timestamp": "2026-12-27T03:02:32Z",
+   "kind": "failing-test"
+  },
+  {
+   "req": "CON-BUILD-022",
+   "command": "./gradlew -PtinyHttpdFromMaven=true :test --tests ...",
+   "exit_code": 1,
+   "captured_failure": "see analysis/red-022-fix1-messages.txt",
+   "timestamp": "2026-12-27T03:02:32Z",
+   "kind": "failing-test"
+  },
+  {
+   "req": "CON-BUILD-023",
+   "command": "./gradlew -PtinyHttpdFromMaven=true :test --tests ...",
+   "exit_code": 1,
+   "captured_failure": "see analysis/red-023-messages.txt",
+   "timestamp": "2026-12-27T03:02:32Z",
+   "kind": "failing-test"
+  }
+ ],
+ "green_evidence": [
+  {
+   "command": "./gradlew -PtinyHttpdFromMaven=true :test --tests '*naruserve.build.*'",
+   "exit_code": 0,
+   "timestamp": "2026-12-27T03:02:32Z"
+  }
+ ],
+ "mcp_call_log": [
+  {
+   "tool": "update_status",
+   "args": {
+    "id": "CON-BUILD-022",
+    "status": "in_progress"
+   },
+   "args_hash": "04d5c559d2c715e52e27cee2481feb3e3b06db7a",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-022",
+   "deferred": true
+  },
+  {
+   "tool": "add_trace_link",
+   "args": {
+    "id": "CON-BUILD-022",
+    "type": "Code",
+    "reference": "build.gradle:67",
+    "relation": "implements",
+    "notes": "tinyhttpd-core in api and tinyhttpd-websocket in implementation"
+   },
+   "args_hash": "e4291d2454cdd255338d650eb3a0371c412ba2cb",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-022",
+   "deferred": true
+  },
+  {
+   "tool": "add_trace_link",
+   "args": {
+    "id": "CON-BUILD-022",
+    "type": "Code",
+    "reference": "build.gradle:524",
+    "relation": "implements",
+    "notes": "checkDependencyRules over every compile and runtime classpath and every declaration"
+   },
+   "args_hash": "594dadbdf9cd3de368b2bb8a4633226b0d7d8bd7",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-022",
+   "deferred": true
+  },
+  {
+   "tool": "add_trace_link",
+   "args": {
+    "id": "CON-BUILD-022",
+    "type": "Code",
+    "reference": "build.gradle:195",
+    "relation": "implements",
+    "notes": "class-reference check on every module, NaruServe-android included"
+   },
+   "args_hash": "c9b367d1bab9282cf6a86f9e839bd5dbd6ad0ff1",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-022",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "CON-BUILD-022",
+    "type": "test",
+    "reference": "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+    "covers": "AC-1, AC-3, AC-4",
+    "notes": "dependency map and resolved compile classpaths"
+   },
+   "args_hash": "58241dda65e3250126a89a0efd452c81cfae6ced",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-022",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "CON-BUILD-022",
+    "type": "test",
+    "reference": "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java",
+    "covers": "AC-2, AC-3",
+    "notes": "POM scopes of naruserve-tinyhttpd and naruserve"
+   },
+   "args_hash": "ac6a7314667745377d3b38b9030bc6aeaf24661a",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-022",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "CON-BUILD-022",
+    "type": "test",
+    "reference": "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+    "covers": "AC-1, AC-3, AC-4, AC-5, AC-6",
+    "notes": "TestKit positive and negative cases of checkDependencyRules and checkClassReferences"
+   },
+   "args_hash": "1f6d998191af2ce5440ac96a8ef1b0d57228d413",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-022",
+   "deferred": true
+  },
+  {
+   "tool": "update_status",
+   "args": {
+    "id": "CON-BUILD-022",
+    "status": "implemented"
+   },
+   "args_hash": "cbed433afdf54b3fcce2ec84117e4c0408608290",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-022",
+   "deferred": true
+  },
+  {
+   "tool": "update_status",
+   "args": {
+    "id": "CON-BUILD-023",
+    "status": "in_progress"
+   },
+   "args_hash": "8b6446e89272cee4b50424ebdd4d9cf02a53bf35",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-023",
+   "deferred": true
+  },
+  {
+   "tool": "add_trace_link",
+   "args": {
+    "id": "CON-BUILD-023",
+    "type": "Code",
+    "reference": "build.gradle:310",
+    "relation": "implements",
+    "notes": "longRunningTest registered once for all JAR modules"
+   },
+   "args_hash": "8c6eabf2afe9684893ff6cbb8bf072a0158fc59f",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-023",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "CON-BUILD-023",
+    "type": "test",
+    "reference": "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java",
+    "covers": "AC-1, AC-2",
+    "notes": "class selection, root request, dry runs of build and check"
+   },
+   "args_hash": "b7be8252067951e2a39959bb37242d0b003c98ed",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-023",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "CON-BUILD-023",
+    "type": "test",
+    "reference": "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java",
+    "covers": "AC-3",
+    "notes": "only the clause that a failing long-running test fails the task; the placement clause and the test above 4 GiB come with later waves"
+   },
+   "args_hash": "0cff0f40c1eba947daa4f67de219af9a29feef1a",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-023",
+   "deferred": true
+  },
+  {
+   "tool": "add_completed_work",
+   "args": {
+    "date": "2026-12-27",
+    "summary": "[req] CON-BUILD-022: tinyhttpd-core is api of NaruServe-tinyhttpd only; dependency and class-reference checks keep TinyHttpd out of the other modules. green=PASS (182 build tests). AC-1..AC-6 PASS",
+    "requirementIds": [
+     "CON-BUILD-022"
+    ],
+    "target": "0.13.0"
+   },
+   "args_hash": "619556106b7c61a732cd8f9c22e0376be3113051",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T03:02:32Z",
+   "req": "CON-BUILD-022",
+   "deferred": true
+  }
+ ],
+ "pending_mutations": [],
+ "regression_summary": {
+  "last_run_at": "2026-12-27T03:02:32Z",
+  "scope": "impacted-only",
+  "passed": 182,
+  "failed": 0,
+  "regressed_files": []
+ }
+}

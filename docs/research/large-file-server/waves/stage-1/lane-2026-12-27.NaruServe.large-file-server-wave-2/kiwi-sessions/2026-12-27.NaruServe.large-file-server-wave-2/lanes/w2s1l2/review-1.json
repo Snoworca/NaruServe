@@ -1,0 +1,167 @@
+{
+ "kept": [
+  {
+   "axis": "2 test strength",
+   "evidence": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+    "line": 124
+   },
+   "proof": "Test-only defect; the code is correct. Mutant: remove `modified == UNKNOWN_TIME || ` from Preconditions.hold (line 90), compiled in scratch and put before the main classes. `java -cp mm1/o:... org.junit.runner.JUnitCore CheckPreconditionsTest PreconditionsTest` -> `OK (24 tests)`. The mutant is wrong: checkPreconditions(\"\\\"a\\\"\", -1) with If-Unmodified-Since: Fri, 31 Dec 1965 23:59:59 GMT answers 412 (original: 204). Cause: without the check -1/1000 is 0, so every date from 1970 on holds anyway, and the tests use 2023 dates only. Affects FR-HTTP-039 AC-8 here and IR-HTTP-017 AC-4 at CheckPreconditionsTest.java:141.",
+   "suggestion": "Add a pre-1970 date, e.g. assertTrue(unmodifiedSince(\"Fri, 31 Dec 1965 23:59:59 GMT\", -1)), and the same date in the AC-4 case with time -1."
+  },
+  {
+   "axis": "2 test strength",
+   "evidence": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+    "line": 216
+   },
+   "proof": "Test-only defect; the code is correct. Mutant in Preconditions.require (line 63): `exists || ifMatch.isEmpty() ? hold(...)`, so If-Unmodified-Since is evaluated for a missing file. The same JUnitCore run -> `OK (24 tests)`. The mutant is wrong: checkPreconditions(new File(\"/nonexistent-x\")) with If-Unmodified-Since: Fri, 31 Dec 1965 23:59:59 GMT answers 412 (original: 204). Cause: File.lastModified() of a missing file is 0, and the test date is from 2023, so evaluating it also holds.",
+   "suggestion": "Use a pre-1970 date in the If-Unmodified-Since assertion of the AC-8 test (and of the AC-3 test, line 128)."
+  }
+ ],
+ "dropped": [
+  {
+   "axis": "4 File handling",
+   "note": "Observed, judged not a defect: a dangling or self-looping symbolic link counts as missing (If-None-Match: * -> 204, If-Match: * -> 412), because File.exists() follows the link. The Request Javadoc names a symbolic link as an existing resource without qualification; a link with an existing target does behave so. No content is overwritten, but a create-only PUT would write through the dangling link. Could be one Javadoc clause."
+  },
+  {
+   "axis": "4 File handling",
+   "note": "A file whose modification time is exactly -1 ms is treated as having an unknown time, so If-Unmodified-Since is ignored (observed 204). Practically irrelevant."
+  },
+  {
+   "axis": "4 errors",
+   "note": "A path with a NUL character gives 500 (IOException from getCanonicalPath), the same as res.file. The IOException -> 500 branch has no test (a mutant to 412 survives); no criterion covers it."
+  },
+  {
+   "axis": "4 races",
+   "note": "By reading only: a file deleted between the check and length()/lastModified() in stat() yields tag \"0-0\" for an existing resource instead of a missing one. Not reproduced."
+  },
+  {
+   "axis": "3 entity-tag list",
+   "note": "By reading only: after a malformed member, reading resumes after the next comma even inside broken quotes, so `\"x y, *, z\"` acts as `*`. Documented in the class comment, and the client could send * itself."
+  },
+  {
+   "axis": "3 entity-tag list",
+   "note": "No test separates resuming after the comma from the member start from resuming after its end (`\"x,\"a\"` without a space): the mutant survives. No criterion fixes this malformed case."
+  },
+  {
+   "axis": "3 changed file answers",
+   "note": "3,000,000 random If-None-Match values against HEAD's noneMatch: 20 differences; those printed (all 20) have * between commas inside a quoted tag, old 304 and new 200, which AC-9 requires. The note 'AC-9 changes no File answer' in the SRS is thus not literally true for such values."
+  },
+  {
+   "axis": "3 running time",
+   "note": "No finding: hostile lists of 100k, 200k and 400k characters in nine shapes stay under 2 ms and grow about linearly."
+  },
+  {
+   "axis": "2 test strength",
+   "note": "No test covers If-Unmodified-Since for a directory or link (mutants on file.lastModified() survive); no criterion covers it."
+  }
+ ],
+ "ac_coverage": [
+  {
+   "ac": "FR-HTTP-039 AC-1",
+   "verdict": "ok",
+   "note": "strong comparison; weak mutants killed"
+  },
+  {
+   "ac": "FR-HTTP-039 AC-2",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "FR-HTTP-039 AC-3",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "FR-HTTP-039 AC-4",
+   "verdict": "ok",
+   "note": "first-line-only mutant killed"
+  },
+  {
+   "ac": "FR-HTTP-039 AC-5",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "FR-HTTP-039 AC-6",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "FR-HTTP-039 AC-7",
+   "verdict": "ok",
+   "note": "> and millisecond mutants killed"
+  },
+  {
+   "ac": "FR-HTTP-039 AC-8",
+   "verdict": "weak",
+   "note": "code ok; the unknown-time test passes without the check (kept 1)"
+  },
+  {
+   "ac": "FR-HTTP-039 AC-9",
+   "verdict": "ok",
+   "note": "checked through FileResponder too"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-1",
+   "verdict": "ok",
+   "note": "MinimalRequest is unchanged"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-2",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "IR-HTTP-017 AC-3",
+   "verdict": "weak",
+   "note": "code ok; If-Match part tested, but the If-Unmodified-Since assertion uses a 2023 date that holds even if evaluated against -1 without the unknown-time check"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-4",
+   "verdict": "weak",
+   "note": "code ok; time -1 part has the gap of kept 1"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-5",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "IR-HTTP-017 AC-6",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "IR-HTTP-017 AC-7",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "IR-HTTP-017 AC-8",
+   "verdict": "weak",
+   "note": "code ok; ignored If-Unmodified-Since not proved (kept 2)"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-9",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "IR-HTTP-017 AC-10",
+   "verdict": "ok",
+   "note": "method() mutant killed"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-11",
+   "verdict": "ok",
+   "note": "Kotlin calls run; @Nullable position pinned"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-12",
+   "verdict": "ok",
+   "note": "validation-after-headers mutant killed for lastModified"
+  }
+ ]
+}

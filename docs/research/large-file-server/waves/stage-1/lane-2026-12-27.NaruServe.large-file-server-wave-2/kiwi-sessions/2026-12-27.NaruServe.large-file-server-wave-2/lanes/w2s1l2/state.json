@@ -1,0 +1,767 @@
+{
+ "schema_version": "1.0.0",
+ "run_id": "2026-12-27.NaruServe.large-file-server-wave-2",
+ "sds_path": null,
+ "target": "0.13.0",
+ "req_ids": [
+  "FR-HTTP-039",
+  "IR-HTTP-017"
+ ],
+ "write_set": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+  "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt"
+ ],
+ "mode": "normal",
+ "flags": [
+  "--loops 20",
+  "--defer-srs-mutation",
+  "--regression-baseline"
+ ],
+ "spawn_context": "pm-child",
+ "updated_at": "2026-12-27T02:05:56Z",
+ "phase": "done",
+ "next_resume_hint": null,
+ "failed": false,
+ "loop_counters": {
+  "phase2": {
+   "kept": 0,
+   "dropped": 9,
+   "rounds": 2
+  }
+ },
+ "red_evidence_files": [
+  "red-FR-HTTP-039.txt",
+  "red-IR-HTTP-017.txt"
+ ],
+ "green_evidence": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true :NaruServe-api:check",
+  "exit_code": 0,
+  "timestamp": "2026-12-27T02:05:56Z"
+ },
+ "regression_baseline_path": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json",
+ "regression_summary": {
+  "scope": "impacted-only",
+  "passed": 3140,
+  "failed": 0,
+  "regressed_files": []
+ },
+ "mcp_call_log": [
+  {
+   "tool": "update_status",
+   "args": {
+    "id": "FR-HTTP-039",
+    "status": "in_progress"
+   },
+   "args_hash": "fc8356e78fd729b1326f246198b45d0416d976d3",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_trace_link",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "Code",
+    "reference": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java:19-163",
+    "relation": "implements",
+    "notes": "evaluator and entity-tag list reader"
+   },
+   "args_hash": "069d686a8073cea5a3095e39da6eef469fe88d7f",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_trace_link",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "Code",
+    "reference": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:80",
+    "relation": "implements",
+    "notes": "If-None-Match of file responses uses the shared reader"
+   },
+   "args_hash": "60bebdabf7221125cad0687981a7173f9fe0be7f",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java:44",
+    "covers": "AC-1",
+    "notes": "FR-HTTP-039 AC-1 FR_HTTP_039_AC1_ifMatchComparesStrongly PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "fe7785378c0c1fe2fc82852df4fb7537daa1a558",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java:55",
+    "covers": "AC-2",
+    "notes": "FR-HTTP-039 AC-2 FR_HTTP_039_AC2_oneMatchingMemberOfTheListHolds PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "cd2a95ff215dee6b03c58e662aaa8275b8ee8634",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java:63",
+    "covers": "AC-3",
+    "notes": "FR-HTTP-039 AC-3 FR_HTTP_039_AC3_commaInsideAQuotedTagDoesNotSplitIt PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "ec8a5775459540cc27fab0a7a4059ab278c2d1dc",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java:73",
+    "covers": "AC-3",
+    "notes": "FR-HTTP-039 AC-3 FR_HTTP_039_AC3_malformedMembersAreSkipped PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "1d362097827a926099b10ccf05096bef8a4fdb45",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java:85",
+    "covers": "AC-4",
+    "notes": "FR-HTTP-039 AC-4 FR_HTTP_039_AC4_severalHeaderLinesAreOneList PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "e5b00af0cc28f3311c2b799d731612c521e11fdf",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java:93",
+    "covers": "AC-5",
+    "notes": "FR-HTTP-039 AC-5 FR_HTTP_039_AC5_starHoldsForEveryExistingResource PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "f3093d7c3ea7002c1847cd4d1a045bdc2673f42e",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java:103",
+    "covers": "AC-6",
+    "notes": "FR-HTTP-039 AC-6 FR_HTTP_039_AC6_ifMatchHidesIfUnmodifiedSince PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "d8de10d69510b9a14384ff9e26715b1bacd198c9",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java:113",
+    "covers": "AC-7",
+    "notes": "FR-HTTP-039 AC-7 FR_HTTP_039_AC7_ifUnmodifiedSinceComparesWholeSeconds PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "bdc9e0be89dcfb0ac0914c04937cb461a627829d",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java:122",
+    "covers": "AC-8",
+    "notes": "FR-HTTP-039 AC-8 FR_HTTP_039_AC8_onlyAReadableDateAndAKnownTimeAreCompared PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "c8f8d8cd7bdfe6e8c556a0d48f346aa4882e7085",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java:140",
+    "covers": "AC-9",
+    "notes": "FR-HTTP-039 AC-9 FR_HTTP_039_AC9_ifNoneMatchReadsTheSameListAndComparesWeakly PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "3d3491a6b3349259c14e4d3e0a958bf2226785d5",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "FR-HTTP-039",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java:153",
+    "covers": "AC-9",
+    "notes": "FR-HTTP-039 AC-9 FR_HTTP_039_AC9_fileAnswerUsesTheQuoteAwareList PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "687778c0ebbd37eab0e78c470aab16d88f4d5b7e",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "update_status",
+   "args": {
+    "id": "FR-HTTP-039",
+    "status": "implemented"
+   },
+   "args_hash": "64939f27e186605d2e7762ecc13a0ff1ffda2afd",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "update_status",
+   "args": {
+    "id": "IR-HTTP-017",
+    "status": "in_progress"
+   },
+   "args_hash": "f8ea7d061c42f720fd5bf1fafc8aba38431a7b66",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_trace_link",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "Code",
+    "reference": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java:222-224",
+    "relation": "implements",
+    "notes": "default method for etag and lastModified"
+   },
+   "args_hash": "449cd4595974aebeebb102d90dadd73158bd50ab",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_trace_link",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "Code",
+    "reference": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java:233-235",
+    "relation": "implements",
+    "notes": "default method for a File"
+   },
+   "args_hash": "bda731180edeac58613952bdfbcb26a47d93bc5e",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_trace_link",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "Code",
+    "reference": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java:511-513",
+    "relation": "implements",
+    "notes": "override"
+   },
+   "args_hash": "3c8a8973e249345460b703dc349c270b3b141ebc",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_trace_link",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "Code",
+    "reference": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java:517-519",
+    "relation": "implements",
+    "notes": "override"
+   },
+   "args_hash": "aa5b3ccfbc36ee35cace0afc342d5505a6c8b077",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_trace_link",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "Code",
+    "reference": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java:32-40",
+    "relation": "implements",
+    "notes": "argument check and evaluation"
+   },
+   "args_hash": "103ae89af6acee479c79dd9106883e479333b094",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:94",
+    "covers": "AC-2",
+    "notes": "IR-HTTP-017 AC-2 IR_HTTP_017_AC2_everyMethodEvaluatesIfMatchElseIfUnmodifiedSince PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "2a8b874f7b7161b7c6fff2bdcc020ea812a0fbec",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:110",
+    "covers": "AC-2",
+    "notes": "IR-HTTP-017 AC-2 IR_HTTP_017_AC2_theClientReceives412 PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "eac7e4d95aab1e71ffcb5566b671818ab262dc4f",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:126",
+    "covers": "AC-3",
+    "notes": "IR-HTTP-017 AC-3 IR_HTTP_017_AC3_nullTagAndMinusOneMeanNoResource PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "9b62390f2f469dee877663323f849ad718f1fa46",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:137",
+    "covers": "AC-4",
+    "notes": "IR-HTTP-017 AC-4 IR_HTTP_017_AC4_oneMissingValidatorStillMeansAnExistingResource PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "734b7c2323c739dedb493cee72e57b202b8b4da5",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:149",
+    "covers": "AC-5",
+    "notes": "IR-HTTP-017 AC-5 IR_HTTP_017_AC5_writesAlsoFailOnAMatchingIfNoneMatch PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "49f1e722820858dff7e21b45c95569d736a099cc",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:166",
+    "covers": "AC-6",
+    "notes": "IR-HTTP-017 AC-6 IR_HTTP_017_AC6_getAndHeadIgnoreIfNoneMatch PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "a232f254f67b7665b95d28b552e815ca11d87a2a",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:176",
+    "covers": "AC-6",
+    "notes": "IR-HTTP-017 AC-6 IR_HTTP_017_AC6_theFileResponseEvaluatesIfNoneMatch PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "9f9f20014455a285298d11f5111708ed3edc2cc9",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:192",
+    "covers": "AC-7",
+    "notes": "IR-HTTP-017 AC-7 IR_HTTP_017_AC7_fileValidatorsAreThoseOfTheFileResponse PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "bdec71124d3d39c09ceefb954bdb90df1390ca77",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:213",
+    "covers": "AC-8",
+    "notes": "IR-HTTP-017 AC-8 IR_HTTP_017_AC8_missingFileIsNoResource PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "c1574bc2108c2240f1b57997928df22a9572c35e",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:227",
+    "covers": "AC-8",
+    "notes": "IR-HTTP-017 AC-8 IR_HTTP_017_AC8_existingButUnservedPathIsNotMissing PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "0bfa6705813c665472685462328fa198d3f5d36c",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:282",
+    "covers": "AC-9",
+    "notes": "IR-HTTP-017 AC-9 IR_HTTP_017_AC9_failingPutAndDeleteLeaveTheFileAndTheBodyUntouched PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "3f28caf9cf7dcf24a0f71aca3da286b04cb04462",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:329",
+    "covers": "AC-10",
+    "notes": "IR-HTTP-017 AC-10 IR_HTTP_017_AC10_extendedMethodTokenIsAWrite PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "9c224411e9d959a4231ff6a8ca102dca5354eaef",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java:342",
+    "covers": "AC-12",
+    "notes": "IR-HTTP-017 AC-12 IR_HTTP_017_AC12_invalidArgumentsThrowBeforeAnyHeaderIsEvaluated PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "324141e53b5dda9ffc4e5bbae4f0b27fb5fc1b28",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java:683",
+    "covers": "AC-1",
+    "notes": "IR-HTTP-017 AC-1 IR_HTTP_017_AC1_checkPreconditionsDefaultsThrowAndDefaultRequestOverrides PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "96e2eacadf90f88569e88fd84792d25413c65e20",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt:260",
+    "covers": "AC-11",
+    "notes": "IR-HTTP-017 AC-11 IR-HTTP-017 AC-11 Kotlin route lambdas call both checkPreconditions overloads PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "67c2fc880d7d7a018783751d0bca017f66981861",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java:94",
+    "covers": "AC-1",
+    "notes": "IR-HTTP-017 AC-1 sdsAc1_IR_HTTP_001_AC1_requestDeclaresTheWave3Methods PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "1afe2a779ababa05ac3c12d2bff58b8ea212c8c6",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_verification_evidence",
+   "args": {
+    "id": "IR-HTTP-017",
+    "type": "test",
+    "reference": "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java:258",
+    "covers": "AC-11",
+    "notes": "IR-HTTP-017 AC-11 sdsAc3_IR_HTTP_001_AC4_packageNullMarkedAndNullableOnlyOnListedPositions PASS (NaruServe-api check, 3140 tests, 0 failures)"
+   },
+   "args_hash": "c4329914f84a4353f1a823405fb59fba4a2d37f9",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "update_status",
+   "args": {
+    "id": "IR-HTTP-017",
+    "status": "implemented"
+   },
+   "args_hash": "f04c43cba352503860b9e21e9c5277289df90704",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  },
+  {
+   "tool": "add_completed_work",
+   "args": {
+    "date": "2026-12-27",
+    "target": "0.13.0",
+    "requirementIds": [
+     "FR-HTTP-039",
+     "IR-HTTP-017"
+    ],
+    "summary": "[req] FR-HTTP-039,IR-HTTP-017 - shared precondition evaluator and Request.checkPreconditions. NaruServe-api check green, 3140 tests, 0 failures. FR-HTTP-039 AC-1..9 PASS, IR-HTTP-017 AC-1..12 PASS"
+   },
+   "args_hash": "92390df6ecc17f33b338fc700cea51e9013e9dbe",
+   "ok": null,
+   "response_hash": null,
+   "dry_run": false,
+   "called_at": "2026-12-27T02:05:56Z",
+   "req": "FR-HTTP-039,IR-HTTP-017",
+   "ts": "2026-12-27T02:05:56Z",
+   "deferred": true
+  }
+ ],
+ "pending_mutations": []
+}

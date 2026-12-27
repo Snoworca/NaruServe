@@ -5,7 +5,7 @@ for l in P['lanes']:
   w=l['wave'].replace(R+'-',''); lid=l['laneId']; wt=f".claude/worktrees/large-file-server-{w}"; H=f"{SD}/{lid}"
   os.makedirs(H,exist_ok=True)
   for f in ("lane-manifest.json","deferred-srs-mutations.jsonl"): shutil.copy(f"{wt}/.kiwi/{f}",H)
-  shutil.copytree(f"{wt}/.kiwi/sessions",f"{H}/kiwi-sessions",dirs_exist_ok=True)
+  if os.path.isdir(f"{wt}/.kiwi/sessions"): shutil.copytree(f"{wt}/.kiwi/sessions",f"{H}/kiwi-sessions",dirs_exist_ok=True)
   base=P['base'][w]; files=sh("git","-C",wt,"diff","--name-only",f"{base}..HEAD").split()
   print(w,"head",sh("git","-C",wt,"rev-parse","HEAD")[:7],"ancestor-of-base-ok", subprocess.run(["git","-C",wt,"merge-base","--is-ancestor",base,"HEAD"]).returncode==0)
   print("  outside write set:",[f for f in files if f not in l['writeSet']])

@@ -1,0 +1,49 @@
+{
+ "findings": [],
+ "clean_code": [],
+ "coverage_rows": [
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "hunks_total": 3,
+   "anchors": [
+    "+import java.util.regex.Pattern;",
+    "HTTP_DATE",
+    "parseHttpDate"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+   "hunks_total": 4,
+   "anchors": [
+    "-import java.util.regex.Pattern;",
+    "LONG_DAY",
+    "+        long date = FileResponder.parseHttpDate(ifUnmodifiedSince);",
+    "-    private static long httpDate(@Nullable String value) {"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "+import static com.snoworca.naruserve.internal.PreconditionsTest.MODIFIED;",
+    "-    private static final String SECOND_BEFORE = \"Tue, 14 Nov 2023 22:13:19 GMT\";"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "+    public static final long MODIFIED = 1700000000123L;",
+    "BEFORE_1970"
+   ]
+  }
+ ],
+ "checked": [
+  "Date reader move: the regex constants and method body are textually the same; only the name (httpDate to parseHttpDate), visibility (private to package-private), class qualifiers and Javadoc wording differ.",
+  "Differential run: main sources of d1a9f01 and HEAD compiled separately, one probe run on both with 200018 values (null, blank, the three HTTP-date forms, near-misses, 200000 seeded mutations). Per value it called Preconditions.hold with 7 modification times, FileResponder.parseDate and FileResponder.ifRangeHolds. cmp of the two outputs: IDENTICAL (1395219 holds, 4907 fails on both).",
+  "FR-HTTP-039 AC-7 and AC-8 on HEAD: for 1700000000123 ms the same second holds and an earlier date fails; IMF-fixdate, RFC 850 and asctime are read; PST, lower-case, long-day IMF, impossible dates and time -1 are ignored.",
+  "parseDate and its other callers (If-Modified-Since at FileResponder.java:93, ifRangeHolds at :235) are on no changed line.",
+  "Tests: the diff touches only constant declarations, their visibility and static imports; the four values are equal and no @Test or assertion line is in the diff.",
+  "In a copy of HEAD, ./gradlew :NaruServe-api:check --offline: BUILD SUCCESSFUL, animalsnifferMain and checkClassReferences included. Module [tests, failures, errors, skipped] = [3141, 0, 0, 0]; {'CheckPreconditionsTest': [13, 0, 0, 0], 'PreconditionsTest': [12, 0, 0, 0]}."
+ ]
+}

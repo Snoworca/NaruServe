@@ -1,0 +1,100 @@
+{
+ "lane-2026-12-27.NaruServe.large-file-server-wave-1": {
+  "head": "1b0b4820b39468f8b7bc35f1cbf488ef306628cc",
+  "commits": 7,
+  "review": {
+   "status": "NEEDS_USER",
+   "kept_findings": 0,
+   "reason": "test-sufficiency-gap on CON-BUILD-023 AC-4 and AC-5; the code review itself passed (check_review_round PASS, round 2)",
+   "rounds": 2,
+   "fixed": [
+    "FND-001",
+    "CC-002"
+   ],
+   "dismissed": [
+    {
+     "id": "CC-001",
+     "reason": "needs a new fixture file outside the lane write set"
+    }
+   ]
+  },
+  "landed": [
+   "CON-BUILD-022",
+   "CON-BUILD-023"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [],
+  "outside_reason": "",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "exit 0, 4866 tests, 0 failures",
+  "verdict": "pass"
+ },
+ "lane-2026-12-27.NaruServe.large-file-server-wave-2": {
+  "head": "27dd5d7c077b06245c0837ad4514d7e86257e478",
+  "commits": 7,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "rounds": 3,
+   "fixed": [
+    "FND-001"
+   ],
+   "clean_code_rounds": 1
+  },
+  "landed": [
+   "FR-HTTP-039",
+   "IR-HTTP-017"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [],
+  "outside_reason": "",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "exit 0, 4878 tests, 0 failures",
+  "verdict": "pass"
+ },
+ "lane-2026-12-27.NaruServe.large-file-server-wave-3": {
+  "head": "b14c92a58d750b33b1572a5d2c4d2423ece1a22b",
+  "commits": 11,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "rounds": 1,
+   "coverage": "38/38 hunk groups of Auth.java and 1/1 of the five other files anchored",
+   "dropped": [
+    "R1-D1 route patterns accepted by basicAuth (see srs_deltas)",
+    "R1-D2 every prefix refused under mountPath(\"/\")"
+   ],
+   "clean_code": {
+    "fixed": [
+     "R1-C3 redundant admin path"
+    ],
+    "dismissed": [
+     "R1-C1 formProblem beside pathProblem: other rules and messages (escapes refused, null reported)",
+     "R1-C2 resolver inside BasicPaths: BasicCredentials.java is outside this lease and planned for wave-8",
+     "R1-C4 package-private accessor basicPaths(): kept for the option tests"
+    ]
+   },
+   "not_rereviewed": [
+    "b14c92a refactor and 811db33 docs rows were made after the review round; covered by the full build only"
+   ]
+  },
+  "landed": [
+   "FR-AUTH-011",
+   "SEC-FLOW-018",
+   "IR-APIKEY-006",
+   "SEC-APIKEY-012"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "docs/api/auth.md",
+   "docs/api/en/auth.md"
+  ],
+  "outside_reason": "one builder-table row each; AuthGuideCompletenessDocsTest requires every builder method there",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "exit 0, 4884 tests, 0 failures",
+  "verdict": "pass"
+ }
+}

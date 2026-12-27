@@ -1,0 +1,18 @@
+{"pass":"prickly-review",
+"kept":[
+{"axis":"AC not met / check bypass (CON-BUILD-022 AC-6, 'in a signature')",
+"evidence":"build.gradle:141 scanClassRefs regex /L([^;<>()\\[\\]]+)[;<]/ does not exclude ':'. In a Signature attribute, a formal type parameter whose name starts with or contains 'L' makes the match start at that name: '<L:Lcom/snoworca/tinyhttpd/TlsConfig;>' yields ':Lcom/snoworca/tinyhttpd/TlsConfig' and '<LISTENER:L...;>' yields 'ISTENER:Lcom/...'. Neither starts with the banned prefix and the real type is consumed. When the erased descriptor does not repeat the bound, nothing else reports it. The character class predates the change, but the change relies on it for AC-6 and edits this line and its comment, which claims all signature types are scanned. No test covers a type-parameter bound.",
+"proof":"Scratch copy, two classes added to NaruServe main: 'class A<L extends com.snoworca.tinyhttpd.TlsConfig> { }' and 'abstract class B { abstract <LISTENER extends com.snoworca.tinyhttpd.TlsConfig> void on(Class<LISTENER> c); }'. './gradlew -PtinyHttpdFromMaven=true :NaruServe:checkClassReferences checkDependencyRules' -> BUILD SUCCESSFUL. javap -v shows the bound only in the Signature attributes. Control: renaming A's L to T -> BUILD FAILED, '.../probe/A -> com/snoworca/tinyhttpd/TlsConfig'. With ':' added to the excluded characters both A and B are reported, and checkClassReferences on all unchanged modules is BUILD SUCCESSFUL.",
+"suggestion":"Use /L([^;:<>()\\[\\]]+)[;<]/ and add a probe such as 'class EngineInBound<L extends com.snoworca.tinyhttpd.TlsConfig> { }' to con_BUILD_022_AC6_bootstrapMainReferencingATinyHttpdTypeFails."}
+],
+"dropped":[
+{"axis":"AC-1/AC-5","reason":"A dependency constraint on tinyhttpd-core in NaruServe-filelog passes checkDependencyRules (run: BUILD SUCCESSFUL). A constraint is not a dependency and puts no artifact on a classpath, so no AC is violated."},
+{"axis":"AC-1/AC-5","reason":"A custom configuration and an afterEvaluate declaration of a TinyHttpd artifact might escape: both are refused (run: BUILD FAILED, naming artifact and module)."},
+{"axis":"legitimate builds refused","reason":"compileOnly on the adapter in NaruServe-servlet and testFixtures(NaruServe-api) in NaruServe-kotlin both pass."},
+{"axis":"no Android SDK","reason":"checkDependencyRules, checkClassReferences and longRunningTest succeed with ANDROID_HOME and ANDROID_SDK_ROOT unset."},
+{"axis":"-Prelease","reason":"The report has more configuration rows, but its release readers select exact names (compileClasspath, runtimeClasspath). releaseLicenses succeeds and THIRD-PARTY-LICENSES.md is unchanged. releaseScan and releaseCheck were not run."},
+{"axis":"longRunningTest lifecycle","reason":"A dry run of build with -Prelease lists no longRunningTest; con_BUILD_023_AC1_AC2 covers build and check without it."},
+{"axis":"checkClassReferences refactor","reason":"dependsOn classesDirs replaces dependsOn classes; the class directories carry their compile tasks, and the scan compiled and read the probes. No difference in result was found."},
+{"axis":"existing assertions weakened","reason":"Changed assertions are only the TinyHttpd compile-classpath, dependency-map and POM-scope ones that CON-BUILD-022 supersedes."},
+{"axis":"root project","reason":"checkDependencyRules does not examine the root project. By reading only; it was not examined before either and is not a published module."}
+]}

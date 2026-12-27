@@ -1,0 +1,90 @@
+> Task :NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-api:compileKotlin NO-SOURCE
+
+> Task :NaruServe-api:compileJava
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+2 warnings
+
+> Task :NaruServe-api:processResources
+> Task :NaruServe-api:classes
+> Task :NaruServe-api:jar
+> Task :NaruServe-api:compileTestFixturesKotlin NO-SOURCE
+
+> Task :NaruServe-api:compileTestFixturesJava
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+2 warnings
+
+> Task :NaruServe-api:processTestFixturesResources NO-SOURCE
+> Task :NaruServe-api:testFixturesClasses
+> Task :NaruServe-api:testFixturesJar
+> Task :NaruServe-api:processTestResources
+
+> Task :NaruServe-api:compileTestKotlin
+w: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/NullableAccessorKotlinTest.kt:155:9 Name contains character(s) that can cause problems on Windows: ?
+w: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/NullableAccessorKotlinTest.kt:167:9 Name contains character(s) that can cause problems on Windows: ?
+w: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/NullableAccessorKotlinTest.kt:179:9 Name contains character(s) that can cause problems on Windows: ?
+w: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/NullableAccessorKotlinTest.kt:190:9 Name contains character(s) that can cause problems on Windows: ?
+w: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/NullableAccessorKotlinTest.kt:202:9 Name contains character(s) that can cause problems on Windows: ?
+w: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/NullableAccessorKotlinTest.kt:222:9 Name contains character(s) that can cause problems on Windows: ?
+w: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/NullableAccessorKotlinTest.kt:233:9 Name contains character(s) that can cause problems on Windows: ?
+w: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/NullableAccessorKotlinTest.kt:283:9 Name contains character(s) that can cause problems on Windows: ?
+
+> Task :NaruServe-api:compileTestJava
+warning: unknown enum constant ElementType.MODULE
+1 warning
+
+> Task :NaruServe-api:testClasses
+
+> Task :NaruServe-api:test FAILED
+
+PreconditionsTest > FR_HTTP_039_AC7_ifUnmodifiedSinceComparesWholeSeconds FAILED
+    java.lang.AssertionError at PreconditionsTest.java:114
+
+PreconditionsTest > FR_HTTP_039_AC2_oneMatchingMemberOfTheListHolds FAILED
+    java.lang.AssertionError at PreconditionsTest.java:56
+
+PreconditionsTest > FR_HTTP_039_AC9_fileAnswerUsesTheQuoteAwareList FAILED
+    java.lang.AssertionError at PreconditionsTest.java:150
+
+PreconditionsTest > FR_HTTP_039_AC6_ifMatchHidesIfUnmodifiedSince FAILED
+    java.lang.AssertionError at PreconditionsTest.java:105
+
+PreconditionsTest > FR_HTTP_039_AC5_starHoldsForEveryExistingResource FAILED
+    java.lang.AssertionError at PreconditionsTest.java:95
+
+PreconditionsTest > FR_HTTP_039_AC9_ifNoneMatchReadsTheSameListAndComparesWeakly FAILED
+    java.lang.AssertionError at PreconditionsTest.java:137
+
+PreconditionsTest > FR_HTTP_039_AC1_ifMatchComparesStrongly FAILED
+    java.lang.AssertionError at PreconditionsTest.java:44
+
+PreconditionsTest > FR_HTTP_039_AC4_severalHeaderLinesAreOneList FAILED
+    java.lang.AssertionError at PreconditionsTest.java:86
+
+PreconditionsTest > FR_HTTP_039_AC3_malformedMembersAreSkipped FAILED
+    java.lang.AssertionError at PreconditionsTest.java:72
+
+PreconditionsTest > FR_HTTP_039_AC3_commaInsideAQuotedTagDoesNotSplitIt FAILED
+    java.lang.AssertionError at PreconditionsTest.java:64
+
+PreconditionsTest > FR_HTTP_039_AC8_onlyAReadableDateAndAKnownTimeAreCompared FAILED
+    java.lang.AssertionError at PreconditionsTest.java:123
+
+11 tests completed, 11 failed
+
+[Incubating] Problems report is available at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':NaruServe-api:test'.
+> There were failing tests. See the report at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 8s
+9 actionable tasks: 9 executed
+exit=1

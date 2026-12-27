@@ -1,0 +1,95 @@
+{
+ "status": "TASK_DONE",
+ "coder_run_id": "2026-12-27.NaruServe.large-file-server-wave-1",
+ "summary": "CON-BUILD-022 is implemented with tests for AC-1 to AC-6. CON-BUILD-023: the longRunningTest task exists and AC-1, AC-2 and the failing-test clause of AC-3 are tested; AC-4 and the rest of AC-3 need the long-running classes of later waves, and AC-5 needs a run on the commit. The full build and composite mode were not run. Nothing was committed; the four phase patches are in patches/ and number 4 equals the working tree.",
+ "regression_baseline_path": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json",
+ "changed_paths": [
+  "build.gradle",
+  "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+  "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+  "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java",
+  "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java"
+ ],
+ "out_of_lease_paths": [],
+ "red_evidence": [
+  {
+   "req": "CON-BUILD-022",
+   "test": "BuildChecksTest.con_BUILD_022_* (9 cases), BuildLayoutTest.con_BUILD_006_AC5_AC9 and con_BUILD_019_AC3_AC5, PublishedPomTest.fr_REL_005_AC2",
+   "red_output": "63 tests completed, 12 failed. Examples: 'tinyhttpd-core is api expected:<[compil]e> but was:<[runtim]e>'; UnexpectedBuildSuccess for con_BUILD_022_AC5_coreWithoutAnAdapterDependencyFails. Reasons per test: analysis/red-022-messages.txt"
+  },
+  {
+   "req": "CON-BUILD-022",
+   "test": "BuildChecksTest.con_BUILD_022_AC6_bootstrapMainReferencingATinyHttpdTypeFails (type-parameter bound probes added after review)",
+   "red_output": "AssertionError: EngineInClassBound -> com/snoworca/tinyhttpd/TlsConfig (missing from the reported hits). analysis/red-022-fix1-messages.txt"
+  },
+  {
+   "req": "CON-BUILD-023",
+   "test": "LongRunningTestTaskTest: 3 of its 4 cases; the source placement case passes from the start because no such class exists",
+   "red_output": "4 tests completed, 3 failed. \"Task 'longRunningTest' not found in root project 'NaruServe-build' and its subprojects.\" analysis/red-023-messages.txt"
+  }
+ ],
+ "tests_run": [
+  {
+   "command": "./gradlew -PtinyHttpdFromMaven=true :test --tests *BuildChecksTest.con_BUILD_022* --tests *BuildChecksTest.sdsAc17* --tests *BuildLayoutTest* --tests *PublishedPomTest* (red, before implementation)",
+   "tests": 63,
+   "failures": 12,
+   "exit_code": 1
+  },
+  {
+   "command": "./gradlew -PtinyHttpdFromMaven=true :test --tests *LongRunningTestTaskTest* (red, before implementation)",
+   "tests": 4,
+   "failures": 3,
+   "exit_code": 1
+  },
+  {
+   "command": "./gradlew -PtinyHttpdFromMaven=true :test --tests *naruserve.build.* (final tree)",
+   "tests": 182,
+   "failures": 0,
+   "exit_code": 0
+  },
+  {
+   "command": "./gradlew -PtinyHttpdFromMaven=true checkDependencyRules checkClassReferences (final tree)",
+   "tests": 0,
+   "failures": 0,
+   "exit_code": 0
+  },
+  {
+   "command": "./gradlew -PtinyHttpdFromMaven=true longRunningTest (final tree, uncommitted; all 10 module tasks NO-SOURCE)",
+   "tests": 0,
+   "failures": 0,
+   "exit_code": 0
+  }
+ ],
+ "srs_deltas": [
+  {
+   "req": "CON-BUILD-023",
+   "ac": "AC-3",
+   "problem": "Only the clause 'a failing *LongRunningTest test fails the task' is tested, although the coverage tool reports AC-3 as cited. The clause that slow or large tests, including the multipart part above 4 GiB, are in a *LongRunningTest class can be met only when later waves add them.",
+   "evidence": "No *LongRunningTest class exists; longRunningTest reports NO-SOURCE in all 10 modules. The longest single test in the result files found on this machine took 16.3 s, so none of those had to move."
+  },
+  {
+   "req": "CON-BUILD-023",
+   "ac": "AC-4",
+   "problem": "Untested and uncited: there is no rule checked with real bytes yet whose boundary arithmetic a default-build test could cover. Each wave that adds a *LongRunningTest class must add and cite that test.",
+   "evidence": "speckiwi coverage --tests: CON-BUILD-023 AC-4 cited=false"
+  },
+  {
+   "req": "CON-BUILD-023",
+   "ac": "AC-5",
+   "problem": "The evidence must name the commit that adds the task, and that commit does not exist yet. Run ./gradlew longRunningTest on it and record the evidence; it is not in the deferred queue.",
+   "evidence": "Run on the uncommitted tree on 2026-12-27: exit 0. coverage: AC-5 cited=false"
+  },
+  {
+   "req": "CON-BUILD-023",
+   "ac": "status",
+   "problem": "The deferred queue leaves CON-BUILD-023 at in_progress because of the AC-3, AC-4 and AC-5 gaps. It sets CON-BUILD-022 to implemented and already holds one add_completed_work call for it, so do not add a second.",
+   "evidence": ".kiwi/deferred-srs-mutations.jsonl, accepted by orchestrate replay plan"
+  }
+ ],
+ "review": {
+  "kept_findings": 0,
+  "rounds": 2
+ },
+ "questions": [],
+ "error": null
+}

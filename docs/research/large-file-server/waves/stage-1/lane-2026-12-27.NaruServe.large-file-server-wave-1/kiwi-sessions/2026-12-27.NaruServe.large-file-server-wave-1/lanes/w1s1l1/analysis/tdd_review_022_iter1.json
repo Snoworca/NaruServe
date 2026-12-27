@@ -1,0 +1,36 @@
+{
+  "pass": "tdd-review",
+  "req": "CON-BUILD-022",
+  "kept": [
+    {
+      "axis": "S1",
+      "ac": "AC-5",
+      "evidence": "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java: the CON-BUILD-022 AC-5 tests assert only releaseCompileClasspath for NaruServe-android, and no Android classpath in the session test. A build.gradle that keeps today's Android list ['releaseCompileClasspath','releaseRuntimeClasspath'] in checkDependencyRules satisfies every test, but misses tinyhttpd-core/-websocket on an Android test compile classpath and router/session on debug or unit-test classpaths. It can equally limit the added JAR-module scan to *RuntimeClasspath: router/session on testFixturesCompileClasspath or annotationProcessor is then not named.",
+      "proof": "Scratch copy with such an implementation: con_BUILD_022* + sdsAc17 (9), BuildLayoutTest (46), PublishedPomTest (7) all pass. Appending project(':NaruServe-filelog'){dependencies{api project(':NaruServe-tinyhttpd')}} and project(':NaruServe-android'){dependencies{testImplementation project(':NaruServe-filelog')}} gives ':checkDependencyRules' BUILD SUCCESSFUL, although releaseUnitTestCompileClasspath of :NaruServe-android resolves tinyhttpd-core:3.1.1 through filelog with no Android dependency on the adapter. With session made api of the adapter, plus api testFixturesCompileOnly/annotationProcessor and android debugImplementation on the adapter, the output names no testFixturesCompileClasspath, annotationProcessor or debugRuntimeClasspath violation.",
+      "suggestion": "When Android is included, add the filelog(api adapter) + android(testImplementation filelog) case and assert core on releaseUnitTestCompileClasspath (or debugUnitTestCompileClasspath) of :NaruServe-android. In the session test use runnerWithOuterSdk and assert an Android debug/unit-test runtime classpath and testFixturesCompileClasspath of :NaruServe-api."
+    },
+    {
+      "axis": "S2",
+      "ac": "AC-6",
+      "evidence": "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java con_BUILD_022_AC6_everyModuleButTheAdapterRefusesATinyHttpdReference: out.indexOf(\"...UsesEngine -> ...EngineStub\", message) > message has no upper bound, so a later module's failure block satisfies it for an earlier module. The FAILED outcome does not help either: the EngineStub class compiled into each module is itself reported (EngineStub -> EngineStub), so the task fails without any reference being detected.",
+      "proof": "Two mutants in the scratch copy both pass all con_BUILD_022_AC6* tests: (m1) :NaruServe-gson and :NaruServe-api report only classes that live in com/snoworca/tinyhttpd/, dropping every referencing class; (m2) the same for the new :NaruServe-android task. In both, UsesEngine is not reported for the mutated module.",
+      "suggestion": "Cut the output at the next 'main classes reference forbidden packages' message (or the next '* What went wrong:') and require the UsesEngine line inside that slice."
+    },
+    {
+      "axis": "S1",
+      "ac": "AC-6",
+      "evidence": "Every AC-6 probe is a Java source under src/main/java. NaruServe-kotlin's own main classes are Kotlin output (classes/kotlin/main), and no test in the build package puts a forbidden reference there. A check that scans only sourceSets.main.java.classesDirectory passes while the ban is void for real NaruServe-kotlin classes. Lower likelihood: the present code scans output.classesDirs, so this is a regression gap, not a likely first implementation.",
+      "proof": "Mutant m3 (classesDirs = p.files(p.sourceSets.main.java.classesDirectory)): --tests '*build.*' result: every test passes except two ServletBuildTest cases (sourceComparison..., originalSpiDeclarations...) that fail the same way without the mutation in the scratch copy, which has no .git. With a Kotlin class KtProbe taking a com.snoworca.tinyhttpd.EngineStub parameter in NaruServe-kotlin/src/main/kotlin, the unmutated check prints 'com/snoworca/naruserve/kotlin/KtProbe -> com/snoworca/tinyhttpd/EngineStub'; m3 prints only the stub's self reference.",
+      "suggestion": "For NaruServe-kotlin write the UsesEngine probe as a .kt file under src/main/kotlin (the Java stub can stay), with the bounded assertion of the previous finding."
+    }
+  ],
+  "dropped": [
+    "AC-5 core exemption per module rather than per classpath (a module with testImplementation on the adapter getting core on its main compile classpath by another route): AC-5 literally says 'without a dependency of it on NaruServe-tinyhttpd', so a module-wide exemption does not clearly break it.",
+    "BuildLayoutTest AC-9 loop and PublishedPomTest scope assertion were loosened: only as CON-BUILD-022 requires (core exactly on NaruServe, nothing on NaruServe-kotlin; core compile, websocket runtime). Not weaker than the requirement.",
+    "red-022-messages.txt shows a NullPointerException for con_BUILD_022_AC6_bootstrapMainReferencingATinyHttpdTypeFails: stale output from an earlier test version (line 629, call now at 631). Rerun on the current source fails with an AssertionError at line 630.",
+    "Isolation: whole BuildChecksTest passes in one run against a prototype implementation in the scratch copy; restore() leaves only empty directories.",
+    "TaskOutcome.SUCCESS would be UP_TO_DATE if the implementation declared task inputs/outputs: hypothetical, the present tasks declare none.",
+    "Android assertions are skipped without an SDK: same convention as the existing tests, and the module is not built then.",
+    "AC-1, AC-2, AC-3, AC-4: no wrong build.gradle found that passes the tests. Composite mode (tinyHttpdFromMaven=false) was not run."
+  ]
+}

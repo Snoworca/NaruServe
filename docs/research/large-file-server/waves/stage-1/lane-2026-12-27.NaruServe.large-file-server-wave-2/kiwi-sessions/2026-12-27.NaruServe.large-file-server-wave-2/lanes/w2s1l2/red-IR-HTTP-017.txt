@@ -1,0 +1,134 @@
+== step 1: surface tests before the methods exist
+> Task :NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-api:compileKotlin NO-SOURCE
+> Task :NaruServe-api:compileJava UP-TO-DATE
+> Task :NaruServe-api:processResources UP-TO-DATE
+> Task :NaruServe-api:classes UP-TO-DATE
+> Task :NaruServe-api:jar UP-TO-DATE
+> Task :NaruServe-api:compileTestFixturesKotlin NO-SOURCE
+> Task :NaruServe-api:compileTestFixturesJava UP-TO-DATE
+> Task :NaruServe-api:processTestFixturesResources NO-SOURCE
+> Task :NaruServe-api:testFixturesClasses UP-TO-DATE
+> Task :NaruServe-api:testFixturesJar UP-TO-DATE
+> Task :NaruServe-api:processTestResources UP-TO-DATE
+> Task :NaruServe-api:compileTestKotlin
+
+> Task :NaruServe-api:compileTestJava
+warning: unknown enum constant ElementType.MODULE
+1 warning
+
+> Task :NaruServe-api:testClasses
+
+> Task :NaruServe-api:test FAILED
+
+HttpApiSurfaceTest > IR_HTTP_017_AC1_checkPreconditionsDefaultsThrowAndDefaultRequestOverrides FAILED
+    java.lang.NoSuchMethodException at HttpApiSurfaceTest.java:690
+
+HttpApiSurfaceTest > sdsAc1_IR_HTTP_001_AC1_requestDeclaresTheWave3Methods FAILED
+    java.lang.AssertionError at HttpApiSurfaceTest.java:98
+
+HttpApiSurfaceTest > sdsAc3_IR_HTTP_001_AC4_packageNullMarkedAndNullableOnlyOnListedPositions FAILED
+    java.lang.AssertionError at HttpApiSurfaceTest.java:260
+
+31 tests completed, 3 failed
+
+[Incubating] Problems report is available at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':NaruServe-api:test'.
+> There were failing tests. See the report at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 1s
+9 actionable tasks: 3 executed, 6 up-to-date
+exit=1
+== step 2: no-op overrides in DefaultRequest
+> Task :NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-api:compileKotlin NO-SOURCE
+> Task :NaruServe-api:compileJava
+> Task :NaruServe-api:processResources UP-TO-DATE
+> Task :NaruServe-api:classes
+> Task :NaruServe-api:jar
+> Task :NaruServe-api:compileTestFixturesKotlin NO-SOURCE
+
+> Task :NaruServe-api:compileTestFixturesJava
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+2 warnings
+
+> Task :NaruServe-api:processTestFixturesResources NO-SOURCE
+> Task :NaruServe-api:testFixturesClasses
+> Task :NaruServe-api:testFixturesJar UP-TO-DATE
+> Task :NaruServe-api:processTestResources UP-TO-DATE
+> Task :NaruServe-api:compileTestKotlin
+
+> Task :NaruServe-api:compileTestJava
+warning: unknown enum constant ElementType.MODULE
+1 warning
+
+> Task :NaruServe-api:testClasses
+
+> Task :NaruServe-api:test FAILED
+
+CheckPreconditionsTest > IR_HTTP_017_AC2_everyMethodEvaluatesIfMatchElseIfUnmodifiedSince FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:97
+
+CheckPreconditionsTest > IR_HTTP_017_AC3_nullTagAndMinusOneMeanNoResource FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:126
+
+CheckPreconditionsTest > IR_HTTP_017_AC8_existingButUnservedPathIsNotMissing FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:230
+
+CheckPreconditionsTest > IR_HTTP_017_AC9_failingPutAndDeleteLeaveTheFileAndTheBodyUntouched FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:306
+
+CheckPreconditionsTest > IR_HTTP_017_AC4_oneMissingValidatorStillMeansAnExistingResource FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:139
+
+CheckPreconditionsTest > IR_HTTP_017_AC12_invalidArgumentsThrowBeforeAnyHeaderIsEvaluated FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:360
+
+CheckPreconditionsTest > IR_HTTP_017_AC7_fileValidatorsAreThoseOfTheFileResponse FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:199
+
+CheckPreconditionsTest > IR_HTTP_017_AC6_theFileResponseEvaluatesIfNoneMatch FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:185
+
+CheckPreconditionsTest > IR_HTTP_017_AC8_missingFileIsNoResource FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:214
+
+CheckPreconditionsTest > IR_HTTP_017_AC2_theClientReceives412 FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:116
+
+CheckPreconditionsTest > IR_HTTP_017_AC10_extendedMethodTokenIsAWrite FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:331
+
+CheckPreconditionsTest > IR_HTTP_017_AC5_writesAlsoFailOnAMatchingIfNoneMatch FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:149
+
+CheckPreconditionsTest > IR_HTTP_017_AC6_getAndHeadIgnoreIfNoneMatch FAILED
+    java.lang.AssertionError at CheckPreconditionsTest.java:168
+
+HttpApiKotlinTest > IR-HTTP-017 AC-11 Kotlin route lambdas call both checkPreconditions overloads FAILED
+    java.lang.AssertionError at HttpApiKotlinTest.kt:277
+
+54 tests completed, 14 failed
+
+[Incubating] Problems report is available at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':NaruServe-api:test'.
+> There were failing tests. See the report at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 3s
+9 actionable tasks: 6 executed, 3 up-to-date
+exit=1

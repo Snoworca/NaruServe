@@ -1,0 +1,28 @@
+{
+ "iter": 1,
+ "fixes": [
+  {
+   "finding_id": "FND-001",
+   "files_changed": [
+    "build.gradle",
+    "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java"
+   ],
+   "rationale_full": "checkDependencyRules now also resolves the resolvable configurations named *annotationProcessor or *AnnotationProcessorClasspath of every module and applies only the router/session rule to them, through one closure shared with the existing classpath loop. Other rules (Gson, kotlin-stdlib, unresolved, Jetty) and the report lines do not apply there; dependency-graphs.txt is byte-identical to the one before the change. Kotlin tool configurations do not match the name pattern. An unresolved dependency on an annotation-processor classpath is not reported by this task. New TestKit case con_BUILD_022_AC5_routerOrSessionOnAnAnnotationProcessorClasspathFails gives slf4j (main), filelog (test), api (test fixtures) and android (release) the adapter project as a processor, which brings router and session in transitively."
+  },
+  {
+   "finding_id": "CC-002",
+   "files_changed": [
+    "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java"
+   ],
+   "rationale_full": "Private helper environmentWithoutAndroidSdk() replaces the four repeated blocks and the near-copy in fr_BUILD_001_AC1_anSdkFromAndroidHomeIncludesTheAndroidModule, which removed only ANDROID_SDK_ROOT and then sets ANDROID_HOME, so its environment is the same. No assertion changed. Fix A alone is in fix1-full.patch."
+  }
+ ],
+ "red_output": ".kiwi/sessions/2026-12-27.naruserve.self-w1/analysis/red-fnd001.log (6 tests, 1 failed: con_BUILD_022_AC5_routerOrSessionOnAnAnnotationProcessorClasspathFails, missing 'com.snoworca:tinyhttpd-router on annotationProcessor of :NaruServe-slf4j')",
+ "green": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true :test --tests '*BuildChecksTest*' --tests '*BuildLayoutTest*' --tests '*LongRunningTestTaskTest*' checkDependencyRules checkClassReferences",
+  "tests": 98,
+  "failures": 0,
+  "exit_code": 0
+ },
+ "unresolved": []
+}

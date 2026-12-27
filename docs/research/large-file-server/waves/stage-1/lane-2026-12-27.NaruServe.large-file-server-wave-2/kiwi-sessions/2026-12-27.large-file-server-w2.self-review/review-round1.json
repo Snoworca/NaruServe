@@ -1,0 +1,175 @@
+{
+ "findings": [
+  {
+   "id": "FND-001",
+   "verdict": "keep",
+   "title": "If-Unmodified-Since with a zone other than GMT is evaluated instead of ignored",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "line_range": "89-90"
+   },
+   "description": "hold() trusts FileResponder.parseDate, whose SimpleDateFormat patterns end in 'zzz' and so accept numeric offsets, UTC, PST, GMT+09:00 and also lower case and full month names. None of these is an RFC 9110 HTTP-date (IMF-fixdate and RFC 850 require the literal GMT). The header is then compared, so a write gets a 412 that the criterion forbids. The parser predates this range and If-Modified-Since shares it, and the SRS implementation note points to it; what is new is that it now decides a 412. The tests of AC-8 use only wholly unparsable strings, so they do not see it.",
+   "evidence": {
+    "command": "cd /private/tmp/claude-501/s/175328957255/scratchpad/review1 && ./gradlew -PtinyHttpdFromMaven=true :NaruServe-api:test --tests '*ProbeR1Test' (temporary probe class, since removed from the copy: a TestApp handler calls req.checkPreconditions(...) and the client status is printed); handler: req.checkPreconditions(\"\\\"a\\\"\", 1700000000123L) on PUT",
+    "output": "IUS [Tue, 14 Nov 2023 22:13:20 +0900] -> 412\nIUS [Tue, 14 Nov 2023 22:13:19 UTC] -> 412\nIUS [Tue, 14 Nov 2023 12:13:20 PST] -> 412\nIUS [Tue, 14 Nov 2023 22:13:20 GMT+09:00] -> 412\nIUS [tue, 14 nov 2023 22:13:19 gmt] -> 412\nIUS [Tue, 14 November 2023 22:13:19 GMT] -> 412",
+    "intent_output": "FR-HTTP-039 AC-8 and RFC 9110 13.1.4: a value that is not a valid HTTP date (IMF-fixdate, RFC 850, asctime) is ignored, so each request is answered 204 by this handler."
+   },
+   "drop_reason": null,
+   "is_behavioral": true,
+   "tags": [
+    "FR-HTTP-039 AC-8",
+    "RFC 9110 13.1.4",
+    "pre-existing parser"
+   ]
+  },
+  {
+   "id": "FND-002",
+   "verdict": "drop",
+   "title": "A malformed quoted member is re-read from the comma inside it",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "line_range": "101-113"
+   },
+   "description": "If-Match: \"rev 1,*,x\" (a space makes it no entity tag) yields the member * and holds for the tag \"a\".",
+   "evidence": {
+    "command": "cd /private/tmp/claude-501/s/175328957255/scratchpad/review1 && ./gradlew -PtinyHttpdFromMaven=true :NaruServe-api:test --tests '*ProbeR1Test' (temporary probe class, since removed from the copy: a TestApp handler calls req.checkPreconditions(...) and the client status is printed); handler: req.checkPreconditions(\"\\\"a\\\"\", 1L) on PUT",
+    "output": "If-Match [\"rev 1,*,x\"] tag \"a\" -> 204\nIf-Match [\"p,*,q\"x] tag \"a\" -> 204",
+    "intent_output": "No criterion or RFC rule fixes the result for a syntactically invalid list; AC-3 speaks of quoted tags, which these are not."
+   },
+   "drop_reason": "The input is outside the grammar, checkPreconditions rejects such a tag as an argument so the app can never have issued it, and the class comment and FR_HTTP_039_AC3_malformedMembersAreSkipped state this recovery deliberately.",
+   "is_behavioral": true,
+   "tags": [
+    "FR-HTTP-039 AC-3"
+   ]
+  },
+  {
+   "id": "FND-003",
+   "verdict": "drop",
+   "title": "checkPreconditions(file) throws 500 for a path that cannot be canonicalised",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "line_range": "54-56"
+   },
+   "description": "A File with a NUL in its name, or below a symbolic link loop, gives HttpException 500 although File.exists() is false.",
+   "evidence": {
+    "command": "cd /private/tmp/claude-501/s/175328957255/scratchpad/review1 && ./gradlew -PtinyHttpdFromMaven=true :NaruServe-api:test --tests '*ProbeR1Test' (temporary probe class, since removed from the copy: a TestApp handler calls req.checkPreconditions(...) and the client status is printed); handler: req.checkPreconditions(file) on PUT, res.file(file) on GET",
+    "output": "file NUL exists=false =500 If-Match:*=500 If-None-Match:*=500 If-Match:\"x\"=500 GET res.file=500\nfile under loop exists=false =500 If-Match:*=500 If-None-Match:*=500 If-Match:\"x\"=500 GET res.file=500",
+    "intent_output": "AC-8 covers a missing file; these are unusable paths whose state could not be read."
+   },
+   "drop_reason": "Same answer as res.file gives for the same File, it refuses the write, and no criterion covers an I/O error. Ordinary missing files, missing parents, over-long names and dangling links all behave as (null, -1).",
+   "is_behavioral": true,
+   "tags": [
+    "IR-HTTP-017 AC-8"
+   ]
+  }
+ ],
+ "clean_code": [
+  {
+   "id": "CC-001",
+   "principle": "Acyclic dependencies / single responsibility",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "line_range": "57, 89"
+   },
+   "description": "Preconditions calls FileResponder.etag and FileResponder.parseDate while FileResponder (lines 73 and 80) calls Preconditions, a new class cycle. The general evaluator depends on the file answer only for a shared HTTP date parser, which belongs to neither."
+  },
+  {
+   "id": "CC-002",
+   "principle": "DRY (CLAUDE.md coding rule 4)",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+    "line_range": "22-26"
+   },
+   "description": "MODIFIED, SAME_SECOND, SECOND_BEFORE and BEFORE_1970, with the same comment, are repeated verbatim from CheckPreconditionsTest.java:33-37."
+  }
+ ],
+ "coverage_rows": [
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+   "hunks_total": 2,
+   "anchors": [
+    "import java.io.File;",
+    "checkPreconditions"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "import java.io.File;",
+    "checkPreconditions"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "hunks_total": 4,
+   "anchors": [
+    "import com.snoworca.naruserve.common.HttpHeaderValues;",
+    "boolean conditional = Preconditions.isGetOrHead(method);",
+    "status = Preconditions.matchesWeakly(inm, tag) ? 304 : 200;",
+    "private static String weakless(String tag) {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+   "hunks_total": 1,
+   "anchors": [
+    "long date = FileResponder.parseDate(ifUnmodifiedSince);"
+   ],
+   "findings": [
+    "FND-001",
+    "FND-002",
+    "FND-003"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "IR_HTTP_017_AC9_failingPutAndDeleteLeaveTheFileAndTheBodyUntouched"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+   "hunks_total": 4,
+   "anchors": [
+    "// IR-HTTP-017 AC-1 adds the two checkPreconditions overloads",
+    "\"checkPreconditions(String,long)->void\", \"checkPreconditions(File)->void\"),",
+    "\"Request.checkPreconditions[class java.lang.String, long]#p0\",",
+    "IR_HTTP_017_AC1_checkPreconditionsDefaultsThrowAndDefaultRequestOverrides"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "FR_HTTP_039_AC8_onlyAReadableDateAndAKnownTimeAreCompared"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt",
+   "hunks_total": 2,
+   "anchors": [
+    "import java.io.File",
+    "val file = File.createTempFile(\"preconditions\", \".txt\")"
+   ],
+   "findings": []
+  }
+ ],
+ "checked": [
+  "All work ran in an exported copy of HEAD; the worktree was not changed.",
+  ":NaruServe-api:check on that copy: BUILD SUCCESSFUL, all tests and animalsnifferMain (API 21) included.",
+  "Real TinyHttpd socket probe: PUT with a stale If-Match gives 412 and leaves the file unchanged, also with Expect: 100-continue; two If-Match lines with different case are joined; an empty If-Match gives 412; an obs-text tag matches; MOVE gives 204 for a matching If-Match and 412 for If-None-Match: *.",
+  "File probe: plain, missing, missing parent, child of a file, 300-char name, link loop, dangling link, root, empty, '.', '..', non-ASCII and unreadable files; modification times from -5000 ms to the year 2100 round-trip ETag and Last-Modified and still give 304.",
+  "400,000-character malformed If-Match lists of 11 shapes took at most 13 ms each, so list parsing showed no quadratic cost.",
+  "Four mutations of Preconditions (strong comparison, whole seconds, obs-text limit, unserved existing path) were each killed by the new tests.",
+  "No existing test or contract was removed: the surface test only gains entries, and no reference to the deleted noneMatch remains in code.",
+  "Not run: the full multi-module build and an Android device."
+ ]
+}

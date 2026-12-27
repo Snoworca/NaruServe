@@ -1,0 +1,162 @@
+{
+ "findings": [
+  {
+   "id": "FND-001",
+   "verdict": "keep",
+   "evidence": {
+    "command": "In a scratch copy of 2f893ac, with a local Maven repo holding org.x:helper:1 whose POM depends on com.snoworca:tinyhttpd-router:1, append to build.gradle: project(':NaruServe-android') { repositories { maven { url = uri('<repo>') } }; dependencies { annotationProcessor 'org.x:helper:1' } } ; then ./gradlew -PtinyHttpdFromMaven=true --offline checkDependencyRules ; ./gradlew -q -PtinyHttpdFromMaven=true --offline :NaruServe-android:dependencies --configuration releaseAnnotationProcessorClasspath",
+    "output": "checkDependencyRules: BUILD SUCCESSFUL in 1s, no violation. releaseAnnotationProcessorClasspath: \\--- org.x:helper:1 / \\--- com.snoworca:tinyhttpd-router:1. The same dependency on annotationProcessor of :NaruServe-slf4j also gives BUILD SUCCESSFUL. Control with runtimeOnly on :NaruServe-slf4j: BUILD FAILED, 'com.snoworca:tinyhttpd-router on runtimeClasspath of :NaruServe-slf4j (router and session are not used)'.",
+    "intent_output": "CON-BUILD-022 AC-5: checkDependencyRules fails, naming the artifact and the module, on tinyhttpd-router or tinyhttpd-session resolved on any classpath of any module. Expected BUILD FAILED naming tinyhttpd-router and :NaruServe-android (or :NaruServe-slf4j)."
+   },
+   "drop_reason": "",
+   "title": "checkDependencyRules misses router/session resolved transitively on an annotation-processor classpath",
+   "location": {
+    "file": "build.gradle",
+    "line_range": "531-534"
+   },
+   "description": "configurationsOf keeps only configurations whose name ends in compileclasspath or runtimeclasspath, so annotationProcessor and the Android *AnnotationProcessorClasspath configurations are never resolved. A direct declaration there is caught by the declaration scan, a transitive one is not. Low severity: no module uses an annotation processor today, and the probe needed a made-up artifact. It rests on reading 'any classpath' literally; if only compile and runtime classpaths are meant, the criterion should say so.",
+   "suggested_fix": "Apply the router/session rule to the annotation-processor classpaths too (annotationProcessor, *AnnotationProcessor and *AnnotationProcessorClasspath that can be resolved), with a TestKit case; or narrow the wording of AC-5.",
+   "is_behavioral": true,
+   "tags": [
+    "CON-BUILD-022",
+    "AC-5",
+    "severity:low"
+   ]
+  },
+  {
+   "id": "FND-002",
+   "verdict": "drop",
+   "evidence": {
+    "command": "sed -n 337,347p build.gradle",
+    "output": "tasks.named('test') { dependsOn tasks.named('jar') ... environment 'NARU_TEST_AUTH_SECRET' ... }",
+    "intent_output": "AC-1 only requires the task to run exactly the *LongRunningTest classes of the test source set."
+   },
+   "drop_reason": "No acceptance criterion asks for it and no *LongRunningTest class exists that needs it; the existing isolatedTest task has the same form.",
+   "title": "longRunningTest does not inherit module-specific test task setup",
+   "location": {
+    "file": "build.gradle",
+    "line_range": "310-317"
+   },
+   "description": "The api, NaruServe and servlet modules give `test` a jar dependency, system properties and, for api, an environment variable; longRunningTest gets none of these.",
+   "suggested_fix": "",
+   "is_behavioral": false,
+   "tags": []
+  },
+  {
+   "id": "FND-003",
+   "verdict": "drop",
+   "evidence": {
+    "command": "append project(':NaruServe') { dependencies { constraints { implementation 'com.snoworca:tinyhttpd-core:3.1.1' } } } ; ./gradlew -PtinyHttpdFromMaven=true --offline checkDependencyRules",
+    "output": "BUILD FAILED: com.snoworca:tinyhttpd-core declared by :NaruServe (only :NaruServe-tinyhttpd may)",
+    "intent_output": "A declaration outside the adapter fails."
+   },
+   "drop_reason": "Not redundant: the older block alone catches a dependency constraint, which c.dependencies does not hold.",
+   "title": "The resolved-root 'declared by' check looks redundant beside the new declaration scan",
+   "location": {
+    "file": "build.gradle",
+    "line_range": "545-565"
+   },
+   "description": "Both blocks emit the same message for a TinyHttpd artifact declared outside the adapter.",
+   "suggested_fix": "",
+   "is_behavioral": false,
+   "tags": []
+  }
+ ],
+ "clean_code": [
+  {
+   "id": "CC-001",
+   "principle": "Single responsibility",
+   "location": {
+    "file": "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java",
+    "line_range": "33-47"
+   },
+   "description": "LongRunningTestTaskTest instantiates the test class BuildChecksTest and calls its @BeforeClass, @AfterClass and @After methods to reuse the copied build. BuildChecksTest is now both a test suite and a shared fixture. Extract the copy, restore, addSource and runner members into a small package-private fixture class that both tests use."
+  },
+  {
+   "id": "CC-002",
+   "principle": "DRY",
+   "location": {
+    "file": "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+    "line_range": "499-507"
+   },
+   "description": "runnerWithOuterSdk adds a fourth copy of the block that copies System.getenv() and removes ANDROID_HOME and ANDROID_SDK_ROOT (also at lines 350, 366 and 404). Extract one helper, for example environmentWithoutAndroidSdk()."
+  }
+ ],
+ "coverage_rows": [
+  {
+   "file": "build.gradle",
+   "hunks_total": 19,
+   "anchors": [
+    "// api tinyhttpd-core: a TLS app that declares this module compiles against the engine's TlsConfig.",
+    "// Constant-pool scan: CONSTANT_Class names and `L<name>;` descriptors whose internal name starts with a prefix, or,",
+    "utf8.values().each { String s -> (s =~ /L([^:;<>()\\[\\]]+)[;<]/).each { refs << it[1] } }",
+    "// tinyhttpd-core reaches other modules' compile classpaths through the adapter, but its types stay in the adapter.",
+    "def registerClassReferenceCheck = { Project p, FileCollection classesDirs ->",
+    "// The classes of longRunningTest, with their nested ones: tests that need more than about a minute or several GiB of",
+    "p.tasks.withType(Test).matching { it.name != 'longRunningTest' }.configureEach { exclude longRunningTestClasses }",
+    "registerClassReferenceCheck(p, p.sourceSets.main.output.classesDirs)",
+    "p.files({ p.tasks.getByName('compileReleaseJavaWithJavac').destinationDirectory }))",
+    "// @req CON-BUILD-022 AC-3 AC-4 AC-5",
+    "// Every compile and runtime classpath counts: main, test, test fixtures and the variants of the AAR.",
+    "def isCompileClasspath = { String cn -> cn.toLowerCase(Locale.ROOT).endsWith('compileclasspath') }",
+    "p.configurations.names.findAll { isCompileClasspath(it) || it.toLowerCase(Locale.ROOT).endsWith('runtimeclasspath') }",
+    "def compileConfigurations = ['compileClasspath', 'testCompileClasspath', 'releaseCompileClasspath']",
+    "def unusedTinyHttpd = ['tinyhttpd-router', 'tinyhttpd-session']",
+    "// Declarations as written: a configuration that feeds none of the classpaths below counts too.",
+    "&& dep.selected.id instanceof org.gradle.api.artifacts.component.ProjectComponentIdentifier",
+    "if (isTinyHttpd(mv) && mv.name in ['tinyhttpd-router', 'tinyhttpd-session']) {",
+    "violations << \"${mv.group}:${mv.name} on ${cn} of ${path} (only core, through :NaruServe-tinyhttpd)\""
+   ],
+   "findings": [
+    "FND-001",
+    "FND-002",
+    "FND-003"
+   ]
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+   "hunks_total": 6,
+   "anchors": [
+    "* LongRunningTestTaskTest drives the same copy through the package-private members.",
+    "private static File work;",
+    "private void addSource(String path, String text) throws IOException {",
+    "private static GradleRunner runner(String... args) {",
+    "// SDS-AC-17; CON-BUILD-009 AC-2, CON-BUILD-009 AC-3, CON-BUILD-009 AC-4, CON-BUILD-016 AC-1",
+    "/** Runs with the outer build's Android SDK, so the copy includes NaruServe-android exactly when the outer build does. */"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+   "hunks_total": 6,
+   "anchors": [
+    "// CON-BUILD-006 AC-5, CON-BUILD-006 AC-9, CON-BUILD-022 AC-3, CON-BUILD-022 AC-4 (supersedes CON-BUILD-016 AC-1)",
+    "// against GsonJsonCodec and Gson. tinyhttpd-core reaches NaruServe through its adapter dependency only, and",
+    "assertFalse(module + \": TinyHttpd is implementation-scope: \" + c, c.startsWith(\"com.snoworca:tinyhttpd-\"));",
+    "// CON-BUILD-022 AC-3: NaruServe-android's callers compile without any TinyHttpd artifact or the adapter module",
+    "// CON-BUILD-019 AC-3, CON-BUILD-019 AC-5, CON-BUILD-022 AC-1, CON-BUILD-022 AC-3: the main dependencies of every module, NaruServe-proxy on NaruServe-api only",
+    "expected.put(\":NaruServe-tinyhttpd\", \"[api:[':NaruServe-api'],implementation:['com.snoworca:tinyhttpd-core:3.1.1',\""
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "* The longRunningTest task, driven with probe classes in the copied build of {@link BuildChecksTest}. No case runs the"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java",
+   "hunks_total": 3,
+   "anchors": [
+    "// CON-BUILD-018 AC-1 AC-2; SDS-AC-6; FR-REL-005 AC-2; CON-BUILD-022 AC-2, CON-BUILD-022 AC-3",
+    "assertEquals(t+\" remains implementation-scope\", \"runtime\", d.scope);",
+    "assertEquals(\"tinyhttpd-websocket is implementation\", \"runtime\", tiny.get(\"com.snoworca:tinyhttpd-websocket\").scope);"
+   ],
+   "findings": []
+  }
+ ],
+ "summary": "1 keep (low severity), 0 residual, 2 drop, 2 clean-code. In a scratch copy: checkDependencyRules, checkClassReferences and longRunningTest pass; the two checks also pass without an Android SDK; checkDependencyRules passes with a TinyHttpd composite; releaseLicenses under -Prelease leaves THIRD-PARTY-LICENSES.md unchanged. LongRunningTestTaskTest, PublishedPomTest, BuildLayoutTest and the CON-BUILD-022 and sdsAc17 cases of BuildChecksTest pass. Three mutations of build.gradle (nested-class pattern, usesAdapter rule, exclusion from test) each fail a new test. Changed existing assertions are limited to the scopes CON-BUILD-022 supersedes. Not run: the full build and the remaining BuildChecksTest cases."
+}

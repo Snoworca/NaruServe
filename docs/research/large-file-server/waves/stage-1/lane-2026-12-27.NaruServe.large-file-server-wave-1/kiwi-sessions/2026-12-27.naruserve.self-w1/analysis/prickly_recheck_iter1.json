@@ -1,0 +1,70 @@
+{
+ "resolved_findings": [
+  "FND-001"
+ ],
+ "findings": [
+  {
+   "id": "FND-101",
+   "verdict": "drop",
+   "evidence": {
+    "command": "In scratch copy, appended to build.gradle: NaruServe-tinyhttpd implementation tinyhttpd-router:3.1.1; NaruServe-slf4j configurations.kotlinCompilerPluginClasspathMain gets project(':NaruServe-tinyhttpd'); task 'show' printing that graph. ./gradlew -PtinyHttpdFromMaven=true --console=plain show checkDependencyRules --continue",
+    "output": "GRAPH com.snoworca:tinyhttpd-router:3.1.1 is in the slf4j compiler-plugin graph; the check fails (router declared by :NaruServe-tinyhttpd) but no violation line names :NaruServe-slf4j",
+    "intent_output": "AC-5 read literally ('any classpath of any module') would name tinyhttpd-router on kotlinCompilerPluginClasspathMain of :NaruServe-slf4j"
+   },
+   "drop_reason": "Behaviour is real but not introduced by this delta (the pre-delta task did not look there either) and lies outside FND-001's four configuration families. It is a Kotlin toolchain configuration that no build file in the repository adds to; the probe had to add to it by hand. Recorded so the caller can decide how literally to read 'any classpath'.",
+   "title": "Kotlin compiler-plugin classpaths are not covered by the router/session rule",
+   "location": {
+    "file": "build.gradle",
+    "line_range": "538-540"
+   },
+   "description": "processorConfigurationsOf matches annotation-processor names only; kotlinCompilerPluginClasspath* are resolvable and unmatched.",
+   "suggested_fix": "None required for this delta; if 'any classpath' is meant to include toolchain classpaths, widen the name pattern."
+  },
+  {
+   "id": "FND-102",
+   "verdict": "drop",
+   "evidence": {
+    "command": "In scratch copy, appended project(':NaruServe-slf4j') { dependencies { annotationProcessor 'no.such:thing:1' } }; ./gradlew -PtinyHttpdFromMaven=true --console=plain checkDependencyRules",
+    "output": "BUILD SUCCESSFUL in 1s",
+    "intent_output": "AC-5 speaks only of tinyhttpd-router/session that are resolved, so no failure is required"
+   },
+   "drop_reason": "No criterion requires reporting an unresolved processor dependency, and the pre-delta task did not inspect this classpath at all, so nothing regressed.",
+   "title": "Unresolved processor dependency is not reported",
+   "location": {
+    "file": "build.gradle",
+    "line_range": "612-614"
+   },
+   "description": "The new loop ignores unresolved results, unlike the compile/runtime loop.",
+   "suggested_fix": ""
+  }
+ ],
+ "clean_code": [],
+ "coverage_rows": [
+  {
+   "file": "build.gradle",
+   "hunks_total": 4,
+   "anchors": [
+    "def processorConfigurationsOf = { Project p ->",
+    "def refuseUnusedTinyHttpd = { mv, String cn, String path ->",
+    "refuseUnusedTinyHttpd(mv, cn, path)",
+    "processorConfigurationsOf(p).each { c ->"
+   ],
+   "findings": [
+    "FND-101",
+    "FND-102"
+   ]
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+   "hunks_total": 4,
+   "anchors": [
+    "private static Map<String, String> environmentWithoutAndroidSdk() {",
+    "env.remove(\"ANDROID_HOME\");",
+    "env.remove(\"ANDROID_SDK_ROOT\");",
+    "con_BUILD_022_AC5_routerOrSessionOnAnAnnotationProcessorClasspathFails"
+   ],
+   "findings": []
+  }
+ ],
+ "summary": "FND-001 is closed: with router and session brought in transitively, the check names both on annotationProcessor, testAnnotationProcessor, testFixturesAnnotationProcessor and all five Android *AnnotationProcessorClasspath configurations; the pre-delta build.gradle names none. The new test passes with the fix and fails at BuildChecksTest.java:644 with the old build.gradle. The dependency report is byte-identical before and after, and with -Prelease; without an Android SDK it differs only by the absent NaruServe-android lines. checkDependencyRules passes unmodified in Maven mode, with -Prelease, without an SDK, and with a scratch TinyHttpd e73cd5d as included build. The fr_BUILD_001_AC1, fr_REL_00*, AC4 and AC5 tests pass; the environment helper changes no effective environment. No kept or residual findings. Dropped FND-101 is a pre-existing coverage limit (Kotlin compiler-plugin classpaths) under a literal reading of AC-5. The full test suite was not run by this review."
+}
