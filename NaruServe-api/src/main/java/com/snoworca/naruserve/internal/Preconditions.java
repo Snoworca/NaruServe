@@ -79,7 +79,7 @@ final class Preconditions {
      * Whether {@code If-Match}, or without it {@code If-Unmodified-Since}, holds for an existing resource with the
      * tag {@code etag} (null when unknown) and the epoch milliseconds {@code modified} ({@link #UNKNOWN_TIME} when
      * unknown). Both lists have the header lines in arrival order and are empty when the header is absent. More than one
-     * date is no HTTP date, so it is ignored.
+     * date line is a list, which is no HTTP date, so it is ignored.
      */
     // @req FR-HTTP-039 AC-1 AC-2 AC-4 AC-5 AC-6 AC-7 AC-8
     static boolean hold(List<String> ifMatch, List<String> ifUnmodifiedSince, @Nullable String etag,
@@ -87,7 +87,7 @@ final class Preconditions {
         if (!ifMatch.isEmpty()) {
             return matches(ifMatch, etag, false);
         }
-        long date = FileResponder.parseHttpDate(HttpHeaderValues.commaSeparated(ifUnmodifiedSince));
+        long date = FileResponder.parseHttpDate(ifUnmodifiedSince.size() == 1 ? ifUnmodifiedSince.get(0) : null);
         return date == Long.MIN_VALUE || modified == UNKNOWN_TIME || date / 1000 >= modified / 1000;
     }
 
