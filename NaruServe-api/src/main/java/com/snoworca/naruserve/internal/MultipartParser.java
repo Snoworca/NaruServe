@@ -131,16 +131,23 @@ public final class MultipartParser {
     private static long copyPart(Scanner sc, OutputStream out, long limit, String limitName) throws IOException {
         long[] count = {0};
         Sink sink = (b, off, len) -> {
-            if (count[0] + len > limit) {
-                throw new HttpException(413, "multipart part exceeds " + limitName);
-            }
-            count[0] += len;
+            count[0] = addWithin(count[0], len, limit, limitName);
             out.write(b, off, len);
         };
         if (!sc.copyToDelimiter(sink)) {
             throw new HttpException(400, "multipart body ends before the close delimiter");
         }
         return count[0];
+    }
+
+    /** {@code count + len}; 413 when that passes {@code limit}. */
+    // @req FR-MULTIPART-007
+    static long addWithin(long count, int len, long limit, String limitName) {
+        long sum = count + len;
+        if (sum > limit) {
+            throw new HttpException(413, "multipart part exceeds " + limitName);
+        }
+        return sum;
     }
 
     /** The media type before ';', trimmed and lower-cased. */

@@ -69,16 +69,16 @@ app.multipart(config -> {
 
 | 설정 | 기본값 | 허용 범위 | 넘으면 |
 |---|---|---|---|
-| `maxFileSize` | 32 MiB | 1 – 4294967296 (4 GiB) | `413` |
-| `maxRequestSize` | 64 MiB | 1 – 4294967296 (4 GiB) | `413` |
-| `maxParts` | 20 | 1 – 10000 | `413` |
-| `memoryThreshold` | 64 KiB | 1 – 16777216 (16 MiB) | 디스크 임시 파일로 전환 |
+| `maxFileSize` | 32 MiB | `1..1099511627776` (1 TiB) | `413` |
+| `maxRequestSize` | 64 MiB | `1..1099511627776` (1 TiB) | `413` |
+| `maxParts` | 20 | `1..10000` | `413` |
+| `memoryThreshold` | 64 KiB | `1..16777216` (16 MiB) | 디스크 임시 파일로 전환 |
 | `tempDirectory` | `java.io.tmpdir` (Android에서는 앱 캐시 폴더) | `null`이면 `NullPointerException` | |
 
 기본값은 Android 5.0 저사양 기기를 기준으로 작게 잡았습니다. 큰 파일을 받으려면 허용 범위 안에서 명시적으로 올리세요.
 무제한 설정 허용 여부: 허용하지 않습니다. 범위는 양 끝을 포함하며, `0`, 음수, 상한보다 큰 값은 설정 이름을 담은 `IllegalArgumentException`입니다. 무제한을 막은 이유는 설정 실수 하나로 저사양 기기의 메모리와 저장 공간이 바닥나지 않게 하려는 것입니다.
 `tempDirectory`의 기본값을 `java.io.tmpdir`로 정한 이유는 Android가 이 값을 앱 전용 캐시 폴더로 잡아 주어 따로 설정하지 않아도 쓸 수 있는 폴더이기 때문입니다.
-`tempDirectory`가 없거나 쓸 수 없거나 디스크가 가득 차서 임시 파일을 만들지 못하면, 클라이언트의 잘못이 아니므로 `req.file(...)` 같은 접근자가 `HttpException(500)`을 던집니다. 본문이 깨진 경우는 그대로 `400`입니다.
+`tempDirectory`가 없거나 쓸 수 없거나 디스크가 가득 차서 임시 파일을 만들지 못하면, 클라이언트의 잘못이 아니므로 `req.file(...)` 같은 접근자가 `HttpException(500)`을 던집니다([임시 파일 정리](#임시-파일-정리)). 본문이 깨진 경우는 그대로 `400`입니다.
 `Content-Length`가 없거나 chunked 전송이어도 받은 크기를 누적해서 검사합니다.
 설정은 `listen` 때 복사해 고정합니다. 설정 함수가 받은 `config`를 붙잡아 두었다가 `listen` 뒤에 바꿔도 실행 중인 앱의 한도는 바뀌지 않습니다.
 
@@ -91,6 +91,42 @@ app.multipart(config -> {
 ```java
 app.formLimit(2L * 1024 * 1024);   // 2 MiB for urlencoded bodies and aggregate multipart text fields
 ```
+
+## 큰 파일 업로드
+
+파일 하나와 요청 전체를 각각 1 TiB까지 받도록 올릴 수 있습니다. 파일 내용은 디스크를 거치므로 힙 사용량은 파일 크기와 상관없습니다. 대신 디스크와 한도를 다음과 같이 준비하세요.
+
+- **디스크 공간**: `memoryThreshold`를 넘는 파일 파트는 모두 요청이 끝나거나 `save`가 성공할 때까지 `tempDirectory`에 저장됩니다. `save`는 임시 파일을 옮기지 않고 복사하므로, 복사하는 동안에는 임시 파일과 저장할 파일의 공간이 동시에 필요합니다. 동시 업로드가 쓰는 공간은 모두 더해집니다.
+- **임시 폴더**: 기본 임시 폴더(`java.io.tmpdir`)는 용량이 작거나, 디스크가 아니라 메모리에 있는 파일 시스템일 수 있습니다. 큰 파일을 받을 때는 공간이 넉넉한 디스크의 폴더를 `tempDirectory`로 정하세요. 폴더는 미리 만들어 두어야 합니다.
+- **요청 한도**: `maxRequestSize`는 요청 본문 전체의 크기라서 `maxFileSize`보다 multipart가 더하는 만큼 커야 합니다. 구분자, 파트 헤더, 다른 파트가 여기에 들어갑니다. 두 한도가 같은 값이면 크기가 정확히 `maxFileSize`인 파일은 요청에 들어가지 않습니다.
+
+```java
+File spoolDir = new File("/data/upload-tmp");
+if (!spoolDir.isDirectory() && !spoolDir.mkdirs() && !spoolDir.isDirectory()) {
+    throw new IOException("Cannot create upload temp directory: " + spoolDir);
+}
+
+app.multipart(config -> {
+    config.maxFileSize(10L * 1024 * 1024 * 1024);                          // 10 GiB per file
+    config.maxRequestSize(10L * 1024 * 1024 * 1024 + 2L * 1024 * 1024);    // plus 2 MiB for everything else
+    config.tempDirectory(spoolDir);
+});
+```
+
+Kotlin:
+
+```kotlin
+val spoolDir = File("/data/upload-tmp")
+check(spoolDir.isDirectory || spoolDir.mkdirs()) { "Cannot create upload temp directory: $spoolDir" }
+
+app.multipart { config ->
+    config.maxFileSize(10L * 1024 * 1024 * 1024)
+    config.maxRequestSize(10L * 1024 * 1024 * 1024 + 2L * 1024 * 1024)
+    config.tempDirectory(spoolDir)
+}
+```
+
+multipart 폼이 꼭 필요하지 않다면 파일을 요청 본문 그대로 보내게 하세요. `req.bodyStream(maxBytes)`는 그 본문을 임시 복사본 없이 바로 읽습니다. [원시 본문 스트림](request.md#원시-본문-스트림)을 참고하세요.
 
 ## UploadFile
 
@@ -138,6 +174,9 @@ public interface UploadFile extends AutoCloseable {
 
 - 업로드 파일은 `memoryThreshold`를 넘으면 임시 폴더에 저장됩니다. 요청 전체를 메모리에 올리지 않습니다.
 - 임시 파일은 요청이 끝날 때, `save()`가 성공한 뒤, 한도를 넘어 `413`으로 답한 뒤, 클라이언트가 중간에 끊었을 때, 앱을 `shutdown`할 때 지워집니다.
+- 디스크가 가득 차는 등 임시 파일을 쓰지 못하면 `500`이 되고, 그 요청의 임시 파일을 모두 지웁니다. 앞서 받은 파트의 파일도 함께 지웁니다.
+- `save(dest)`가 복사하다 실패하면 예외를 그대로 다시 던집니다. 이때 호출 전에 없던 `dest`는 지우고, 이미 있던 `dest`는 복사가 멈춘 상태 그대로 둡니다. 이미 있던 파일의 이전 내용은 복사를 시작할 때 지워지므로 되돌릴 수 없습니다. 업로드 내용은 요청이 끝날 때까지 남아 있어 다른 곳에 다시 저장할 수 있습니다.
+- 두 요청이 같은 `dest`에 동시에 저장하지 마세요. 내용이 섞이거나, 실패한 쪽이 성공한 쪽의 파일을 지울 수 있습니다. 예제처럼 서버가 만든 고유한 이름을 쓰면 겹치지 않습니다.
 - 정상 요청 정리는 응답 완료·활성 콜백·대기 중인 continuation·async 콜백이 반환한 모든 미완료 `Deferred`를 기다립니다. 먼저 `202`로 응답해도 작업이 소유한 업로드를 바로 해제하지 않습니다. 활성 핸들러 안이나 반환한 결과의 보유권으로 보호되는 생산자 안에서 저장할 수 있습니다.
 - 미완료 결과를 `app.getAsync`/`app.methodAsync`로 반환하고 생산자의 마지막 업로드·입력 접근을 마친 뒤 확정하세요. 따로 시작한 스레드나 변수에만 저장한 `Deferred`는 보유권을 얻지 않습니다. 정리 후에는 내용 접근이 실패하므로 이후에도 쓸 데이터는 `save`로 영구 저장하세요. abort·timeout·shutdown은 미완료 보유권을 취소할 수 있고 늦은 결과 확정으로 다시 열 수 없습니다. [수명주기](lifecycle.md#지연-콜백과-요청-자원)를 참고하세요.
 - `save()`나 `close()`는 그 파트의 `inputStream()`으로 받은 스트림을 먼저 닫고 임시 파일을 지웁니다. 열린 스트림이 Windows에서 삭제를 막지 않게 하려는 것입니다. 삭제가 실패한 임시 파일은 계속 추적해 `shutdown` 때 다시 지웁니다.

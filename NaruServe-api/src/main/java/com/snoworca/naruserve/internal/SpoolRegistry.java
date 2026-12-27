@@ -2,7 +2,9 @@ package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.HttpException;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,12 +20,28 @@ public final class SpoolRegistry {
         boolean delete(File f);
     }
 
+    /** Opens a file for writing, creating or truncating it. A test hook replaces it to make a write fail. */
+    interface Opener {
+        OutputStream open(File f) throws IOException;
+    }
+
     private final Set<File> open = new LinkedHashSet<>();
     private boolean closed;
     private volatile Deleter deleter = f -> f.delete() || !f.exists();
+    private volatile Opener opener = FileOutputStream::new;
 
     void deleter(Deleter d) {
         deleter = d;
+    }
+
+    void opener(Opener o) {
+        opener = o;
+    }
+
+    /** A stream that writes {@code f}, a temp file or the destination of a save. */
+    // @req FR-MULTIPART-007
+    OutputStream openForWriting(File f) throws IOException {
+        return opener.open(f);
     }
 
     /** A new server-named temp file in {@code dir}, never named after client input; HttpException(500) once closed. */
