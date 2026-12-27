@@ -1,0 +1,131 @@
+{
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-9",
+ "wave": "wave-9",
+ "status": "complete",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-9",
+ "base_sha": "d110f87e807aa197bb6cfec4d1742b038d5e09df",
+ "head_sha": "9ed1b4770c0ef422f45f12cf4353c713f2069a86",
+ "commits": [
+  {
+   "sha": "7f661b40380965fea1350b956658e88c496679c0",
+   "subject": "test(multipart): parts beyond 4 GiB and what a failed upload or save leaves",
+   "req": "FR-MULTIPART-007",
+   "kind": "test"
+  },
+  {
+   "sha": "12687190555dbcc7c1c0fa308ff2ecbda050439f",
+   "subject": "feat(multipart): delete the destination a failed save created",
+   "req": "FR-MULTIPART-007",
+   "kind": "implementation"
+  },
+  {
+   "sha": "211b6d0ebf9beea33ba31ea4a56e5b88d86cd02c",
+   "subject": "test(docs): 1 TiB upload limits, disk space and failure clean-up in the multipart guides",
+   "req": "OPS-MULTIPART-002",
+   "kind": "test"
+  },
+  {
+   "sha": "ada152ebc74ac674182bb9210f2c4d9bbca03a32",
+   "subject": "docs(multipart): state the 1 TiB limits and what large uploads need",
+   "req": "OPS-MULTIPART-002",
+   "kind": "implementation"
+  },
+  {
+   "sha": "9ed1b4770c0ef422f45f12cf4353c713f2069a86",
+   "subject": "test(multipart): check the clean-up before the app shutdown, and warn about a shared save destination",
+   "req": "FR-MULTIPART-007,OPS-MULTIPART-002",
+   "kind": "review"
+  }
+ ],
+ "requirements": {
+  "landed": [
+   "FR-MULTIPART-007",
+   "OPS-MULTIPART-002"
+  ],
+  "failed": null,
+  "held": []
+ },
+ "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-9/.kiwi/deferred-srs-mutations.jsonl",
+ "reports": [],
+ "red_evidence": [
+  {
+   "req": "FR-MULTIPART-007",
+   "test": "MultipartFailureCleanupTest, MultipartParserTest",
+   "red_output": "at the test commit: does not compile (SpoolRegistry.Opener, MultipartParser.addWithin missing, 9 errors). With only that seam added: 23 tests, 4 failed (AC-7 three times, AC-9). AC-1 to AC-6, AC-8 and AC-10 were green then: existing behaviour, as the implementation notes say. MultipartLongRunningTest was first run after the implementation."
+  },
+  {
+   "req": "OPS-MULTIPART-002",
+   "test": "MultipartDocsTest, WaveSixDocsTest, KotlinDocsMarkersTest",
+   "red_output": "14 tests, 6 failed, and 22 tests, 1 failed. AC-2 was green: wave-5 landed the defaults.md rows, so the two defaults.md pages did not change."
+  }
+ ],
+ "review_outcome": {
+  "status": "TASK_DONE",
+  "kept_findings": 0,
+  "rounds": 1,
+  "fixed": [
+   "F1 clean-up asserted after the shutdown proved nothing; now before it, two mutants fail",
+   "F2 documented: saves must not share a destination",
+   "F4 section() helper reused"
+  ],
+  "declared_limits": [
+   "F2: a failed save can delete the finished file of an overlapping save to the same new destination; AC-7 asks for the deletion",
+   "F3: a failed save to a dangling symbolic link deletes the link and leaves the partial copy at its target",
+   "F4: the block generator of MultipartLongRunningTest repeats the one of LargeBodyLongRunningTest; sharing it would need a second long run"
+  ],
+  "notes": "one independent reviewer subagent on d110f87..ada152e; the fixes in 9ed1b47 had no second review round"
+ },
+ "steps_skipped": [
+  "kiwi-coder subagent and TDD verifier: implemented inline after loading kiwi-pm",
+  "kiwi-review-fix-loop skill not loaded: one reviewer subagent, fixes inline",
+  "kiwi-pm state and report files"
+ ],
+ "intentionally_empty": null,
+ "design_refuted": [],
+ "srs_deltas": [],
+ "out_of_lease_paths": [
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolRegistry.java",
+   "reason": "one seam that opens temp files and destinations, needed to simulate a full disk (AC-6 to AC-8)"
+  },
+  {
+   "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/WaveSixKotlinTest.kt",
+   "reason": "marked run of the new Kotlin example"
+  },
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/MultipartLongRunningTest.java",
+   "reason": "the card names NaruServe-api, but AC-1 asks for a TinyHttpd socket and only NaruServe-tinyhttpd has it on its test classpath"
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/docs/MultipartDocsTest.java",
+   "reason": "new docs test of OPS-MULTIPART-002"
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/docs/WaveSixDocsTest.java",
+   "reason": "pinned the 4 GiB text"
+  }
+ ],
+ "test_sufficiency": {
+  "gaps": 0,
+  "detail": "check_test_sufficiency on FR-MULTIPART-007, OPS-MULTIPART-002, CON-BUILD-023: passed"
+ },
+ "regression": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build --max-workers=2",
+  "tests": 5082,
+  "failures": 0,
+  "exit_code": 0
+ },
+ "long_running": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true :NaruServe-tinyhttpd:longRunningTest --tests *MultipartLongRunningTest",
+  "commit": "12687190555dbcc7c1c0fa308ff2ecbda050439f",
+  "tests": 1,
+  "failures": 0,
+  "seconds": 27.5
+ },
+ "notes_for_later_waves": [
+  "docs/api/request.md and en/request.md, linked from multipart.md, still state 1..1073741824 for bodyStream; the developer-experience requirement on those pages covers it",
+  "FR-MULTIPART-007 traces: UploadFile.java javadoc changed too",
+  "OPS-REL-019 run needs about 10 GB free disk for MultipartLongRunningTest"
+ ],
+ "bootstrap": "not-applicable"
+}

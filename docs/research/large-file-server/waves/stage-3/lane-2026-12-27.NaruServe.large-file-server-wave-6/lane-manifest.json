@@ -1,0 +1,119 @@
+{
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-6",
+ "wave": "wave-6",
+ "status": "complete",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-6",
+ "base_sha": "43248decb0c148497f1491a6af7931e3f1138014",
+ "head_sha": "6e27b0081be1912feb3c0e872cb8bbd9252dc849",
+ "commits": [
+  {
+   "sha": "e245d68b0bc7a9f7973eba612635df33b6d17de6",
+   "subject": "test(dx): https in ServerHandle.url() and the start line",
+   "req": "FR-DX-015",
+   "kind": "test"
+  },
+  {
+   "sha": "72ab8164c1b3c30045868b7a857aa79a1ce18c0b",
+   "subject": "feat(dx): https URLs when the adapter serves TLS",
+   "req": "FR-DX-015",
+   "kind": "implementation"
+  },
+  {
+   "sha": "19ee0e86d792276490a4f66152ec9586478dce65",
+   "subject": "test(dx): start and create an app on a given adapter",
+   "req": "FR-DX-016",
+   "kind": "test"
+  },
+  {
+   "sha": "60776eef2f005ced155d3f5c4fb005c4def48cb4",
+   "subject": "feat(dx): RestApp.create and RestApp.start on a given adapter",
+   "req": "FR-DX-016",
+   "kind": "implementation"
+  },
+  {
+   "sha": "6e27b0081be1912feb3c0e872cb8bbd9252dc849",
+   "subject": "refactor(dx): share the provider test loader and read the scheme from url()",
+   "req": "FR-DX-015, FR-DX-016",
+   "kind": "review"
+  }
+ ],
+ "requirements": {
+  "landed": [
+   "FR-DX-015",
+   "FR-DX-016"
+  ],
+  "failed": null,
+  "held": []
+ },
+ "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-6/.kiwi/deferred-srs-mutations.jsonl",
+ "reports": [
+  "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-6/.kiwi/review1.json"
+ ],
+ "red_evidence": [
+  {
+   "req": "FR-DX-015",
+   "test": "AppStarterTest: AC-1 (two tests) and AC-4",
+   "red_output": "34 tests completed, 3 failed: two org.junit.ComparisonFailure (http:// where https:// was expected), one AssertionError (failing isSecure() not consulted)"
+  },
+  {
+   "req": "FR-DX-015",
+   "test": "AC-2, AC-3, AC-5",
+   "red_output": "none: these criteria state retained behaviour and passed before the implementation"
+  },
+  {
+   "req": "FR-DX-016",
+   "test": "HttpApiSurfaceTest, StartApiTest, AppFactoryLoaderTest, StartKotlinTest, DefaultAppFactoryTest, DefaultLoggerTest, StartBootstrapTest",
+   "red_output": "compile failure only: \"method create in interface RestApp cannot be applied to given types\", \"method start in interface RestApp cannot be applied to given types\" (Java), \"Too many arguments for static fun create()\" (Kotlin). That run also showed errors in the new test code itself (two java.util references), and two unreported-exception errors came up once the API existed; all were fixed before the test commit, which was made after the implementation had been written in the working tree"
+  }
+ ],
+ "review_outcome": {
+  "status": "TASK_DONE",
+  "kept_findings": 0,
+  "detail": "one independent reviewer subagent, one round: 0 kept, 0 residual, 1 dropped; clean code: 4 fixed, 1 dismissed (renaming an existing cited test). The review commit itself was checked by its tests and the full build, not by a second reviewer. The hunk-anchor coverage check and check_review_round were not run; the reviewer read 12 of 19 files by diff hunks only"
+ },
+ "intentionally_empty": null,
+ "design_refuted": [],
+ "srs_deltas": [],
+ "out_of_lease_paths": [
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/BoundServerHandle.java",
+   "reason": "new class for the handle, as D-005 and the implementation notes of FR-DX-015 ask"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/ServerHandle.java",
+   "reason": "Javadoc and @req only: url() may now be https"
+  },
+  {
+   "path": "build.gradle",
+   "reason": "one test dependency: the api test fixtures on the NaruServe test class path, for the test certificate of AC-8"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/DefaultRestAppTest.java",
+   "reason": "pins the list of static factories; create appears twice now (allowed by FR-DX-016 AC-7)"
+  },
+  {
+   "path": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultLoggerTest.java",
+   "reason": "logger half of FR-DX-016 AC-3 reuses its fake-Android loader"
+  },
+  {
+   "path": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/StartBootstrapTest.java",
+   "reason": "shutdown hook of FR-DX-016 AC-4 reuses its child JVM"
+  }
+ ],
+ "inline_steps": [
+  "kiwi-pm was loaded, but its kiwi-coder run was done inline, without a TDD-verifier subagent, pm-state or pm report",
+  "the fixes of kiwi-review-fix-loop were made inline; the reviewer was a subagent"
+ ],
+ "test_sufficiency": {
+  "gaps": 0,
+  "detail": "speckiwi coverage --tests --ids FR-DX-015,FR-DX-016: 15 criteria, gaps []"
+ },
+ "regression": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build --max-workers=2",
+  "tests": 5081,
+  "failures": 0,
+  "skipped": 0,
+  "exit_code": 0
+ },
+ "bootstrap": "not-applicable"
+}

@@ -1,0 +1,92 @@
+{
+ "lane-2026-12-27.NaruServe.large-file-server-wave-6": {
+  "head": "6e27b0081be1912feb3c0e872cb8bbd9252dc849",
+  "commits": 5,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "detail": "one independent reviewer subagent, one round: 0 kept, 0 residual, 1 dropped; clean code: 4 fixed, 1 dismissed (renaming an existing cited test). The review commit itself was checked by its tests and the full build, not by a second reviewer. The hunk-anchor coverage check and check_review_round were not run; the reviewer read 12 of 19 files by diff hunks only"
+  },
+  "landed": [
+   "FR-DX-015",
+   "FR-DX-016"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/ServerHandle.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/BoundServerHandle.java",
+   "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/DefaultRestAppTest.java",
+   "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultLoggerTest.java",
+   "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/StartBootstrapTest.java",
+   "build.gradle"
+  ],
+  "outside_reason": "handle moved out of DefaultRestApp for the 1500-line rule, Javadoc, tests of the start path and one test fixture dependency; no other lane touches them",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "build exit 0, 5081 tests, 0 failures",
+  "verdict": "pass"
+ },
+ "lane-2026-12-27.NaruServe.large-file-server-wave-9": {
+  "head": "9ed1b4770c0ef422f45f12cf4353c713f2069a86",
+  "commits": 5,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "rounds": 1,
+   "fixed": [
+    "F1 clean-up asserted after the shutdown proved nothing; now before it, two mutants fail",
+    "F2 documented: saves must not share a destination",
+    "F4 section() helper reused"
+   ],
+   "declared_limits": [
+    "F2: a failed save can delete the finished file of an overlapping save to the same new destination; AC-7 asks for the deletion",
+    "F3: a failed save to a dangling symbolic link deletes the link and leaves the partial copy at its target",
+    "F4: the block generator of MultipartLongRunningTest repeats the one of LargeBodyLongRunningTest; sharing it would need a second long run"
+   ],
+   "notes": "one independent reviewer subagent on d110f87..ada152e; the fixes in 9ed1b47 had no second review round"
+  },
+  "landed": [
+   "FR-MULTIPART-007",
+   "OPS-MULTIPART-002"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolRegistry.java",
+   "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/WaveSixKotlinTest.kt",
+   "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/MultipartLongRunningTest.java",
+   "src/test/java/com/snoworca/naruserve/docs/MultipartDocsTest.java",
+   "src/test/java/com/snoworca/naruserve/docs/WaveSixDocsTest.java"
+  ],
+  "outside_reason": "write hook for failure tests, the long-running test needs a TinyHttpd socket, and docs tests; no other lane touches them",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "build exit 0, 5082 tests, 0 failures",
+  "verdict": "pass"
+ },
+ "lane-2026-12-27.NaruServe.large-file-server-wave-10": {
+  "head": "ec772ffebd0e5666af9cce6172b8a906f280fdbc",
+  "commits": 7,
+  "review": {
+   "status": "pass",
+   "kept_findings": 0,
+   "detail": "inline self-review by the implementer, no independent reviewer subagent; one finding (412 instead of IllegalStateException on a started response) fixed in the review commit"
+  },
+  "landed": [
+   "REL-STATIC-001",
+   "FR-STATIC-012",
+   "OPS-DX-013"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/ContentSourceDocsKotlinTest.kt",
+   "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/ClosingSource.java",
+   "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ContentSourceCloseServletTest.java",
+   "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceCloseSocketTest.java"
+  ],
+  "outside_reason": "new test files only",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "build exit 0, 5109 tests, 0 failures",
+  "verdict": "pass"
+ }
+}
