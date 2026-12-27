@@ -1,0 +1,3443 @@
+{
+ "evaluator": "verify-pass-1",
+ "iter": 1,
+ "partition": "all",
+ "prd_items": [
+  {
+   "id": "PRD-1",
+   "kind": "intent",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-015#AC-3",
+    "IR-HTTP-016#AC-2",
+    "OPS-ENGINE-003#AC-6",
+    "IR-MULTIPART-003#AC-3",
+    "OPS-REL-018#AC-7",
+    "OPS-REL-018#AC-8",
+    "OPS-REL-019#AC-9",
+    "FR-DX-015#AC-3",
+    "FR-AUTH-011#AC-1",
+    "FR-AUTH-011#AC-2",
+    "FR-AUTH-011#AC-3",
+    "FR-AUTH-011#AC-4",
+    "FR-AUTH-011#AC-5",
+    "FR-AUTH-011#AC-6",
+    "FR-FLOW-010#AC-4",
+    "FR-PROXY-023#AC-2"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-2",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-ENGINE-015#AC-1",
+    "FR-ENGINE-015#AC-2",
+    "FR-ENGINE-015#AC-3",
+    "FR-ENGINE-015#AC-4",
+    "OPS-ENGINE-003#AC-2"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-3",
+   "kind": "exclusion",
+   "verdict": "respected",
+   "refs": [
+    "IR-HTTP-015#AC-4"
+   ],
+   "note": "Core gains only the boolean HttpAdapter.isSecure(); AC-4 forbids any certificate, key or javax.net.ssl member."
+  },
+  {
+   "id": "PRD-4",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-015#AC-1",
+    "IR-HTTP-015#AC-4",
+    "FR-ENGINE-015#AC-6",
+    "FR-DX-015#AC-1",
+    "FR-DX-015#AC-2",
+    "FR-DX-015#AC-4",
+    "FR-DX-015#AC-5"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-5",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "CON-BUILD-022#AC-1",
+    "CON-BUILD-022#AC-2",
+    "CON-BUILD-022#AC-3",
+    "CON-BUILD-022#AC-4",
+    "CON-BUILD-022#AC-5",
+    "CON-BUILD-022#AC-6",
+    "FR-ENGINE-015#AC-1",
+    "FR-ENGINE-015#AC-7",
+    "OPS-ENGINE-003#AC-4"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-6",
+   "kind": "exclusion",
+   "verdict": "respected",
+   "refs": [
+    "OPS-ENGINE-003#AC-2"
+   ],
+   "note": "No requirement issues, stores or renews certificates; the docs assign that to the app."
+  },
+  {
+   "id": "PRD-7",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-ENGINE-016#AC-1",
+    "FR-ENGINE-016#AC-4",
+    "FR-ENGINE-016#AC-5",
+    "FR-DX-016#AC-8",
+    "SEC-FLOW-017#AC-3"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-8",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-ENGINE-016#AC-2",
+    "FR-ENGINE-016#AC-3"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-9",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-015#AC-2",
+    "FR-DX-015#AC-1",
+    "FR-DX-015#AC-4",
+    "FR-DX-016#AC-1",
+    "FR-DX-016#AC-2",
+    "FR-DX-016#AC-3",
+    "FR-DX-016#AC-4",
+    "FR-DX-016#AC-5",
+    "FR-DX-016#AC-6",
+    "FR-DX-016#AC-8"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-10",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-ENGINE-015#AC-5",
+    "FR-DX-015#AC-2",
+    "FR-DX-015#AC-5",
+    "FR-DX-016#AC-7",
+    "SEC-FLOW-017#AC-4"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-11",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "OPS-AUTH-034#AC-1",
+    "OPS-AUTH-034#AC-2",
+    "SEC-FLOW-017#AC-1",
+    "SEC-FLOW-017#AC-2"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-12",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-1",
+    "IR-APP-010#AC-1",
+    "IR-APP-010#AC-2",
+    "OPS-DX-012#AC-1",
+    "OPS-DX-012#AC-2"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-13",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-APP-010#AC-3",
+    "IR-APP-010#AC-4",
+    "OPS-DX-012#AC-2",
+    "OPS-DX-012#AC-3"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-14",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-1",
+    "IR-APP-010#AC-2"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-15",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "OPS-DX-012#AC-4",
+    "OPS-DX-012#AC-5",
+    "FR-PROXY-023#AC-1",
+    "FR-PROXY-023#AC-3",
+    "FR-PROXY-023#AC-4",
+    "FR-PROXY-023#AC-5"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-16",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-4",
+    "FR-HTTP-038#AC-5",
+    "FR-PROXY-023#AC-4",
+    "FR-PROXY-023#AC-5"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-17",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-4",
+    "FR-HTTP-038#AC-5",
+    "FR-HTTP-038#AC-7"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-18",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-6",
+    "FR-PROXY-023#AC-6"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-19",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-2",
+    "FR-HTTP-038#AC-3",
+    "FR-HTTP-040#AC-10",
+    "FR-PROXY-023#AC-7"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-20",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-016#AC-1",
+    "IR-HTTP-016#AC-2",
+    "IR-HTTP-016#AC-3",
+    "IR-HTTP-016#AC-4",
+    "IR-HTTP-016#AC-5",
+    "FR-STATIC-014#AC-2",
+    "FR-STATIC-014#AC-3",
+    "FR-STATIC-014#AC-4",
+    "FR-STATIC-014#AC-5",
+    "FR-STATIC-014#AC-6",
+    "FR-STATIC-014#AC-7",
+    "OPS-DX-013#AC-1"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-21",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-013#AC-1"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-22",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-016#AC-6",
+    "OPS-DX-013#AC-5"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-23",
+   "kind": "exclusion",
+   "verdict": "respected",
+   "refs": [
+    "FR-STATIC-013#AC-1"
+   ],
+   "note": "Several ranges keep the full 200 of FR-STATIC-010 AC-3; no multipart/byteranges."
+  },
+  {
+   "id": "PRD-24",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-013#AC-1",
+    "FR-STATIC-013#AC-2",
+    "FR-STATIC-013#AC-3",
+    "FR-STATIC-014#AC-1",
+    "FR-STATIC-014#AC-8",
+    "REL-STATIC-001#AC-6",
+    "OPS-DX-013#AC-4"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-25",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-013#AC-4",
+    "FR-STATIC-013#AC-5",
+    "OPS-DX-013#AC-2"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-26",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-040#AC-9",
+    "REL-STATIC-001#AC-1",
+    "REL-STATIC-001#AC-2",
+    "REL-STATIC-001#AC-3",
+    "REL-STATIC-001#AC-4",
+    "REL-STATIC-001#AC-5",
+    "REL-STATIC-001#AC-6",
+    "REL-STATIC-001#AC-7",
+    "REL-STATIC-001#AC-8",
+    "OPS-DX-013#AC-3"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-27",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-013#AC-6",
+    "FR-STATIC-013#AC-7",
+    "REL-STATIC-001#AC-9",
+    "REL-STATIC-001#AC-10"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-28",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-013#AC-8",
+    "FR-STATIC-013#AC-9",
+    "OPS-DX-013#AC-6"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-29",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-MULTIPART-003#AC-1",
+    "IR-MULTIPART-003#AC-2",
+    "OPS-MULTIPART-002#AC-1",
+    "OPS-MULTIPART-002#AC-2"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-30",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-MULTIPART-003#AC-4"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-31",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-MULTIPART-007#AC-1",
+    "OPS-MULTIPART-002#AC-3",
+    "OPS-MULTIPART-002#AC-4",
+    "OPS-MULTIPART-002#AC-5"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-32",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-MULTIPART-007#AC-2"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-33",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-MULTIPART-007#AC-3",
+    "FR-MULTIPART-007#AC-4",
+    "FR-MULTIPART-007#AC-5",
+    "FR-MULTIPART-007#AC-6",
+    "FR-MULTIPART-007#AC-7",
+    "FR-MULTIPART-007#AC-8",
+    "FR-MULTIPART-007#AC-9",
+    "OPS-MULTIPART-002#AC-6"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-34",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-FLOW-016#AC-6",
+    "SEC-FLOW-016#AC-7",
+    "IR-APIKEY-006#AC-1",
+    "IR-APIKEY-006#AC-2",
+    "IR-APIKEY-006#AC-3",
+    "IR-APIKEY-006#AC-4",
+    "IR-APIKEY-006#AC-5",
+    "IR-APIKEY-006#AC-6",
+    "IR-APIKEY-006#AC-7",
+    "SEC-APIKEY-012#AC-1",
+    "SEC-APIKEY-012#AC-5",
+    "SEC-APIKEY-012#AC-6"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-35",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-APIKEY-013#AC-5",
+    "SEC-APIKEY-013#AC-6",
+    "SEC-APIKEY-013#AC-7",
+    "SEC-APIKEY-013#AC-8",
+    "SEC-APIKEY-013#AC-9"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-36",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-FLOW-016#AC-1",
+    "FR-FLOW-010#AC-1",
+    "FR-FLOW-010#AC-2",
+    "FR-FLOW-010#AC-3"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-37",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-APIKEY-013#AC-1",
+    "SEC-APIKEY-013#AC-2",
+    "SEC-APIKEY-013#AC-3",
+    "SEC-APIKEY-013#AC-4",
+    "SEC-APIKEY-013#AC-10"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-38",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-FLOW-004#AC-1",
+    "IR-FLOW-004#AC-2",
+    "IR-FLOW-004#AC-3",
+    "IR-FLOW-004#AC-4",
+    "IR-FLOW-004#AC-5",
+    "IR-FLOW-004#AC-6"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-39",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-APIKEY-012#AC-1",
+    "SEC-APIKEY-012#AC-2",
+    "SEC-APIKEY-012#AC-3",
+    "SEC-APIKEY-012#AC-4",
+    "SEC-APIKEY-012#AC-7"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-40",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-APIKEY-013#AC-4",
+    "SEC-APIKEY-013#AC-5",
+    "SEC-APIKEY-013#AC-6",
+    "SEC-APIKEY-013#AC-7",
+    "SEC-APIKEY-013#AC-11"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-41",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-FLOW-004#AC-7"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-42",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-FLOW-018#AC-1",
+    "SEC-FLOW-018#AC-2",
+    "SEC-FLOW-018#AC-3",
+    "SEC-FLOW-018#AC-4",
+    "SEC-FLOW-018#AC-5",
+    "SEC-FLOW-018#AC-6",
+    "SEC-FLOW-019#AC-1",
+    "SEC-FLOW-019#AC-2",
+    "SEC-FLOW-019#AC-3",
+    "SEC-FLOW-019#AC-4",
+    "SEC-FLOW-019#AC-5",
+    "SEC-FLOW-019#AC-6",
+    "SEC-FLOW-019#AC-7",
+    "SEC-FLOW-019#AC-8"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-43",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-FLOW-016#AC-2",
+    "SEC-FLOW-016#AC-3",
+    "SEC-FLOW-016#AC-4",
+    "SEC-FLOW-016#AC-5"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-44",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-039#AC-7",
+    "FR-HTTP-039#AC-9",
+    "FR-STATIC-012#AC-1",
+    "FR-STATIC-012#AC-2",
+    "FR-STATIC-012#AC-3"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-45",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-017#AC-1",
+    "IR-HTTP-017#AC-2",
+    "IR-HTTP-017#AC-3",
+    "IR-HTTP-017#AC-4",
+    "IR-HTTP-017#AC-5",
+    "IR-HTTP-017#AC-6",
+    "IR-HTTP-017#AC-7",
+    "IR-HTTP-017#AC-8",
+    "IR-HTTP-017#AC-10",
+    "IR-HTTP-017#AC-12",
+    "IR-HTTP-018#AC-9",
+    "IR-HTTP-018#AC-10"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-46",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-017#AC-9",
+    "FR-STATIC-012#AC-4",
+    "FR-STATIC-012#AC-5",
+    "FR-STATIC-012#AC-6",
+    "FR-STATIC-012#AC-7",
+    "OPS-DX-014#AC-4"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-47",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-039#AC-1",
+    "FR-HTTP-039#AC-2",
+    "FR-HTTP-039#AC-3",
+    "FR-HTTP-039#AC-4",
+    "FR-HTTP-039#AC-5"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-48",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-039#AC-6",
+    "FR-HTTP-039#AC-8"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-49",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-012#AC-8",
+    "FR-STATIC-012#AC-9"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-50",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-018#AC-2",
+    "IR-HTTP-018#AC-3",
+    "IR-HTTP-018#AC-4",
+    "IR-HTTP-018#AC-5",
+    "IR-HTTP-018#AC-6",
+    "IR-HTTP-018#AC-7",
+    "IR-HTTP-018#AC-8",
+    "IR-HTTP-018#AC-9",
+    "IR-HTTP-018#AC-10",
+    "FR-HTTP-040#AC-1",
+    "FR-HTTP-040#AC-2",
+    "FR-HTTP-040#AC-3",
+    "FR-HTTP-040#AC-4",
+    "FR-HTTP-040#AC-5",
+    "FR-HTTP-040#AC-6",
+    "FR-HTTP-040#AC-7",
+    "FR-HTTP-040#AC-9"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-51",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-040#AC-8"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-52",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "PERF-HTTP-001#AC-1",
+    "PERF-HTTP-001#AC-2",
+    "PERF-HTTP-001#AC-3",
+    "PERF-HTTP-001#AC-4",
+    "PERF-HTTP-001#AC-5",
+    "PERF-HTTP-001#AC-6"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-53",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-018#AC-1",
+    "FR-HTTP-041#AC-1",
+    "FR-HTTP-041#AC-2",
+    "FR-HTTP-041#AC-3",
+    "FR-HTTP-041#AC-4",
+    "FR-HTTP-041#AC-5",
+    "FR-HTTP-041#AC-6",
+    "FR-HTTP-041#AC-7",
+    "FR-HTTP-041#AC-8"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-54",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-041#AC-9",
+    "FR-HTTP-041#AC-10"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-55",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "REL-HTTP-001#AC-5",
+    "REL-HTTP-001#AC-6",
+    "REL-HTTP-001#AC-7",
+    "REL-HTTP-001#AC-8",
+    "REL-HTTP-001#AC-9",
+    "REL-HTTP-001#AC-10"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-56",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "REL-HTTP-001#AC-1",
+    "REL-HTTP-001#AC-2",
+    "REL-HTTP-001#AC-3",
+    "REL-HTTP-001#AC-4"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-57",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-015#AC-5",
+    "FR-HTTP-038#AC-9",
+    "IR-HTTP-016#AC-8",
+    "IR-HTTP-016#AC-9",
+    "IR-HTTP-017#AC-11",
+    "IR-HTTP-018#AC-11",
+    "FR-ENGINE-015#AC-8",
+    "OPS-ENGINE-003#AC-1",
+    "OPS-ENGINE-003#AC-3",
+    "FR-MULTIPART-007#AC-10",
+    "OPS-MULTIPART-002#AC-1",
+    "OPS-MULTIPART-002#AC-6",
+    "OPS-MULTIPART-002#AC-7",
+    "OPS-REL-019#AC-10",
+    "FR-DX-016#AC-9",
+    "OPS-DX-012#AC-1",
+    "OPS-DX-012#AC-2",
+    "OPS-DX-012#AC-4",
+    "OPS-DX-012#AC-6",
+    "OPS-DX-013#AC-1",
+    "OPS-DX-013#AC-2",
+    "OPS-DX-013#AC-3",
+    "OPS-DX-013#AC-4",
+    "OPS-DX-013#AC-7",
+    "OPS-DX-014#AC-1",
+    "OPS-DX-014#AC-2",
+    "OPS-DX-014#AC-3",
+    "OPS-DX-014#AC-5",
+    "OPS-DX-014#AC-6",
+    "OPS-DX-015#AC-1",
+    "OPS-DX-015#AC-2",
+    "OPS-DX-015#AC-3",
+    "OPS-DX-015#AC-4",
+    "OPS-DX-015#AC-5",
+    "OPS-DX-015#AC-6",
+    "OPS-DX-015#AC-7",
+    "OPS-AUTH-034#AC-3",
+    "OPS-AUTH-035#AC-1",
+    "OPS-AUTH-035#AC-2",
+    "OPS-AUTH-035#AC-3",
+    "OPS-AUTH-035#AC-4",
+    "OPS-AUTH-035#AC-5",
+    "OPS-AUTH-035#AC-6",
+    "SEC-APIKEY-013#AC-10",
+    "FR-PROXY-023#AC-8"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-58",
+   "kind": "exclusion",
+   "verdict": "respected",
+   "refs": [],
+   "note": "No 0.13.0 criterion adds multipart/byteranges, gzip or sendFile."
+  },
+  {
+   "id": "PRD-59",
+   "kind": "exclusion",
+   "verdict": "respected",
+   "refs": [],
+   "note": "Extension methods pass through auth, but no WebDAV protocol or certificate issuing is specified."
+  },
+  {
+   "id": "PRD-60",
+   "kind": "goal",
+   "verdict": "accepted",
+   "refs": [
+    "CON-BUILD-023#AC-5",
+    "FR-HTTP-038#AC-8",
+    "FR-MULTIPART-007#AC-1",
+    "FR-STATIC-012#AC-10",
+    "FR-STATIC-013#AC-7",
+    "OPS-REL-019#AC-11",
+    "OPS-REL-019#AC-12"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-61",
+   "kind": "goal",
+   "verdict": "accepted",
+   "refs": [
+    "CON-BUILD-023#AC-1",
+    "CON-BUILD-023#AC-2",
+    "CON-BUILD-023#AC-3",
+    "CON-BUILD-023#AC-4",
+    "CON-BUILD-023#AC-5",
+    "IR-HTTP-016#AC-7",
+    "OPS-REL-019#AC-1",
+    "OPS-REL-019#AC-2",
+    "OPS-REL-019#AC-3",
+    "OPS-REL-019#AC-4"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-62",
+   "kind": "goal",
+   "verdict": "accepted",
+   "refs": [
+    "OPS-ENGINE-003#AC-1",
+    "OPS-ENGINE-003#AC-5",
+    "OPS-ENGINE-003#AC-7",
+    "OPS-MULTIPART-002#AC-2",
+    "OPS-REL-018#AC-1",
+    "OPS-REL-018#AC-2",
+    "OPS-REL-018#AC-3",
+    "OPS-REL-018#AC-4",
+    "OPS-REL-018#AC-5",
+    "OPS-REL-018#AC-9",
+    "OPS-DX-012#AC-3",
+    "OPS-DX-014#AC-1",
+    "OPS-DX-014#AC-2",
+    "OPS-DX-014#AC-3",
+    "OPS-DX-014#AC-5",
+    "OPS-DX-014#AC-6",
+    "OPS-DX-015#AC-1",
+    "OPS-DX-015#AC-2",
+    "OPS-DX-015#AC-3",
+    "OPS-DX-015#AC-4",
+    "OPS-DX-015#AC-5",
+    "OPS-DX-015#AC-6",
+    "OPS-DX-015#AC-7",
+    "OPS-AUTH-034#AC-3"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-63",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-FLOW-016#AC-1",
+    "FR-FLOW-010#AC-1",
+    "FR-FLOW-010#AC-2",
+    "FR-FLOW-010#AC-3"
+   ],
+   "note": "Every clause of the item is stated by the cited criteria."
+  },
+  {
+   "id": "PRD-64",
+   "kind": "in-scope",
+   "verdict": "fail",
+   "refs": [
+    "OPS-REL-018#AC-6",
+    "OPS-REL-019#AC-5",
+    "OPS-REL-019#AC-6",
+    "OPS-REL-019#AC-7",
+    "OPS-REL-019#AC-8"
+   ],
+   "note": "The item says to merge to main and publish 0.13.0 to Maven Central after verification. No 0.13.0 criterion requires either: OPS-REL-019 says the merge and publication \"are not part of this requirement and get requirements of their own after the run\" (design D-004). Only readiness is covered. Precedent: OPS-REL-016 for 0.12.0 was likewise added at publication time (commit bd89368), so this is a recorded deferral, but the clause has no requirement yet."
+  },
+  {
+   "id": "PRD-65",
+   "kind": "proposal",
+   "verdict": "not-applicable",
+   "refs": [],
+   "note": "Unconfirmed proposal; not used as a basis."
+  },
+  {
+   "id": "PRD-66",
+   "kind": "proposal",
+   "verdict": "not-applicable",
+   "refs": [],
+   "note": "Unconfirmed proposal; not used as a basis."
+  },
+  {
+   "id": "PRD-67",
+   "kind": "proposal",
+   "verdict": "not-applicable",
+   "refs": [],
+   "note": "Unconfirmed proposal; not used as a basis."
+  },
+  {
+   "id": "PRD-68",
+   "kind": "proposal",
+   "verdict": "not-applicable",
+   "refs": [],
+   "note": "Unconfirmed proposal; not used as a basis."
+  },
+  {
+   "id": "PRD-69",
+   "kind": "proposal",
+   "verdict": "not-applicable",
+   "refs": [],
+   "note": "Unconfirmed proposal; not used as a basis."
+  }
+ ],
+ "srs_items": [
+  {
+   "id": "CON-BUILD-022#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-5",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "CON-BUILD-022#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-5",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "CON-BUILD-022#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / hole / the issue leaves the exposure range open, so apps on naruserve alone do not receive TinyHttpd at compile time.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "CON-BUILD-022#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / contradiction / the present rule bans TinyHttpd on every other compile classpath, which an api dependency makes too broad for the modules that use the adapter.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "CON-BUILD-022#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / contradiction / the present rule bans TinyHttpd on every other compile classpath, which an api dependency makes too broad for the modules that use the adapter.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "CON-BUILD-022#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / contradiction / the present rule bans TinyHttpd on every other compile classpath, which an api dependency makes too broad for the modules that use the adapter.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "CON-BUILD-022",
+   "verdict": "grounded",
+   "basis": "PRD-5",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "CON-BUILD-023#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-61 / hole / the completion condition asks for the whole test suite to pass, and size tests above 4 GiB would make the default build unusable without a task of their own.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "CON-BUILD-023#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-61 / hole / the completion condition asks for the whole test suite to pass, and size tests above 4 GiB would make the default build unusable without a task of their own.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "CON-BUILD-023#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-61 / hole / the completion condition asks for the whole test suite to pass, and size tests above 4 GiB would make the default build unusable without a task of their own.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "CON-BUILD-023#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-61 / hole / the completion condition asks for the whole test suite to pass, and size tests above 4 GiB would make the default build unusable without a task of their own.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "CON-BUILD-023#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-61, PRD-60",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "CON-BUILD-023",
+   "verdict": "grounded",
+   "basis": "PRD-61, PRD-60",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "IR-HTTP-015#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-4",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-015#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / the start line needs an app built from the bootstrap codec and logger with a given adapter, which only the bootstrap factory can create.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-015#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / existing apps must keep working and test adapters implement these types, so every addition is a default method.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-015#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-4",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-015#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-015",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-9, PRD-1, PRD-57",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-HTTP-038#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-14",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-038#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-19",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-038#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-19",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-038#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-16, PRD-17",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-038#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-16, PRD-17",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-038#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-18; fills: PRD-18 / hole / the issue gives no measure of a constant heap, so the 64 MiB heap of FR-PROXY-007 AC-7 is used",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-038#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-17",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-038#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-60 / hole / size tests need a bounded cost",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-HTTP-038#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-038",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-14, PRD-19, PRD-16, PRD-17, PRD-18, PRD-60, PRD-57",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-HTTP-039#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-47",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-039#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-47",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-039#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-47",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-039#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-47",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-039#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-47",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-039#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-48",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-039#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-44",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-039#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-48 / hole / the issue does not say what an unreadable date or an unknown modification time does, and RFC 9110 §13.1.4 ignores the header then",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-HTTP-039#AC-9",
+   "verdict": "fills",
+   "basis": "fills: PRD-44 / defect / the present parser splits a tag at a comma inside its quotes, which an app-supplied tag may contain.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-HTTP-039",
+   "verdict": "grounded",
+   "basis": "PRD-47, PRD-48, PRD-44",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "IR-HTTP-016#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-20",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-016#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-20; fills: PRD-1 / hole / existing Response implementations must keep compiling",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-016#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-20",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-016#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-20; fills: PRD-20 / hole / a source has no file name, so the download name is the only name a type can come from",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-016#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / the issue does not fix argument rules",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-016#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-22",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-016#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-61",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-016#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-016#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-016",
+   "verdict": "grounded",
+   "basis": "PRD-20, PRD-1, PRD-22, PRD-61, PRD-57",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "IR-HTTP-017#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-45",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-017#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-45",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-017#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / a PUT to a new path has no validators and the issue does not say how a missing resource or a single missing validator is passed",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-017#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / a PUT to a new path has no validators and the issue does not say how a missing resource or a single missing validator is passed",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-017#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / the RFC 9110 evaluation order that PRD-44 names includes If-None-Match for writes",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-017#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / the RFC 9110 evaluation order that PRD-44 names includes If-None-Match for writes",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-017#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / the ETag derivation of res.file is internal, so an app cannot compute it",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-017#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / the ETag derivation of res.file is internal, so an app cannot compute it",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-017#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-46",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-017#AC-10",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / WebDAV writes use method tokens outside the Method enum.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-017#AC-11",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-017#AC-12",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / the issue does not say what an invalid validator argument does, so the rule of FR-STATIC-014 AC-6 and AC-7 applies.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-017",
+   "verdict": "grounded",
+   "basis": "PRD-45, PRD-46, PRD-57",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "IR-HTTP-018#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-018#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-018#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-018#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue does not fix argument rules",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-018#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue does not fix argument rules",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-018#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue does not fix argument rules",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-018#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / a transfer in progress has already fixed its settings.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-018#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / a transfer in progress has already fixed its settings.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-HTTP-018#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-50, PRD-45",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-018#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-50, PRD-45",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-018#AC-11",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-HTTP-018",
+   "verdict": "grounded",
+   "basis": "PRD-53, PRD-50, PRD-45, PRD-57",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-HTTP-040#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue says response body without listing the methods, and an event stream has no body to pace.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-HTTP-040#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue says response body without listing the methods, and an event stream has no body to pace.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-HTTP-040#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue says response body without listing the methods, and an event stream has no body to pace.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-HTTP-040#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-040#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-040#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-040#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-040#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-51",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-040#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-50, PRD-26",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-040#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-19",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-040",
+   "verdict": "grounded",
+   "basis": "PRD-50, PRD-51, PRD-26, PRD-19",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "PERF-HTTP-001#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "PERF-HTTP-001#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "PERF-HTTP-001#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "PERF-HTTP-001#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "PERF-HTTP-001#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "PERF-HTTP-001#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "PERF-HTTP-001",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-HTTP-041#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-041#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-041#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-041#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-53 / hole / the issue does not say when an upload that the app reads has ended",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-HTTP-041#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-53 / hole / the engine buffers, so delivery to the client is not observable and the count has to be defined at the engine boundary.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-HTTP-041#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-53 / hole / the engine buffers, so delivery to the client is not observable and the count has to be defined at the engine boundary.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-HTTP-041#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-041#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-041#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-54",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-041#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-54",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-HTTP-041",
+   "verdict": "grounded",
+   "basis": "PRD-53, PRD-54",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "REL-HTTP-001#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-56",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-HTTP-001#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-56",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-HTTP-001#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-56",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-HTTP-001#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-56",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-HTTP-001#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-HTTP-001#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-HTTP-001#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-HTTP-001#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-HTTP-001#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-HTTP-001#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-HTTP-001",
+   "verdict": "grounded",
+   "basis": "PRD-56, PRD-55",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "IR-APP-010#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-12",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-APP-010#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-14",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-APP-010#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-13",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-APP-010#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-13",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-APP-010",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-14, PRD-13",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-ENGINE-015#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-2, PRD-5",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-ENGINE-015#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-2",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-ENGINE-015#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-2",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-ENGINE-015#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-2 / hole / the issue does not say whether the server limits apply to a TLS listener, and it is the same engine configuration with TLS added.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-ENGINE-015#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-10",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-ENGINE-015#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-4",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-ENGINE-015#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / contradiction / the present rule forbids every TlsConfig reference in the module, which the constructor makes too broad.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-ENGINE-015#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-ENGINE-015",
+   "verdict": "grounded",
+   "basis": "PRD-2, PRD-5, PRD-10, PRD-4, PRD-57",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-ENGINE-016#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-7",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-ENGINE-016#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-8",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-ENGINE-016#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-8",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-ENGINE-016#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-7 / hole / the issue does not address proxies in front of a TLS listener, so the existing trust rule applies.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-ENGINE-016#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-7 / hole / HTTPS tests need a certificate and no real credential may be used.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-ENGINE-016",
+   "verdict": "grounded",
+   "basis": "PRD-7, PRD-8",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-62, PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-2 / hole / the issue does not say how plain HTTP and certificates are handled next to TLS.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / hole / the issue leaves the exposure range open, so a TLS app must be told which module to declare.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-62 / contradiction / the release notes list TLS/WSS as excluded, which this target makes false.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / the servlet adapter shares Core and the issues do not mention it.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-ENGINE-003",
+   "verdict": "grounded",
+   "basis": "PRD-62, PRD-57, PRD-2, PRD-5, PRD-1",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "IR-MULTIPART-003#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-29",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-MULTIPART-003#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-29",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-MULTIPART-003#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-1",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-MULTIPART-003#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-30",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-MULTIPART-003",
+   "verdict": "grounded",
+   "basis": "PRD-29, PRD-1, PRD-30",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-31; fills: PRD-60 / hole / size tests need a bounded cost, so one test alone stores a part of this size",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-32; fills: PRD-32 / hole / the issue gives no measure, so the 8 MiB bound of FR-MULTIPART-004 AC-2 is used",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-33",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-33",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-33",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-33",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-33 / hole / a full disk today leaves a partial copy at the destination",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-33 / hole / a full disk today leaves a partial copy at the destination",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-33",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-MULTIPART-007",
+   "verdict": "grounded",
+   "basis": "PRD-31, PRD-60, PRD-32, PRD-33, PRD-57",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-29, PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-29, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-31 / hole / the default temporary directory can be small or memory-backed",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-31 / hole / the default temporary directory can be small or memory-backed",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-31 / hole / the default temporary directory can be small or memory-backed",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-33, PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-MULTIPART-002",
+   "verdict": "grounded",
+   "basis": "PRD-29, PRD-57, PRD-62, PRD-31, PRD-33",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-STATIC-012#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-44",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-012#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-44",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-012#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-44",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-012#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-46",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-012#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-46",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-012#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-46",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-012#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-46",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-012#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-49",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-012#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-49",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-012#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-60",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-012",
+   "verdict": "grounded",
+   "basis": "PRD-44, PRD-46, PRD-49, PRD-60",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-STATIC-013#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-21, PRD-24",
+   "note": "Grounded, but the 416 body clause cannot hold as written; see finding ac-verifiability-1-1."
+  },
+  {
+   "id": "FR-STATIC-013#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-24",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-013#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-24",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-013#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-25",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-013#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-25 / hole / HEAD on a File opens the file today, which a remote source cannot afford",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-STATIC-013#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-27",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-013#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-27; fills: PRD-60 / hole / size tests need a bounded cost",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-013#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-28",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-013#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-28",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-STATIC-013",
+   "verdict": "grounded",
+   "basis": "PRD-21, PRD-24, PRD-25, PRD-27, PRD-60, PRD-28",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-STATIC-014#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-24 / hole / the issue does not say what happens when a source changes while it is answered",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-STATIC-014#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / the issue does not say how a source reports a missing validator",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-STATIC-014#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / the issue does not say how a source reports a missing validator",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-STATIC-014#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / some sources do not know their length",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-STATIC-014#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / some sources do not know their length",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-STATIC-014#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / the tag goes unchanged into a header and into comparisons",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-STATIC-014#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / the tag goes unchanged into a header and into comparisons",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-STATIC-014#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-24 / hole / RFC 9110 requires strong comparison for If-Range",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-STATIC-014",
+   "verdict": "fills",
+   "basis": "fills: PRD-24, PRD-20",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "REL-STATIC-001#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-STATIC-001#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-STATIC-001#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-STATIC-001#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-STATIC-001#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-STATIC-001#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-24, PRD-26; fills: PRD-24 / hole / the issue does not say how a failing open is answered, so the File rule of 404 and 500 applies",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-STATIC-001#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "REL-STATIC-001#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-26 / hole / the issue does not say what a failing close does",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "REL-STATIC-001#AC-9",
+   "verdict": "fills",
+   "basis": "fills: PRD-27 / hole / the declared length is already committed when the mismatch appears",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "REL-STATIC-001#AC-10",
+   "verdict": "fills",
+   "basis": "fills: PRD-27 / hole / the declared length is already committed when the mismatch appears",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "REL-STATIC-001",
+   "verdict": "grounded",
+   "basis": "PRD-26, PRD-24, PRD-27",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "OPS-REL-018#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-018#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-018#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-018#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-018#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-018#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-64",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-018#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / the servlet adapter shares Core and the issues do not mention it.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-REL-018#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / the servlet adapter shares Core and the issues do not mention it.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-REL-018#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-018",
+   "verdict": "grounded",
+   "basis": "PRD-62, PRD-64, PRD-1",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "OPS-REL-019#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-61",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-019#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-61",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-019#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-61",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-019#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-61",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-019#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-64",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-019#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-64",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-019#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-64",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-019#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-64",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-019#AC-9",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / the request keeps existing apps working and test adapters implement these types.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-REL-019#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-019#AC-11",
+   "verdict": "grounded",
+   "basis": "PRD-60",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-019#AC-12",
+   "verdict": "grounded",
+   "basis": "PRD-60",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-REL-019",
+   "verdict": "grounded",
+   "basis": "PRD-61, PRD-64, PRD-1, PRD-57, PRD-60",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-DX-015#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-9",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-DX-015#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-10",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-DX-015#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / applications and tests implement ServerHandle themselves and must keep compiling with the same default url().",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-DX-015#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-9",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-DX-015#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-10",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-DX-015",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-9, PRD-10, PRD-1",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-DX-016#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-DX-016#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-DX-016#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-DX-016#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-DX-016#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-DX-016#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-DX-016#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-10",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-DX-016#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-9, PRD-7",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-DX-016#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-DX-016",
+   "verdict": "grounded",
+   "basis": "PRD-9, PRD-10, PRD-7, PRD-57",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "OPS-DX-012#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-012#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-13, PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-012#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-13, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-012#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-57; fills: PRD-15 / hole / the 5 minute total timeout cuts large uploads and the engine drains only 64 KiB",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-012#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-15 / hole / the 5 minute total timeout cuts large uploads and the engine drains only 64 KiB",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-DX-012#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-012",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-57, PRD-13, PRD-62, PRD-15",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "OPS-DX-013#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-20, PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-013#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-25, PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-013#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-26, PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-013#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-24, PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-013#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-22",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-013#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-28",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-013#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-013",
+   "verdict": "grounded",
+   "basis": "PRD-20, PRD-57, PRD-25, PRD-26, PRD-24, PRD-22, PRD-28",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "OPS-DX-014#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-014#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-014#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-014#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-46 / hole / check-then-write is not atomic and the issue does not say who closes that gap.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-DX-014#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-014#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-014",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62, PRD-46",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "OPS-DX-015#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-015#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-015#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-015#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-015#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-015#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-015#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-DX-015",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-AUTH-011#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-AUTH-011#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-AUTH-011#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-AUTH-011#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-AUTH-011#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-AUTH-011#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-AUTH-011",
+   "verdict": "fills",
+   "basis": "fills: PRD-1",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "OPS-AUTH-034#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-11 / contradiction / the present WARN and its requirement name three ways out and leave out the adapter's own TLS, which this target adds.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-AUTH-034#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-11 / contradiction / the present WARN and its requirement name three ways out and leave out the adapter's own TLS, which this target adds.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "OPS-AUTH-034#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-AUTH-034",
+   "verdict": "grounded",
+   "basis": "PRD-11, PRD-57, PRD-62",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "OPS-AUTH-035#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-AUTH-035#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-AUTH-035#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-AUTH-035#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-AUTH-035#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-AUTH-035#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "OPS-AUTH-035",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "SEC-FLOW-016#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-36, PRD-63",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-FLOW-016#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-43 / hole / the request asks for a rule and names none, and the existing rule for several credentials applies",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-016#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-43 / hole / the request asks for a rule and names none, and the existing rule for several credentials applies",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-016#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-43 / hole / the request asks for a rule and names none, and the existing rule for several credentials applies",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-016#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-43 / hole / the request asks for a rule and names none, and the existing rule for several credentials applies",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-016#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / public paths attach optional credentials today.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-016#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / public paths attach optional credentials today.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-016",
+   "verdict": "grounded",
+   "basis": "PRD-36, PRD-63, PRD-43, PRD-34",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "SEC-FLOW-017#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-11",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-FLOW-017#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-11",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-FLOW-017#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-7 / hole / the issue does not address a proxy in front of a TLS listener that received the request in plain text.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-017#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-10",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-FLOW-017",
+   "verdict": "grounded",
+   "basis": "PRD-11, PRD-7, PRD-10",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "IR-FLOW-004#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-FLOW-004#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-FLOW-004#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-FLOW-004#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-FLOW-004#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-FLOW-004#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-FLOW-004#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-41",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-FLOW-004",
+   "verdict": "grounded",
+   "basis": "PRD-38, PRD-41",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "SEC-FLOW-018#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-018#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-018#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-018#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-018#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-018#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-018",
+   "verdict": "fills",
+   "basis": "fills: PRD-42",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "SEC-FLOW-019#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-019#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-019#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-019#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-019#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-019#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-019#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-019#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / contradiction / SEC-FLOW-006 AC-6 lets every API-key-authenticated write pass.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-FLOW-019",
+   "verdict": "fills",
+   "basis": "fills: PRD-42",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-FLOW-010#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-36, PRD-63",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-FLOW-010#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-36, PRD-63",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-FLOW-010#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-36, PRD-63",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-FLOW-010#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-1",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-FLOW-010",
+   "verdict": "grounded",
+   "basis": "PRD-36, PRD-63, PRD-1",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "IR-APIKEY-006#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-34",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-APIKEY-006#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-34",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "IR-APIKEY-006#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / the issue does not say which settings are refused.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-APIKEY-006#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / the issue does not say which settings are refused.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-APIKEY-006#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / the issue does not say which settings are refused.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-APIKEY-006#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / the issue does not say which settings are refused.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-APIKEY-006#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / the issue does not say which settings are refused.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "IR-APIKEY-006",
+   "verdict": "grounded",
+   "basis": "PRD-34",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-34, PRD-39",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-39",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-39",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-39 / hole / the issue does not say how a path is compared",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / those endpoints have their own credential rules",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / those endpoints have their own credential rules",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-39 / contradiction / OPS-AUTH-008 AC-3 calls every scheme but Bearer and the key scheme unauthenticated.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-APIKEY-012",
+   "verdict": "grounded",
+   "basis": "PRD-34, PRD-39",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-37",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-37",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-37 / hole / the issue does not say which key rules apply",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-37, PRD-40",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-35, PRD-40",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-35, PRD-40",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-35, PRD-40",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-35",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-35",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-37, PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-11",
+   "verdict": "fills",
+   "basis": "fills: PRD-40 / contradiction / OPS-AUTH-024 AC-9 and OPS-AUTH-028 AC-4 give every key failure its own message, which a uniform Basic answer cannot keep.",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "SEC-APIKEY-013",
+   "verdict": "grounded",
+   "basis": "PRD-37, PRD-40, PRD-35, PRD-57",
+   "note": "Requirement-level verdict, derived from its criteria."
+  },
+  {
+   "id": "FR-PROXY-023#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-15 / hole / an unset proxy limit already inherits rawBodyLimit, so both settings take the same maximum",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-PROXY-023#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-1",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-PROXY-023#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-15 / hole / an unset proxy limit already inherits rawBodyLimit, so both settings take the same maximum",
+   "note": "Names a real gap and stays within the item."
+  },
+  {
+   "id": "FR-PROXY-023#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-15, PRD-16",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-PROXY-023#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-15, PRD-16",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-PROXY-023#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-18",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-PROXY-023#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-19",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-PROXY-023#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "Basis cited in the Rationale and matching the criterion."
+  },
+  {
+   "id": "FR-PROXY-023",
+   "verdict": "grounded",
+   "basis": "PRD-15, PRD-1, PRD-16, PRD-18, PRD-19, PRD-57",
+   "note": "Requirement-level verdict, derived from its criteria."
+  }
+ ],
+ "findings": [
+  {
+   "id": "delta-consistency-1-1",
+   "finding_hash": "55c2f0b85d42e802ff6fcd23bd58b7ec49520161",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/05.application.srs.md:150 (IR-APP-002) \"the static methods of `RestApp` are `builder()`, `create()` and `start(int, Configurer)`\" vs docs/spec/16.developer-experience.srs.md:1873 (FR-DX-016) \"exactly two methods named `start`, `public static ServerHandle start(int, Configurer<RestApp>)` and `public static ServerHandle start(int, HttpAdapter, Configurer<RestApp>)`\""
+   },
+   "axis": "delta-consistency",
+   "req_id": "IR-APP-002",
+   "evidence_path": "docs/spec/05.application.srs.md#IR-APP-002/AC-2",
+   "description": "IR-APP-002 AC-2 is live and verified but FR-DX-016 makes its static-method list of RestApp false; it is neither expired nor amended.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "delta-consistency-1-2",
+   "finding_hash": "1846d98f017ab4cb3f19a181e12ce1b9c08bb4e0",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/06.engine-adapter.srs.md:69 (IR-ENGINE-001) \"the static methods of `RestApp` are `builder()`, `create()` and `start(int, Configurer)`\" vs docs/spec/16.developer-experience.srs.md:1873 (FR-DX-016) \"exactly two methods named `start`, `public static ServerHandle start(int, Configurer<RestApp>)` and `public static ServerHandle start(int, HttpAdapter, Configurer<RestApp>)`\""
+   },
+   "axis": "delta-consistency",
+   "req_id": "IR-ENGINE-001",
+   "evidence_path": "docs/spec/06.engine-adapter.srs.md#IR-ENGINE-001/AC-7",
+   "description": "IR-ENGINE-001 AC-7 is live and verified but FR-DX-016 makes its static-method list of RestApp false; it is neither expired nor amended.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "delta-consistency-1-3",
+   "finding_hash": "99d93c8993810aa55acebb97d17fde9b784f515d",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/10.static-files.srs.md:172 (IR-STATIC-002) \"the static methods of `RestApp` are `builder()`, `create()` and `start(int, Configurer)`\" vs docs/spec/16.developer-experience.srs.md:1873 (FR-DX-016) \"exactly two methods named `start`, `public static ServerHandle start(int, Configurer<RestApp>)` and `public static ServerHandle start(int, HttpAdapter, Configurer<RestApp>)`\""
+   },
+   "axis": "delta-consistency",
+   "req_id": "IR-STATIC-002",
+   "evidence_path": "docs/spec/10.static-files.srs.md#IR-STATIC-002/AC-5",
+   "description": "IR-STATIC-002 AC-5 is live and verified but FR-DX-016 makes its static-method list of RestApp false; it is neither expired nor amended.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "delta-consistency-1-4",
+   "finding_hash": "1c03a4c006b1e802166457b803ff62a36bd3c208",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/05.application.srs.md:4460 (IR-APP-009) \"The exact `RestApp` method set asserted by `HttpApiSurfaceTest` is re-pointed to the 0.11.0 set\" vs docs/spec/16.developer-experience.srs.md:1872 (FR-DX-016) \"exactly two methods named `create`, `public static RestApp create()` and `public static RestApp create(HttpAdapter)`\""
+   },
+   "axis": "delta-consistency",
+   "req_id": "IR-APP-009",
+   "evidence_path": "docs/spec/05.application.srs.md#IR-APP-009/AC-5",
+   "description": "IR-APP-009 AC-5 fixes the exact RestApp method set as the 0.11.0 set plus rawBodyLimit. FR-DX-016 adds create(HttpAdapter) and start(int, HttpAdapter, Configurer), so the criterion becomes false. The same kind of criterion was expired for IR-HTTP-013 AC-4 and IR-HTTP-014 AC-3.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "conflict-1-1",
+   "finding_hash": "607e8946a7ba582de5c0678f43accb34976b31f3",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/04.http-core.srs.md:5230 (FR-HTTP-031) \"validate `maxBytes` against the range `1..1073741824`\" vs docs/spec/04.http-core.srs.md:5859 (FR-HTTP-038) \"accept in `req.bodyStream(long maxBytes)` the range `1..1099511627776`\""
+   },
+   "axis": "conflict",
+   "req_id": "FR-HTTP-031",
+   "evidence_path": "docs/spec/04.http-core.srs.md#FR-HTTP-031/Requirement",
+   "description": "The live requirement sentence of verified FR-HTTP-031 still states the old rule, which FR-HTTP-038 contradicts. Only criteria were expired, or none; the sentence itself was not narrowed, although design D-003 calls for updating contradicting text.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "conflict-1-2",
+   "finding_hash": "fd1c1eac6fdf3a5e2458d350e6fa134fb3253bc6",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/05.application.srs.md:4448 (IR-APP-009) \"with the range `1..1073741824`\" vs docs/spec/05.application.srs.md:4682 (IR-APP-010) \"every value of the range `1..1099511627776`\""
+   },
+   "axis": "conflict",
+   "req_id": "IR-APP-009",
+   "evidence_path": "docs/spec/05.application.srs.md#IR-APP-009/Requirement",
+   "description": "The live requirement sentence of verified IR-APP-009 still states the old rule, which IR-APP-010 contradicts. Only criteria were expired, or none; the sentence itself was not narrowed, although design D-003 calls for updating contradicting text.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "conflict-1-3",
+   "finding_hash": "79f08aa42440d36031ccd368102e5eb7729d1f63",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/22.reverse-proxy.srs.md:354 (FR-PROXY-002) \"`bodyLimit` within `1..1073741824`\" vs docs/spec/22.reverse-proxy.srs.md:2549 (FR-PROXY-023) \"accept in `Proxy.bodyLimit(long bytes)` the same range `1..1099511627776`\""
+   },
+   "axis": "conflict",
+   "req_id": "FR-PROXY-002",
+   "evidence_path": "docs/spec/22.reverse-proxy.srs.md#FR-PROXY-002/Requirement",
+   "description": "The live requirement sentence of verified FR-PROXY-002 still states the old rule, which FR-PROXY-023 contradicts. Only criteria were expired, or none; the sentence itself was not narrowed, although design D-003 calls for updating contradicting text.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "conflict-1-4",
+   "finding_hash": "4748ea827c68180f6781cfe7139a8d3d0ec3f66f",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/16.developer-experience.srs.md:979 (FR-DX-013) \"`url()` shall be `http://<address>:<port>`\" vs docs/spec/16.developer-experience.srs.md:1803 (FR-DX-015) \"with the scheme `https://` when the app's `HttpAdapter.isSecure()` is true\""
+   },
+   "axis": "conflict",
+   "req_id": "FR-DX-013",
+   "evidence_path": "docs/spec/16.developer-experience.srs.md#FR-DX-013/Requirement",
+   "description": "The live requirement sentence of verified FR-DX-013 still states the old rule, which FR-DX-015 contradicts. Only criteria were expired, or none; the sentence itself was not narrowed, although design D-003 calls for updating contradicting text.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "conflict-1-5",
+   "finding_hash": "459e97180216fd5299ef9f0efa1cc14fcf362737",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/06.engine-adapter.srs.md:1267 (FR-ENGINE-011) \"whose public signatures expose no TinyHttpd type\" vs docs/spec/06.engine-adapter.srs.md:2132 (FR-ENGINE-015) \"the public constructor `TinyHttpdAdapter(TlsConfig tls)`\""
+   },
+   "axis": "conflict",
+   "req_id": "FR-ENGINE-011",
+   "evidence_path": "docs/spec/06.engine-adapter.srs.md#FR-ENGINE-011/Requirement",
+   "description": "The live requirement sentence of verified FR-ENGINE-011 still states the old rule, which FR-ENGINE-015 contradicts. Only criteria were expired, or none; the sentence itself was not narrowed, although design D-003 calls for updating contradicting text.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "conflict-1-6",
+   "finding_hash": "c4f338a24cd75c87c0d5857139db66810b07f716",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/02.build.srs.md:664 (CON-BUILD-009) \"and only in `implementation` scope\" vs docs/spec/15.release.srs.md:2070 (OPS-REL-018) \"`naruserve-tinyhttpd` exposes `com.snoworca:tinyhttpd-core` in POM scope compile\""
+   },
+   "axis": "conflict",
+   "req_id": "CON-BUILD-009",
+   "evidence_path": "docs/spec/02.build.srs.md#CON-BUILD-009/Requirement",
+   "description": "The live requirement sentence of verified CON-BUILD-009 still states the old rule, which OPS-REL-018 contradicts. Only criteria were expired, or none; the sentence itself was not narrowed, although design D-003 calls for updating contradicting text.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "conflict-1-7",
+   "finding_hash": "c2a369c9f9024df40fdc5312bf162f4df8d8daa7",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/21.auth-api-keys.srs.md:132 (SEC-APIKEY-001) \"shall read an API key only from `Authorization: <scheme> nk_<prefix8>_<secret32>`\" vs docs/spec/21.auth-api-keys.srs.md:2942 (SEC-APIKEY-013) \"followed by the base64 (RFC 4648 section 4, with padding) of the UTF-8 bytes of `<user name>:<API key>` authenticates as the key owner\""
+   },
+   "axis": "conflict",
+   "req_id": "SEC-APIKEY-001",
+   "evidence_path": "docs/spec/21.auth-api-keys.srs.md#SEC-APIKEY-001/Requirement",
+   "description": "The live requirement sentence of verified SEC-APIKEY-001 still states the old rule, which SEC-APIKEY-013 contradicts. Only criteria were expired, or none; the sentence itself was not narrowed, although design D-003 calls for updating contradicting text.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "ac-verifiability-1-1",
+   "finding_hash": "a6f0c263b6017c02fbe1000c9101c473042ad8ed",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "failing-check",
+    "detail": "docs/spec/10.static-files.srs.md:1568 \"status, body and the headers `Content-Type`\"; docs/spec/10.static-files.srs.md:1143 416 \"and the standard error body\"; FileResponder.java:136 calls Dispatcher.error(res, 416, req.requestId()); StandardErrors.json writes \"requestId\" into the body; RequestIds.next() gives each request its own id."
+   },
+   "axis": "ac-verifiability",
+   "req_id": "FR-STATIC-013",
+   "evidence_path": "docs/spec/10.static-files.srs.md#FR-STATIC-013/AC-1",
+   "description": "AC-1 requires equal bodies for a File and a ContentSource over every Range form of FR-STATIC-010 AC-1 to AC-3, which includes the 416. That body carries a per-request requestId, so two requests never give equal bodies. Exempt requestId, as SEC-APIKEY-013 AC-7 does.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "scope-fit-1-1",
+   "finding_hash": "ef5cf728767ee7fff52a307870eefb3d24d1667b",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "docs/spec/06.engine-adapter.srs.md:24 \"- A TLS listener on the TinyHttpd adapter (post-v1 under D-434).\" vs docs/spec/06.engine-adapter.srs.md:2132 \"whose adapter listens with that configuration on the one port given to `listen(port)`\""
+   },
+   "axis": "scope-fit",
+   "req_id": "FR-ENGINE-015",
+   "evidence_path": "docs/spec/06.engine-adapter.srs.md#Out of Scope",
+   "description": "The engine scope still lists a TLS listener on the TinyHttpd adapter as out of scope while FR-ENGINE-015 in the same document specifies it. docs/spec/15.release.srs.md:27 carries the same stale line.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "feasibility-1-1",
+   "finding_hash": "ae99110f55731af8e805d9fd0e380f0277b58c57",
+   "disposition": "drop",
+   "evidence": {
+    "kind": "none",
+    "detail": "Dropped: Dispatcher.handle routes HTTP requests to handleHttp when the HTTP pipeline exists; it builds the request with a null method and runs middleware without preCheck. Only the legacy path answers 501 early, so the criterion is reachable. The older 501 wording predates 0.13.0."
+   },
+   "axis": "feasibility",
+   "req_id": "FR-AUTH-011",
+   "evidence_path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Dispatcher.java",
+   "description": "AC-5 might be unreachable because older criteria answer an unknown method token with 501 before middleware.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "conflict-1-8",
+   "finding_hash": "6de22397681304ee9adbc3d7de13995e56a21a1f",
+   "disposition": "drop",
+   "evidence": {
+    "kind": "none",
+    "detail": "Dropped: The older criteria check contained phrases, which all stay in the message; nothing they assert becomes false."
+   },
+   "axis": "conflict",
+   "req_id": "OPS-AUTH-034",
+   "evidence_path": "docs/spec/17.auth.srs.md#OPS-AUTH-004",
+   "description": "OPS-AUTH-004 speaks of three ways out, OPS-AUTH-034 of four.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "delta-consistency-1-5",
+   "finding_hash": "20af3d334ec8ac355429380036214f59168da031",
+   "disposition": "drop",
+   "evidence": {
+    "kind": "none",
+    "detail": "Dropped: Its sentence does not say other methods are exempt, and the trace row of SEC-FLOW-018 records the widening."
+   },
+   "axis": "delta-consistency",
+   "req_id": "SEC-FLOW-018",
+   "evidence_path": "docs/spec/19.auth-transport-and-endpoints.srs.md#SEC-FLOW-006",
+   "description": "SEC-FLOW-006 names four write methods only.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "ac-verifiability-1-2",
+   "finding_hash": "080aabcaa7846e9c1e90e9a3622e3be9a1f1da02",
+   "disposition": "drop",
+   "evidence": {
+    "kind": "none",
+    "detail": "Dropped: The criterion is limited to requests \"whose path reaches auth as\" these values, so it stays testable."
+   },
+   "axis": "ac-verifiability",
+   "req_id": "SEC-APIKEY-012",
+   "evidence_path": "docs/spec/21.auth-api-keys.srs.md#SEC-APIKEY-012/AC-4",
+   "description": "Some of the listed paths may be refused before auth sees them.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "mcp-compliance-1-1",
+   "finding_hash": "988d8d452d77dd899b5215857f100b7410657ccb",
+   "disposition": "drop",
+   "evidence": {
+    "kind": "none",
+    "detail": "Dropped: 0 errors. 63 SRS-W081 rows are traces to discarded requirements and 2 SRS-W073 rows are the rules version pointer; neither breaks a 0.13.0 criterion."
+   },
+   "axis": "mcp-compliance",
+   "req_id": null,
+   "evidence_path": "docs/spec",
+   "description": "validate_spec reports 65 warnings.",
+   "suggested_action": "fix_via_mcp"
+  }
+ ],
+ "summary": {
+  "kept": 13,
+  "dropped": 5,
+  "prd_fail": 1,
+  "prd_violated": 0,
+  "srs_drop": 0,
+  "srs_residual": 0
+ }
+}

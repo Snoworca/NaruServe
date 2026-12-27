@@ -16,7 +16,7 @@ for i,l in enumerate(lanes,1):
    "lane_plan":f"{ROOT}/{SD}/lanes.lock.json","write_set":l['writeSet'],"requirements":rq,"node_title":node['title'],"done_when":node.get('done_when'),
    "verification_cmd":"./gradlew -PtinyHttpdFromMaven=true build","regression_baseline":f"{ROOT}/{WR}waves/regression-baseline.json",
    "queue":q,"manifest":f"{wt}/.kiwi/lane-manifest.json","trailers":{"Orch-Run":R,"Orch-Wave":str(n),"Orch-Stage":str(s),"Orch-Lane":lid},
-   "kiwi_pm_args":f"--req-filter {{REQ}} --run-id {R}-{w}-{{req}} --session-suffix w{n}s{s}l{i} --no-final --no-pipeline-emit --commit-lane-work --defer-srs-mutation {q} --regression-baseline {ROOT}/{WR}waves/regression-baseline.json --loops 20",
+   "kiwi_pm_args":f"--req-filter {','.join(rq)} --run-id {R}-{w} --session-suffix w{n}s{s}l{i} --no-final --no-pipeline-emit --commit-lane-work --defer-srs-mutation {q} --regression-baseline {ROOT}/{WR}waves/regression-baseline.json --loops 20",
    "review_args":f"--base {base} --head HEAD --req-filter {','.join(rq)} --no-pipeline-emit --keep-clean-code --loops 20",
    "prd":f"{ROOT}/docs/prd/2026-12-27.large-file-server.prd.md","design":f"{ROOT}/{WR}design/00.design.md","brief":f"{ROOT}/{WR}waves/00.worker-brief.md"}
   cp=f"{SD}/{lid}.dispatch.json"; json.dump(card,open(cp,"w"),indent=1,ensure_ascii=False)

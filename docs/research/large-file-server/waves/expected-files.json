@@ -1,0 +1,447 @@
+{
+ "CON-BUILD-022": [
+  "build.gradle",
+  "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+  "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+  "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java"
+ ],
+ "CON-BUILD-023": [
+  "build.gradle",
+  "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+  {
+   "path": "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java",
+   "new": true
+  }
+ ],
+ "IR-HTTP-015": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/HttpAdapter.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/AppFactory.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/spi/HttpAdapterSpiTest.java"
+ ],
+ "FR-ENGINE-015": [
+  "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/TinyHttpdAdapter.java",
+  "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/AdapterSurfaceTest.java",
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TlsAdapterTest.java",
+   "new": true
+  }
+ ],
+ "FR-ENGINE-016": [
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TlsSocketTest.java",
+   "new": true
+  },
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TestCertificates.java",
+   "new": true
+  }
+ ],
+ "SEC-FLOW-017": [
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TlsAuthSocketTest.java",
+   "new": true
+  }
+ ],
+ "FR-DX-015": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ServerUrls.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppStarter.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/ServerUrlsTest.java",
+   "new": true
+  }
+ ],
+ "FR-DX-016": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/RestApp.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppFactoryLoader.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppStarter.java",
+  "NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/DefaultAppFactory.java",
+  "NaruServe/src/main/resources/META-INF/proguard/naruserve-bootstrap.pro",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/ConsumerRulesTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppFactoryLoaderTest.java",
+  "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/StartKotlinTest.kt",
+  "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultAppFactoryTest.java"
+ ],
+ "OPS-ENGINE-003": [
+  "docs/api/defaults.md",
+  "docs/api/en/defaults.md",
+  "docs/api/app.md",
+  "docs/api/en/app.md",
+  "docs/api/servlet.md",
+  "docs/api/en/servlet.md",
+  "README.md",
+  "README.ko.md",
+  "build.gradle",
+  "docs/release/release-notes.md",
+  {
+   "path": "docs/release/0.13.0-release-notes.md",
+   "new": true
+  },
+  {
+   "path": "docs/release/0.13.0-release-notes.ko.md",
+   "new": true
+  },
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpDocsTest.java",
+  "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java"
+ ],
+ "OPS-AUTH-034": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+  "docs/api/auth.md",
+  "docs/api/en/auth.md",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java",
+   "new": true
+  }
+ ],
+ "IR-APP-010": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/RestApp.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/RawBodyLimitTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/JsonApiTest.java",
+  "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawBodyLimitKotlinTest.kt"
+ ],
+ "FR-HTTP-038": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java",
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LargeBodyLongRunningTest.java",
+   "new": true
+  }
+ ],
+ "FR-PROXY-023": [
+  "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/Proxy.java",
+  "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyOptionsTest.java",
+  "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java",
+  {
+   "path": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyLargeBodyLongRunningTest.java",
+   "new": true
+  }
+ ],
+ "OPS-DX-012": [
+  "docs/api/request.md",
+  "docs/api/en/request.md",
+  "docs/api/app.md",
+  "docs/api/en/app.md",
+  "docs/api/defaults.md",
+  "docs/api/en/defaults.md",
+  "docs/api/proxy.md",
+  "docs/api/en/proxy.md",
+  "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawRequestDocsKotlinTest.kt",
+  "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyDocsKotlinTest.kt",
+  "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java"
+ ],
+ "IR-MULTIPART-003": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/MultipartOptions.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/MultipartApiTest.java"
+ ],
+ "FR-MULTIPART-007": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultUploadFile.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartParser.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/UploadFile.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartParserTest.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartFailureCleanupTest.java",
+   "new": true
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartLongRunningTest.java",
+   "new": true
+  }
+ ],
+ "OPS-MULTIPART-002": [
+  "docs/api/multipart.md",
+  "docs/api/en/multipart.md",
+  "docs/api/defaults.md",
+  "docs/api/en/defaults.md"
+ ],
+ "FR-HTTP-039": [
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+   "new": true
+  },
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+   "new": true
+  }
+ ],
+ "IR-HTTP-016": [
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/ContentSource.java",
+   "new": true
+  },
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+  "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+   "new": true
+  }
+ ],
+ "FR-STATIC-013": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java",
+   "new": true
+  },
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceLongRunningTest.java",
+   "new": true
+  }
+ ],
+ "FR-STATIC-014": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceMetadataTest.java",
+   "new": true
+  }
+ ],
+ "REL-STATIC-001": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceCloseTest.java",
+   "new": true
+  }
+ ],
+ "OPS-DX-013": [
+  "docs/api/response.md",
+  "docs/api/en/response.md",
+  "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java"
+ ],
+ "FR-STATIC-012": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/StaticPreconditionTest.java",
+   "new": true
+  },
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/PreconditionSocketTest.java",
+   "new": true
+  }
+ ],
+ "IR-HTTP-017": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+  "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+   "new": true
+  }
+ ],
+ "OPS-DX-014": [
+  "docs/api/static.md",
+  "docs/api/en/static.md",
+  "docs/api/request.md",
+  "docs/api/en/request.md",
+  "docs/api/response.md",
+  "docs/api/en/response.md",
+  "docs/api/express-migration.md",
+  "docs/api/en/express-migration.md",
+  "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java"
+ ],
+ "IR-HTTP-018": [
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/ProgressListener.java",
+   "new": true
+  },
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+  "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt"
+ ],
+ "FR-HTTP-040": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferCoverageTest.java",
+   "new": true
+  }
+ ],
+ "PERF-HTTP-001": [
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferThrottle.java",
+   "new": true
+  },
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+   "new": true
+  }
+ ],
+ "FR-HTTP-041": [
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferProgress.java",
+   "new": true
+  },
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferProgressTest.java",
+   "new": true
+  }
+ ],
+ "REL-HTTP-001": [
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferThrottle.java",
+   "new": true
+  },
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ThrottleSocketTest.java",
+   "new": true
+  }
+ ],
+ "OPS-DX-015": [
+  "docs/api/response.md",
+  "docs/api/en/response.md",
+  "docs/api/request.md",
+  "docs/api/en/request.md",
+  "docs/api/express-migration.md",
+  "docs/api/en/express-migration.md",
+  "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java"
+ ],
+ "FR-AUTH-011": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/ExtensionMethodAuthTest.java",
+   "new": true
+  }
+ ],
+ "IR-APIKEY-006": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicPaths.java",
+   "new": true
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicAuthOptionTest.java",
+   "new": true
+  }
+ ],
+ "SEC-APIKEY-012": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicPaths.java",
+   "new": true
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicPathsTest.java",
+   "new": true
+  }
+ ],
+ "SEC-APIKEY-013": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ApiKeyCredentials.java",
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicCredentials.java",
+   "new": true
+  },
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCredentialsTest.java",
+   "new": true
+  }
+ ],
+ "SEC-FLOW-016": [
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicCredentials.java",
+   "new": true
+  },
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/TransportCredentials.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+   "new": true
+  }
+ ],
+ "IR-FLOW-004": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicPaths.java",
+   "new": true
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicChallengeTest.java",
+   "new": true
+  }
+ ],
+ "SEC-FLOW-018": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/Wave7CsrfTest.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/CookieCsrfMethodsTest.java",
+   "new": true
+  }
+ ],
+ "SEC-FLOW-019": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/Origins.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicOriginTest.java",
+   "new": true
+  }
+ ],
+ "FR-FLOW-010": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+   "new": true
+  }
+ ],
+ "OPS-AUTH-035": [
+  "docs/api/auth.md",
+  "docs/api/en/auth.md",
+  "docs/api/express-migration.md",
+  "docs/api/en/express-migration.md",
+  {
+   "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/utils/auth/BasicAuthKotlinTest.kt",
+   "new": true
+  },
+  "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java"
+ ],
+ "OPS-REL-018": [
+  "docs/api/servlet.md",
+  "docs/api/en/servlet.md",
+  {
+   "path": "docs/release/0.13.0-release-notes.md",
+   "new": true
+  },
+  {
+   "path": "docs/release/0.13.0-release-notes.ko.md",
+   "new": true
+  },
+  "src/test/java/com/snoworca/naruserve/docs/ReleaseNotesDocsTest.java",
+  {
+   "path": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LargeFileFeaturesServletTest.java",
+   "new": true
+  }
+ ],
+ "OPS-REL-019": [
+  {
+   "path": "src/test/java/com/snoworca/naruserve/docs/ReleaseReadinessTest.java",
+   "new": true
+  },
+  "THIRD-PARTY-LICENSES.md"
+ ]
+}

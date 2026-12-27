@@ -1,0 +1,3235 @@
+{
+ "evaluator": "verify-pass-2",
+ "iter": 2,
+ "partition": "all",
+ "prd_items": [
+  {
+   "id": "PRD-1",
+   "kind": "intent",
+   "verdict": "accepted",
+   "refs": [
+    "IR-MULTIPART-003#AC-3",
+    "FR-FLOW-010#AC-4",
+    "FR-PROXY-023#AC-2"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-2",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-ENGINE-015#AC-1",
+    "FR-ENGINE-015#AC-2",
+    "FR-ENGINE-015#AC-3"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-3",
+   "kind": "exclusion",
+   "verdict": "respected",
+   "refs": [
+    "IR-HTTP-015#AC-4"
+   ],
+   "note": "Core carries only isSecure(); TLS configuration stays in the adapter constructor."
+  },
+  {
+   "id": "PRD-4",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-015#AC-1",
+    "IR-HTTP-015#AC-4",
+    "FR-ENGINE-015#AC-6",
+    "FR-DX-015#AC-1",
+    "FR-DX-015#AC-2",
+    "FR-DX-015#AC-4",
+    "FR-DX-015#AC-5"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-5",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "CON-BUILD-022#AC-1",
+    "CON-BUILD-022#AC-2",
+    "FR-ENGINE-015#AC-1"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-6",
+   "kind": "exclusion",
+   "verdict": "respected",
+   "refs": [
+    "OPS-ENGINE-003#AC-2"
+   ],
+   "note": "The app supplies and renews its certificate."
+  },
+  {
+   "id": "PRD-7",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-ENGINE-016#AC-1",
+    "FR-DX-016#AC-8"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-8",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-ENGINE-016#AC-2",
+    "FR-ENGINE-016#AC-3"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-9",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-DX-015#AC-1",
+    "FR-DX-015#AC-4",
+    "FR-DX-016#AC-8"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-10",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-ENGINE-015#AC-5",
+    "FR-DX-015#AC-2",
+    "FR-DX-015#AC-5",
+    "FR-DX-016#AC-7",
+    "SEC-FLOW-017#AC-4"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-11",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-FLOW-017#AC-1",
+    "SEC-FLOW-017#AC-2"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-12",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-1",
+    "IR-APP-010#AC-1",
+    "IR-APP-010#AC-2",
+    "OPS-DX-012#AC-1",
+    "OPS-DX-012#AC-2"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-13",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-APP-010#AC-3",
+    "IR-APP-010#AC-4",
+    "OPS-DX-012#AC-2",
+    "OPS-DX-012#AC-3"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-14",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-1",
+    "IR-APP-010#AC-2"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-15",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-PROXY-023#AC-4",
+    "FR-PROXY-023#AC-5"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-16",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-4",
+    "FR-HTTP-038#AC-5",
+    "FR-PROXY-023#AC-4",
+    "FR-PROXY-023#AC-5"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-17",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-4",
+    "FR-HTTP-038#AC-5",
+    "FR-HTTP-038#AC-7"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-18",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-6",
+    "FR-PROXY-023#AC-6"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-19",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-038#AC-2",
+    "FR-HTTP-038#AC-3",
+    "FR-HTTP-040#AC-10",
+    "FR-PROXY-023#AC-7"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-20",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-016#AC-1",
+    "IR-HTTP-016#AC-2",
+    "IR-HTTP-016#AC-3",
+    "IR-HTTP-016#AC-4",
+    "OPS-DX-013#AC-1"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-21",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-013#AC-1"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-22",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-016#AC-6",
+    "OPS-DX-013#AC-5"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-23",
+   "kind": "exclusion",
+   "verdict": "respected",
+   "refs": [
+    "OPS-DX-013#AC-4"
+   ],
+   "note": "Several ranges give the full 200."
+  },
+  {
+   "id": "PRD-24",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-013#AC-1",
+    "FR-STATIC-013#AC-2",
+    "FR-STATIC-013#AC-3",
+    "REL-STATIC-001#AC-6",
+    "OPS-DX-013#AC-4"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-25",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-013#AC-4",
+    "OPS-DX-013#AC-2"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-26",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-040#AC-9",
+    "REL-STATIC-001#AC-1",
+    "REL-STATIC-001#AC-2",
+    "REL-STATIC-001#AC-3",
+    "REL-STATIC-001#AC-4",
+    "REL-STATIC-001#AC-5",
+    "REL-STATIC-001#AC-6",
+    "REL-STATIC-001#AC-7",
+    "OPS-DX-013#AC-3"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-27",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-013#AC-6",
+    "FR-STATIC-013#AC-7"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-28",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-013#AC-8",
+    "FR-STATIC-013#AC-9",
+    "OPS-DX-013#AC-6"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-29",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-MULTIPART-003#AC-1",
+    "IR-MULTIPART-003#AC-2",
+    "OPS-MULTIPART-002#AC-1",
+    "OPS-MULTIPART-002#AC-2"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-30",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-MULTIPART-003#AC-4"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-31",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-MULTIPART-007#AC-1"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-32",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-MULTIPART-007#AC-2"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-33",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-MULTIPART-007#AC-3",
+    "FR-MULTIPART-007#AC-4",
+    "FR-MULTIPART-007#AC-5",
+    "FR-MULTIPART-007#AC-6",
+    "FR-MULTIPART-007#AC-9",
+    "OPS-MULTIPART-002#AC-6"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-34",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-APIKEY-006#AC-1",
+    "IR-APIKEY-006#AC-2",
+    "SEC-APIKEY-012#AC-1"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-35",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-APIKEY-013#AC-5",
+    "SEC-APIKEY-013#AC-6",
+    "SEC-APIKEY-013#AC-7",
+    "SEC-APIKEY-013#AC-8",
+    "SEC-APIKEY-013#AC-9"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-36",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-FLOW-016#AC-1",
+    "FR-FLOW-010#AC-1",
+    "FR-FLOW-010#AC-2",
+    "FR-FLOW-010#AC-3"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-37",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-APIKEY-013#AC-1",
+    "SEC-APIKEY-013#AC-2",
+    "SEC-APIKEY-013#AC-4",
+    "SEC-APIKEY-013#AC-10"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-38",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-FLOW-004#AC-1",
+    "IR-FLOW-004#AC-2",
+    "IR-FLOW-004#AC-3",
+    "IR-FLOW-004#AC-4",
+    "IR-FLOW-004#AC-5",
+    "IR-FLOW-004#AC-6"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-39",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-APIKEY-012#AC-1",
+    "SEC-APIKEY-012#AC-2",
+    "SEC-APIKEY-012#AC-3"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-40",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-APIKEY-013#AC-4",
+    "SEC-APIKEY-013#AC-5",
+    "SEC-APIKEY-013#AC-6",
+    "SEC-APIKEY-013#AC-7"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-41",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-FLOW-004#AC-7"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-42",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-FLOW-018",
+    "SEC-FLOW-019#AC-1",
+    "SEC-FLOW-019#AC-2",
+    "SEC-FLOW-019#AC-3",
+    "SEC-FLOW-019#AC-4",
+    "SEC-FLOW-019#AC-5",
+    "SEC-FLOW-019#AC-6",
+    "SEC-FLOW-019#AC-7",
+    "SEC-FLOW-019#AC-8"
+   ],
+   "note": "The item asks for a rule to be set and tested; the cited criteria set it and cite the item in their fills clauses."
+  },
+  {
+   "id": "PRD-43",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-FLOW-016#AC-2",
+    "SEC-FLOW-016#AC-3",
+    "SEC-FLOW-016#AC-4",
+    "SEC-FLOW-016#AC-5"
+   ],
+   "note": "The item asks for a rule to be set and tested; the cited criteria set it and cite the item in their fills clauses."
+  },
+  {
+   "id": "PRD-44",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-039#AC-7",
+    "FR-STATIC-012#AC-1",
+    "FR-STATIC-012#AC-2",
+    "FR-STATIC-012#AC-3"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-45",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-017#AC-1",
+    "IR-HTTP-017#AC-2",
+    "IR-HTTP-018#AC-9",
+    "IR-HTTP-018#AC-10"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-46",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-017#AC-9",
+    "FR-STATIC-012#AC-4",
+    "FR-STATIC-012#AC-5",
+    "FR-STATIC-012#AC-6",
+    "FR-STATIC-012#AC-7"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-47",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-039#AC-1",
+    "FR-HTTP-039#AC-2",
+    "FR-HTTP-039#AC-3",
+    "FR-HTTP-039#AC-4",
+    "FR-HTTP-039#AC-5"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-48",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-039#AC-6"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-49",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-STATIC-012#AC-8",
+    "FR-STATIC-012#AC-9"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-50",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-018#AC-2",
+    "IR-HTTP-018#AC-3",
+    "IR-HTTP-018#AC-9",
+    "IR-HTTP-018#AC-10",
+    "FR-HTTP-040#AC-4",
+    "FR-HTTP-040#AC-5",
+    "FR-HTTP-040#AC-6",
+    "FR-HTTP-040#AC-7",
+    "FR-HTTP-040#AC-9"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-51",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-040#AC-8"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-52",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "PERF-HTTP-001#AC-1",
+    "PERF-HTTP-001#AC-2",
+    "PERF-HTTP-001#AC-3",
+    "PERF-HTTP-001#AC-4",
+    "PERF-HTTP-001#AC-5",
+    "PERF-HTTP-001#AC-6"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-53",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-018#AC-1",
+    "FR-HTTP-041#AC-1",
+    "FR-HTTP-041#AC-2",
+    "FR-HTTP-041#AC-3",
+    "FR-HTTP-041#AC-7",
+    "FR-HTTP-041#AC-8"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-54",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "FR-HTTP-041#AC-9",
+    "FR-HTTP-041#AC-10"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-55",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "REL-HTTP-001#AC-5",
+    "REL-HTTP-001#AC-6",
+    "REL-HTTP-001#AC-7",
+    "REL-HTTP-001#AC-8",
+    "REL-HTTP-001#AC-9",
+    "REL-HTTP-001#AC-10"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-56",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "REL-HTTP-001#AC-1",
+    "REL-HTTP-001#AC-2",
+    "REL-HTTP-001#AC-3",
+    "REL-HTTP-001#AC-4"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-57",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "IR-HTTP-015#AC-5",
+    "FR-HTTP-038#AC-9",
+    "IR-HTTP-016#AC-8",
+    "IR-HTTP-016#AC-9",
+    "IR-HTTP-017#AC-11",
+    "IR-HTTP-018#AC-11",
+    "FR-ENGINE-015#AC-8",
+    "OPS-ENGINE-003#AC-1",
+    "OPS-ENGINE-003#AC-3",
+    "FR-MULTIPART-007#AC-10",
+    "OPS-MULTIPART-002#AC-1",
+    "OPS-MULTIPART-002#AC-6",
+    "OPS-MULTIPART-002#AC-7",
+    "OPS-REL-019#AC-10",
+    "FR-DX-016#AC-9",
+    "OPS-DX-012#AC-1",
+    "OPS-DX-012#AC-2",
+    "OPS-DX-012#AC-4",
+    "OPS-DX-012#AC-6",
+    "OPS-DX-013#AC-1",
+    "OPS-DX-013#AC-2",
+    "OPS-DX-013#AC-3",
+    "OPS-DX-013#AC-4",
+    "OPS-DX-013#AC-7",
+    "OPS-DX-014#AC-1",
+    "OPS-DX-014#AC-2",
+    "OPS-DX-014#AC-3",
+    "OPS-DX-014#AC-5",
+    "OPS-DX-014#AC-6",
+    "OPS-DX-015#AC-1",
+    "OPS-DX-015#AC-2",
+    "OPS-DX-015#AC-3",
+    "OPS-DX-015#AC-4",
+    "OPS-DX-015#AC-5",
+    "OPS-DX-015#AC-6",
+    "OPS-DX-015#AC-7",
+    "OPS-AUTH-034#AC-3",
+    "OPS-AUTH-035#AC-1",
+    "OPS-AUTH-035#AC-2",
+    "OPS-AUTH-035#AC-3",
+    "OPS-AUTH-035#AC-4",
+    "OPS-AUTH-035#AC-5",
+    "OPS-AUTH-035#AC-6",
+    "SEC-APIKEY-013#AC-10",
+    "FR-PROXY-023#AC-8"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-58",
+   "kind": "exclusion",
+   "verdict": "respected",
+   "refs": [
+    "OPS-DX-013#AC-4"
+   ],
+   "note": "No 0.13.0 requirement adds multi-range, gzip or sendfile responses."
+  },
+  {
+   "id": "PRD-59",
+   "kind": "exclusion",
+   "verdict": "respected",
+   "refs": [
+    "OPS-ENGINE-003#AC-2"
+   ],
+   "note": "No certificate issuing or renewal and no WebDAV protocol; FR-AUTH-011 only lets extension methods through auth."
+  },
+  {
+   "id": "PRD-60",
+   "kind": "goal",
+   "verdict": "accepted",
+   "refs": [
+    "CON-BUILD-023#AC-5",
+    "FR-STATIC-012#AC-10",
+    "OPS-REL-019#AC-11",
+    "OPS-REL-019#AC-12"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-61",
+   "kind": "goal",
+   "verdict": "accepted",
+   "refs": [
+    "CON-BUILD-023#AC-5",
+    "IR-HTTP-016#AC-7",
+    "OPS-REL-019#AC-1",
+    "OPS-REL-019#AC-2",
+    "OPS-REL-019#AC-3",
+    "OPS-REL-019#AC-4"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-62",
+   "kind": "goal",
+   "verdict": "accepted",
+   "refs": [
+    "OPS-ENGINE-003#AC-1",
+    "OPS-ENGINE-003#AC-7",
+    "OPS-MULTIPART-002#AC-2",
+    "OPS-REL-018#AC-1",
+    "OPS-REL-018#AC-2",
+    "OPS-REL-018#AC-3",
+    "OPS-REL-018#AC-4",
+    "OPS-REL-018#AC-5",
+    "OPS-REL-018#AC-9",
+    "OPS-DX-012#AC-3",
+    "OPS-DX-014#AC-1",
+    "OPS-DX-014#AC-2",
+    "OPS-DX-014#AC-3",
+    "OPS-DX-014#AC-5",
+    "OPS-DX-014#AC-6",
+    "OPS-DX-015#AC-1",
+    "OPS-DX-015#AC-2",
+    "OPS-DX-015#AC-3",
+    "OPS-DX-015#AC-4",
+    "OPS-DX-015#AC-5",
+    "OPS-DX-015#AC-6",
+    "OPS-DX-015#AC-7",
+    "OPS-AUTH-034#AC-3"
+   ],
+   "note": "Accepted; the change notice list in OPS-REL-018 AC-5 is incomplete, see finding."
+  },
+  {
+   "id": "PRD-63",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "SEC-FLOW-016#AC-1",
+    "FR-FLOW-010#AC-1",
+    "FR-FLOW-010#AC-2",
+    "FR-FLOW-010#AC-3"
+   ],
+   "note": ""
+  },
+  {
+   "id": "PRD-64",
+   "kind": "in-scope",
+   "verdict": "accepted",
+   "refs": [
+    "OPS-REL-018#AC-6",
+    "OPS-REL-019#AC-5",
+    "OPS-REL-019#AC-6",
+    "OPS-REL-019#AC-7",
+    "OPS-REL-019#AC-8"
+   ],
+   "note": "Accepted through OPS-REL-019 (readiness). Open second step: version bump, merge to main and Maven Central publication still need their own 0.13.0 requirements after the run (design D-004, OPS-REL-019 Rationale)."
+  },
+  {
+   "id": "PRD-65",
+   "kind": "proposal",
+   "verdict": "not-applicable",
+   "refs": [
+    "IR-APP-010",
+    "FR-HTTP-038"
+   ],
+   "note": "Unconfirmed proposal; the requirements rest on fills clauses or confirmed items, not on it."
+  },
+  {
+   "id": "PRD-66",
+   "kind": "proposal",
+   "verdict": "not-applicable",
+   "refs": [
+    "IR-MULTIPART-003"
+   ],
+   "note": "Unconfirmed proposal; the requirements rest on fills clauses or confirmed items, not on it."
+  },
+  {
+   "id": "PRD-67",
+   "kind": "proposal",
+   "verdict": "not-applicable",
+   "refs": [
+    "FR-PROXY-023"
+   ],
+   "note": "Unconfirmed proposal; the requirements rest on fills clauses or confirmed items, not on it."
+  },
+  {
+   "id": "PRD-68",
+   "kind": "proposal",
+   "verdict": "not-applicable",
+   "refs": [
+    "SEC-FLOW-016"
+   ],
+   "note": "Unconfirmed proposal; the requirements rest on fills clauses or confirmed items, not on it."
+  },
+  {
+   "id": "PRD-69",
+   "kind": "proposal",
+   "verdict": "not-applicable",
+   "refs": [
+    "SEC-FLOW-019"
+   ],
+   "note": "Unconfirmed proposal; the requirements rest on fills clauses or confirmed items, not on it."
+  }
+ ],
+ "srs_items": [
+  {
+   "id": "CON-BUILD-022",
+   "verdict": "grounded",
+   "basis": "PRD-5",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-022#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-5",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-022#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-5",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-022#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / hole / the issue leaves the exposure range open, so apps on naruserve alone do not receive TinyHttpd at compile time",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-022#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / contradiction / the present rule bans TinyHttpd on every other compile classpath, which an api dependency makes too broad for the modules that use the adapter",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-022#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / contradiction / the present rule bans TinyHttpd on every other compile classpath, which an api dependency makes too broad for the modules that use the adapter",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-022#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / contradiction / the present rule bans TinyHttpd on every other compile classpath, which an api dependency makes too broad for the modules that use the adapter",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-023",
+   "verdict": "grounded",
+   "basis": "PRD-60, PRD-61",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-023#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-61 / hole / the completion condition asks for the whole test suite to pass, and size tests above 4 GiB would make the default build unusable without a task of their own",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-023#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-61 / hole / the completion condition asks for the whole test suite to pass, and size tests above 4 GiB would make the default build unusable without a task of their own",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-023#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-61 / hole / the completion condition asks for the whole test suite to pass, and size tests above 4 GiB would make the default build unusable without a task of their own",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-023#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-61 / hole / the completion condition asks for the whole test suite to pass, and size tests above 4 GiB would make the default build unusable without a task of their own",
+   "note": ""
+  },
+  {
+   "id": "CON-BUILD-023#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-61, PRD-60",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-015",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-015#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-4",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-015#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / the start line needs an app built from the bootstrap codec and logger with a given adapter, which only the bootstrap factory can create",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-015#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / existing apps must keep working and test adapters implement these types, so every addition is a default method",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-015#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-4",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-015#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-038",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-14, PRD-16, PRD-17, PRD-18, PRD-19, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-038#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-14",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-038#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-19",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-038#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-19",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-038#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-16, PRD-17",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-038#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-16, PRD-17",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-038#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-18",
+   "note": "fills: PRD-18 / hole / the issue gives no measure of a constant heap, so the 64 MiB heap of FR-PROXY-007 AC-7 is used"
+  },
+  {
+   "id": "FR-HTTP-038#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-17",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-038#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-60 / hole / size tests need a bounded cost",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-038#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-039",
+   "verdict": "grounded",
+   "basis": "PRD-44, PRD-47, PRD-48",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-039#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-47",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-039#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-47",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-039#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-47",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-039#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-47",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-039#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-47",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-039#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-48",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-039#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-44",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-039#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-48 / hole / the issue does not say what an unreadable date or an unknown modification time does, and RFC 9110 §13.1.4 ignores the header then",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-039#AC-9",
+   "verdict": "fills",
+   "basis": "fills: PRD-44 / defect / the present parser splits a tag at a comma inside its quotes, which an app-supplied tag may contain",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-016",
+   "verdict": "grounded",
+   "basis": "PRD-20, PRD-22, PRD-57, PRD-61",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-016#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-20",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-016#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-20",
+   "note": "fills: PRD-1 / hole / existing Response implementations must keep compiling"
+  },
+  {
+   "id": "IR-HTTP-016#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-20",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-016#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-20",
+   "note": "fills: PRD-20 / hole / a source has no file name, so the download name is the only name a type can come from"
+  },
+  {
+   "id": "IR-HTTP-016#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / the issue does not fix argument rules",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-016#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-22",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-016#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-61",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-016#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-016#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017",
+   "verdict": "grounded",
+   "basis": "PRD-45, PRD-46, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-45",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-45",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / a PUT to a new path has no validators and the issue does not say how a missing resource or a single missing validator is passed",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / a PUT to a new path has no validators and the issue does not say how a missing resource or a single missing validator is passed",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / the RFC 9110 evaluation order that PRD-44 names includes If-None-Match for writes",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / the RFC 9110 evaluation order that PRD-44 names includes If-None-Match for writes",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / the ETag derivation of res.file is internal, so an app cannot compute it",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / the ETag derivation of res.file is internal, so an app cannot compute it",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-46",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-10",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / WebDAV writes use method tokens outside the Method enum",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-11",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-017#AC-12",
+   "verdict": "fills",
+   "basis": "fills: PRD-45 / hole / the issue does not say what an invalid validator argument does, so the rule of FR-STATIC-014 AC-6 and AC-7 applies",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018",
+   "verdict": "grounded",
+   "basis": "PRD-45, PRD-50, PRD-53, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue does not fix argument rules",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue does not fix argument rules",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue does not fix argument rules",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / a transfer in progress has already fixed its settings",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / a transfer in progress has already fixed its settings",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-50, PRD-45",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-50, PRD-45",
+   "note": ""
+  },
+  {
+   "id": "IR-HTTP-018#AC-11",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-040",
+   "verdict": "grounded",
+   "basis": "PRD-19, PRD-26, PRD-50, PRD-51",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-040#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue says response body without listing the methods, and an event stream has no body to pace",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-040#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue says response body without listing the methods, and an event stream has no body to pace",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-040#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-50 / hole / the issue says response body without listing the methods, and an event stream has no body to pace",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-040#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-040#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-040#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-040#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-50",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-040#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-51",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-040#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-50, PRD-26",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-040#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-19",
+   "note": ""
+  },
+  {
+   "id": "PERF-HTTP-001",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": ""
+  },
+  {
+   "id": "PERF-HTTP-001#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": ""
+  },
+  {
+   "id": "PERF-HTTP-001#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": ""
+  },
+  {
+   "id": "PERF-HTTP-001#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": ""
+  },
+  {
+   "id": "PERF-HTTP-001#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": ""
+  },
+  {
+   "id": "PERF-HTTP-001#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": ""
+  },
+  {
+   "id": "PERF-HTTP-001#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-52",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-041",
+   "verdict": "grounded",
+   "basis": "PRD-53, PRD-54",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-041#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-041#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-041#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-041#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-53 / hole / the issue does not say when an upload that the app reads has ended",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-041#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-53 / hole / the engine buffers, so delivery to the client is not observable and the count has to be defined at the engine boundary",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-041#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-53 / hole / the engine buffers, so delivery to the client is not observable and the count has to be defined at the engine boundary",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-041#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-041#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-53",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-041#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-54",
+   "note": ""
+  },
+  {
+   "id": "FR-HTTP-041#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-54",
+   "note": ""
+  },
+  {
+   "id": "REL-HTTP-001",
+   "verdict": "grounded",
+   "basis": "PRD-55, PRD-56",
+   "note": ""
+  },
+  {
+   "id": "REL-HTTP-001#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-56",
+   "note": ""
+  },
+  {
+   "id": "REL-HTTP-001#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-56",
+   "note": ""
+  },
+  {
+   "id": "REL-HTTP-001#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-56",
+   "note": ""
+  },
+  {
+   "id": "REL-HTTP-001#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-56",
+   "note": ""
+  },
+  {
+   "id": "REL-HTTP-001#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": ""
+  },
+  {
+   "id": "REL-HTTP-001#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": ""
+  },
+  {
+   "id": "REL-HTTP-001#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": ""
+  },
+  {
+   "id": "REL-HTTP-001#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": ""
+  },
+  {
+   "id": "REL-HTTP-001#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": ""
+  },
+  {
+   "id": "REL-HTTP-001#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-55",
+   "note": ""
+  },
+  {
+   "id": "IR-APP-010",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-13, PRD-14",
+   "note": ""
+  },
+  {
+   "id": "IR-APP-010#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-12",
+   "note": ""
+  },
+  {
+   "id": "IR-APP-010#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-14",
+   "note": ""
+  },
+  {
+   "id": "IR-APP-010#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-13",
+   "note": ""
+  },
+  {
+   "id": "IR-APP-010#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-13",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-015",
+   "verdict": "grounded",
+   "basis": "PRD-2, PRD-4, PRD-5, PRD-10, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-015#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-2, PRD-5",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-015#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-2",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-015#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-2",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-015#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-2 / hole / the issue does not say whether the server limits apply to a TLS listener, and it is the same engine configuration with TLS added",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-015#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-10",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-015#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-4",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-015#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / contradiction / the present rule forbids every TlsConfig reference in the module, which the constructor makes too broad",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-015#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-016",
+   "verdict": "grounded",
+   "basis": "PRD-7, PRD-8",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-016#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-7",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-016#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-8",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-016#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-8",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-016#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-7 / hole / the issue does not address proxies in front of a TLS listener, so the existing trust rule applies",
+   "note": ""
+  },
+  {
+   "id": "FR-ENGINE-016#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-7 / hole / HTTPS tests need a certificate and no real credential may be used",
+   "note": ""
+  },
+  {
+   "id": "OPS-ENGINE-003",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-62, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-2 / hole / the issue does not say how plain HTTP and certificates are handled next to TLS",
+   "note": ""
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-5 / hole / the issue leaves the exposure range open, so a TLS app must be told which module to declare",
+   "note": ""
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-62 / contradiction / the release notes list TLS/WSS as excluded, which this target makes false",
+   "note": ""
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / the servlet adapter shares Core and the issues do not mention it",
+   "note": ""
+  },
+  {
+   "id": "OPS-ENGINE-003#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": ""
+  },
+  {
+   "id": "IR-MULTIPART-003",
+   "verdict": "grounded",
+   "basis": "PRD-1, PRD-29, PRD-30",
+   "note": ""
+  },
+  {
+   "id": "IR-MULTIPART-003#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-29",
+   "note": ""
+  },
+  {
+   "id": "IR-MULTIPART-003#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-29",
+   "note": ""
+  },
+  {
+   "id": "IR-MULTIPART-003#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-1",
+   "note": ""
+  },
+  {
+   "id": "IR-MULTIPART-003#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-30",
+   "note": ""
+  },
+  {
+   "id": "FR-MULTIPART-007",
+   "verdict": "grounded",
+   "basis": "PRD-31, PRD-32, PRD-33, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-31",
+   "note": "fills: PRD-60 / hole / size tests need a bounded cost, so one test alone stores a part of this size"
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-32",
+   "note": "fills: PRD-32 / hole / the issue gives no measure, so the 8 MiB bound of FR-MULTIPART-004 AC-2 is used"
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-33",
+   "note": ""
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-33",
+   "note": ""
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-33",
+   "note": ""
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-33",
+   "note": ""
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-33 / hole / a full disk today leaves a partial copy at the destination",
+   "note": ""
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-33 / hole / a full disk today leaves a partial copy at the destination",
+   "note": ""
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-33",
+   "note": ""
+  },
+  {
+   "id": "FR-MULTIPART-007#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-MULTIPART-002",
+   "verdict": "grounded",
+   "basis": "PRD-29, PRD-33, PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-29, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-29, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-31 / hole / the default temporary directory can be small or memory-backed",
+   "note": ""
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-31 / hole / the default temporary directory can be small or memory-backed",
+   "note": ""
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-31 / hole / the default temporary directory can be small or memory-backed",
+   "note": ""
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-33, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-MULTIPART-002#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-012",
+   "verdict": "grounded",
+   "basis": "PRD-44, PRD-46, PRD-49, PRD-60",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-012#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-44",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-012#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-44",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-012#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-44",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-012#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-46",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-012#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-46",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-012#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-46",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-012#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-46",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-012#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-49",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-012#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-49",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-012#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-60",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-013",
+   "verdict": "grounded",
+   "basis": "PRD-21, PRD-24, PRD-25, PRD-27, PRD-28",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-013#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-21, PRD-24",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-013#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-24",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-013#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-24",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-013#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-25",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-013#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-25 / hole / HEAD on a File opens the file today, which a remote source cannot afford",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-013#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-27",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-013#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-27",
+   "note": "fills: PRD-60 / hole / size tests need a bounded cost"
+  },
+  {
+   "id": "FR-STATIC-013#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-28",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-013#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-28",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-014",
+   "verdict": "fills",
+   "basis": "fills: PRD-24 / hole / the issue does not say what happens when a source changes while it is answered",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-014#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-24 / hole / the issue does not say what happens when a source changes while it is answered",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-014#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / the issue does not say how a source reports a missing validator",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-014#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / the issue does not say how a source reports a missing validator",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-014#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / some sources do not know their length",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-014#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / some sources do not know their length",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-014#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / the tag goes unchanged into a header and into comparisons",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-014#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-20 / hole / the tag goes unchanged into a header and into comparisons",
+   "note": ""
+  },
+  {
+   "id": "FR-STATIC-014#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-24 / hole / RFC 9110 requires strong comparison for If-Range (design D-030, D-037, D-038, D-039, D-040)",
+   "note": ""
+  },
+  {
+   "id": "REL-STATIC-001",
+   "verdict": "grounded",
+   "basis": "PRD-24, PRD-26",
+   "note": ""
+  },
+  {
+   "id": "REL-STATIC-001#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": ""
+  },
+  {
+   "id": "REL-STATIC-001#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": ""
+  },
+  {
+   "id": "REL-STATIC-001#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": ""
+  },
+  {
+   "id": "REL-STATIC-001#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": ""
+  },
+  {
+   "id": "REL-STATIC-001#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": ""
+  },
+  {
+   "id": "REL-STATIC-001#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-24, PRD-26",
+   "note": "fills: PRD-24 / hole / the issue does not say how a failing open is answered, so the File rule of 404 and 500 applies"
+  },
+  {
+   "id": "REL-STATIC-001#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-26",
+   "note": ""
+  },
+  {
+   "id": "REL-STATIC-001#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-26 / hole / the issue does not say what a failing close does",
+   "note": ""
+  },
+  {
+   "id": "REL-STATIC-001#AC-9",
+   "verdict": "fills",
+   "basis": "fills: PRD-27 / hole / the declared length is already committed when the mismatch appears (design D-033, D-034, D-035)",
+   "note": ""
+  },
+  {
+   "id": "REL-STATIC-001#AC-10",
+   "verdict": "fills",
+   "basis": "fills: PRD-27 / hole / the declared length is already committed when the mismatch appears (design D-033, D-034, D-035)",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-018",
+   "verdict": "grounded",
+   "basis": "PRD-62, PRD-64",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-018#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-018#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-018#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-018#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-018#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": "list incomplete against the statement, see finding"
+  },
+  {
+   "id": "OPS-REL-018#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-64",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-018#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / the servlet adapter shares Core and the issues do not mention it",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-018#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / the servlet adapter shares Core and the issues do not mention it",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-018#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-60, PRD-61, PRD-64",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-61",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-61",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-61",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-61",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-64",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-64",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-64",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-64",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-9",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / the request keeps existing apps working and test adapters implement these types",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-11",
+   "verdict": "grounded",
+   "basis": "PRD-60",
+   "note": ""
+  },
+  {
+   "id": "OPS-REL-019#AC-12",
+   "verdict": "grounded",
+   "basis": "PRD-60",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-015",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-9, PRD-10",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-015#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-9",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-015#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-10",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-015#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / hole / applications and tests implement ServerHandle themselves and must keep compiling with the same default url()",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-015#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-9",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-015#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-4, PRD-10",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-016",
+   "verdict": "grounded",
+   "basis": "PRD-7, PRD-9, PRD-10, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-016#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger",
+   "note": "conflicts with FR-APP-002 AC-5, see finding"
+  },
+  {
+   "id": "FR-DX-016#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-016#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-016#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-016#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-016#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-9 / hole / only start() writes the start line and it always uses the bootstrap adapter, so an https start line needs an entry point that takes the adapter and a bootstrap factory that supplies the codec and logger",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-016#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-10",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-016#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-9, PRD-7",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-016#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "FR-DX-016#AC-10",
+   "verdict": "fills",
+   "basis": "fills: PRD-2 / contradiction / IR-APP-002 AC-2, IR-ENGINE-001 AC-7, IR-STATIC-002 AC-5 and IR-APP-009 AC-5 list a method set without the two new static methods",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-012",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-13, PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-012#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-012#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-12, PRD-13, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-012#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-13, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-012#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": "fills: PRD-15 / hole / the 5 minute total timeout cuts large uploads and the engine drains only 64 KiB"
+  },
+  {
+   "id": "OPS-DX-012#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-15 / hole / the 5 minute total timeout cuts large uploads and the engine drains only 64 KiB",
+   "note": "too general, see finding"
+  },
+  {
+   "id": "OPS-DX-012#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-013",
+   "verdict": "grounded",
+   "basis": "PRD-20, PRD-22, PRD-24, PRD-25, PRD-26, PRD-28, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-013#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-20, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-013#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-25, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-013#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-26, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-013#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-24, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-013#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-22",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-013#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-28",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-013#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-014",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-014#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-014#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-014#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-014#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-46 / hole / check-then-write is not atomic and the issue does not say who closes that gap",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-014#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-014#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-015",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-015#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-015#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-015#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-015#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-015#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-015#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-DX-015#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "FR-AUTH-011",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work",
+   "note": ""
+  },
+  {
+   "id": "FR-AUTH-011#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work",
+   "note": ""
+  },
+  {
+   "id": "FR-AUTH-011#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work",
+   "note": ""
+  },
+  {
+   "id": "FR-AUTH-011#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work",
+   "note": ""
+  },
+  {
+   "id": "FR-AUTH-011#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work",
+   "note": ""
+  },
+  {
+   "id": "FR-AUTH-011#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work",
+   "note": ""
+  },
+  {
+   "id": "FR-AUTH-011#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-1 / defect / Request.method() throws for tokens outside the Method enum and Auth.handle calls it before reading credentials, so a WebDAV server behind app.use(auth) cannot work",
+   "note": ""
+  },
+  {
+   "id": "OPS-AUTH-034",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": "conflicts with the OPS-AUTH-004 statement, see finding"
+  },
+  {
+   "id": "OPS-AUTH-034#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-11 / contradiction / the present WARN and its requirement name three ways out and leave out the adapter's own TLS, which this target adds",
+   "note": ""
+  },
+  {
+   "id": "OPS-AUTH-034#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-11 / contradiction / the present WARN and its requirement name three ways out and leave out the adapter's own TLS, which this target adds",
+   "note": ""
+  },
+  {
+   "id": "OPS-AUTH-034#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-57, PRD-62",
+   "note": ""
+  },
+  {
+   "id": "OPS-AUTH-035",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-AUTH-035#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-AUTH-035#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-AUTH-035#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-AUTH-035#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-AUTH-035#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "OPS-AUTH-035#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-016",
+   "verdict": "grounded",
+   "basis": "PRD-36, PRD-63",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-016#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-36, PRD-63",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-016#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-43 / hole / the request asks for a rule and names none, and the existing rule for several credentials applies",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-016#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-43 / hole / the request asks for a rule and names none, and the existing rule for several credentials applies",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-016#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-43 / hole / the request asks for a rule and names none, and the existing rule for several credentials applies",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-016#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-43 / hole / the request asks for a rule and names none, and the existing rule for several credentials applies",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-016#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / public paths attach optional credentials today",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-016#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / public paths attach optional credentials today",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-017",
+   "verdict": "grounded",
+   "basis": "PRD-10, PRD-11",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-017#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-11",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-017#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-11",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-017#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-7 / hole / the issue does not address a proxy in front of a TLS listener that received the request in plain text",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-017#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-10",
+   "note": ""
+  },
+  {
+   "id": "IR-FLOW-004",
+   "verdict": "grounded",
+   "basis": "PRD-38, PRD-41",
+   "note": ""
+  },
+  {
+   "id": "IR-FLOW-004#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": ""
+  },
+  {
+   "id": "IR-FLOW-004#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": ""
+  },
+  {
+   "id": "IR-FLOW-004#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": ""
+  },
+  {
+   "id": "IR-FLOW-004#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": ""
+  },
+  {
+   "id": "IR-FLOW-004#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": ""
+  },
+  {
+   "id": "IR-FLOW-004#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": ""
+  },
+  {
+   "id": "IR-FLOW-004#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-41",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-018",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-018#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-018#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-018#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-018#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-018#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-018#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / defect / once extension methods pass through auth, the present four-method list would accept MOVE, COPY and MKCOL from a cross-site page with the cookie",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-019",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-019#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": "conflicts with SEC-AUTH-002 AC-4, see finding"
+  },
+  {
+   "id": "SEC-FLOW-019#AC-2",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-019#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-019#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-019#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-019#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-019#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / hole / the issue asks for a cross-origin rule and names none, ordinary WebDAV clients send neither Origin nor X-CSRF-Token, and trustedOrigins serves cookie transport only today",
+   "note": ""
+  },
+  {
+   "id": "SEC-FLOW-019#AC-8",
+   "verdict": "fills",
+   "basis": "fills: PRD-42 / contradiction / SEC-FLOW-006 AC-6 lets every API-key-authenticated write pass",
+   "note": ""
+  },
+  {
+   "id": "FR-FLOW-010",
+   "verdict": "grounded",
+   "basis": "PRD-1, PRD-36, PRD-63",
+   "note": ""
+  },
+  {
+   "id": "FR-FLOW-010#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-36, PRD-63",
+   "note": ""
+  },
+  {
+   "id": "FR-FLOW-010#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-36, PRD-63",
+   "note": ""
+  },
+  {
+   "id": "FR-FLOW-010#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-36, PRD-63",
+   "note": ""
+  },
+  {
+   "id": "FR-FLOW-010#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-1",
+   "note": ""
+  },
+  {
+   "id": "IR-APIKEY-006",
+   "verdict": "grounded",
+   "basis": "PRD-34",
+   "note": ""
+  },
+  {
+   "id": "IR-APIKEY-006#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-34",
+   "note": ""
+  },
+  {
+   "id": "IR-APIKEY-006#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-34",
+   "note": ""
+  },
+  {
+   "id": "IR-APIKEY-006#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / the issue does not say which settings are refused",
+   "note": ""
+  },
+  {
+   "id": "IR-APIKEY-006#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / the issue does not say which settings are refused",
+   "note": ""
+  },
+  {
+   "id": "IR-APIKEY-006#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / the issue does not say which settings are refused",
+   "note": ""
+  },
+  {
+   "id": "IR-APIKEY-006#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / the issue does not say which settings are refused",
+   "note": ""
+  },
+  {
+   "id": "IR-APIKEY-006#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / the issue does not say which settings are refused",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-012",
+   "verdict": "grounded",
+   "basis": "PRD-34, PRD-39",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-34, PRD-39",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-39",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-3",
+   "verdict": "grounded",
+   "basis": "PRD-39",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-4",
+   "verdict": "fills",
+   "basis": "fills: PRD-39 / hole / the issue does not say how a path is compared",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-5",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / those endpoints have their own credential rules",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-6",
+   "verdict": "fills",
+   "basis": "fills: PRD-34 / hole / those endpoints have their own credential rules",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-012#AC-7",
+   "verdict": "fills",
+   "basis": "fills: PRD-39 / contradiction / OPS-AUTH-008 AC-3 calls every scheme but Bearer and the key scheme unauthenticated",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013",
+   "verdict": "grounded",
+   "basis": "PRD-35, PRD-37, PRD-40, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-37",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-37",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-37 / hole / the issue does not say which key rules apply",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-37, PRD-40",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-35, PRD-40",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-35, PRD-40",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-35, PRD-40",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-35",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-9",
+   "verdict": "grounded",
+   "basis": "PRD-35",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-10",
+   "verdict": "grounded",
+   "basis": "PRD-37, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "SEC-APIKEY-013#AC-11",
+   "verdict": "fills",
+   "basis": "fills: PRD-40 / contradiction / OPS-AUTH-024 AC-9 and OPS-AUTH-028 AC-4 give every key failure its own message, which a uniform Basic answer cannot keep",
+   "note": ""
+  },
+  {
+   "id": "FR-PROXY-023",
+   "verdict": "grounded",
+   "basis": "PRD-1, PRD-15, PRD-16, PRD-18, PRD-19, PRD-57",
+   "note": ""
+  },
+  {
+   "id": "FR-PROXY-023#AC-1",
+   "verdict": "fills",
+   "basis": "fills: PRD-15 / hole / an unset proxy limit already inherits rawBodyLimit, so both settings take the same maximum",
+   "note": ""
+  },
+  {
+   "id": "FR-PROXY-023#AC-2",
+   "verdict": "grounded",
+   "basis": "PRD-1",
+   "note": ""
+  },
+  {
+   "id": "FR-PROXY-023#AC-3",
+   "verdict": "fills",
+   "basis": "fills: PRD-15 / hole / an unset proxy limit already inherits rawBodyLimit, so both settings take the same maximum",
+   "note": ""
+  },
+  {
+   "id": "FR-PROXY-023#AC-4",
+   "verdict": "grounded",
+   "basis": "PRD-15, PRD-16",
+   "note": ""
+  },
+  {
+   "id": "FR-PROXY-023#AC-5",
+   "verdict": "grounded",
+   "basis": "PRD-15, PRD-16",
+   "note": ""
+  },
+  {
+   "id": "FR-PROXY-023#AC-6",
+   "verdict": "grounded",
+   "basis": "PRD-18",
+   "note": ""
+  },
+  {
+   "id": "FR-PROXY-023#AC-7",
+   "verdict": "grounded",
+   "basis": "PRD-19",
+   "note": ""
+  },
+  {
+   "id": "FR-PROXY-023#AC-8",
+   "verdict": "grounded",
+   "basis": "PRD-57",
+   "note": ""
+  }
+ ],
+ "findings": [
+  {
+   "id": "incremental-delta-supersede-consistency-2-1",
+   "finding_hash": "b68d0de46885ad01645a46dfce944865ca05923d",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "FR-APP-002 AC-5 (live, verified, 05.application.srs.md): \"`RestApp.builder()` and `RestApp.create()` are the only public static methods of `com.snoworca.naruserve` that return a `RestApp` or its builder\". FR-DX-016 AC-1 (16.developer-experience.srs.md): \"Reflection finds on `RestApp` exactly two methods named `create`, `public static RestApp create()` and `public static RestApp create(HttpAdapter)`\"."
+   },
+   "axis": "incremental delta/supersede consistency",
+   "req_id": "FR-APP-002",
+   "evidence_path": "docs/spec/05.application.srs.md",
+   "description": "RestApp.create(HttpAdapter) is a third static method returning a RestApp, so FR-APP-002 AC-5 becomes false. FR-APP-001 AC-1 was expired for this same reason; this criterion was not. Its test (HttpApiSurfaceTest.sdsAc5_FR_APP_002_AC5_...) compares only a set of name->return type, so it stays green and does not reveal the conflict. Expire AC-5 and restate its still-true guard part (FR-HTTP-008 AC-5, frozen route table) with the new factory list.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "incremental-delta-supersede-consistency-2-2",
+   "finding_hash": "517c854c54321c660df938e01aa53b67817b1cec",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "SEC-AUTH-002 AC-4 (live, verified, 17.auth.srs.md): \"403 csrf_failed; HEADER mode performs no CSRF check\". SEC-FLOW-019 (19.auth-transport-and-endpoints.srs.md) AC-1: \"In each of HEADER, COOKIE and BOTH mode ... gets 403 `csrf_failed`\" and AC-7: \"The check runs at the CSRF step of the decision order\"."
+   },
+   "axis": "incremental delta/supersede consistency",
+   "req_id": "SEC-AUTH-002",
+   "evidence_path": "docs/spec/17.auth.srs.md",
+   "description": "SEC-FLOW-019 adds a csrf_failed Origin check in HEADER mode for Basic writes, so the parenthesis of SEC-AUTH-002 AC-4 is false once .basicAuth is used. SEC-FLOW-006 AC-6 was expired for the same change; this criterion was not. Expire and restate AC-4 with the HEADER clause limited to Bearer and API-key-scheme requests.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "incremental-delta-supersede-consistency-2-3",
+   "finding_hash": "46aca46812ee38ec2328c7c759f37e73dda564bb",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "OPS-AUTH-004 statement (live, verified): \"auth shall log one WARN per process that names the request's method and path and the three ways out\". OPS-AUTH-034 statement: \"auth shall log one WARN per process that names the request's method and path and four ways out\". Both in 17.auth.srs.md."
+   },
+   "axis": "incremental delta/supersede consistency",
+   "req_id": "OPS-AUTH-004",
+   "evidence_path": "docs/spec/17.auth.srs.md",
+   "description": "Two live statements define the same WARN with a different list. OPS-AUTH-004 was not narrowed, although other statements were narrowed to refer to their 0.13.0 successor. Its criteria stay true; only the statement needs to refer to OPS-AUTH-034.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "conflict-2-1",
+   "finding_hash": "ebc646fc4f3623f05cc72bd79dde68ae67f88d40",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "OPS-DX-012 AC-5: \"after a `413` the connection is closed\". FR-ENGINE-003 AC-7 (live, verified, 06.engine-adapter.srs.md): \"a body that no handler reads is drained by TinyHttpd up to 65536 bytes before the connection is reused or closed\". Code: TinyHttpd Connection.persistentAtCommit refuses keep-alive for an unread body only when body.remaining() > cfg.maxDrainBytes (default 64 * 1024), and DefaultResponse.afterFailure adds Connection: close only for 408."
+   },
+   "axis": "conflict",
+   "req_id": "OPS-DX-012",
+   "evidence_path": "docs/spec/16.developer-experience.srs.md",
+   "description": "The guides would state something false for small remainders: with at most 65536 unread bytes and a declared length, the connection is kept alive after a 413. Say that the connection is closed when more than 65536 bytes are still unread, so a client still sending a large body can see a reset (design D-024 says only the latter).",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "internal-coherence-2-1",
+   "finding_hash": "141700a50216e534a910c9452d4ec8b084b582ed",
+   "disposition": "keep",
+   "evidence": {
+    "kind": "contradicting-quotes",
+    "detail": "OPS-REL-018 statement: migration notes \"that list ... every behaviour an existing app can notice\"; its AC-5 names only the 412 on file responses, the deleted destination of a failed save and the wider cookie CSRF check. FR-AUTH-011 statement (17.auth.srs.md): a request with a method outside the Method enum \"gets the same authentication and access decisions as a request with an enum method instead of failing with 500\"."
+   },
+   "axis": "internal coherence",
+   "req_id": "OPS-REL-018",
+   "evidence_path": "docs/spec/15.release.srs.md",
+   "description": "AC-5 does not cover the statement: an existing app with app.use(auth) and a PROPFIND route changes from 500 to 401 or 200 without a code change, and no criterion requires the notes to say so. Add it to AC-5.",
+   "suggested_action": "fix_via_mcp"
+  },
+  {
+   "id": "incremental-delta-supersede-consistency-2-4",
+   "finding_hash": "611f9b86d3b3b06128922d5972d34c06f189ae18",
+   "disposition": "drop",
+   "evidence": {
+    "kind": "none",
+    "detail": "AC-5 calls `webSocket` the only added HttpExchange method, which was already outdated before this run (onAbort and others). 0.13.0 adds nothing to HttpExchange or StreamDrain."
+   },
+   "axis": "incremental delta/supersede consistency",
+   "req_id": "IR-WS-002",
+   "evidence_path": "docs/spec/11.websocket.srs.md",
+   "description": "Stale criterion, not caused by this target.",
+   "suggested_action": "escalate"
+  },
+  {
+   "id": "internal-coherence-2-2",
+   "finding_hash": "a5e4351bb8b4e8072bb58624e5a659f82e9ab53b",
+   "disposition": "drop",
+   "evidence": {
+    "kind": "none",
+    "detail": "OPS-REL-018 depends on OPS-ENGINE-003, whose AC-7 needs the same notes files; either requirement can create them."
+   },
+   "axis": "internal coherence",
+   "req_id": "OPS-ENGINE-003",
+   "evidence_path": "docs/spec/06.engine-adapter.srs.md",
+   "description": "Shared file between two requirements, no contradiction.",
+   "suggested_action": "escalate"
+  },
+  {
+   "id": "internal-coherence-2-3",
+   "finding_hash": "68b33236b7f6aa55b82eb3a2145d492f1e6c9460",
+   "disposition": "drop",
+   "evidence": {
+    "kind": "none",
+    "detail": "AC-3 needs the quote-aware tag parser of FR-HTTP-039 AC-9 without a depends_on link; either order can be implemented."
+   },
+   "axis": "internal coherence",
+   "req_id": "FR-STATIC-013",
+   "evidence_path": "docs/spec/10.static-files.srs.md",
+   "description": "Possible missing dependency, not shown to block anything.",
+   "suggested_action": "escalate"
+  },
+  {
+   "id": "AC-verifiability-2-1",
+   "finding_hash": "0ec20bf95af7f819ab218764bc2be440cfc852b1",
+   "disposition": "drop",
+   "evidence": {
+    "kind": "none",
+    "detail": "start on a secure adapter is reachable with a custom AppFactory provider or the internal AppStarter before FR-DX-016 exists."
+   },
+   "axis": "AC verifiability",
+   "req_id": "FR-DX-015",
+   "evidence_path": "docs/spec/16.developer-experience.srs.md",
+   "description": "AC-1 and AC-4 are testable as written.",
+   "suggested_action": "escalate"
+  }
+ ],
+ "summary": {
+  "kept": 5,
+  "dropped": 4,
+  "prd_fail": 0,
+  "prd_violated": 0,
+  "srs_drop": 0,
+  "srs_residual": 0
+ }
+}

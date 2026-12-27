@@ -1,0 +1,228 @@
+{
+ "modules": [
+  {
+   "module": "NaruServe-api",
+   "depends_on": []
+  },
+  {
+   "module": "NaruServe-servlet",
+   "depends_on": [
+    "NaruServe-api"
+   ]
+  },
+  {
+   "module": "NaruServe-tinyhttpd",
+   "depends_on": [
+    "NaruServe-api"
+   ]
+  },
+  {
+   "module": "NaruServe-gson",
+   "depends_on": [
+    "NaruServe-api"
+   ]
+  },
+  {
+   "module": "NaruServe",
+   "depends_on": [
+    "NaruServe-api",
+    "NaruServe-gson",
+    "NaruServe-tinyhttpd"
+   ]
+  },
+  {
+   "module": "NaruServe-kotlin",
+   "depends_on": [
+    "NaruServe"
+   ]
+  },
+  {
+   "module": "NaruServe-slf4j",
+   "depends_on": [
+    "NaruServe-api"
+   ]
+  },
+  {
+   "module": "NaruServe-filelog",
+   "depends_on": [
+    "NaruServe-api"
+   ]
+  },
+  {
+   "module": "NaruServe-logcat",
+   "depends_on": [
+    "NaruServe-api"
+   ]
+  },
+  {
+   "module": "NaruServe-proxy",
+   "depends_on": [
+    "NaruServe-api"
+   ]
+  },
+  {
+   "module": "NaruServe-android",
+   "depends_on": [
+    "NaruServe",
+    "NaruServe-logcat"
+   ]
+  },
+  {
+   "module": "NaruServe-build",
+   "depends_on": [
+    "NaruServe-api",
+    "NaruServe-gson",
+    "NaruServe-servlet"
+   ]
+  }
+ ],
+ "requirement_modules": {
+  "CON-BUILD-022": [
+   "NaruServe-build"
+  ],
+  "CON-BUILD-023": [
+   "NaruServe-build"
+  ],
+  "IR-HTTP-015": [
+   "NaruServe-api"
+  ],
+  "FR-ENGINE-015": [
+   "NaruServe-tinyhttpd"
+  ],
+  "FR-ENGINE-016": [
+   "NaruServe-tinyhttpd"
+  ],
+  "SEC-FLOW-017": [
+   "NaruServe-tinyhttpd"
+  ],
+  "FR-DX-015": [
+   "NaruServe-api"
+  ],
+  "FR-DX-016": [
+   "NaruServe",
+   "NaruServe-api"
+  ],
+  "OPS-ENGINE-003": [
+   "NaruServe-api",
+   "NaruServe-build"
+  ],
+  "OPS-AUTH-034": [
+   "NaruServe-api",
+   "NaruServe-build"
+  ],
+  "IR-APP-010": [
+   "NaruServe-api"
+  ],
+  "FR-HTTP-038": [
+   "NaruServe-api",
+   "NaruServe-tinyhttpd"
+  ],
+  "FR-PROXY-023": [
+   "NaruServe-proxy"
+  ],
+  "OPS-DX-012": [
+   "NaruServe-api",
+   "NaruServe-build",
+   "NaruServe-proxy"
+  ],
+  "IR-MULTIPART-003": [
+   "NaruServe-api"
+  ],
+  "FR-MULTIPART-007": [
+   "NaruServe-api"
+  ],
+  "OPS-MULTIPART-002": [
+   "NaruServe-build"
+  ],
+  "FR-HTTP-039": [
+   "NaruServe-api"
+  ],
+  "IR-HTTP-016": [
+   "NaruServe-api"
+  ],
+  "FR-STATIC-013": [
+   "NaruServe-api",
+   "NaruServe-tinyhttpd"
+  ],
+  "FR-STATIC-014": [
+   "NaruServe-api"
+  ],
+  "REL-STATIC-001": [
+   "NaruServe-api"
+  ],
+  "OPS-DX-013": [
+   "NaruServe-api",
+   "NaruServe-build"
+  ],
+  "FR-STATIC-012": [
+   "NaruServe-api",
+   "NaruServe-tinyhttpd"
+  ],
+  "IR-HTTP-017": [
+   "NaruServe-api"
+  ],
+  "OPS-DX-014": [
+   "NaruServe-api",
+   "NaruServe-build"
+  ],
+  "IR-HTTP-018": [
+   "NaruServe-api"
+  ],
+  "FR-HTTP-040": [
+   "NaruServe-api"
+  ],
+  "PERF-HTTP-001": [
+   "NaruServe-api"
+  ],
+  "FR-HTTP-041": [
+   "NaruServe-api"
+  ],
+  "REL-HTTP-001": [
+   "NaruServe-api",
+   "NaruServe-tinyhttpd"
+  ],
+  "OPS-DX-015": [
+   "NaruServe-api",
+   "NaruServe-build"
+  ],
+  "FR-AUTH-011": [
+   "NaruServe-api"
+  ],
+  "IR-APIKEY-006": [
+   "NaruServe-api"
+  ],
+  "SEC-APIKEY-012": [
+   "NaruServe-api"
+  ],
+  "SEC-APIKEY-013": [
+   "NaruServe-api"
+  ],
+  "SEC-FLOW-016": [
+   "NaruServe-api"
+  ],
+  "IR-FLOW-004": [
+   "NaruServe-api"
+  ],
+  "SEC-FLOW-018": [
+   "NaruServe-api"
+  ],
+  "SEC-FLOW-019": [
+   "NaruServe-api"
+  ],
+  "FR-FLOW-010": [
+   "NaruServe-api",
+   "NaruServe-tinyhttpd"
+  ],
+  "OPS-AUTH-035": [
+   "NaruServe-api",
+   "NaruServe-build"
+  ],
+  "OPS-REL-018": [
+   "NaruServe-build",
+   "NaruServe-servlet"
+  ],
+  "OPS-REL-019": [
+   "NaruServe-build"
+  ]
+ }
+}

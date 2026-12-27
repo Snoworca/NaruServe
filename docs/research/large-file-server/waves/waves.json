@@ -1,0 +1,1173 @@
+{
+ "schema_version": "2.0.0",
+ "run_id": "2026-12-27.NaruServe.large-file-server",
+ "title": "NaruServe 0.13.0 large file server support",
+ "scope": {
+  "target": "0.13.0"
+ },
+ "prd": "docs/prd/2026-12-27.large-file-server.prd.md",
+ "nodes": [
+  {
+   "wave": "wave-1",
+   "title": "Build: tinyhttpd-core as api, longRunningTest task",
+   "purpose": "CON-BUILD-022 tinyhttpd-core exposed as api by NaruServe-tinyhttpd only, with POM scopes and dependency checks that keep TinyHttpd types in the adapter; CON-BUILD-023 Tests that need more than about a minute or several GiB of disk run in the separate Gradle task longRunningTest",
+   "acs": [
+    "CON-BUILD-022 AC-1",
+    "CON-BUILD-022 AC-2",
+    "CON-BUILD-022 AC-3",
+    "CON-BUILD-022 AC-4",
+    "CON-BUILD-022 AC-5",
+    "CON-BUILD-022 AC-6",
+    "CON-BUILD-023 AC-1",
+    "CON-BUILD-023 AC-2",
+    "CON-BUILD-023 AC-3",
+    "CON-BUILD-023 AC-4",
+    "CON-BUILD-023 AC-5"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of CON-BUILD-022, CON-BUILD-023 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "build.gradle",
+    "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+    "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+    "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java",
+    "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java"
+   ],
+   "description": "Requirements: CON-BUILD-022 — tinyhttpd-core exposed as api by NaruServe-tinyhttpd only, with POM scopes and dependency checks that keep TinyHttpd types in the adapter; CON-BUILD-023 — Tests that need more than about a minute or several GiB of disk run in the separate Gradle task longRunningTest",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "The full build resolves TinyHttpd from Maven (-PtinyHttpdFromMaven=true). Narrow checkDependencyRules; do not delete a check."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    67,
+    70
+   ]
+  },
+  {
+   "wave": "wave-2",
+   "title": "Precondition evaluator and req.checkPreconditions",
+   "purpose": "FR-HTTP-039 Precondition evaluation: If-Match with strong comparison over a quote-aware tag list, and If-Unmodified-Since in whole seconds; IR-HTTP-017 Request.checkPreconditions(String, long) and checkPreconditions(File) let a handler answer 412 before it writes",
+   "acs": [
+    "FR-HTTP-039 AC-1",
+    "FR-HTTP-039 AC-2",
+    "FR-HTTP-039 AC-3",
+    "FR-HTTP-039 AC-4",
+    "FR-HTTP-039 AC-5",
+    "FR-HTTP-039 AC-6",
+    "FR-HTTP-039 AC-7",
+    "FR-HTTP-039 AC-8",
+    "FR-HTTP-039 AC-9",
+    "IR-HTTP-017 AC-1",
+    "IR-HTTP-017 AC-2",
+    "IR-HTTP-017 AC-3",
+    "IR-HTTP-017 AC-4",
+    "IR-HTTP-017 AC-5",
+    "IR-HTTP-017 AC-6",
+    "IR-HTTP-017 AC-7",
+    "IR-HTTP-017 AC-8",
+    "IR-HTTP-017 AC-9",
+    "IR-HTTP-017 AC-10",
+    "IR-HTTP-017 AC-11",
+    "IR-HTTP-017 AC-12"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of FR-HTTP-039, IR-HTTP-017 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt"
+   ],
+   "description": "Requirements: FR-HTTP-039 — Precondition evaluation: If-Match with strong comparison over a quote-aware tag list, and If-Unmodified-Since in whole seconds; IR-HTTP-017 — Request.checkPreconditions(String, long) and checkPreconditions(File) let a handler answer 412 before it writes",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "FileResponder already parses entity-tag lists; there must be one parser afterwards."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    72
+   ]
+  },
+  {
+   "wave": "wave-3",
+   "title": "Auth: extension methods, CSRF methods, basicAuth paths",
+   "purpose": "FR-AUTH-011 Extension methods such as PROPFIND pass through app.use(auth) with the same rules; SEC-FLOW-018 Cookie CSRF and Origin check covers every method except GET, HEAD and OPTIONS; IR-APIKEY-006 Auth.Builder.basicAuth(prefixes) names the paths that accept HTTP Basic; SEC-APIKEY-012 HTTP Basic ",
+   "acs": [
+    "FR-AUTH-011 AC-1",
+    "FR-AUTH-011 AC-2",
+    "FR-AUTH-011 AC-3",
+    "FR-AUTH-011 AC-4",
+    "FR-AUTH-011 AC-5",
+    "FR-AUTH-011 AC-6",
+    "SEC-FLOW-018 AC-1",
+    "SEC-FLOW-018 AC-2",
+    "SEC-FLOW-018 AC-3",
+    "SEC-FLOW-018 AC-4",
+    "SEC-FLOW-018 AC-5",
+    "SEC-FLOW-018 AC-6",
+    "IR-APIKEY-006 AC-1",
+    "IR-APIKEY-006 AC-2",
+    "IR-APIKEY-006 AC-3",
+    "IR-APIKEY-006 AC-4",
+    "IR-APIKEY-006 AC-5",
+    "IR-APIKEY-006 AC-6",
+    "IR-APIKEY-006 AC-7",
+    "SEC-APIKEY-012 AC-1",
+    "SEC-APIKEY-012 AC-2",
+    "SEC-APIKEY-012 AC-3",
+    "SEC-APIKEY-012 AC-4",
+    "SEC-APIKEY-012 AC-5",
+    "SEC-APIKEY-012 AC-6",
+    "SEC-APIKEY-012 AC-7"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of FR-AUTH-011, SEC-FLOW-018, IR-APIKEY-006, SEC-APIKEY-012 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicPaths.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicAuthOptionTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicPathsTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/CookieCsrfMethodsTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/ExtensionMethodAuthTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/Wave7CsrfTest.java"
+   ],
+   "description": "Requirements: FR-AUTH-011 — Extension methods such as PROPFIND pass through app.use(auth) with the same rules; SEC-FLOW-018 — Cookie CSRF and Origin check covers every method except GET, HEAD and OPTIONS; IR-APIKEY-006 — Auth.Builder.basicAuth(prefixes) names the paths that accept HTTP Basic; SEC-APIKEY-012 — HTTP Basic is a credential only on named paths, never on auth endpoints or upgrades",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "Auth.java has 4968 lines: put new logic in new classes and give Auth only the builder method, delegating calls and the method-token correction (design D-005)."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    71
+   ]
+  },
+  {
+   "wave": "wave-4",
+   "title": "TLS on the TinyHttpd adapter over real sockets",
+   "purpose": "IR-HTTP-015 Add-only SPI methods HttpAdapter.isSecure() and AppFactory.create(HttpAdapter); FR-ENGINE-015 TinyHttpdAdapter(TlsConfig) serves TLS on the one listen port, and the no-argument constructor keeps plain HTTP; FR-ENGINE-016 HTTPS, WSS and SSE work over real TLS sockets with req.isSecure() t",
+   "acs": [
+    "IR-HTTP-015 AC-1",
+    "IR-HTTP-015 AC-2",
+    "IR-HTTP-015 AC-3",
+    "IR-HTTP-015 AC-4",
+    "IR-HTTP-015 AC-5",
+    "FR-ENGINE-015 AC-1",
+    "FR-ENGINE-015 AC-2",
+    "FR-ENGINE-015 AC-3",
+    "FR-ENGINE-015 AC-4",
+    "FR-ENGINE-015 AC-5",
+    "FR-ENGINE-015 AC-6",
+    "FR-ENGINE-015 AC-7",
+    "FR-ENGINE-015 AC-8",
+    "FR-ENGINE-016 AC-1",
+    "FR-ENGINE-016 AC-2",
+    "FR-ENGINE-016 AC-3",
+    "FR-ENGINE-016 AC-4",
+    "FR-ENGINE-016 AC-5",
+    "SEC-FLOW-017 AC-1",
+    "SEC-FLOW-017 AC-2",
+    "SEC-FLOW-017 AC-3",
+    "SEC-FLOW-017 AC-4"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of IR-HTTP-015, FR-ENGINE-015, FR-ENGINE-016, SEC-FLOW-017 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/AppFactory.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/HttpAdapter.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/spi/HttpAdapterSpiTest.java",
+    "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/TinyHttpdAdapter.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/AdapterSurfaceTest.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TestCertificates.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TlsAdapterTest.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TlsAuthSocketTest.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TlsSocketTest.java"
+   ],
+   "description": "Requirements: IR-HTTP-015 — Add-only SPI methods HttpAdapter.isSecure() and AppFactory.create(HttpAdapter); FR-ENGINE-015 — TinyHttpdAdapter(TlsConfig) serves TLS on the one listen port, and the no-argument constructor keeps plain HTTP; FR-ENGINE-016 — HTTPS, WSS and SSE work over real TLS sockets with req.isSecure() true, under the existing proxy trust rule; SEC-FLOW-017 — PROD auth accepts non-local HTTPS requests on a TLS adapter and sets its cookies with Secure",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "Test keys are generated at test time; no key file is committed. Wait for real socket events, not for fixed sleeps."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    67
+   ]
+  },
+  {
+   "wave": "wave-5",
+   "title": "Raw body, proxy and multipart maxima of 1 TiB",
+   "purpose": "IR-APP-010 app.rawBodyLimit accepts up to 1 TiB while jsonLimit and formLimit keep their 1 GiB maximum; FR-HTTP-038 req.bodyStream accepts limits up to 1 TiB and streams bodies beyond 1 GiB and 4 GiB with constant heap; FR-PROXY-023 Proxy.bodyLimit accepts up to 1 TiB and a mount relays uploads long",
+   "acs": [
+    "IR-APP-010 AC-1",
+    "IR-APP-010 AC-2",
+    "IR-APP-010 AC-3",
+    "IR-APP-010 AC-4",
+    "FR-HTTP-038 AC-1",
+    "FR-HTTP-038 AC-2",
+    "FR-HTTP-038 AC-3",
+    "FR-HTTP-038 AC-4",
+    "FR-HTTP-038 AC-5",
+    "FR-HTTP-038 AC-6",
+    "FR-HTTP-038 AC-7",
+    "FR-HTTP-038 AC-8",
+    "FR-HTTP-038 AC-9",
+    "FR-PROXY-023 AC-1",
+    "FR-PROXY-023 AC-2",
+    "FR-PROXY-023 AC-3",
+    "FR-PROXY-023 AC-4",
+    "FR-PROXY-023 AC-5",
+    "FR-PROXY-023 AC-6",
+    "FR-PROXY-023 AC-7",
+    "FR-PROXY-023 AC-8",
+    "IR-MULTIPART-003 AC-1",
+    "IR-MULTIPART-003 AC-2",
+    "IR-MULTIPART-003 AC-3",
+    "IR-MULTIPART-003 AC-4"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of IR-APP-010, FR-HTTP-038, FR-PROXY-023, IR-MULTIPART-003 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/MultipartOptions.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/RestApp.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/JsonApiTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/MultipartApiTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/RawBodyLimitTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawBodyLimitKotlinTest.kt",
+    "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/Proxy.java",
+    "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyLargeBodyLongRunningTest.java",
+    "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyOptionsTest.java",
+    "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LargeBodyLongRunningTest.java"
+   ],
+   "description": "Requirements: IR-APP-010 — app.rawBodyLimit accepts up to 1 TiB while jsonLimit and formLimit keep their 1 GiB maximum; FR-HTTP-038 — req.bodyStream accepts limits up to 1 TiB and streams bodies beyond 1 GiB and 4 GiB with constant heap; FR-PROXY-023 — Proxy.bodyLimit accepts up to 1 TiB and a mount relays uploads longer than 1 GiB; IR-MULTIPART-003 — maxFileSize and maxRequestSize accept up to 1 TiB with unchanged defaults",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "LimitedInputStream.MAX_LIMIT is shared with jsonLimit and formLimit, which keep 1 GiB. DefaultRestApp has 1484 lines (limit 1500)."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    68,
+    70
+   ]
+  },
+  {
+   "wave": "wave-6",
+   "title": "https URL and bootstrap entry points that take an adapter",
+   "purpose": "FR-DX-015 ServerHandle.url() and the start line use https when the adapter serves TLS; FR-DX-016 RestApp.create(HttpAdapter) and RestApp.start(int, HttpAdapter, Configurer) build the bootstrap app on a given adapter",
+   "acs": [
+    "FR-DX-015 AC-1",
+    "FR-DX-015 AC-2",
+    "FR-DX-015 AC-3",
+    "FR-DX-015 AC-4",
+    "FR-DX-015 AC-5",
+    "FR-DX-016 AC-1",
+    "FR-DX-016 AC-2",
+    "FR-DX-016 AC-3",
+    "FR-DX-016 AC-4",
+    "FR-DX-016 AC-5",
+    "FR-DX-016 AC-6",
+    "FR-DX-016 AC-7",
+    "FR-DX-016 AC-8",
+    "FR-DX-016 AC-9",
+    "FR-DX-016 AC-10"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of FR-DX-015, FR-DX-016 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/RestApp.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppFactoryLoader.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppStarter.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ServerUrls.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ConsumerRulesTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppFactoryLoaderTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/ServerUrlsTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/StartKotlinTest.kt",
+    "NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/DefaultAppFactory.java",
+    "NaruServe/src/main/resources/META-INF/proguard/naruserve-bootstrap.pro",
+    "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultAppFactoryTest.java"
+   ],
+   "description": "Requirements: FR-DX-015 — ServerHandle.url() and the start line use https when the adapter serves TLS; FR-DX-016 — RestApp.create(HttpAdapter) and RestApp.start(int, HttpAdapter, Configurer) build the bootstrap app on a given adapter",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "DefaultRestApp has 1484 lines (limit 1500): move code out rather than adding to it."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    67
+   ]
+  },
+  {
+   "wave": "wave-7",
+   "title": "ContentSource and shared Range processing",
+   "purpose": "IR-HTTP-016 Public ContentSource type and the Response overloads file(ContentSource, String) and download(ContentSource, String); FR-STATIC-013 Range and conditional processing shared by File and ContentSource, opening a source at the first requested byte; FR-STATIC-014 ContentSource metadata: read ",
+   "acs": [
+    "IR-HTTP-016 AC-1",
+    "IR-HTTP-016 AC-2",
+    "IR-HTTP-016 AC-3",
+    "IR-HTTP-016 AC-4",
+    "IR-HTTP-016 AC-5",
+    "IR-HTTP-016 AC-6",
+    "IR-HTTP-016 AC-7",
+    "IR-HTTP-016 AC-8",
+    "IR-HTTP-016 AC-9",
+    "FR-STATIC-013 AC-1",
+    "FR-STATIC-013 AC-2",
+    "FR-STATIC-013 AC-3",
+    "FR-STATIC-013 AC-4",
+    "FR-STATIC-013 AC-5",
+    "FR-STATIC-013 AC-6",
+    "FR-STATIC-013 AC-7",
+    "FR-STATIC-013 AC-8",
+    "FR-STATIC-013 AC-9",
+    "FR-STATIC-014 AC-1",
+    "FR-STATIC-014 AC-2",
+    "FR-STATIC-014 AC-3",
+    "FR-STATIC-014 AC-4",
+    "FR-STATIC-014 AC-5",
+    "FR-STATIC-014 AC-6",
+    "FR-STATIC-014 AC-7",
+    "FR-STATIC-014 AC-8"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of IR-HTTP-016, FR-STATIC-013, FR-STATIC-014 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/ContentSource.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceMetadataTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceLongRunningTest.java"
+   ],
+   "description": "Requirements: IR-HTTP-016 — Public ContentSource type and the Response overloads file(ContentSource, String) and download(ContentSource, String); FR-STATIC-013 — Range and conditional processing shared by File and ContentSource, opening a source at the first requested byte; FR-STATIC-014 — ContentSource metadata: read once, unknown length, time or tag, invalid values and weak tags",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "Do not weaken the repeated check of a changed File and its single retry."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    69
+   ]
+  },
+  {
+   "wave": "wave-8",
+   "title": "Auth: Basic credential, challenge and Origin rule",
+   "purpose": "SEC-APIKEY-013 Basic credentials are user name and API key, verified by the key procedure with one uniform 401; IR-FLOW-004 WWW-Authenticate starts with a Basic challenge on named paths only; SEC-FLOW-019 Origin check for writes authenticated by Basic in every transport mode",
+   "acs": [
+    "SEC-APIKEY-013 AC-1",
+    "SEC-APIKEY-013 AC-2",
+    "SEC-APIKEY-013 AC-3",
+    "SEC-APIKEY-013 AC-4",
+    "SEC-APIKEY-013 AC-5",
+    "SEC-APIKEY-013 AC-6",
+    "SEC-APIKEY-013 AC-7",
+    "SEC-APIKEY-013 AC-8",
+    "SEC-APIKEY-013 AC-9",
+    "SEC-APIKEY-013 AC-10",
+    "SEC-APIKEY-013 AC-11",
+    "IR-FLOW-004 AC-1",
+    "IR-FLOW-004 AC-2",
+    "IR-FLOW-004 AC-3",
+    "IR-FLOW-004 AC-4",
+    "IR-FLOW-004 AC-5",
+    "IR-FLOW-004 AC-6",
+    "IR-FLOW-004 AC-7",
+    "SEC-FLOW-019 AC-1",
+    "SEC-FLOW-019 AC-2",
+    "SEC-FLOW-019 AC-3",
+    "SEC-FLOW-019 AC-4",
+    "SEC-FLOW-019 AC-5",
+    "SEC-FLOW-019 AC-6",
+    "SEC-FLOW-019 AC-7",
+    "SEC-FLOW-019 AC-8"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of SEC-APIKEY-013, IR-FLOW-004, SEC-FLOW-019 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ApiKeyCredentials.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicCredentials.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicPaths.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/Origins.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicChallengeTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCredentialsTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicOriginTest.java"
+   ],
+   "description": "Requirements: SEC-APIKEY-013 — Basic credentials are user name and API key, verified by the key procedure with one uniform 401; IR-FLOW-004 — WWW-Authenticate starts with a Basic challenge on named paths only; SEC-FLOW-019 — Origin check for writes authenticated by Basic in every transport mode",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "Basic must not inherit the CSRF exemption of the API-key scheme. No test or log may hold a credential value that is not generated in the test. java.util.Base64 is absent on API 21."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    71
+   ]
+  },
+  {
+   "wave": "wave-9",
+   "title": "Multipart parts beyond 4 GiB and failure clean-up",
+   "purpose": "FR-MULTIPART-007 File parts beyond 4 GiB are spooled and saved exactly, and every failed upload or save leaves no partial file; OPS-MULTIPART-002 Multipart guides state the 1 TiB limits and what large uploads need: disk space, tempDirectory, request overhead and bodyStream as the alternative",
+   "acs": [
+    "FR-MULTIPART-007 AC-1",
+    "FR-MULTIPART-007 AC-2",
+    "FR-MULTIPART-007 AC-3",
+    "FR-MULTIPART-007 AC-4",
+    "FR-MULTIPART-007 AC-5",
+    "FR-MULTIPART-007 AC-6",
+    "FR-MULTIPART-007 AC-7",
+    "FR-MULTIPART-007 AC-8",
+    "FR-MULTIPART-007 AC-9",
+    "FR-MULTIPART-007 AC-10",
+    "OPS-MULTIPART-002 AC-1",
+    "OPS-MULTIPART-002 AC-2",
+    "OPS-MULTIPART-002 AC-3",
+    "OPS-MULTIPART-002 AC-4",
+    "OPS-MULTIPART-002 AC-5",
+    "OPS-MULTIPART-002 AC-6",
+    "OPS-MULTIPART-002 AC-7"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of FR-MULTIPART-007, OPS-MULTIPART-002 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/UploadFile.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultUploadFile.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartParser.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartFailureCleanupTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartLongRunningTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartParserTest.java",
+    "docs/api/defaults.md",
+    "docs/api/en/defaults.md",
+    "docs/api/en/multipart.md",
+    "docs/api/multipart.md"
+   ],
+   "description": "Requirements: FR-MULTIPART-007 — File parts beyond 4 GiB are spooled and saved exactly, and every failed upload or save leaves no partial file; OPS-MULTIPART-002 — Multipart guides state the 1 TiB limits and what large uploads need: disk space, tempDirectory, request overhead and bodyStream as the alternative",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "The test that spools more than 4 GiB is a *LongRunningTest and deletes its files in every outcome."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    70
+   ]
+  },
+  {
+   "wave": "wave-10",
+   "title": "ContentSource close rules, 412 on files, source pages",
+   "purpose": "REL-STATIC-001 A ContentSource and its opened stream are closed exactly once on every outcome, and a length mismatch never corrupts the framing; FR-STATIC-012 File responses evaluate If-Match and If-Unmodified-Since first and answer 412 before anything is opened; OPS-DX-013 response.md documents Con",
+   "acs": [
+    "REL-STATIC-001 AC-1",
+    "REL-STATIC-001 AC-2",
+    "REL-STATIC-001 AC-3",
+    "REL-STATIC-001 AC-4",
+    "REL-STATIC-001 AC-5",
+    "REL-STATIC-001 AC-6",
+    "REL-STATIC-001 AC-7",
+    "REL-STATIC-001 AC-8",
+    "REL-STATIC-001 AC-9",
+    "REL-STATIC-001 AC-10",
+    "FR-STATIC-012 AC-1",
+    "FR-STATIC-012 AC-2",
+    "FR-STATIC-012 AC-3",
+    "FR-STATIC-012 AC-4",
+    "FR-STATIC-012 AC-5",
+    "FR-STATIC-012 AC-6",
+    "FR-STATIC-012 AC-7",
+    "FR-STATIC-012 AC-8",
+    "FR-STATIC-012 AC-9",
+    "FR-STATIC-012 AC-10",
+    "OPS-DX-013 AC-1",
+    "OPS-DX-013 AC-2",
+    "OPS-DX-013 AC-3",
+    "OPS-DX-013 AC-4",
+    "OPS-DX-013 AC-5",
+    "OPS-DX-013 AC-6",
+    "OPS-DX-013 AC-7"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of REL-STATIC-001, FR-STATIC-012, OPS-DX-013 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceCloseTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/StaticPreconditionTest.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/PreconditionSocketTest.java",
+    "docs/api/en/response.md",
+    "docs/api/response.md",
+    "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java"
+   ],
+   "description": "Requirements: REL-STATIC-001 — A ContentSource and its opened stream are closed exactly once on every outcome, and a length mismatch never corrupts the framing; FR-STATIC-012 — File responses evaluate If-Match and If-Unmodified-Since first and answer 412 before anything is opened; OPS-DX-013 — response.md documents ContentSource and the source forms of res.file and res.download, with a SAF source as application example",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "sendBody and startBody close the input on failure and rethrow, then FileResponder closes again: close exactly once."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    69,
+    72
+   ]
+  },
+  {
+   "wave": "wave-11",
+   "title": "Auth: Basic beside other credentials, auth pages",
+   "purpose": "SEC-FLOW-016 Basic next to Bearer, API-key and cookie credentials, and Basic on public paths; FR-FLOW-010 One app serves cookie web pages and a Basic path at the same time, uploads over TLS included; OPS-AUTH-034 The insecure_transport WARN and the auth pages name the adapter's own TLS as a way out;",
+   "acs": [
+    "SEC-FLOW-016 AC-1",
+    "SEC-FLOW-016 AC-2",
+    "SEC-FLOW-016 AC-3",
+    "SEC-FLOW-016 AC-4",
+    "SEC-FLOW-016 AC-5",
+    "SEC-FLOW-016 AC-6",
+    "SEC-FLOW-016 AC-7",
+    "FR-FLOW-010 AC-1",
+    "FR-FLOW-010 AC-2",
+    "FR-FLOW-010 AC-3",
+    "FR-FLOW-010 AC-4",
+    "OPS-AUTH-034 AC-1",
+    "OPS-AUTH-034 AC-2",
+    "OPS-AUTH-034 AC-3",
+    "OPS-AUTH-035 AC-1",
+    "OPS-AUTH-035 AC-2",
+    "OPS-AUTH-035 AC-3",
+    "OPS-AUTH-035 AC-4",
+    "OPS-AUTH-035 AC-5",
+    "OPS-AUTH-035 AC-6"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of SEC-FLOW-016, FR-FLOW-010, OPS-AUTH-034, OPS-AUTH-035 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicCredentials.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/TransportCredentials.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/utils/auth/BasicAuthKotlinTest.kt",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+    "docs/api/auth.md",
+    "docs/api/en/auth.md",
+    "docs/api/en/express-migration.md",
+    "docs/api/express-migration.md",
+    "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java"
+   ],
+   "description": "Requirements: SEC-FLOW-016 — Basic next to Bearer, API-key and cookie credentials, and Basic on public paths; FR-FLOW-010 — One app serves cookie web pages and a Basic path at the same time, uploads over TLS included; OPS-AUTH-034 — The insecure_transport WARN and the auth pages name the adapter's own TLS as a way out; OPS-AUTH-035 — Basic on named paths is documented in Korean and English with compiled Java and Kotlin examples",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "Auth.java: delegating calls only."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    71,
+    67
+   ]
+  },
+  {
+   "wave": "wave-12",
+   "title": "throttle and onProgress API and coverage",
+   "purpose": "IR-HTTP-018 throttle and onProgress on Request and Response, and the ProgressListener callback; FR-HTTP-040 What throttle and onProgress cover: every response body except SSE and WebSocket, bodyStream only on the request side, and nothing by default",
+   "acs": [
+    "IR-HTTP-018 AC-1",
+    "IR-HTTP-018 AC-2",
+    "IR-HTTP-018 AC-3",
+    "IR-HTTP-018 AC-4",
+    "IR-HTTP-018 AC-5",
+    "IR-HTTP-018 AC-6",
+    "IR-HTTP-018 AC-7",
+    "IR-HTTP-018 AC-8",
+    "IR-HTTP-018 AC-9",
+    "IR-HTTP-018 AC-10",
+    "IR-HTTP-018 AC-11",
+    "FR-HTTP-040 AC-1",
+    "FR-HTTP-040 AC-2",
+    "FR-HTTP-040 AC-3",
+    "FR-HTTP-040 AC-4",
+    "FR-HTTP-040 AC-5",
+    "FR-HTTP-040 AC-6",
+    "FR-HTTP-040 AC-7",
+    "FR-HTTP-040 AC-8",
+    "FR-HTTP-040 AC-9",
+    "FR-HTTP-040 AC-10"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of IR-HTTP-018, FR-HTTP-040 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/ProgressListener.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferCoverageTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt"
+   ],
+   "description": "Requirements: IR-HTTP-018 — throttle and onProgress on Request and Response, and the ProgressListener callback; FR-HTTP-040 — What throttle and onProgress cover: every response body except SSE and WebSocket, bodyStream only on the request side, and nothing by default",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "SSE and WebSocket are not covered by throttle or onProgress."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    73
+   ]
+  },
+  {
+   "wave": "wave-13",
+   "title": "Throttle accuracy, progress calls, waits and aborts",
+   "purpose": "PERF-HTTP-001 A throttled transfer keeps its average rate within 10 percent and its bursts within 100 ms worth of bytes; FR-HTTP-041 Progress calls: at most one per 200 ms and one at the normal end, exact byte counts, and a failing listener that harms nothing; REL-HTTP-001 Throttle waits hold no loc",
+   "acs": [
+    "PERF-HTTP-001 AC-1",
+    "PERF-HTTP-001 AC-2",
+    "PERF-HTTP-001 AC-3",
+    "PERF-HTTP-001 AC-4",
+    "PERF-HTTP-001 AC-5",
+    "PERF-HTTP-001 AC-6",
+    "FR-HTTP-041 AC-1",
+    "FR-HTTP-041 AC-2",
+    "FR-HTTP-041 AC-3",
+    "FR-HTTP-041 AC-4",
+    "FR-HTTP-041 AC-5",
+    "FR-HTTP-041 AC-6",
+    "FR-HTTP-041 AC-7",
+    "FR-HTTP-041 AC-8",
+    "FR-HTTP-041 AC-9",
+    "FR-HTTP-041 AC-10",
+    "REL-HTTP-001 AC-1",
+    "REL-HTTP-001 AC-2",
+    "REL-HTTP-001 AC-3",
+    "REL-HTTP-001 AC-4",
+    "REL-HTTP-001 AC-5",
+    "REL-HTTP-001 AC-6",
+    "REL-HTTP-001 AC-7",
+    "REL-HTTP-001 AC-8",
+    "REL-HTTP-001 AC-9",
+    "REL-HTTP-001 AC-10"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of PERF-HTTP-001, FR-HTTP-041, REL-HTTP-001 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferProgress.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferThrottle.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferProgressTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ThrottleSocketTest.java"
+   ],
+   "description": "Requirements: PERF-HTTP-001 — A throttled transfer keeps its average rate within 10 percent and its bursts within 100 ms worth of bytes; FR-HTTP-041 — Progress calls: at most one per 200 ms and one at the normal end, exact byte counts, and a failing listener that harms nothing; REL-HTTP-001 — Throttle waits hold no lock, trip no timeout, and end at once on abort and on server shutdown",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "Never wait while holding the exchange or response lock. Accuracy tests use an injected clock; at most one short real-time socket test."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    73
+   ]
+  },
+  {
+   "wave": "wave-14",
+   "title": "Docs: TLS, limits, preconditions, throttle, progress",
+   "purpose": "OPS-ENGINE-003 The Korean and English pages document TLS on the TinyHttpd adapter in place of the post-v1 exclusion; OPS-DX-012 Guides state the 1 TiB raw body and proxy limits, the proxy total timeout for large transfers and the reset after a 413; OPS-DX-014 The guides document 412 on file response",
+   "acs": [
+    "OPS-ENGINE-003 AC-1",
+    "OPS-ENGINE-003 AC-2",
+    "OPS-ENGINE-003 AC-3",
+    "OPS-ENGINE-003 AC-4",
+    "OPS-ENGINE-003 AC-5",
+    "OPS-ENGINE-003 AC-6",
+    "OPS-ENGINE-003 AC-7",
+    "OPS-DX-012 AC-1",
+    "OPS-DX-012 AC-2",
+    "OPS-DX-012 AC-3",
+    "OPS-DX-012 AC-4",
+    "OPS-DX-012 AC-5",
+    "OPS-DX-012 AC-6",
+    "OPS-DX-014 AC-1",
+    "OPS-DX-014 AC-2",
+    "OPS-DX-014 AC-3",
+    "OPS-DX-014 AC-4",
+    "OPS-DX-014 AC-5",
+    "OPS-DX-014 AC-6",
+    "OPS-DX-015 AC-1",
+    "OPS-DX-015 AC-2",
+    "OPS-DX-015 AC-3",
+    "OPS-DX-015 AC-4",
+    "OPS-DX-015 AC-5",
+    "OPS-DX-015 AC-6",
+    "OPS-DX-015 AC-7"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of OPS-ENGINE-003, OPS-DX-012, OPS-DX-014, OPS-DX-015 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpDocsTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawRequestDocsKotlinTest.kt",
+    "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyDocsKotlinTest.kt",
+    "README.ko.md",
+    "README.md",
+    "build.gradle",
+    "docs/api/app.md",
+    "docs/api/defaults.md",
+    "docs/api/en/app.md",
+    "docs/api/en/defaults.md",
+    "docs/api/en/express-migration.md",
+    "docs/api/en/proxy.md",
+    "docs/api/en/request.md",
+    "docs/api/en/response.md",
+    "docs/api/en/servlet.md",
+    "docs/api/en/static.md",
+    "docs/api/express-migration.md",
+    "docs/api/proxy.md",
+    "docs/api/request.md",
+    "docs/api/response.md",
+    "docs/api/servlet.md",
+    "docs/api/static.md",
+    "docs/release/0.13.0-release-notes.ko.md",
+    "docs/release/0.13.0-release-notes.md",
+    "docs/release/release-notes.md",
+    "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java"
+   ],
+   "description": "Requirements: OPS-ENGINE-003 — The Korean and English pages document TLS on the TinyHttpd adapter in place of the post-v1 exclusion; OPS-DX-012 — Guides state the 1 TiB raw body and proxy limits, the proxy total timeout for large transfers and the reset after a 413; OPS-DX-014 — The guides document 412 on file responses and req.checkPreconditions with the lost-update pattern and its lock; OPS-DX-015 — The guides document throttle and onProgress on Request and Response with their ranges, counts and limits",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "Korean and English pages state the same facts; every Java and Kotlin example compiles in a test."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    67,
+    68,
+    72,
+    73
+   ]
+  },
+  {
+   "wave": "wave-15",
+   "title": "Migration notes, servlet adapter and release readiness",
+   "purpose": "OPS-REL-018 Migration notes from 0.12.0 to 0.13.0 in both languages, and the servlet adapter's share of the new features; OPS-REL-019 The integration branch of 0.13.0 is ready for release: full build, Java 8 and API 21 checks, long-running tests and the release-only checks pass",
+   "acs": [
+    "OPS-REL-018 AC-1",
+    "OPS-REL-018 AC-2",
+    "OPS-REL-018 AC-3",
+    "OPS-REL-018 AC-4",
+    "OPS-REL-018 AC-5",
+    "OPS-REL-018 AC-6",
+    "OPS-REL-018 AC-7",
+    "OPS-REL-018 AC-8",
+    "OPS-REL-018 AC-9",
+    "OPS-REL-019 AC-1",
+    "OPS-REL-019 AC-2",
+    "OPS-REL-019 AC-3",
+    "OPS-REL-019 AC-4",
+    "OPS-REL-019 AC-5",
+    "OPS-REL-019 AC-6",
+    "OPS-REL-019 AC-7",
+    "OPS-REL-019 AC-8",
+    "OPS-REL-019 AC-9",
+    "OPS-REL-019 AC-10",
+    "OPS-REL-019 AC-11",
+    "OPS-REL-019 AC-12"
+   ],
+   "done_when": [
+    {
+     "id": "DW-1",
+     "text": "Every live acceptance criterion of OPS-REL-018, OPS-REL-019 is cited by a test that was red before its implementation commit and is green now."
+    },
+    {
+     "id": "DW-2",
+     "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+    }
+   ],
+   "files": [
+    "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LargeFileFeaturesServletTest.java",
+    "THIRD-PARTY-LICENSES.md",
+    "docs/api/en/servlet.md",
+    "docs/api/servlet.md",
+    "docs/release/0.13.0-release-notes.ko.md",
+    "docs/release/0.13.0-release-notes.md",
+    "src/test/java/com/snoworca/naruserve/docs/ReleaseNotesDocsTest.java",
+    "src/test/java/com/snoworca/naruserve/docs/ReleaseReadinessTest.java"
+   ],
+   "description": "Requirements: OPS-REL-018 — Migration notes from 0.12.0 to 0.13.0 in both languages, and the servlet adapter's share of the new features; OPS-REL-019 — The integration branch of 0.13.0 is ready for release: full build, Java 8 and API 21 checks, long-running tests and the release-only checks pass",
+   "cautions": [
+    "Write the failing test citing `<REQ-ID> AC-<n>` before the implementation (TDD); never weaken an existing test.",
+    "Build and test in Maven mode: ./gradlew -PtinyHttpdFromMaven=true build.",
+    "Do not touch docs/spec, docs/sds, docs/prd or docs/research/large-file-server; SRS mutations go to the deferred queue.",
+    "Do not change version in build.gradle, do not publish, do not write any key or credential (design D-004)."
+   ],
+   "on_complete": [],
+   "github_issues": [
+    66
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "wave-1",
+   "to": "wave-4",
+   "reason": "FR-ENGINE-015 depends on CON-BUILD-022"
+  },
+  {
+   "from": "wave-1",
+   "to": "wave-5",
+   "reason": "FR-HTTP-038 depends on CON-BUILD-023; FR-PROXY-023 depends on CON-BUILD-023"
+  },
+  {
+   "from": "wave-1",
+   "to": "wave-7",
+   "reason": "FR-STATIC-013 depends on CON-BUILD-023"
+  },
+  {
+   "from": "wave-1",
+   "to": "wave-9",
+   "reason": "FR-MULTIPART-007 depends on CON-BUILD-023"
+  },
+  {
+   "from": "wave-1",
+   "to": "wave-14",
+   "reason": "OPS-ENGINE-003 depends on CON-BUILD-022"
+  },
+  {
+   "from": "wave-1",
+   "to": "wave-15",
+   "reason": "OPS-REL-019 depends on CON-BUILD-023"
+  },
+  {
+   "from": "wave-2",
+   "to": "wave-5",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "from": "wave-2",
+   "to": "wave-7",
+   "reason": "FR-STATIC-013 depends on FR-HTTP-039"
+  },
+  {
+   "from": "wave-2",
+   "to": "wave-10",
+   "reason": "FR-STATIC-012 depends on FR-HTTP-039"
+  },
+  {
+   "from": "wave-2",
+   "to": "wave-12",
+   "reason": "IR-HTTP-018 depends on IR-HTTP-017"
+  },
+  {
+   "from": "wave-2",
+   "to": "wave-14",
+   "reason": "OPS-DX-014 depends on IR-HTTP-017"
+  },
+  {
+   "from": "wave-2",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on IR-HTTP-017"
+  },
+  {
+   "from": "wave-3",
+   "to": "wave-8",
+   "reason": "SEC-APIKEY-013 depends on SEC-APIKEY-012; IR-FLOW-004 depends on SEC-APIKEY-012; SEC-FLOW-019 depends on FR-AUTH-011"
+  },
+  {
+   "from": "wave-3",
+   "to": "wave-11",
+   "reason": "SEC-FLOW-016 depends on SEC-APIKEY-012; FR-FLOW-010 depends on SEC-FLOW-018; FR-FLOW-010 depends on FR-AUTH-011; OPS-AUTH-035 depends on IR-APIKEY-006; OPS-AUTH-035 depends on SEC-FLOW-018"
+  },
+  {
+   "from": "wave-4",
+   "to": "wave-6",
+   "reason": "FR-DX-015 depends on IR-HTTP-015; FR-DX-016 depends on IR-HTTP-015; FR-DX-016 depends on FR-ENGINE-015"
+  },
+  {
+   "from": "wave-4",
+   "to": "wave-11",
+   "reason": "FR-FLOW-010 depends on FR-ENGINE-016; OPS-AUTH-034 depends on FR-ENGINE-015"
+  },
+  {
+   "from": "wave-4",
+   "to": "wave-14",
+   "reason": "OPS-ENGINE-003 depends on FR-ENGINE-015"
+  },
+  {
+   "from": "wave-4",
+   "to": "wave-15",
+   "reason": "OPS-REL-019 depends on SEC-FLOW-017"
+  },
+  {
+   "from": "wave-5",
+   "to": "wave-6",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "from": "wave-5",
+   "to": "wave-9",
+   "reason": "FR-MULTIPART-007 depends on IR-MULTIPART-003; OPS-MULTIPART-002 depends on IR-MULTIPART-003; OPS-MULTIPART-002 depends on FR-HTTP-038"
+  },
+  {
+   "from": "wave-5",
+   "to": "wave-11",
+   "reason": "FR-FLOW-010 depends on FR-HTTP-038"
+  },
+  {
+   "from": "wave-5",
+   "to": "wave-14",
+   "reason": "OPS-DX-012 depends on IR-APP-010; OPS-DX-012 depends on FR-HTTP-038; OPS-DX-012 depends on FR-PROXY-023"
+  },
+  {
+   "from": "wave-6",
+   "to": "wave-12",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "from": "wave-6",
+   "to": "wave-14",
+   "reason": "OPS-ENGINE-003 depends on FR-DX-016"
+  },
+  {
+   "from": "wave-7",
+   "to": "wave-6",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "from": "wave-7",
+   "to": "wave-10",
+   "reason": "REL-STATIC-001 depends on IR-HTTP-016; REL-STATIC-001 depends on FR-STATIC-013; REL-STATIC-001 depends on FR-STATIC-014; OPS-DX-013 depends on IR-HTTP-016; OPS-DX-013 depends on FR-STATIC-013; OPS-DX-013 depends on FR-STATIC-014"
+  },
+  {
+   "from": "wave-7",
+   "to": "wave-12",
+   "reason": "IR-HTTP-018 depends on IR-HTTP-016"
+  },
+  {
+   "from": "wave-8",
+   "to": "wave-11",
+   "reason": "SEC-FLOW-016 depends on SEC-APIKEY-013; SEC-FLOW-016 depends on SEC-FLOW-019; FR-FLOW-010 depends on IR-FLOW-004; OPS-AUTH-035 depends on IR-FLOW-004; OPS-AUTH-035 depends on SEC-FLOW-019"
+  },
+  {
+   "from": "wave-9",
+   "to": "wave-14",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "from": "wave-9",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on OPS-MULTIPART-002"
+  },
+  {
+   "from": "wave-10",
+   "to": "wave-11",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "from": "wave-10",
+   "to": "wave-12",
+   "reason": "FR-HTTP-040 depends on REL-STATIC-001"
+  },
+  {
+   "from": "wave-10",
+   "to": "wave-14",
+   "reason": "OPS-DX-014 depends on FR-STATIC-012"
+  },
+  {
+   "from": "wave-10",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on FR-STATIC-012; OPS-REL-018 depends on OPS-DX-013"
+  },
+  {
+   "from": "wave-11",
+   "to": "wave-14",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "from": "wave-11",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on OPS-AUTH-035; OPS-REL-019 depends on FR-FLOW-010; OPS-REL-019 depends on OPS-AUTH-034"
+  },
+  {
+   "from": "wave-12",
+   "to": "wave-13",
+   "reason": "PERF-HTTP-001 depends on FR-HTTP-040; FR-HTTP-041 depends on FR-HTTP-040"
+  },
+  {
+   "from": "wave-12",
+   "to": "wave-14",
+   "reason": "OPS-DX-015 depends on IR-HTTP-018; OPS-DX-015 depends on FR-HTTP-040"
+  },
+  {
+   "from": "wave-12",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on IR-HTTP-018"
+  },
+  {
+   "from": "wave-13",
+   "to": "wave-14",
+   "reason": "OPS-DX-015 depends on PERF-HTTP-001; OPS-DX-015 depends on FR-HTTP-041; OPS-DX-015 depends on REL-HTTP-001"
+  },
+  {
+   "from": "wave-13",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on REL-HTTP-001; OPS-REL-018 depends on FR-HTTP-041"
+  },
+  {
+   "from": "wave-14",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on OPS-ENGINE-003; OPS-REL-018 depends on OPS-DX-012; OPS-REL-019 depends on OPS-DX-014; OPS-REL-019 depends on OPS-DX-015"
+  }
+ ]
+}
