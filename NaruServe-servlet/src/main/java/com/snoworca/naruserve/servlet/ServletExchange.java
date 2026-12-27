@@ -37,6 +37,8 @@ import javax.servlet.AsyncEvent;
 import javax.servlet.AsyncListener;
 import javax.servlet.RequestDispatcher;
 import javax.servlet.ServletContext;
+import javax.servlet.ServletResponse;
+import javax.servlet.ServletResponseWrapper;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
@@ -81,7 +83,7 @@ final class ServletExchange implements HttpExchange {
     private boolean managed;
     private boolean stopRequested;
     private boolean asyncStarting;
-    /** An ordinary body was started and no write to it failed, so an abort has to be made visible to the client. */
+    /** An ordinary body was started and its connection still works, so an abort has to be made visible to the client. */
     private boolean bodyOpen;
     private boolean cutBody;
     /**
@@ -287,10 +289,24 @@ final class ServletExchange implements HttpExchange {
         }
     }
 
-    /** Aborts an exchange after a failed write: the connection is broken already, so nothing has to be cut any more. */
-    private void transportFailed() {
-        synchronized (this) { bodyOpen = false; }
+    /** Aborts an exchange after a failed write. On a broken connection nothing has to be cut any more. */
+    private void writeFailed() {
+        if (connectionBroken()) synchronized (this) { bodyOpen = false; }
         abort();
+    }
+
+    /** Whether the container cannot send either: the response of a filter in front may have refused the write alone. */
+    private boolean connectionBroken() {
+        ServletResponse own = res;
+        while (own instanceof ServletResponseWrapper) own = ((ServletResponseWrapper) own).getResponse();
+        if (!own.isCommitted()) return false;
+        try {
+            own.getOutputStream().write(new byte[0]); // Jetty ignores a flush after a failed write, but not a write
+            own.flushBuffer();
+            return false;
+        } catch (IOException | RuntimeException failure) {
+            return true;
+        }
     }
 
     interface IoOperation { void run() throws IOException; }
@@ -308,7 +324,7 @@ final class ServletExchange implements HttpExchange {
             }
         } catch (IOException | RuntimeException failure) {
             // Abort callbacks may enter the core; never notify while the transport write lock is held.
-            if (attempted) transportFailed();
+            if (attempted) writeFailed();
             throw failure;
         }
     }
@@ -736,6 +752,7 @@ final class ServletExchange implements HttpExchange {
         synchronized (this) { body = refusal; }
         if (body == null || adapter == null) return;
         try {
+            if (res.isCommitted()) throw new IOException("a head was sent meanwhile");
             adapter.reject(res, 500, body, true);
         } catch (IOException | RuntimeException failure) {
             synchronized (this) { cutBody = true; }

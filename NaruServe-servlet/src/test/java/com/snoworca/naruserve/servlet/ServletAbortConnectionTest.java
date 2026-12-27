@@ -12,6 +12,7 @@ import com.snoworca.naruserve.testing.RecordingLogger;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -23,10 +24,14 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
 import javax.servlet.AsyncContext;
 import javax.servlet.ServletException;
+import javax.servlet.ServletOutputStream;
+import javax.servlet.ServletResponse;
+import javax.servlet.WriteListener;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletRequestWrapper;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpServletResponseWrapper;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.server.handler.ContextHandlerCollection;
@@ -415,6 +420,92 @@ public class ServletAbortConnectionTest {
                 web.after();
             }
         }
+    }
+
+    // FR-STATIC-014 AC-10: the head goes out between the decision for the 500 and its sending
+    @Test(timeout = 30000)
+    public void FR_STATIC_014_AC10_aHeadFlushedDuringTheAbortListenersIsCut() throws Exception {
+        ContainerRule web = new ContainerRule();
+        AtomicReference<ServletResponse> raw = new AtomicReference<>();
+        try {
+            web.filter((req, res, chain) -> {
+                raw.set(res);
+                chain.doFilter(req, res);
+                req.getAsyncContext().setTimeout(300);
+            });
+            SharedApp.onJetty(web, "/*", routes -> routes.get("/none", (req, res, next) -> res.onAbort(() -> {
+                try {
+                    raw.get().flushBuffer();
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            })));
+            String text = get(web.port(), "/none");
+            assertTrue(text, text.startsWith("HTTP/1.1 200"));
+            assertFalse(text, isComplete200(text));
+        } finally {
+            web.after();
+        }
+    }
+
+    // FR-SVL-003: a filter's stream refuses a late write while the connection works
+    @Test(timeout = 30000)
+    public void FR_SVL_003_aLateBodyThatAFilterRefusesIsNotEndedAsWhole() throws Exception {
+        for (int limit : new int[] {1000, 100000}) {
+            ContainerRule web = new ContainerRule();
+            try {
+                web.filter((req, res, chain) -> chain.doFilter(req, limited((HttpServletResponse) res, limit)));
+                SharedApp.onJetty(web, "/*", routes -> routes.get("/late", later(res -> res.stream(
+                        bytes(150000, true, 0), "text/plain"))));
+                String text = get(web.port(), "/late");
+                assertFalse(limit + ": " + text.substring(0, Math.min(300, text.length())), isComplete200(text));
+            } finally {
+                web.after();
+            }
+        }
+    }
+
+    /** A response whose output stream fails every write beyond {@code limit} bytes. */
+    private static HttpServletResponse limited(HttpServletResponse res, int limit) {
+        return new HttpServletResponseWrapper(res) {
+            private int written;
+
+            @Override
+            public ServletOutputStream getOutputStream() throws IOException {
+                ServletOutputStream out = super.getOutputStream();
+                return new ServletOutputStream() {
+                    @Override
+                    public boolean isReady() {
+                        return out.isReady();
+                    }
+
+                    @Override
+                    public void setWriteListener(WriteListener listener) {
+                        out.setWriteListener(listener);
+                    }
+
+                    @Override
+                    public void write(int b) throws IOException {
+                        write(new byte[] {(byte) b}, 0, 1);
+                    }
+
+                    @Override
+                    public void write(byte[] b, int off, int len) throws IOException {
+                        int allowed = Math.min(len, limit - written);
+                        out.write(b, off, allowed);
+                        written += allowed;
+                        if (allowed < len) {
+                            throw new IOException("limit");
+                        }
+                    }
+
+                    @Override
+                    public void flush() throws IOException {
+                        out.flush();
+                    }
+                };
+            }
+        };
     }
 
     private static String accessLine(RecordingLogger log, String request) throws InterruptedException {
