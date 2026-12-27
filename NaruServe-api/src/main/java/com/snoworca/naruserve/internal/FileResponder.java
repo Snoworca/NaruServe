@@ -2,8 +2,11 @@ package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.CachePolicy;
 import com.snoworca.naruserve.ContentSource;
+import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.ResourceResolver;
 import java.io.ByteArrayInputStream;
+import java.io.Closeable;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -16,20 +19,23 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Engine-free file and {@link ContentSource} answers for static mounts, {@code res.file} and {@code res.download}:
- * validators, the conditional 304 (If-None-Match before If-Modified-Since), one byte range (206 or 416) and If-Range,
- * following RFC 9110 §13 and §14. Several or malformed ranges get the full 200. Only GET and HEAD evaluate
- * conditionals; Range is GET only.
+ * validators, the 412 of a failed If-Match or else If-Unmodified-Since, the conditional 304 (If-None-Match before
+ * If-Modified-Since), one byte range (206 or 416) and If-Range, following RFC 9110 §13 and §14. Several or malformed
+ * ranges get the full 200. Only GET and HEAD evaluate conditionals; Range is GET only.
  */
 // @req FR-STATIC-009
 // @req FR-STATIC-010
 // @req FR-STATIC-011
+// @req FR-STATIC-012
 // @req FR-STATIC-013
 // @req FR-STATIC-014
+// @req REL-STATIC-001
 final class FileResponder {
 
     private static final String IMF = "EEE, dd MMM yyyy HH:mm:ss zzz";
@@ -65,7 +71,8 @@ final class FileResponder {
 
     /**
      * Answers {@code path} of {@code r} with {@code type}; {@code policy}, when given, sets Cache-Control on every
-     * outcome. A missing or refused file throws {@link java.io.FileNotFoundException} before the response changes.
+     * answer. A missing or refused file throws {@link java.io.FileNotFoundException}, and a failed precondition an
+     * {@link HttpException} 412, before the response changes.
      */
     // @req FR-STATIC-003
     // @req FR-STATIC-009
@@ -115,15 +122,74 @@ final class FileResponder {
     }
 
     /**
-     * Answers {@code source} as {@code type}. The body is opened at the first byte of the answer and not at all for an
+     * The one owner of a source given to a response. {@link #close} closes a source that was never opened; the stream
+     * from {@link #open} closes itself and then the source, once, whichever thread closes it first. A failing close is
+     * logged only: the answer is decided by then.
+     */
+    // @req REL-STATIC-001
+    static final class OwnedSource implements Closeable {
+        final ContentSource source;
+        private final SafeLogger log;
+        private boolean opened;
+
+        OwnedSource(ContentSource source, SafeLogger log) {
+            this.source = source;
+            this.log = log;
+        }
+
+        InputStream open(long offset) throws IOException {
+            InputStream in = Objects.requireNonNull(source.open(offset), "ContentSource.open returned null");
+            opened = true;
+            return new OwnedStream(in);
+        }
+
+        @Override
+        public void close() {
+            if (!opened) {
+                closeLogged(source::close, "ContentSource close failed");
+            }
+        }
+
+        private void closeLogged(Closeable resource, String message) {
+            try {
+                resource.close();
+            } catch (Throwable failure) {
+                log.error(message, failure);
+            }
+        }
+
+        private final class OwnedStream extends FilterInputStream {
+            private final AtomicBoolean closed = new AtomicBoolean();
+
+            OwnedStream(InputStream in) {
+                super(in);
+            }
+
+            @Override
+            public void close() {
+                if (!closed.compareAndSet(false, true)) {
+                    return;
+                }
+                try {
+                    closeLogged(in, "ContentSource stream close failed");
+                } finally {
+                    closeLogged(source::close, "ContentSource close failed");
+                }
+            }
+        }
+    }
+
+    /**
+     * Answers {@code owned} as {@code type}. The body is opened at the first byte of the answer and not at all for an
      * answer without one. Each metadata value is read once, and an invalid one throws
-     * {@link IllegalArgumentException} before the response changes.
+     * {@link IllegalArgumentException} before the response changes. A failed open leaves no file header behind.
      */
     // @req IR-HTTP-016
     // @req FR-STATIC-013
     // @req FR-STATIC-014
-    static void respond(DefaultRequest req, DefaultResponse res, ContentSource source, String type)
-            throws IOException {
+    // @req REL-STATIC-001
+    static void respond(DefaultRequest req, DefaultResponse res, OwnedSource owned, String type) throws IOException {
+        ContentSource source = owned.source;
         long length = source.length();
         long modified = source.lastModified();
         String tag = source.etag();
@@ -131,8 +197,12 @@ final class FileResponder {
         Evaluation e = new Evaluation(req, length, modified == Preconditions.UNKNOWN_TIME ? NO_TIME : modified, tag);
         InputStream in = null;
         if (e.hasContent()) {
-            in = "HEAD".equals(req.methodToken()) ? new ByteArrayInputStream(new byte[0])
-                    : Objects.requireNonNull(source.open(e.first()), "ContentSource.open returned null");
+            try {
+                in = "HEAD".equals(req.methodToken()) ? new ByteArrayInputStream(new byte[0]) : owned.open(e.first());
+            } catch (Throwable failure) {
+                res.dropFileHeaders(false);
+                throw failure;
+            }
         }
         send(req, res, e, in, 0, type, null);
     }
@@ -163,9 +233,13 @@ final class FileResponder {
                 && !Preconditions.matchesWeakly(list, null);
     }
 
-    /** What the conditional and range headers of one request ask of content with the given validators. */
+    /**
+     * What the conditional and range headers of one request ask of content with the given validators. A failed
+     * {@code If-Match} or {@code If-Unmodified-Since} throws the {@link HttpException} 412, before anything is opened.
+     */
     // @req FR-STATIC-009
     // @req FR-STATIC-010
+    // @req FR-STATIC-012
     // @req FR-STATIC-013
     private static final class Evaluation {
         final long length;
@@ -179,9 +253,41 @@ final class FileResponder {
             this.length = length;
             this.modified = modified;
             this.tag = tag;
-            boolean fresh = Preconditions.isGetOrHead(req.methodToken()) && notModified(req);
+            boolean conditional = Preconditions.isGetOrHead(req.methodToken());
+            if (conditional && !preconditionsHold(req)) {
+                throw preconditionFailed();
+            }
+            boolean fresh = conditional && notModified(req);
             this.range = fresh || !"GET".equals(req.methodToken()) ? null : requestedRange(req);
             this.status = fresh ? 304 : range == null ? 200 : range[0] < 0 ? 416 : 206;
+        }
+
+        // @req FR-STATIC-012
+        private boolean preconditionsHold(DefaultRequest req) {
+            // In whole seconds, as Last-Modified, no real time is the -1 of an unknown one.
+            long seconds = modified == NO_TIME ? Preconditions.UNKNOWN_TIME : wholeSeconds(modified);
+            return Preconditions.hold(req.headers("If-Match"), req.headers("If-Unmodified-Since"), tag, seconds);
+        }
+
+        /** The 412 for the error path, with the validators of the 200. */
+        // @req FR-STATIC-012
+        private HttpException preconditionFailed() {
+            HttpException failure = new HttpException(412);
+            if (tag != null) {
+                failure.withHeader("ETag", tag);
+            }
+            if (modified != NO_TIME) {
+                failure.withHeader("Last-Modified", lastModified());
+            }
+            return failure;
+        }
+
+        String lastModified() {
+            return format(wholeSeconds(modified));
+        }
+
+        private static long wholeSeconds(long millis) {
+            return millis / 1000 * 1000;
         }
 
         private boolean notModified(DefaultRequest req) {
@@ -221,14 +327,17 @@ final class FileResponder {
      */
     private static void send(DefaultRequest req, DefaultResponse res, Evaluation e, @Nullable InputStream in,
             long skip, String type, @Nullable CachePolicy policy) throws IOException {
+        boolean sent = false;
         try {
             answer(req, res, e, in, skip, type, policy);
-        } catch (IOException | RuntimeException failure) {
-            if (in != null) {
-                in.close(); // a refused header (response already committed) must not leak the descriptor
+            sent = true;
+        } finally {
+            if (!sent) {
+                res.dropFileHeaders(policy != null);
+                if (in != null) {
+                    in.close(); // a refused header (response already committed) must not leak the descriptor
+                }
             }
-            res.dropFileHeaders(policy != null);
-            throw failure;
         }
     }
 
@@ -238,7 +347,7 @@ final class FileResponder {
             res.header("ETag", e.tag);
         }
         if (e.modified != NO_TIME) {
-            res.header("Last-Modified", format(e.modified / 1000 * 1000));
+            res.header("Last-Modified", e.lastModified());
         }
         if (e.length != UNKNOWN_LENGTH) {
             res.header("Accept-Ranges", "bytes");

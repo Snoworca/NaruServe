@@ -199,6 +199,24 @@ public final class KotlinDocsMarkersTest {
         assertTrue("a Kotlin source of NaruServe-proxy marks the proxy.md blocks", markers > 0);
     }
 
+    // OPS-DX-013 AC-7: the ContentSource example of both response pages has exactly one compiled, run marker
+    @Test
+    public void OPS_DX_013_AC7_theContentSourceKotlinBlockHasItsMarker() throws IOException {
+        Map<String, String> docs = docs();
+        for (String page : new String[] {"response.md", "en/response.md"}) {
+            int blocks = 0;
+            for (String part : docs.get(page).split("```kotlin\n")) {
+                if (part.substring(0, Math.max(0, part.indexOf("```"))).contains(") : ContentSource {")) blocks++;
+            }
+            assertEquals(page + " ContentSource blocks", 1, blocks);
+        }
+        List<String> failures = new ArrayList<>();
+        for (String f : KotlinDocsMarkers.failures(docs, kotlinSources())) {
+            if (f.startsWith("response.md#") || f.startsWith("en/response.md#")) failures.add(f);
+        }
+        assertEquals(String.join("\n", failures), Collections.<String>emptyList(), failures);
+    }
+
     @Test
     public void sdsAc1_FR_KT_004_AC_1_a_matching_fixture_gives_no_failure() {
         assertEquals(Collections.<String>emptyList(), KotlinDocsMarkers.failures(one("t.md", DOC), one("T.kt", SOURCE)));
