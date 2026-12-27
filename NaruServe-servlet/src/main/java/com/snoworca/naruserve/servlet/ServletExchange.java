@@ -37,7 +37,6 @@ import javax.servlet.AsyncEvent;
 import javax.servlet.AsyncListener;
 import javax.servlet.RequestDispatcher;
 import javax.servlet.ServletContext;
-import java.nio.charset.StandardCharsets;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
@@ -82,12 +81,14 @@ final class ServletExchange implements HttpExchange {
     private boolean managed;
     private boolean stopRequested;
     private boolean asyncStarting;
-    /** An ordinary body was started and its transport still works, so an abort has to be made visible to the client. */
+    /** An ordinary body was started and no write to it failed, so an abort has to be made visible to the client. */
     private boolean bodyOpen;
     private boolean cutBody;
-    /** The exchange was aborted before any answer started, so the container would send an empty 200. */
-    private boolean unanswered;
-    private boolean refused;
+    /**
+     * The body of the 500 for an exchange aborted before any answer started, which the container would end as an empty
+     * 200; null when there is nothing to send.
+     */
+    private byte @Nullable [] refusal;
     /**
      * Dispatches to the context and path that a forward sent here, or null for a request that came directly. A dispatch
      * without a path goes to the URI of the client, so it would run the servlet in front again.
@@ -286,7 +287,7 @@ final class ServletExchange implements HttpExchange {
         }
     }
 
-    /** Aborts an exchange whose connection is broken already, so nothing has to be cut any more. */
+    /** Aborts an exchange after a failed write: the connection is broken already, so nothing has to be cut any more. */
     private void transportFailed() {
         synchronized (this) { bodyOpen = false; }
         abort();
@@ -346,6 +347,7 @@ final class ServletExchange implements HttpExchange {
                     checkNotAborted();
                     throwStreamFailure();
                     if (finished) return;
+                    started = true; // the flush commits an answer without a body when none was started
                 }
                 res.flushBuffer();
                 synchronized (this) { finished = true; }
@@ -379,19 +381,21 @@ final class ServletExchange implements HttpExchange {
 
     private void abort(long waitMillis) {
         ServletEventStream.DrainTask task;
+        boolean refuse;
         synchronized (this) {
             if (retired || completed.get() || aborting || aborted) return;
             if (finished && !retentions.isRetained()) return;
             aborting = true;
             aborted = true;
             cutBody = bodyOpen && !finished;
-            unanswered = !started && !finished;
+            // without async processing the servlet throws, and the container answers
+            refuse = !started && !finished && (async != null || asyncStarting);
             finished = true;
             task = drainTask;
         }
         try {
             // Before the abort listeners: one of them writes the access log line with the status of this answer.
-            if (async != null) refuseUnanswered();
+            if (refuse) prepareRefusal();
             // Core cancellation may release its retention reentrantly; defer physical completion until this abort exits.
             try {
                 // An undrained core SSE client records its protocol cause before generic request cancellation.
@@ -519,15 +523,14 @@ final class ServletExchange implements HttpExchange {
     private void unsupportedAsync() {
         try {
             if (started) { abort(); return; }
-            byte[] bytes = Objects.requireNonNull(adapter).errorRenderer().render(500).getBytes(StandardCharsets.UTF_8);
+            byte[] bytes = Objects.requireNonNull(adapter).errorBody(500);
             List<Map.Entry<String,String>> headers = new ArrayList<>();
             headers.add(new SimpleImmutableEntry<>("Content-Type", "application/json; charset=utf-8"));
             headers.add(new SimpleImmutableEntry<>("Content-Length", String.valueOf(bytes.length)));
             OutputStream output = commit(500, headers, bytes.length);
-            adapterResponseStatus = 500;
-            adapterResponseBytes = 0;
+            answeredByAdapter(0); // no byte is written yet
             output.write(bytes);
-            adapterResponseBytes = bytes.length;
+            answeredByAdapter(bytes.length);
             finish();
             // FR-SVL-009 AC-4; FR-APP-023 AC-8: this adapter answer bypasses core Response.onDone.
             abort(); // revoke retained core work after the complete JSON500, without a second response
@@ -590,7 +593,7 @@ final class ServletExchange implements HttpExchange {
                     retireIfDone();
                 }
                 @Override public void onTimeout(AsyncEvent event) { abort(); }
-                @Override public void onError(AsyncEvent event) { transportFailed(); }
+                @Override public void onError(AsyncEvent event) { abort(); }
                 @Override public void onStartAsync(AsyncEvent event) { event.getAsyncContext().addListener(this); }
             });
             boolean ended;
@@ -671,21 +674,23 @@ final class ServletExchange implements HttpExchange {
     }
 
     /**
-     * Completion invokes container listeners, so neither exchange nor IO monitors are held around it. A body that was
-     * cut before its end is not completed, which would frame it as a whole response: the request is dispatched back to
-     * the servlet, whose exception makes the container end the connection as it does for a cut inside the handler.
+     * Completion invokes container listeners, so neither exchange nor IO monitors are held around it. An answer
+     * that was cut before its end is not completed, which would frame it as a whole response: the request is dispatched
+     * back to the servlet, whose exception makes the container end the connection as it does for a cut inside the
+     * handler.
      */
     private void completeIfReady() {
         AsyncContext ac;
         boolean finishContext;
-        boolean cut;
         synchronized (this) {
             if (!finished || asyncStarting || aborting || !aborted && retentions.isRetained()) return;
             ac = async;
             finishContext = ac != null && completed.compareAndSet(false, true);
-            cut = cutBody;
         }
         if (finishContext) {
+            sendRefusal();
+            boolean cut;
+            synchronized (this) { cut = cutBody; }
             try {
                 if (cut) {
                     ac.getRequest().setAttribute(CUT_ATTRIBUTE, Boolean.TRUE);
@@ -696,7 +701,6 @@ final class ServletExchange implements HttpExchange {
                         forwarded.accept(ac);
                     }
                 } else {
-                    refuseUnanswered();
                     ac.complete();
                 }
             } catch (IllegalStateException ignored) {
@@ -707,24 +711,42 @@ final class ServletExchange implements HttpExchange {
     }
 
     /**
-     * Sends the standard 500 once when the exchange was aborted without an answer; nothing else can start a response
-     * any more.
+     * Decides on the standard 500 of an exchange aborted without an answer and announces it to the access log; nothing
+     * else can start a response any more. When it cannot be sent, the container has to end the request abnormally.
      */
     // @req FR-STATIC-014
     // @req IR-HTTP-009 AC-8
-    private void refuseUnanswered() {
-        synchronized (this) {
-            if (!unanswered || refused || adapter == null) return;
-            refused = true;
-        }
+    private void prepareRefusal() {
+        byte[] body = null;
         try {
-            if (res.isCommitted()) return;
-            adapterResponseStatus = 500;
-            adapterResponseBytes = 0;
-            adapterResponseBytes = adapter.reject(res, 500, true);
-        } catch (IOException | RuntimeException ignored) {
-            // The client is gone; the request ends either way.
+            if (adapter != null && !res.isCommitted()) body = adapter.errorBody(500);
+        } catch (RuntimeException ignored) {
+            // the renderer of the application failed
         }
+        synchronized (this) {
+            refusal = body;
+            cutBody = body == null && adapter != null;
+        }
+        if (body != null) answeredByAdapter(body.length);
+    }
+
+    /** Sends the prepared 500 before the request is completed. */
+    private void sendRefusal() {
+        byte[] body;
+        synchronized (this) { body = refusal; }
+        if (body == null || adapter == null) return;
+        try {
+            adapter.reject(res, 500, body, true);
+        } catch (IOException | RuntimeException failure) {
+            synchronized (this) { cutBody = true; }
+        }
+    }
+
+    /** Records the 500 the adapter sends itself with a body of {@code length} bytes; HEAD sends none of them. */
+    // @req IR-HTTP-009 AC-8
+    private void answeredByAdapter(int length) {
+        adapterResponseStatus = 500;
+        adapterResponseBytes = "HEAD".equals(method) ? 0 : length;
     }
 
     /** Status and headers: Content-Length through setHeader, every other header through addHeader, in order. */

@@ -18,11 +18,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
+import javax.servlet.AsyncContext;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletRequestWrapper;
 import javax.servlet.http.HttpServletResponse;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
@@ -44,8 +47,8 @@ public class ServletAbortConnectionTest {
 
     private RestApp app;
 
-    /** Delivers {@code length} zero bytes; then it fails, or ends when {@code whole}. */
-    private static InputStream bytes(int length, boolean whole) {
+    /** Delivers {@code length} zero bytes; then, after a stall, it fails, or ends when {@code whole}. */
+    private static InputStream bytes(int length, boolean whole, long stallMillis) {
         return new InputStream() {
             private int n;
 
@@ -57,6 +60,7 @@ public class ServletAbortConnectionTest {
             @Override
             public int read(byte[] b, int off, int len) throws IOException {
                 if (n >= length) {
+                    LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(stallMillis));
                     if (whole) {
                         return -1;
                     }
@@ -70,6 +74,10 @@ public class ServletAbortConnectionTest {
     }
 
     private static ContentSource source(int length, boolean whole) {
+        return source(length, whole, 0);
+    }
+
+    private static ContentSource source(int length, boolean whole, long stallMillis) {
         return new ContentSource() {
             @Override
             public long length() {
@@ -88,7 +96,7 @@ public class ServletAbortConnectionTest {
 
             @Override
             public InputStream open(long offset) {
-                return bytes(length, whole);
+                return bytes(length, whole, stallMillis);
             }
         };
     }
@@ -112,8 +120,8 @@ public class ServletAbortConnectionTest {
     @Before
     public void start() throws Exception {
         app = SharedApp.onJetty(container, "/*", app -> {
-            app.get("/broken", (req, res) -> res.stream(bytes(100000, false), "application/octet-stream"));
-            app.get("/late-stream", later(res -> res.stream(bytes(100000, false), "application/octet-stream")));
+            app.get("/broken", (req, res) -> res.stream(bytes(100000, false, 0), "application/octet-stream"));
+            app.get("/late-stream", later(res -> res.stream(bytes(100000, false, 0), "application/octet-stream")));
             for (int length : new int[] {1000, 150000}) {
                 app.get("/source-" + length, (req, res) -> res.file(source(length, false), "text/plain"));
                 app.get("/late-source-" + length, later(res -> res.file(source(length, false), "text/plain")));
@@ -131,11 +139,16 @@ public class ServletAbortConnectionTest {
     }
 
     private static String get(int port, String path) throws IOException {
+        return exchange(port, "GET", path);
+    }
+
+    private static String exchange(int port, String method, String path) throws IOException {
+        String end = method.equals("HEAD") ? "\r\n\r\n" : LAST_CHUNK;
         ByteArrayOutputStream all = new ByteArrayOutputStream();
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", port), 5000);
             s.setSoTimeout(10000);
-            s.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: x\r\n\r\n")
+            s.getOutputStream().write((method + " " + path + " HTTP/1.1\r\nHost: x\r\n\r\n")
                     .getBytes(StandardCharsets.ISO_8859_1));
             s.getOutputStream().flush();
             byte[] buf = new byte[8192];
@@ -143,7 +156,7 @@ public class ServletAbortConnectionTest {
                 int n;
                 while ((n = s.getInputStream().read(buf)) >= 0) {
                     all.write(buf, 0, n);
-                    if (new String(buf, 0, n, StandardCharsets.ISO_8859_1).endsWith(LAST_CHUNK)) {
+                    if (new String(buf, 0, n, StandardCharsets.ISO_8859_1).endsWith(end)) {
                         break;
                     }
                 }
@@ -299,6 +312,115 @@ public class ServletAbortConnectionTest {
                 web.after();
             }
         }
+    }
+
+    // IR-HTTP-009 AC-8: a HEAD answer has no body, so the 500 of the adapter counts no bytes
+    @Test(timeout = 30000)
+    public void IR_HTTP_009_AC8_theAdapters500OfAHeadRequestLogsNoBytes() throws Exception {
+        for (boolean asyncSupported : new boolean[] {true, false}) {
+            ContainerRule web = new ContainerRule();
+            RecordingLogger log = new RecordingLogger();
+            try {
+                if (asyncSupported) {
+                    web.filter((req, res, chain) -> {
+                        chain.doFilter(req, res);
+                        req.getAsyncContext().setTimeout(300);
+                    });
+                }
+                ServletAdapter adapter = new ServletAdapter();
+                SharedApp.listen(adapter, log, routes -> routes.get("/none", (req, res, next) -> { }));
+                web.servlet(new NaruServeServlet(adapter, ""), "/*", "/", h -> h.setAsyncSupported(asyncSupported));
+                String text = exchange(web.port(), "HEAD", "/none");
+                assertTrue(text, text.startsWith("HTTP/1.1 500"));
+                String line = accessLine(log, "HEAD /none ");
+                assertTrue(line, line.contains(" 500 ") && (line + " ").contains(" out=0 "));
+            } finally {
+                web.after();
+            }
+        }
+    }
+
+    // IR-HTTP-009 AC-8: an abort while the container starts async processing
+    @Test(timeout = 30000)
+    public void IR_HTTP_009_AC8_anAbortDuringTheAsyncStartLogsThe500() throws Exception {
+        ContainerRule web = new ContainerRule();
+        RecordingLogger log = new RecordingLogger();
+        AtomicReference<Response> pending = new AtomicReference<>();
+        try {
+            web.filter((req, res, chain) -> chain.doFilter(new HttpServletRequestWrapper((HttpServletRequest) req) {
+                @Override
+                public AsyncContext startAsync() {
+                    Thread aborter = new Thread(() -> pending.get().abort(null));
+                    aborter.start();
+                    try {
+                        aborter.join(5000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return super.startAsync();
+                }
+            }, res));
+            SharedApp.onJetty(web, new ServletAdapter(), "/*", log,
+                    routes -> routes.get("/pending", (req, res, next) -> pending.set(res)));
+            String text = get(web.port(), "/pending");
+            assertTrue(text, text.startsWith("HTTP/1.1 500"));
+            String line = accessLine(log, "GET /pending ");
+            int sent = text.length() - text.indexOf("\r\n\r\n") - 4;
+            assertTrue(line, line.contains(" 500 ") && (line + " ").contains(" out=" + sent + " "));
+        } finally {
+            web.after();
+        }
+    }
+
+    // FR-STATIC-014 AC-10: a filter sent the head already, so no 500 can follow
+    @Test(timeout = 30000)
+    public void FR_STATIC_014_AC10_aFlushedHeadBeforeAnUnopenableLateSourceIsCut() throws Exception {
+        ContainerRule web = new ContainerRule();
+        try {
+            web.filter((req, res, chain) -> {
+                res.flushBuffer();
+                chain.doFilter(req, res);
+                req.getAsyncContext().setTimeout(500);
+            });
+            SharedApp.onJetty(web, "/*", routes -> routes.get("/closed", later(res -> {
+                try {
+                    res.file(unreadable(), "text/plain");
+                } catch (RuntimeException expected) {
+                    // nobody answers after this
+                }
+            })));
+            String text = get(web.port(), "/closed");
+            assertFalse(text, isComplete200(text));
+        } finally {
+            web.after();
+        }
+    }
+
+    // FR-STATIC-014 AC-10: the container reports the filter's exception like an error, but the connection still works
+    @Test(timeout = 30000)
+    public void FR_STATIC_014_AC10_aFilterThatFailsDuringALateSourceNeverMakesItWhole() throws Exception {
+        for (int length : new int[] {1000, 150000}) {
+            ContainerRule web = new ContainerRule();
+            try {
+                web.filter((req, res, chain) -> {
+                    chain.doFilter(req, res);
+                    LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(500));
+                    throw new ServletException("filter");
+                });
+                SharedApp.onJetty(web, "/*", routes -> routes.get("/late", later(res -> res.file(
+                        source(length, false, 1500), "text/plain"))));
+                String text = get(web.port(), "/late");
+                assertFalse(length + ": " + text.substring(0, Math.min(300, text.length())), isComplete200(text));
+            } finally {
+                web.after();
+            }
+        }
+    }
+
+    private static String accessLine(RecordingLogger log, String request) throws InterruptedException {
+        assertTrue(log.lines.toString(), SharedApp.until(
+                () -> log.info().stream().anyMatch(line -> line.contains(request)), 5, TimeUnit.SECONDS));
+        return log.info().stream().filter(line -> line.contains(request)).findFirst().get();
     }
 
     private static ContentSource unreadable() {
