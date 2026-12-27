@@ -20,11 +20,12 @@ import org.jspecify.annotations.Nullable;
 final class BasicPaths {
 
     private final List<String> prefixes;
-    private final List<String> authPaths;
+    /** The auth mount; the admin path lies below it. */
+    private final List<String> authMount;
 
-    private BasicPaths(List<String> prefixes, List<String> authPaths) {
+    private BasicPaths(List<String> prefixes, List<String> authMount) {
         this.prefixes = Collections.unmodifiableList(prefixes);
-        this.authPaths = Collections.unmodifiableList(authPaths);
+        this.authMount = Collections.unmodifiableList(authMount);
     }
 
     /** True when {@code path} lies at or below a named prefix and outside the auth endpoints. */
@@ -34,7 +35,7 @@ final class BasicPaths {
             return false;
         }
         String wide = Auth.widePath(path);
-        return wide != null && underAny(wide, prefixes) && !underAny(wide, authPaths);
+        return wide != null && underAny(wide, prefixes) && !underAny(wide, authMount);
     }
 
     /** True when Basic is a credential of {@code req}: a covered path, and no protocol upgrade. */
@@ -123,15 +124,15 @@ final class BasicPaths {
             Collections.addAll(given, prefixes);
         }
 
-        /** The paths of a setting without {@link #problems}. {@code authPaths}: the auth mount and the admin path. */
-        BasicPaths paths(List<String> authPaths) {
+        /** The paths of a setting without {@link #problems}. */
+        BasicPaths paths(String mountPath) {
             List<String> named = new ArrayList<>();
             for (String prefix : given) {
                 if (prefix != null) {
                     named.add(prefix);
                 }
             }
-            return new BasicPaths(wide(named), wide(authPaths));
+            return new BasicPaths(wide(named), wide(Collections.singletonList(mountPath)));
         }
 
         /**
@@ -189,7 +190,6 @@ final class BasicPaths {
                 List<String> protectOnly) {
             String shown = Auth.Builder.quote(prefix);
             List<String> own = wide(Collections.singletonList(prefix));
-            // the admin path lies below the mount path, except under the mount "/", which covers every path
             if (underAny(own.get(0), wide(Collections.singletonList(mountPath)))) {
                 return SETTER + "(" + shown + ") lies in the auth mount path " + mountPath + ", whose endpoints never "
                         + "accept Basic; name a path outside it";

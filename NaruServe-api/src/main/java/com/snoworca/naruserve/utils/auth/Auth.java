@@ -349,7 +349,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         }
         this.protectOnly = Collections.unmodifiableList(protect);
         this.permitWebSockets = Collections.unmodifiableList(new ArrayList<>(b.permitWebSockets));
-        this.basicPaths = b.basicPaths.paths(Arrays.asList(this.mountPath, this.adminPath));
+        this.basicPaths = b.basicPaths.paths(this.mountPath);
         this.statelessAccess = b.statelessAccess;
         this.users = b.users != null ? b.users : new InMemoryUserStore();
         this.keyFile = b.keys instanceof KeySources.FileKey ? (KeySources.FileKey) b.keys : null;
