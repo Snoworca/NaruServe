@@ -618,6 +618,35 @@ public class BuildChecksTest {
         assertTrue(out, out.contains("com.snoworca:tinyhttpd-router declared by :NaruServe-tinyhttpd "));
     }
 
+    // CON-BUILD-022 AC-5 — router and session are refused on the annotation-processor classpaths too, where only a
+    // processor's own dependencies bring them in
+    @Test
+    public void con_BUILD_022_AC5_routerOrSessionOnAnAnnotationProcessorClasspathFails() throws IOException {
+        String adapter = "project(':NaruServe-tinyhttpd')";
+        appendBuild(adapter + " { dependencies {\n"
+                + "    implementation 'com.snoworca:tinyhttpd-router:3.1.1'\n"
+                + "    implementation 'com.snoworca:tinyhttpd-session:3.1.1'\n"
+                + "} }\n"
+                + "project(':NaruServe-slf4j') { dependencies { annotationProcessor " + adapter + " } }\n"
+                + "project(':NaruServe-filelog') { dependencies { testAnnotationProcessor " + adapter + " } }\n"
+                + "project(':NaruServe-api') { dependencies { testFixturesAnnotationProcessor " + adapter + " } }\n"
+                + "if (findProject(':NaruServe-android') != null) {\n"
+                + "    project(':NaruServe-android') { dependencies { annotationProcessor " + adapter + " } }\n"
+                + "}");
+        String out = runnerWithOuterSdk(":checkDependencyRules").buildAndFail().getOutput();
+        List<String> places = new ArrayList<>(Arrays.asList("annotationProcessor of :NaruServe-slf4j",
+                "testAnnotationProcessor of :NaruServe-filelog", "testFixturesAnnotationProcessor of :NaruServe-api"));
+        if (BuildLayoutTest.androidIncluded()) {
+            places.add("releaseAnnotationProcessorClasspath of :NaruServe-android");
+        }
+        for (String place : places) {
+            for (String artifact : new String[] {"tinyhttpd-router", "tinyhttpd-session"}) {
+                String violation = "com.snoworca:" + artifact + " on " + place + " ";
+                assertTrue(violation + "\n" + out, out.contains(violation));
+            }
+        }
+    }
+
     // CON-BUILD-022 AC-6 — build runs the class-reference check on every module the TinyHttpd ban covers, and the
     // unchanged modules pass it
     @Test
