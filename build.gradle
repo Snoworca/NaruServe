@@ -533,10 +533,13 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
         p.configurations.names.findAll { isCompileClasspath(it) || it.toLowerCase(Locale.ROOT).endsWith('runtimeclasspath') }
     }
     // @req CON-BUILD-022 AC-5
-    // The annotation-processor classpaths fall under the router and session rule only: nothing on them ships, so they
-    // stay out of the report. On NaruServe-android only the variants' *AnnotationProcessorClasspath can be resolved.
-    def processorConfigurationsOf = { Project p ->
-        p.configurations.findAll { it.canBeResolved && it.name ==~ /(?i).*annotationProcessor(Classpath)?/ }
+    // The other classpaths (annotation processors, compiler plugins) fall under the router and session rule only: nothing
+    // on them ships, so they stay out of the report. Those of NaruServe-android are resolved per variant.
+    def toolConfigurationsOf = { Project p ->
+        def reported = configurationsOf(p)
+        p.configurations.findAll {
+            it.canBeResolved && it.name ==~ /(?i).*(annotationProcessor|classpath.*)/ && !(it.name in reported)
+        }
     }
     def mainConfigurations = ['compileClasspath', 'runtimeClasspath', 'releaseCompileClasspath', 'releaseRuntimeClasspath']
     doLast {
@@ -609,7 +612,7 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
                     }
                 }
             }
-            processorConfigurationsOf(p).each { c ->
+            toolConfigurationsOf(p).each { c ->
                 c.incoming.resolutionResult.allComponents.each { refuseUnusedTinyHttpd(it.moduleVersion, c.name, path) }
             }
         }
