@@ -566,7 +566,9 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
             }
             configurationsOf(p).each { String cn ->
                 def result = p.configurations.getByName(cn).incoming.resolutionResult
-                result.root.dependencies.each { dep ->
+                // A constraint (the Android plugin adds one per artifact to the test classpaths) declares no dependency.
+                def ownDependencies = result.root.dependencies.findAll { !it.constraint }
+                ownDependencies.each { dep ->
                     if (dep instanceof org.gradle.api.artifacts.result.UnresolvedDependencyResult) {
                         violations << "unresolved ${dep.attempted.displayName} on ${cn} of ${path}"
                     } else {
@@ -576,7 +578,7 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
                         }
                     }
                 }
-                boolean usesAdapter = result.root.dependencies.any { dep ->
+                boolean usesAdapter = ownDependencies.any { dep ->
                     dep instanceof org.gradle.api.artifacts.result.ResolvedDependencyResult
                             && dep.selected.id instanceof org.gradle.api.artifacts.component.ProjectComponentIdentifier
                             && dep.selected.id.projectPath == ':NaruServe-tinyhttpd'
