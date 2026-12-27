@@ -2033,7 +2033,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             logger.warn("auth: DEV mode is serving a request that is not local; DEV relaxes the secure-transport "
                     + "check and key strength, so never expose it outside this machine");
         }
-        boolean transportOk = mode == AuthMode.DEV || insecureReason != null || req.isSecure() || local;
+        boolean transportOk = transportOk(req);
         boolean credentialEndpoint = isCredentialEndpoint(req);
         if (!credentialEndpoint && isPublic(req)) {
             if (transportOk) {
@@ -2117,6 +2117,12 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         req.attribute(PRINCIPAL, p);
         req.attribute(TOKEN_EXPIRES, c.getExpiresAt());
         next.run();
+    }
+
+    /** True when credentials may travel on the connection of {@code req}; elsewhere none is read. */
+    // @req SEC-FLOW-001
+    private boolean transportOk(Request req) {
+        return mode == AuthMode.DEV || insecureReason != null || req.isSecure() || isLocal(req);
     }
 
     /** SEC-FLOW-006/007: true unless {@code c} is a cookie write whose CSRF token or Origin does not match. */
@@ -2637,7 +2643,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     /**
      * IR-FLOW-001: the one {@code WWW-Authenticate} value of an auth error, or null. Every 401 carries the Bearer
      * challenge, with {@code error="invalid_token"} only for {@code invalid_token}, followed by the key scheme without
-     * attributes when API keys are on, and preceded by the Basic challenge on a path that accepts Basic; a 403
+     * attributes when API keys are on, and preceded by the Basic challenge on a path that accepts Basic, unless the
+     * connection is refused for credentials, where a client would send its key in clear text; a 403
      * {@code insufficient_scope} of a JWT request carries {@code Bearer error="insufficient_scope"}; a 403 of a
      * key-authenticated request and every other status none.
      */
@@ -2647,7 +2654,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         if (status == 401) {
             String bearer = AuthErrorCode.INVALID_TOKEN.getCode().equals(code) ? "Bearer error=\"invalid_token\""
                     : "Bearer";
-            return basicPaths.challenge(req, apiKeys != null ? bearer + ", " + apiKeyScheme : bearer);
+            String others = apiKeys != null ? bearer + ", " + apiKeyScheme : bearer;
+            return transportOk(req) ? basicPaths.challenge(req, others) : others;
         }
         if (status == 403 && AuthErrorCode.INSUFFICIENT_SCOPE.getCode().equals(code) && !keyRequest(req)) {
             return "Bearer error=\"insufficient_scope\"";

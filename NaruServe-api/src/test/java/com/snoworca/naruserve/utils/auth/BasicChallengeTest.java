@@ -135,6 +135,28 @@ public class BasicChallengeTest {
         assertOldChallenges("/dav/a", "/api/y");
     }
 
+    // IR-FLOW-004 AC-4: a guard on a public path never asks a plain-text remote client in PROD for Basic, because the
+    // key would travel in clear text and is not read there; TLS, a local client and the allowed exception still ask
+    @Test
+    public void IR_FLOW_004_AC4_plainTextGuardOnAPublicPath() throws Exception {
+        UnaryOperator<Auth.Builder> prod =
+                b -> b.mode(AuthMode.PROD).basicAuth("/dav").permitPrefix("/dav/public");
+        String[] paths = {"/dav/public/a", "/dav/public/router/a"};
+        start("203.0.113.7", false, prod);
+        for (String path : paths) {
+            for (String header : new String[] {null, "Basic", BasicCredentialsTest.basic("kim", key),
+                "ApiKey nk_short", "ApiKey " + UNKNOWN_KEY}) {
+                assertChallenge(path + " " + header, 401, "unauthenticated", KEYS, get(path, header));
+            }
+        }
+        start("203.0.113.7", true, prod);
+        assertChallenge("tls", 401, "unauthenticated", BASIC + KEYS, f.get(paths[0]));
+        start("127.0.0.1", false, prod);
+        assertChallenge("local", 401, "unauthenticated", BASIC + KEYS, f.get(paths[0]));
+        start("203.0.113.7", false, b -> prod.apply(b).allowInsecureTransport("test"));
+        assertChallenge("allowed", 401, "unauthenticated", BASIC + KEYS, f.get(paths[0]));
+    }
+
     private void assertOldChallenges(String... paths) {
         for (String path : paths) {
             assertChallenge(path, 401, "unauthenticated", KEYS, f.get(path));
