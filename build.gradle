@@ -415,7 +415,10 @@ project(':NaruServe-tinyhttpd') {
 project(':NaruServe') {
     // @req FR-ENGINE-009
     // DefaultLoggerTest picks the Logcat logger through a loader that sees NaruServe-logcat (FR-ENGINE-009 AC-3).
+    // The TLS start test uses the test certificate and the recording logger of the fixtures (FR-DX-016 AC-8).
+    // @req FR-DX-016
     dependencies {
+        testImplementation testFixtures(project(':NaruServe-api'))
         testImplementation project(':NaruServe-logcat')
     }
     def bootstrapJar = tasks.named('jar').flatMap { it.archiveFile }

@@ -3,7 +3,7 @@ package com.snoworca.naruserve;
 import com.snoworca.naruserve.internal.ServerUrls;
 import java.util.concurrent.TimeUnit;
 
-/** The result of {@link RestApp#listen(int)} and {@link RestApp#start(int, Configurer)}. */
+/** The result of {@link RestApp#listen(int)} and of the two {@code RestApp.start} methods. */
 // @req IR-APP-005
 // @req FR-DX-013
 public interface ServerHandle {
@@ -19,9 +19,11 @@ public interface ServerHandle {
 
     /**
      * The address to open: {@code http://<address>:<port>} with the bound port, {@code localhost} for a wildcard
-     * bind address and brackets around an IPv6 literal.
+     * bind address and brackets around an IPv6 literal. The handles of {@code listen} and {@code start} use
+     * {@code https://} when the app's adapter serves TLS; this default always uses {@code http://}.
      */
     // @req FR-DX-013
+    // @req FR-DX-015
     default String url() {
         return ServerUrls.of(address(), port());
     }

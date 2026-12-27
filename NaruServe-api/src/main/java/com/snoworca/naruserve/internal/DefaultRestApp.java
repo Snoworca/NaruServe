@@ -631,6 +631,7 @@ public final class DefaultRestApp implements RestApp {
     // @req FR-APP-008
     // @req FR-APP-010
     // @req FR-APP-012
+    // @req FR-DX-015
     @Override
     public ServerHandle listen(int port) {
         // SEC-APP-002: a watcher deciding on a NEW-only registration must not start the app under it.
@@ -655,8 +656,10 @@ public final class DefaultRestApp implements RestApp {
 
     private ServerHandle start(HttpAdapter a, int port) {
         int bound;
+        boolean secure;
         ServerSettings settings;
         try {
+            secure = a.isSecure();
             List<LifecycleCallback> callbacks;
             synchronized (this) {
                 callbacks = new ArrayList<>(startCallbacks);
@@ -685,28 +688,7 @@ public final class DefaultRestApp implements RestApp {
         } catch (Throwable e) {
             throw failStart(e);
         }
-        return new ServerHandle() {
-            @Override
-            public int port() {
-                return bound;
-            }
-
-            @Override
-            public String address() {
-                return settings.bindAddress();
-            }
-
-            @Override
-            public AppState state() {
-                return lifecycle.state();
-            }
-
-            // @req FR-DX-013
-            @Override
-            public void shutdown(long timeout, TimeUnit unit) {
-                DefaultRestApp.this.shutdown(timeout, unit);
-            }
-        };
+        return new BoundServerHandle(this, secure, settings.bindAddress(), bound);
     }
 
     private void throwIfStopPending() {
