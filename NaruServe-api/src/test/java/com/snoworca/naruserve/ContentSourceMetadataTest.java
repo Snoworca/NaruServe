@@ -156,13 +156,13 @@ public class ContentSourceMetadataTest {
     @Test
     public void FR_STATIC_014_AC6_onlyACompleteEntityTagIsAccepted() { // FR-STATIC-014 AC-6
         for (String bad : new String[] {"", "abc", "\"a", "w/\"a\"", "\"a\"b\"", "\"a\r\nX: 1\"", "*", "W/", "\"a\" ",
-            "\"a\",\"b\"", "\"a b\"", "W/W/\"a\"", "\"\uD55C\""}) {
+            "\"a\",\"b\"", "*,\"a\"", "\"a\", *", "abc, *", "\"a b\"", "W/W/\"a\"", "\"\uD55C\""}) {
             RecordingSource s = source(1000, MODIFIED, bad);
             assertEquals(bad, IllegalArgumentException.class, refusal(res -> res.file(s, "text/plain")).getClass());
             assertEquals(bad, IllegalArgumentException.class, refusal(res -> res.download(s, "a.txt")).getClass());
             assertEquals(bad, Collections.emptyList(), s.bodyCalls());
         }
-        for (String good : new String[] {"\"a\"", "\"\"", "W/\"a\"", "\"a,b\""}) {
+        for (String good : new String[] {"\"a\"", "\"\"", "W/\"a\"", "\"a,b\"", "\"*\"", "\"a,*,b\""}) {
             assertEquals(good, send(source(1000, MODIFIED, good), "GET").header("ETag"));
         }
     }
