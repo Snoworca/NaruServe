@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -335,6 +336,17 @@ public class TransferCoverageTest {
             assertEquals(0, bytes.finishes.get());
             assertEquals(1, bytes.aborts.get());
         }
+        for (Runnable end : new Runnable[] {() -> response.get().abort(null), () -> {
+            throw new IllegalStateException("finish");
+        }}) {
+            ClosingSource source = new ClosingSource(100);
+            RecordingExchange ex = new RecordingExchange("GET", "/s");
+            ex.onFinish = end;
+            handle(ex, (req, res) -> res.onProgress(listener()).file(source, TYPE));
+            assertEquals(100, ex.body.size());
+            assertEquals(ResponseState.ABORTED, ((DefaultResponse) response.get()).state());
+            assertEquals(Arrays.asList("open(0)", "read", "stream.close", "source.close"), source.events());
+        }
         assertEquals("no call at the end", Collections.emptyList(), calls);
     }
 
@@ -435,7 +447,108 @@ public class TransferCoverageTest {
         assertEquals("no call for a body closed early", Collections.emptyList(), calls);
     }
 
-    private static void assertThrows(Class<? extends Exception> type, java.util.concurrent.Callable<?> call) {
+    @Test
+    public void FR_HTTP_040_AC7_aBodyStreamClosedDuringAWaitTakesNothingMore() { // FR-HTTP-040 AC-7
+        List<Callable<?>> takes = new ArrayList<>();
+        AtomicReference<InputStream> stream = new AtomicReference<>();
+        takes.add(() -> stream.get().read());
+        takes.add(() -> stream.get().read(new byte[10]));
+        takes.add(() -> stream.get().skip(10));
+        for (Callable<?> take : takes) {
+            Asked source = new Asked(SIZE, true);
+            handle(post(source, "Content-Length", "" + SIZE), (req, res) -> {
+                req.throttle(10).onProgress(listener());
+                stream.set(req.bodyStream());
+                assertEquals(0, stream.get().read());
+                time.onWait = () -> close(stream.get());
+                assertThrows(IOException.class, take);
+                time.onWait = () -> { };
+                res.send("ok");
+            });
+            assertEquals(null, thrown.getAndSet(null));
+            assertEquals(Collections.singletonList(1), source.reads);
+            assertEquals(SIZE - 1, source.left);
+        }
+        assertEquals(Collections.emptyList(), calls);
+    }
+
+    @Test(timeout = 30000)
+    public void FR_HTTP_040_AC4_anEmptyUploadEndsAtOnceWithOneCall() { // FR-HTTP-040 AC-4
+        handle(post(new Asked(0, false), "Content-Length", "0"), (req, res) -> {
+            req.throttle(10).onProgress(listener());
+            InputStream in = req.bodyStream();
+            assertEquals(-1, in.read(new byte[10]));
+            assertEquals(-1, in.read());
+            res.send("ok");
+        });
+        assertEquals(null, thrown.get());
+        assertEquals(0, time.waited());
+        assertEquals(Collections.singletonList("0/0"), calls);
+    }
+
+    @Test
+    public void FR_HTTP_040_AC1_AC4_theLastCallComesOnceWhenAnIntervalEndsWithIt() { // FR-HTTP-040 AC-1, FR-HTTP-040 AC-4
+        List<String> once = Collections.singletonList("15000/15000");
+        get((req, res) -> res.throttle(50000).onProgress(listener()).send(new byte[15000]));
+        assertEquals(once, calls);
+        calls.clear();
+        handle(post(new Asked(15000, false), "Content-Length", "15000"), (req, res) -> {
+            req.throttle(50000).onProgress(listener());
+            InputStream in = req.bodyStream();
+            while (in.read(new byte[8192]) >= 0) {
+                // read to the end
+            }
+            res.send("ok");
+        });
+        assertEquals(once, calls);
+    }
+
+    @Test
+    public void FR_HTTP_040_AC7_anUploadThatMissesBytesHasNoLastCall() { // FR-HTTP-040 AC-7
+        handle(post(new Asked(50, false), "Content-Length", "100"), (req, res) -> {
+            req.onProgress(listener());
+            InputStream in = req.bodyStream();
+            assertEquals(50, in.read(new byte[100]));
+            try {
+                assertEquals(-1, in.read());
+            } catch (IOException e) {
+                // a reader that reports the missing bytes is as good
+            }
+            res.send("ok");
+        });
+        assertEquals(null, thrown.get());
+        assertEquals(Collections.emptyList(), calls);
+    }
+
+    private static void close(InputStream in) {
+        try {
+            in.close();
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Test
+    public void FR_HTTP_040_AC7_aFailingUploadListenerIsLoggedOnceByTheApp() { // FR-HTTP-040 AC-7
+        IOException failure = new IOException("listener");
+        RecordingExchange ex = handle(post(new Asked(SIZE, false), "Content-Length", "" + SIZE), (req, res) -> {
+            req.throttle(50000).onProgress((transferred, total) -> {
+                calls.add("" + transferred);
+                throw failure;
+            });
+            InputStream in = req.bodyStream();
+            long taken = 0;
+            for (int n; (n = in.read(new byte[8192])) >= 0; ) {
+                taken += n;
+            }
+            res.send("" + taken);
+        });
+        assertEquals("" + SIZE, ex.body.toString());
+        assertEquals(Arrays.asList("15000", "20000"), calls);
+        assertEquals(Collections.singletonList(failure), log.errors);
+    }
+
+    private static void assertThrows(Class<? extends Exception> type, Callable<?> call) {
         try {
             call.call();
         } catch (Exception e) {

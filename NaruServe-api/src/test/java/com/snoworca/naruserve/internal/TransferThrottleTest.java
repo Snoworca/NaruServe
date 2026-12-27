@@ -8,7 +8,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.Test;
 
-/** The credit of a throttle on a fake time, and how its waits end on the real one. */
+/** The credit of a throttle, and what ends its waits. */
 public class TransferThrottleTest {
 
     private static final long TIB = 1099511627776L;
@@ -51,8 +51,18 @@ public class TransferThrottleTest {
     }
 
     @Test(timeout = 30000)
-    public void FR_HTTP_040_AC7_aReleaseEndsARealWaitAndTheLimit() throws Exception { // FR-HTTP-040 AC-7
-        TransferThrottle throttle = new TransferThrottle(1, TransferTime.SYSTEM);
+    public void FR_HTTP_040_AC7_aReleaseEndsARunningWaitAndTheLimit() throws Exception { // FR-HTTP-040 AC-7
+        TransferThrottle throttle = new TransferThrottle(1, new TransferTime() {
+            @Override
+            public long nanoTime() {
+                return 0;
+            }
+
+            @Override
+            public void await(Object monitor, long nanos) throws InterruptedException {
+                monitor.wait(); // only a notification ends it
+            }
+        });
         CountDownLatch done = new CountDownLatch(1);
         Thread waiting = new Thread(() -> {
             for (int i = 0; i < 1000; i++) {
@@ -61,7 +71,7 @@ public class TransferThrottleTest {
             done.countDown();
         }, "transfer-throttle");
         waiting.start();
-        while (waiting.getState() != Thread.State.TIMED_WAITING) {
+        while (waiting.getState() != Thread.State.WAITING) {
             Thread.sleep(1);
         }
         throttle.release();

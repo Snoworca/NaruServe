@@ -42,6 +42,8 @@ public final class RecordingExchange implements HttpExchange {
     public long failWriteAfter = Long.MAX_VALUE;
     public Runnable onWrite = () -> { };
     public Runnable onCommit = () -> { };
+    /** Runs in {@link #finish} after it is counted; may throw. */
+    public Runnable onFinish = () -> { };
     /** Runs in {@link #abort} after it is counted; may throw. */
     public Runnable onAbort = () -> { };
     public volatile List<Map.Entry<String, String>> headers = Collections.emptyList();
@@ -154,6 +156,7 @@ public final class RecordingExchange implements HttpExchange {
     @Override
     public void finish() throws IOException {
         finishes.incrementAndGet();
+        onFinish.run();
         IOException failure = finishFailure;
         if (failure != null) {
             throw failure;
