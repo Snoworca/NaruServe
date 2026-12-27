@@ -47,6 +47,9 @@ public class StartApiTest {
         Method onAdapter = RestApp.class.getDeclaredMethod("start", int.class, HttpAdapter.class, Configurer.class);
         assertTrue(Modifier.isPublic(onAdapter.getModifiers()) && Modifier.isStatic(onAdapter.getModifiers()));
         assertEquals(ServerHandle.class, onAdapter.getReturnType());
+        String configurer = "com.snoworca.naruserve.Configurer<com.snoworca.naruserve.RestApp>";
+        assertEquals(configurer, start.getGenericParameterTypes()[1].getTypeName());
+        assertEquals(configurer, onAdapter.getGenericParameterTypes()[2].getTypeName());
         int named = 0;
         for (Method m : RestApp.class.getDeclaredMethods()) {
             if (m.getName().equals("start")) {

@@ -91,6 +91,12 @@ public class StartOnAdapterTest {
         } finally {
             first.shutdown(2, TimeUnit.SECONDS);
         }
+        try {
+            RestApp.start(0, adapter, routes(new RecordingLogger()));
+            fail("the adapter of an ended app was accepted");
+        } catch (AdapterInUseException expected) {
+            assertEquals(AppState.TERMINATED, first.state());
+        }
     }
 
     // FR-DX-016 AC-11

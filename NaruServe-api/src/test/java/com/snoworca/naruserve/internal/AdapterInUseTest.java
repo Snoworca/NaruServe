@@ -3,7 +3,6 @@ package com.snoworca.naruserve.internal;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import com.snoworca.naruserve.AdapterInUseException;
 import com.snoworca.naruserve.AppState;
@@ -18,17 +17,20 @@ import org.junit.Test;
 public class AdapterInUseTest {
 
     private static final class RefusingAdapter implements HttpAdapter {
-        final RuntimeException refusal;
+        final Throwable refusal;
         final StringBuilder calls = new StringBuilder();
 
-        RefusingAdapter(RuntimeException refusal) {
+        RefusingAdapter(Throwable refusal) {
             this.refusal = refusal;
         }
 
         @Override
         public void bind(String host, int port, ExchangeHandler handler) {
             calls.append("bind ");
-            throw refusal;
+            if (refusal instanceof Error) {
+                throw (Error) refusal;
+            }
+            throw (RuntimeException) refusal;
         }
 
         @Override
@@ -47,17 +49,17 @@ public class AdapterInUseTest {
         }
     }
 
-    private static String callsOfAFailedListen(RuntimeException refusal) {
+    private static String callsOfAFailedListen(Throwable refusal) {
         RefusingAdapter adapter = new RefusingAdapter(refusal);
         DefaultRestApp app = new DefaultRestApp(adapter, new StubJsonCodec(), new RecordingLogger());
         try {
             app.listen(0);
-            fail("the refusal was swallowed");
-        } catch (RuntimeException e) {
+        } catch (Throwable e) {
             assertSame(refusal, e);
+            assertEquals(AppState.TERMINATED, app.state());
+            return adapter.calls.toString();
         }
-        assertEquals(AppState.TERMINATED, app.state());
-        return adapter.calls.toString();
+        throw new AssertionError("the refusal was swallowed");
     }
 
     // FR-DX-016 AC-11
@@ -70,6 +72,7 @@ public class AdapterInUseTest {
     @Test
     public void FR_DX_016_AC11_anyOtherFailureOfBindStillStopsAndReleasesTheAdapter() {
         assertEquals("bind stop release ", callsOfAFailedListen(new IllegalStateException("half bound")));
+        assertEquals("bind stop release ", callsOfAFailedListen(new OutOfMemoryError("no native thread")));
     }
 
     // FR-DX-016 AC-11

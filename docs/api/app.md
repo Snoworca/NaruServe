@@ -28,7 +28,7 @@ RestApp app = RestApp.builder()
     .build();
 ```
 
-`RestApp.builder()`는 `httpAdapter(HttpAdapter)`, `jsonCodec(JsonCodec)`, `logger(Logger)`, `build()`를 가지며 각 설정 메서드는 builder를 돌려줍니다. `httpAdapter`와 `jsonCodec`은 꼭 불러야 하고, 빠지면 `build()`가 `IllegalStateException`을 던집니다. `logger`를 부르지 않으면 새 `ConsoleLogger`를 씁니다. `build()`는 부를 때마다 `NEW` 상태의 새 앱을 만듭니다. 어댑터 인스턴스 하나는 앱 하나만 씁니다. 이미 다른 앱이 쓰는 어댑터로 `listen`을 부르면 `AdapterInUseException`(`IllegalStateException`의 하위 타입)이 나고, 먼저 시작한 앱은 계속 동작합니다.
+`RestApp.builder()`는 `httpAdapter(HttpAdapter)`, `jsonCodec(JsonCodec)`, `logger(Logger)`, `build()`를 가지며 각 설정 메서드는 builder를 돌려줍니다. `httpAdapter`와 `jsonCodec`은 꼭 불러야 하고, 빠지면 `build()`가 `IllegalStateException`을 던집니다. `logger`를 부르지 않으면 새 `ConsoleLogger`를 씁니다. `build()`는 부를 때마다 `NEW` 상태의 새 앱을 만듭니다. 어댑터 인스턴스 하나는 앱 하나만 씁니다. 다른 앱이 쓰고 있거나, 종료된 앱이 썼던 어댑터로 `listen`을 부르면 `AdapterInUseException`(`IllegalStateException`의 하위 타입)이 나고, 먼저 시작한 앱은 계속 동작합니다.
 `builder()`라는 이름을 고른 이유는 Java·Kotlin에서 가장 흔한 빌더 관례이고 `create()`와 나란히 두면 진입점 두 개가 한눈에 보이기 때문입니다.
 
 `create()`는 클래스패스에서 `com.snoworca.naruserve.spi.AppFactory` 구현을 `ServiceLoader`로 하나 찾아 그 앱을 돌려줍니다. 구현은 `NaruServe` 모듈이 TinyHttpd 어댑터, Gson 코덱과 함께 제공하며, 이 모듈이 클래스패스에 없으면 아래 예외가 납니다. 구현이 없으면 `IllegalStateException`을, 둘 이상이면 구현 클래스 이름을 담은 `IllegalStateException`을 던집니다. 없을 때의 메시지는 다음과 같습니다.

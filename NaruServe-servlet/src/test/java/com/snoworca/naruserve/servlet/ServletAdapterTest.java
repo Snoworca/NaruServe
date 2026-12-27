@@ -16,9 +16,16 @@ import com.snoworca.naruserve.testing.TestSupport;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicIntegerArray;
 import org.junit.Test;
 
 /** The adapter alone: the bind contract without a container. */
@@ -132,6 +139,49 @@ public class ServletAdapterTest {
         } finally {
             first.shutdown(5, TimeUnit.SECONDS);
         }
+        try {
+            RestApp.builder().httpAdapter(adapter).jsonCodec(SharedApp.CODEC).build().listen(0);
+            fail("the adapter of an ended app was accepted");
+        } catch (AdapterInUseException expected) {
+            assertEquals(AppState.TERMINATED, first.state());
+        }
+    }
+
+    // FR-DX-016 AC-11: the two threads meet at every adapter, so an unguarded check lets both bind within a few rounds
+    @Test(timeout = 60000)
+    public void FR_DX_016_AC11_ofTwoBindsAtTheSameTimeOneIsRefused() throws Exception {
+        ServletAdapter[] adapters = new ServletAdapter[20000];
+        for (int i = 0; i < adapters.length; i++) {
+            adapters[i] = new ServletAdapter();
+        }
+        AtomicIntegerArray arrived = new AtomicIntegerArray(adapters.length);
+        AtomicInteger bound = new AtomicInteger();
+        Callable<Void> binder = () -> {
+            for (int i = 0; i < adapters.length; i++) {
+                arrived.incrementAndGet(i);
+                while (arrived.get(i) < 2) {
+                    if (Thread.interrupted()) {
+                        throw new InterruptedException();
+                    }
+                }
+                try {
+                    adapters[i].bind("127.0.0.1", 0, HANDLER);
+                    bound.incrementAndGet();
+                } catch (AdapterInUseException refused) {
+                    // the other thread was first
+                }
+            }
+            return null;
+        };
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            for (Future<Void> f : pool.invokeAll(Arrays.asList(binder, binder))) {
+                f.get();
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals(adapters.length, bound.get());
     }
 
     // SDS-AC-3; FR-SVL-001 AC-3

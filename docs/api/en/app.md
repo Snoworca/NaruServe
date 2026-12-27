@@ -27,7 +27,7 @@ RestApp app = RestApp.builder()
     .build();
 ```
 
-`httpAdapter(HttpAdapter)` and `jsonCodec(JsonCodec)` are required; `build()` throws `IllegalStateException` if either is missing. `logger(Logger)` is optional and defaults to a new `ConsoleLogger`. Setters return the builder. Every `build()` creates a new app in `NEW` state. One adapter instance serves one app: `listen` on an adapter that another app already uses throws `AdapterInUseException` (a subtype of `IllegalStateException`), and the app that started first keeps serving. The name follows the usual Java and Kotlin builder convention and makes explicit assembly easy to find alongside `create()`.
+`httpAdapter(HttpAdapter)` and `jsonCodec(JsonCodec)` are required; `build()` throws `IllegalStateException` if either is missing. `logger(Logger)` is optional and defaults to a new `ConsoleLogger`. Setters return the builder. Every `build()` creates a new app in `NEW` state. One adapter instance serves one app: `listen` on an adapter that another app uses, or that an ended app used, throws `AdapterInUseException` (a subtype of `IllegalStateException`), and the app that started first keeps serving. The name follows the usual Java and Kotlin builder convention and makes explicit assembly easy to find alongside `create()`.
 
 `create()` discovers one `com.snoworca.naruserve.spi.AppFactory` with `ServiceLoader`. The bootstrap module provides the factory and engine dependencies. No provider produces the following `IllegalStateException`; multiple providers produce an `IllegalStateException` naming their classes.
 

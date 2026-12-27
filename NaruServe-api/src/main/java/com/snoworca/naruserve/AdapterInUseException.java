@@ -1,7 +1,7 @@
 package com.snoworca.naruserve;
 
 /**
- * Thrown by {@link RestApp#listen(int)} when another app already uses the {@code HttpAdapter} instance. An adapter
+ * Thrown by {@link RestApp#listen(int)} when another app uses or has used the {@code HttpAdapter} instance. An adapter
  * throws it from {@code bind} when it is already bound; the core then leaves the adapter alone, because stopping it
  * would stop the app that is bound to it.
  */
