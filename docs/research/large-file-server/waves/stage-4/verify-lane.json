@@ -1,0 +1,67 @@
+{
+ "lane-2026-12-27.NaruServe.large-file-server-wave-11": {
+  "head": "ab2caed875ac9cd71313a908ef28e9c75e0ae234",
+  "commits": 11,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "detail": "Two rounds by the implementing agent itself, inline, not by an independent reviewer. No functional defect found; three clean-code points fixed in the review commit (overlong line, import order, secret pattern of the docs test). The hunk-anchor coverage check and check_review_round of the skill were not run."
+  },
+  "landed": [
+   "SEC-FLOW-016",
+   "FR-FLOW-010",
+   "OPS-AUTH-034",
+   "OPS-AUTH-035"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ApiKeyCredentials.java",
+   "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java"
+  ],
+  "outside_reason": "Basic is verified in ApiKeyCredentials, so its 400 beside naru_at belongs there; one new docs test class",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "hostbuild.sh: Maven-mode build, 5212 tests, 0 failures, exit 0",
+  "verdict": "pass"
+ },
+ "lane-2026-12-27.NaruServe.large-file-server-wave-12": {
+  "head": "cec3d1bb31d897380047dffe2228be1285fb63f5",
+  "commits": 5,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "detail": "inline self-review by the implementer, no independent reviewer; the kiwi-pm, kiwi-coder and kiwi-review-fix-loop steps were done inline, without subagents. The findings were test gaps only, closed in the review commit"
+  },
+  "landed": [
+   "IR-HTTP-018",
+   "FR-HTTP-040"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Dispatcher.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/HttpExecution.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SafeLogger.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferMeter.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferProgress.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferSettings.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferThrottle.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferTime.java",
+   "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferApiTest.java",
+   "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferProgressTest.java",
+   "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+   "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/CallbackMatrix.kt",
+   "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/CallbackMatrixKotlinTest.kt",
+   "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/internal/FakeTransferTime.java",
+   "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/RecordingExchange.java",
+   "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TransferRoutes.java",
+   "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyTransferTest.java",
+   "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/TransferServletTest.java",
+   "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TransferSocketTest.java"
+  ],
+  "outside_reason": "new Transfer* classes and the logger hand-over the requirements need, with their fixtures and tests",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "hostbuild.sh: Maven-mode build, 5219 tests, 0 failures, exit 0",
+  "verdict": "pass"
+ }
+}

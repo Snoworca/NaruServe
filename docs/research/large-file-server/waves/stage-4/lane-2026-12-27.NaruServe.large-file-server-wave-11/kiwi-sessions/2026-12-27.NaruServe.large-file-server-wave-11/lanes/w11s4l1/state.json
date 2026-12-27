@@ -1,0 +1,14 @@
+{
+ "schema_version": "1.0.0",
+ "run_id": "2026-12-27.NaruServe.large-file-server-wave-11",
+ "req_ids": [
+  "SEC-FLOW-016",
+  "FR-FLOW-010",
+  "OPS-AUTH-034",
+  "OPS-AUTH-035"
+ ],
+ "spawn_context": "pm-child",
+ "phase": "done",
+ "updated_at": "2026-12-27T21:56:41Z",
+ "mcp_call_log": "deferred to /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-11/.kiwi/deferred-srs-mutations.jsonl"
+}
