@@ -1,0 +1,74 @@
+{
+  "wave": "wave-1",
+  "round": 1,
+  "verifier": "loop-p-wave-1-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "CON-BUILD-022 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1Test.java::routerTransitiveOnKotlinCompilerPluginClasspathFails",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: router resolved on kotlinCompilerPluginClasspathMain of :NaruServe-slf4j, but:\n> Task :checkDependencyRules\n\nBUILD SUCCESSFUL in 175ms\n1 actionable task: 1 executed",
+      "note": "AC-5 requires a failure for tinyhttpd-router or tinyhttpd-session 'resolved on any classpath of any module'. checkDependencyRules (build.gradle, configurationsOf and processorConfigurationsOf) reads only *CompileClasspath, *RuntimeClasspath and annotation-processor configurations, so a router that arrives transitively on another resolvable classpath, here kotlinCompilerPluginClasspathMain of a real module, passes. The test first asserts that the router does resolve there (that part passes). Repro, appended to build.gradle: project(':NaruServe-slf4j') { dependencies { components { withModule('org.hamcrest:hamcrest-library') { allVariants { withDependencies { add('com.snoworca:tinyhttpd-router:3.1.1') } } } }; kotlinCompilerPluginClasspath 'org.hamcrest:hamcrest-library:1.3' } }. Limits: the transitive edge is synthetic (component metadata rule), a direct declaration in any configuration is already refused, and nothing on this classpath ships, so practical impact is low. Test source kept at /private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-1.LpWave1Test.java."
+    },
+    {
+      "id": "LP-2",
+      "cites": "CON-BUILD-022 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1Test.java::routerTransitiveOnAnnotationProcessorFails",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Control for LP-1: the same synthetic edge on annotationProcessor is refused."
+    },
+    {
+      "id": "LP-3",
+      "cites": "CON-BUILD-022 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1Test.java::coreThroughTheModulesOwnTestFixturesDependencyOnTheAdapterPasses",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Final form puts the fixtures on NaruServe-slf4j. An earlier form used NaruServe-api and required the whole task to succeed; it went red only because four other modules consume those fixtures without an adapter dependency, which AC-5 requires to fail, so that was a test error and not a finding."
+    },
+    {
+      "id": "LP-4",
+      "cites": "CON-BUILD-022 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1Test.java::coreThroughCompileOnlyAndTestCompileOnlyAdapterDependencyPasses",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-5",
+      "cites": "CON-BUILD-022 AC-6",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1Test.java::lessUsualReferencesAreRefused",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Annotation, throws clause, array creation, lambda body, and wildcard bound in a nested generic type."
+    },
+    {
+      "id": "LP-6",
+      "cites": "CON-BUILD-022 AC-6",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1Test.java::kotlinTypealiasToAnEngineTypeIsRefused",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-7",
+      "cites": "CON-BUILD-023 AC-2",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1Test.java::noOtherTestTaskOfAnyModuleSelectsALongRunningTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Candidate classes of all Test tasks of NaruServe-tinyhttpd, isolatedTest included."
+    }
+  ],
+  "summary": {
+    "tests_written": 7,
+    "kept": 1
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "wave": "wave-1",
+  "round": 2,
+  "verifier": "loop-p-wave-1-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "CON-BUILD-022 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R2Test.java::routerOnTheAnimalSnifferToolClasspathFails",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: router is on the animalsniffer classpath of :NaruServe-logcat, but:\n> Task :checkDependencyRules\n\nBUILD SUCCESSFUL in 165ms\n1 actionable task: 1 executed",
+      "note": "toolConfigurationsOf in build.gradle selects by name, /(?i).*(annotationProcessor|classpath.*)/. The resolvable configuration 'animalsniffer' (8 Android-targeted modules) matches neither word, yet it is the animalsnifferClasspath of the animalsnifferMain task. The test first asserts that the task's animalsnifferClasspath holds tinyhttpd-router-3.1.1.jar (that part passes), then that checkDependencyRules refuses it (fails). Limits: the transitive edge is synthetic (component metadata rule on org.codehaus.mojo:animal-sniffer), a direct declaration is already refused in any configuration, and nothing on this classpath ships, so practical impact is low. Fix tried in the scratch worktree: dropping the name filter (it.canBeResolved && !(it.name in reported)) turns this test green, keeps the other five green, and checkDependencyRules passes with and without an SDK; the full suite was not run with it. Test source: /private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-1-r2.LpWave1R2Test.java"
+    },
+    {
+      "id": "LP-2",
+      "cites": "CON-BUILD-022 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R2Test.java::everyNamedClasspathOfEveryModuleIsCoveredWithAnSdk",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Router and session placed on all 139 resolvable, transitive configurations with classpath or annotationProcessor in the name, NaruServe-android included; each is refused by name. First run was red only because the probe used the non-transitive kotlinNativeCompilerPluginClasspath, where the router did not resolve; a test error, corrected."
+    },
+    {
+      "id": "LP-3",
+      "cites": "CON-BUILD-022 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R2Test.java::everyNamedClasspathOfEveryModuleIsCoveredWithoutAnSdk",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Same sweep without an Android SDK, 124 configurations. Same probe correction as LP-2."
+    },
+    {
+      "id": "LP-4",
+      "cites": "CON-BUILD-022 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R2Test.java::unchangedBuildPassesWithAnSdk",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "build of the unchanged copy without the test tasks; the report holds no compiler or annotation-processor classpath."
+    },
+    {
+      "id": "LP-5",
+      "cites": "CON-BUILD-022 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R2Test.java::unchangedBuildPassesWithoutAnSdk",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "As LP-4 without an Android SDK."
+    },
+    {
+      "id": "LP-6",
+      "cites": "CON-BUILD-022 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R2Test.java::unchangedRulesPassAgainstTheTinyHttpdCheckout",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "checkDependencyRules with tinyHttpdFromMaven=false, with and without an SDK."
+    }
+  ],
+  "summary": {
+    "tests_written": 6,
+    "kept": 1
+  }
+}
