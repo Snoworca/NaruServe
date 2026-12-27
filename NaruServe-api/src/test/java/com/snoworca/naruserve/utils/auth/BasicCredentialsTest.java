@@ -215,7 +215,8 @@ public class BasicCredentialsTest {
             assertEquals(byBasic.text(), 200, byBasic.status());
             assertEquals(byKey.text(), byBasic.text());
             assertTrue(byBasic.text(), byBasic.text().startsWith(kim + "|"));
-            assertTrue(byBasic.text(), byBasic.text().endsWith("|" + k.getKey().getId() + "|true|false"));
+            // a stateless principal carries no roles until a guard loads them, in the key scheme too
+            assertTrue(byBasic.text(), byBasic.text().endsWith("|" + k.getKey().getId() + "|" + !stateless + "|false"));
             ClientResponse scope = f.get("/dav/write", "Authorization", basic("kim", k.getPlainKey()));
             assertEquals(403, scope.status());
             assertEquals("insufficient_scope", W8.code(scope));

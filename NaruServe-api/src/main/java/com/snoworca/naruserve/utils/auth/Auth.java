@@ -386,7 +386,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         this.keyCredentials = b.apiKeys != null ? new ApiKeyCredentials(this, tokenCredentials) : null;
         ApiKeyCredentials keyed = this.keyCredentials;
         this.credentials = b.credentials != null ? b.credentials
-                : keyed != null ? this.basicPaths.inFrontOf(keyed, b.apiKeyScheme) : tokenCredentials;
+                : keyed != null ? this.basicPaths.inFrontOf(keyed) : tokenCredentials;
         this.apiKeyScheme = b.apiKeyScheme;
         this.maxKeysPerUser = b.maxKeysPerUser;
         this.maxApiKeyDays = b.maxApiKeyDays;

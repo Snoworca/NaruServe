@@ -1,9 +1,7 @@
 package com.snoworca.naruserve.utils.auth;
 
 import com.snoworca.naruserve.Request;
-import com.snoworca.naruserve.utils.auth.internal.Base64Url;
 import com.snoworca.naruserve.utils.auth.internal.CredentialResolver;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -44,44 +42,31 @@ final class BasicPaths {
         return !prefixes.isEmpty() && !Auth.isUpgrade(req) && covers(req.baseUrl() + req.path());
     }
 
+    /** True when {@code req} carries a Basic credential that counts: one {@code Authorization} header, on a covered path. */
+    // @req SEC-APIKEY-012
+    boolean reads(Request req) {
+        List<String> authorization = req.headers("Authorization");
+        return authorization.size() == 1 && ApiKeyCredentials.isScheme(authorization.get(0), BasicCredentials.SCHEME)
+                && accepts(req);
+    }
+
     /**
-     * Reads a Basic credential where {@link #accepts} says so and leaves every other request to {@code keys}, which
-     * ignores a Basic header. The password goes through the API key procedure as a key of {@code keyScheme}.
+     * Verifies a Basic credential where {@link #reads} finds one and leaves every other request to {@code keys}, which
+     * ignores a Basic header.
      */
     // @req SEC-APIKEY-012
-    CredentialResolver inFrontOf(ApiKeyCredentials keys, String keyScheme) {
+    // @req SEC-APIKEY-013
+    CredentialResolver inFrontOf(ApiKeyCredentials keys) {
         if (prefixes.isEmpty()) {
             return keys;
         }
         return req -> {
-            List<String> authorization = req.headers("Authorization");
-            if (authorization.size() != 1 || !ApiKeyCredentials.isScheme(authorization.get(0), "Basic")
-                    || !accepts(req)) {
+            if (!reads(req)) {
                 return keys.resolve(req);
             }
             req.attribute(Auth.KEY_REQUEST, Boolean.TRUE);
-            return keys.verifyHeader(req, keyScheme + " " + password(authorization.get(0)));
+            return keys.verifyBasic(req, req.headers("Authorization").get(0));
         };
-    }
-
-    /** The text after the first colon of the decoded value; "" (never a key) without a colon or a decodable value. */
-    // @req SEC-APIKEY-012
-    private static String password(String header) {
-        String value = header.trim().substring("Basic".length()).trim();
-        int end = value.length();
-        while (end > 0 && value.charAt(end - 1) == '=') {
-            end--;
-        }
-        String userAndPassword;
-        try {
-            // java.util.Base64 is absent on API 21; the two alphabets differ in two characters and the padding
-            userAndPassword = new String(Base64Url.decode(value.substring(0, end).replace('+', '-').replace('/', '_')),
-                    StandardCharsets.UTF_8);
-        } catch (IllegalArgumentException malformed) {
-            return "";
-        }
-        int colon = userAndPassword.indexOf(':');
-        return colon < 0 ? "" : userAndPassword.substring(colon + 1);
     }
 
     private static boolean underAny(String path, List<String> prefixes) {
