@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -27,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 // @req FR-STATIC-010
 // @req FR-STATIC-011
 // @req FR-STATIC-013
+// @req FR-STATIC-014
 final class FileResponder {
 
     private static final String IMF = "EEE, dd MMM yyyy HH:mm:ss zzz";
@@ -41,6 +43,9 @@ final class FileResponder {
             DAY + ", [0-9]{2} " + MONTH + " [0-9]{4} " + TIME + " GMT"
             + "|" + LONG_DAY + ", [0-9]{2}-" + MONTH + "-[0-9]{2} " + TIME + " GMT"
             + "|" + DAY + " " + MONTH + " ([0-9]{2}| [0-9]) " + TIME + " [0-9]{4}");
+
+    /** The length of content whose size is not known. */
+    private static final long UNKNOWN_LENGTH = -1;
 
     private FileResponder() {
     }
@@ -108,19 +113,40 @@ final class FileResponder {
 
     /**
      * Answers {@code source} as {@code type}. The body is opened at the first byte of the answer and not at all for an
-     * answer without one.
+     * answer without one. Each metadata value is read once, and an invalid one throws
+     * {@link IllegalArgumentException} before the response changes.
      */
     // @req IR-HTTP-016
     // @req FR-STATIC-013
+    // @req FR-STATIC-014
     static void respond(DefaultRequest req, DefaultResponse res, ContentSource source, String type)
             throws IOException {
-        Evaluation e = new Evaluation(req, source.length(), source.lastModified(), source.etag());
+        long length = source.length();
+        long modified = source.lastModified();
+        String tag = source.etag();
+        checkMetadata(length, modified, tag);
+        Evaluation e = new Evaluation(req, length, modified, tag);
         InputStream in = null;
         if (e.hasContent()) {
             in = "HEAD".equals(req.methodToken()) ? new ByteArrayInputStream(new byte[0])
                     : Objects.requireNonNull(source.open(e.first()), "ContentSource.open returned null");
         }
         send(req, res, e, in, 0, type, null);
+    }
+
+    // @req FR-STATIC-014
+    private static void checkMetadata(long length, long modified, @Nullable String tag) {
+        if (length < UNKNOWN_LENGTH) {
+            throw new IllegalArgumentException("ContentSource.length " + length + " is below " + UNKNOWN_LENGTH);
+        }
+        if (modified < Preconditions.UNKNOWN_TIME) {
+            throw new IllegalArgumentException(
+                    "ContentSource.lastModified " + modified + " is below " + Preconditions.UNKNOWN_TIME);
+        }
+        // The one reader of entity-tag lists finds a complete tag as itself; "*" is a list member but no tag.
+        if (tag != null && ("*".equals(tag) || !Preconditions.matchesWeakly(Collections.singletonList(tag), tag))) {
+            throw new IllegalArgumentException("ContentSource.etag is not a quoted entity tag: " + tag);
+        }
     }
 
     /** What the conditional and range headers of one request ask of content with the given validators. */
@@ -130,12 +156,12 @@ final class FileResponder {
     private static final class Evaluation {
         final long length;
         final long modified;
-        final String tag;
+        final @Nullable String tag;
         final int status;
         /** The answered {@code {first, last}}, {@code {-1}} for a 416, or null for the whole content. */
         final long @Nullable [] range;
 
-        Evaluation(DefaultRequest req, long length, long modified, String tag) {
+        Evaluation(DefaultRequest req, long length, long modified, @Nullable String tag) {
             this.length = length;
             this.modified = modified;
             this.tag = tag;
@@ -150,11 +176,11 @@ final class FileResponder {
                 return Preconditions.matchesWeakly(inm, tag);
             }
             long ims = parseDate(req.header("If-Modified-Since"));
-            return ims != Long.MIN_VALUE && ims / 1000 >= modified / 1000;
+            return ims != Long.MIN_VALUE && modified != Preconditions.UNKNOWN_TIME && ims / 1000 >= modified / 1000;
         }
 
         private long @Nullable [] requestedRange(DefaultRequest req) {
-            if (!ifRangeHolds(req.header("If-Range"), tag, modified)) {
+            if (length == UNKNOWN_LENGTH || !ifRangeHolds(req.header("If-Range"), tag, modified)) {
                 return null;
             }
             List<String> ranges = req.headers("Range");
@@ -194,8 +220,16 @@ final class FileResponder {
 
     private static void answer(DefaultRequest req, DefaultResponse res, Evaluation e, @Nullable InputStream in,
             long skip, String type, @Nullable CachePolicy policy) throws IOException {
-        res.header("ETag", e.tag).header("Last-Modified", format(e.modified / 1000 * 1000))
-                .header("Accept-Ranges", "bytes").header("X-Content-Type-Options", "nosniff");
+        if (e.tag != null) {
+            res.header("ETag", e.tag);
+        }
+        if (e.modified != Preconditions.UNKNOWN_TIME) {
+            res.header("Last-Modified", format(e.modified / 1000 * 1000));
+        }
+        if (e.length != UNKNOWN_LENGTH) {
+            res.header("Accept-Ranges", "bytes");
+        }
+        res.header("X-Content-Type-Options", "nosniff");
         if (policy != null) {
             res.cache(policy);
         }
@@ -276,10 +310,10 @@ final class FileResponder {
 
     /**
      * True for no If-Range, the current strong ETag, or a date in the same whole second as {@code modified}; a
-     * weak tag, another tag or another date is false.
+     * weak tag, another tag, another date or a validator the content does not have is false.
      */
     // @req FR-STATIC-010
-    static boolean ifRangeHolds(@Nullable String ifRange, String etag, long modified) {
+    static boolean ifRangeHolds(@Nullable String ifRange, @Nullable String etag, long modified) {
         if (ifRange == null) {
             return true;
         }
@@ -291,7 +325,7 @@ final class FileResponder {
             return v.equals(etag);
         }
         long d = parseDate(v);
-        return d != Long.MIN_VALUE && d / 1000 == modified / 1000;
+        return d != Long.MIN_VALUE && modified != Preconditions.UNKNOWN_TIME && d / 1000 == modified / 1000;
     }
 
     /** IMF-fixdate, RFC 850 or asctime in epoch millis; {@link Long#MIN_VALUE} when absent or unparsable. */
