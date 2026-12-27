@@ -12,6 +12,7 @@ import com.snoworca.naruserve.testing.RecordingLogger;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintWriter;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -465,6 +466,134 @@ public class ServletAbortConnectionTest {
         }
     }
 
+    // FR-SVL-003: as above, but the filter hands the body to the writer of the container
+    @Test(timeout = 30000)
+    public void FR_SVL_003_aLateBodyThatAFilterRefusesOnTheWriterIsNotEndedAsWhole() throws Exception {
+        ContainerRule web = new ContainerRule();
+        try {
+            web.filter((req, res, chain) -> {
+                PrintWriter writer = res.getWriter();
+                chain.doFilter(req, new HttpServletResponseWrapper((HttpServletResponse) res) {
+                    @Override
+                    public ServletOutputStream getOutputStream() {
+                        return sink((b, off, len) -> {
+                            writer.print(new String(b, off, len, StandardCharsets.ISO_8859_1));
+                            writer.flush();
+                            throw new IOException("refused");
+                        });
+                    }
+                });
+            });
+            SharedApp.onJetty(web, "/*", routes -> routes.get("/late", later(res -> res.stream(
+                    bytes(1000, true, 0), "text/plain"))));
+            String text = get(web.port(), "/late");
+            assertFalse(text.substring(0, Math.min(300, text.length())), isComplete200(text));
+        } finally {
+            web.after();
+        }
+    }
+
+    // FR-STATIC-014 AC-10: a filter that keeps status and body until the flush
+    @Test(timeout = 30000)
+    public void FR_STATIC_014_AC10_the500PassesABufferingFilter() throws Exception {
+        ContainerRule web = new ContainerRule();
+        try {
+            web.filter((req, res, chain) -> {
+                chain.doFilter(req, buffering((HttpServletResponse) res));
+                req.getAsyncContext().setTimeout(300);
+            });
+            SharedApp.onJetty(web, "/*", routes -> routes.get("/none", (req, res, next) -> { }));
+            String text = get(web.port(), "/none");
+            assertTrue(text, text.startsWith("HTTP/1.1 500") && text.contains("\"error\""));
+        } finally {
+            web.after();
+        }
+    }
+
+    // FR-STATIC-014 AC-10: the head is out before the handler runs, so an error of the core or adapter cannot follow it
+    @Test(timeout = 60000)
+    public void FR_STATIC_014_AC10_anErrorBehindAFlushedHeadIsCut() throws Exception {
+        for (boolean asyncSupported : new boolean[] {true, false}) {
+            ContainerRule web = new ContainerRule();
+            try {
+                web.filter((req, res, chain) -> {
+                    res.flushBuffer();
+                    chain.doFilter(req, res);
+                });
+                ServletAdapter adapter = new ServletAdapter();
+                SharedApp.listen(adapter, routes -> {
+                    routes.get("/closed", (req, res) -> res.file(unreadable(), "text/plain"));
+                    routes.get("/none", (req, res, next) -> { });
+                    routes.get("/whole", (req, res) -> res.send("whole"));
+                });
+                web.servlet(new NaruServeServlet(adapter, ""), "/*", "/", h -> h.setAsyncSupported(asyncSupported));
+                String closed = get(web.port(), "/closed");
+                assertFalse(closed, isComplete200(closed));
+                if (!asyncSupported) {
+                    String none = get(web.port(), "/none");
+                    assertFalse(none, isComplete200(none));
+                }
+                String whole = get(web.port(), "/whole");
+                assertTrue(whole, isComplete200(whole) && whole.contains("whole"));
+            } finally {
+                web.after();
+            }
+        }
+    }
+
+    private interface Sink {
+        void write(byte[] b, int off, int len) throws IOException;
+    }
+
+    private static ServletOutputStream sink(Sink sink) {
+        return new ServletOutputStream() {
+            @Override
+            public boolean isReady() {
+                return true;
+            }
+
+            @Override
+            public void setWriteListener(WriteListener listener) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void write(int b) throws IOException {
+                write(new byte[] {(byte) b}, 0, 1);
+            }
+
+            @Override
+            public void write(byte[] b, int off, int len) throws IOException {
+                sink.write(b, off, len);
+            }
+        };
+    }
+
+    /** A response that hands status and body to the container only when it is flushed. */
+    private static HttpServletResponse buffering(HttpServletResponse res) {
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        AtomicInteger status = new AtomicInteger(200);
+        return new HttpServletResponseWrapper(res) {
+            @Override
+            public void setStatus(int sc) {
+                status.set(sc);
+            }
+
+            @Override
+            public ServletOutputStream getOutputStream() {
+                return sink(body::write);
+            }
+
+            @Override
+            public void flushBuffer() throws IOException {
+                super.setStatus(status.get());
+                body.writeTo(super.getOutputStream());
+                body.reset();
+                super.flushBuffer();
+            }
+        };
+    }
+
     /** A response whose output stream fails every write beyond {@code limit} bytes. */
     private static HttpServletResponse limited(HttpServletResponse res, int limit) {
         return new HttpServletResponseWrapper(res) {
@@ -473,37 +602,14 @@ public class ServletAbortConnectionTest {
             @Override
             public ServletOutputStream getOutputStream() throws IOException {
                 ServletOutputStream out = super.getOutputStream();
-                return new ServletOutputStream() {
-                    @Override
-                    public boolean isReady() {
-                        return out.isReady();
+                return sink((b, off, len) -> {
+                    int allowed = Math.min(len, limit - written);
+                    out.write(b, off, allowed);
+                    written += allowed;
+                    if (allowed < len) {
+                        throw new IOException("limit");
                     }
-
-                    @Override
-                    public void setWriteListener(WriteListener listener) {
-                        out.setWriteListener(listener);
-                    }
-
-                    @Override
-                    public void write(int b) throws IOException {
-                        write(new byte[] {(byte) b}, 0, 1);
-                    }
-
-                    @Override
-                    public void write(byte[] b, int off, int len) throws IOException {
-                        int allowed = Math.min(len, limit - written);
-                        out.write(b, off, allowed);
-                        written += allowed;
-                        if (allowed < len) {
-                            throw new IOException("limit");
-                        }
-                    }
-
-                    @Override
-                    public void flush() throws IOException {
-                        out.flush();
-                    }
-                };
+                });
             }
         };
     }

@@ -272,6 +272,10 @@ final class ServletExchange implements HttpExchange {
                     bodyOpen = true;
                     claimed = true;
                 }
+                // behind a head that a filter sent already, an error page would end as a whole success
+                if (status >= 400 && res.isCommitted() && res.getStatus() != status) {
+                    throw new IOException("a head with status " + res.getStatus() + " was sent before " + status);
+                }
                 head(status, headers);
                 return new FilterOutputStream(res.getOutputStream()) {
                     @Override public void write(int b) throws IOException { writeBody(() -> out.write(b)); }
@@ -301,7 +305,13 @@ final class ServletExchange implements HttpExchange {
         while (own instanceof ServletResponseWrapper) own = ((ServletResponseWrapper) own).getResponse();
         if (!own.isCommitted()) return false;
         try {
-            own.getOutputStream().write(new byte[0]); // Jetty ignores a flush after a failed write, but not a write
+            OutputStream out;
+            try {
+                out = own.getOutputStream();
+            } catch (IllegalStateException writerInUse) {
+                return own.getWriter().checkError();
+            }
+            out.write(new byte[0]); // Jetty ignores a flush after a failed write, but not a write
             own.flushBuffer();
             return false;
         } catch (IOException | RuntimeException failure) {
@@ -754,6 +764,7 @@ final class ServletExchange implements HttpExchange {
         try {
             if (res.isCommitted()) throw new IOException("a head was sent meanwhile");
             adapter.reject(res, 500, body, true);
+            res.flushBuffer(); // a filter in front may keep the answer until then
         } catch (IOException | RuntimeException failure) {
             synchronized (this) { cutBody = true; }
         }
