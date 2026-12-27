@@ -155,6 +155,14 @@ public class BuildChecksTest {
                 .withArguments(arguments);
     }
 
+    /** The environment of this process without the variables that name an Android SDK. */
+    private static Map<String, String> environmentWithoutAndroidSdk() {
+        Map<String, String> env = new HashMap<>(System.getenv());
+        env.remove("ANDROID_HOME");
+        env.remove("ANDROID_SDK_ROOT");
+        return env;
+    }
+
     // OPS-BUILD-002 AC-6
     @Test
     public void OPS_BUILD_002_AC6_nestedBuildUsesExplicitCompilerHomeAndCurrentJvmFallback() {
@@ -347,9 +355,7 @@ public class BuildChecksTest {
     @Test
     public void fr_BUILD_001_AC1_withoutAnSdkTheAndroidModuleIsSkippedWithAWarning() {
         assertFalse("the copy has no local.properties", new File(work, "local.properties").exists());
-        Map<String, String> env = new HashMap<>(System.getenv());
-        env.remove("ANDROID_HOME");
-        env.remove("ANDROID_SDK_ROOT");
+        Map<String, String> env = environmentWithoutAndroidSdk();
         BuildResult result = runner("projects").withEnvironment(env).build();
         String out = result.getOutput();
         assertTrue(out, out.contains("NaruServe-android is not built: no Android SDK found in local.properties sdk.dir, "
@@ -363,9 +369,7 @@ public class BuildChecksTest {
     // FR-REL-005 AC-7, FR-REL-006 AC-4: without an Android SDK the staging check refuses to stage the JAR modules alone
     @Test
     public void fr_REL_005_AC7_checkCentralStagingFailsWithoutTheAndroidModule() {
-        Map<String, String> env = new HashMap<>(System.getenv());
-        env.remove("ANDROID_HOME");
-        env.remove("ANDROID_SDK_ROOT");
+        Map<String, String> env = environmentWithoutAndroidSdk();
         String out = runner("checkCentralStaging", "--dry-run").withEnvironment(env).buildAndFail().getOutput();
         assertTrue(out, out.contains("checkCentralStaging needs NaruServe-android"));
     }
@@ -401,9 +405,7 @@ public class BuildChecksTest {
     @Test
     public void fr_REL_006_AC4_checkCentralStagingExpectsExactlyTheElevenArtifactIds() throws IOException {
         String version = BuildLayoutTest.buildVersion(pristineBuild);
-        Map<String, String> env = new HashMap<>(System.getenv());
-        env.remove("ANDROID_HOME");
-        env.remove("ANDROID_SDK_ROOT");
+        Map<String, String> env = environmentWithoutAndroidSdk();
         File staging = new File(work, "build/central-staging");
         appendBuild(STAGING_PROBE);
         try {
@@ -458,8 +460,7 @@ public class BuildChecksTest {
     @Test
     public void fr_BUILD_001_AC1_anSdkFromAndroidHomeIncludesTheAndroidModule() {
         org.junit.Assume.assumeTrue("no Android SDK resolved for the outer build", BuildLayoutTest.androidIncluded());
-        Map<String, String> env = new HashMap<>(System.getenv());
-        env.remove("ANDROID_SDK_ROOT");
+        Map<String, String> env = environmentWithoutAndroidSdk();
         env.put("ANDROID_HOME", BuildLayoutTest.property("naruserve.androidSdkDir"));
         String out = runner("projects").withEnvironment(env).build().getOutput();
         assertTrue(out, out.contains("Project ':NaruServe-android'"));
@@ -497,9 +498,7 @@ public class BuildChecksTest {
 
     /** Runs with the outer build's Android SDK, so the copy includes NaruServe-android exactly when the outer build does. */
     private static GradleRunner runnerWithOuterSdk(String... args) {
-        Map<String, String> env = new HashMap<>(System.getenv());
-        env.remove("ANDROID_HOME");
-        env.remove("ANDROID_SDK_ROOT");
+        Map<String, String> env = environmentWithoutAndroidSdk();
         if (BuildLayoutTest.androidIncluded()) {
             env.put("ANDROID_HOME", BuildLayoutTest.property("naruserve.androidSdkDir"));
         }
