@@ -385,7 +385,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         CredentialResolver tokenCredentials = new TransportCredentials(b.transport, verifier);
         this.keyCredentials = b.apiKeys != null ? new ApiKeyCredentials(this, tokenCredentials) : null;
         ApiKeyCredentials keyed = this.keyCredentials;
-        this.credentials = b.credentials != null ? b.credentials : keyed != null ? keyed : tokenCredentials;
+        this.credentials = b.credentials != null ? b.credentials
+                : keyed != null ? this.basicPaths.inFrontOf(keyed, b.apiKeyScheme) : tokenCredentials;
         this.apiKeyScheme = b.apiKeyScheme;
         this.maxKeysPerUser = b.maxKeysPerUser;
         this.maxApiKeyDays = b.maxApiKeyDays;
@@ -2430,7 +2431,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
      * {@code Connection} line (a WebSocket or an h2c upgrade alike); every line is read, not only the first.
      */
     // @req SEC-AUTH-006
-    private static boolean isUpgrade(Request req) {
+    static boolean isUpgrade(Request req) {
         for (String up : req.headers("Upgrade")) {
             if (!up.trim().isEmpty()) {
                 return true;
