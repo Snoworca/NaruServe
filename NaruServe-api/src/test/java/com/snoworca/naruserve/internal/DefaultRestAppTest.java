@@ -291,10 +291,11 @@ public class DefaultRestAppTest {
         }
         assertTrue("checked " + checked, checked >= 7);
         // AC-6 is a wave 3 statement; wave 4 re-points it: builder() and create() are the only public static
-        // factories of a RestApp or its builder (FR-APP-002 AC-5, FR-APP-001 AC-1).
+        // factories of a RestApp or its builder (FR-APP-002 AC-5, FR-APP-001 AC-1); create() has the form with an
+        // adapter beside it (FR-DX-016 AC-1).
         java.util.Collections.sort(offenders);
         assertEquals(java.util.Arrays.asList("com.snoworca.naruserve.RestApp.builder",
-                "com.snoworca.naruserve.RestApp.create"), offenders);
+                "com.snoworca.naruserve.RestApp.create", "com.snoworca.naruserve.RestApp.create"), offenders);
     }
 
     /** Simple names of the top-level and nested classes compiled into package com.snoworca.naruserve. */

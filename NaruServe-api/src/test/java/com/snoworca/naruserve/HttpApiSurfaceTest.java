@@ -257,6 +257,7 @@ public class HttpApiSurfaceTest {
     // SDS-AC-3; IR-HTTP-001 AC-4; IR-HTTP-005 AC-5; SDS-AC-11 (wave 5-3); FR-COOKIE-002 AC-8; IR-MULTIPART-002 AC-6;
     // IR-STATIC-002 AC-5: the parameter of defaultCache is the only new RestApp @Nullable position;
     // IR-APP-009 AC-5: rawBodyLimit adds no @Nullable position, so RestApp still has exactly defaultCache p0
+    // FR-DX-016 AC-10: nor do create(HttpAdapter) and start(int, HttpAdapter, Configurer)
     @Test
     public void sdsAc3_IR_HTTP_001_AC4_packageNullMarkedAndNullableOnlyOnListedPositions() throws Exception {
         assertNotNull(Request.class.getPackage().getAnnotation(NullMarked.class));
@@ -346,7 +347,8 @@ public class HttpApiSurfaceTest {
     // SDS-AC-6; IR-HTTP-005 AC-1, AC-2, AC-3, AC-5; IR-APP-002 AC-2 (wave 4 SDS-AC-5: re-pointed to the wave 4 set);
     // SDS-AC-3 of docs/sds/2026-10-19.naruserve.naruserve-v1-wave-5-4.sds.md; IR-ENGINE-001 AC-7: the wave 5 set;
     // IR-STATIC-002 AC-5: the wave 6 set; IR-APP-008 AC-5 and IR-ENGINE-003 AC-5: the 0.11.0 set;
-    // IR-APP-009 AC-5: the 0.11.0 set plus rawBodyLimit(long)->RestApp
+    // IR-APP-009 AC-5: the 0.11.0 set plus rawBodyLimit(long)->RestApp;
+    // FR-DX-016 AC-1, AC-10: the 0.12.0 set plus create(HttpAdapter) and start(int, HttpAdapter, Configurer)
     @Test
     public void sdsAc6_IR_HTTP_005_AC1_AC2_AC3_AC5_IR_APP_002_AC2_restAppDeclaresExactlyTheWave4Methods() {
         assertTrue(RestApp.class.isInterface());
@@ -401,7 +403,10 @@ public class HttpApiSurfaceTest {
                 "trustProxyHops(int)->RestApp", "trustProxyCidrs(String[])->RestApp", "trustProxy()->boolean",
                 "trustProxyHops()->int", "trustProxyCidrs()->List",
                 // 0.12.0: IR-APP-009 AC-5
-                "rawBodyLimit(long)->RestApp"), signatures(RestApp.class));
+                "rawBodyLimit(long)->RestApp",
+                // 0.13.0: FR-DX-016 AC-10
+                "create(HttpAdapter)->RestApp", "start(int,HttpAdapter,Configurer)->ServerHandle"),
+                signatures(RestApp.class));
         // CON-APP-010 AC-5; FR-APP-021 AC-3: inherited methods are checked exhaustively below.
         assertEquals(Arrays.<Class<?>>asList(HttpRoutes.class), Arrays.asList(RestApp.class.getInterfaces()));
         assertEquals("com.snoworca.naruserve.HttpRoutes<com.snoworca.naruserve.RestApp>",
@@ -413,7 +418,7 @@ public class HttpApiSurfaceTest {
             }
         }
         java.util.Collections.sort(statics);
-        assertEquals(Arrays.asList("builder", "create", "start"), statics);
+        assertEquals(Arrays.asList("builder", "create", "create", "start", "start"), statics);
     }
 
     // SDS-AC-6; IR-HTTP-005 AC-3
@@ -488,8 +493,8 @@ public class HttpApiSurfaceTest {
     // SDS-AC-5 of docs/sds/2026-10-19.naruserve.naruserve-v1-wave-4-3.sds.md; FR-APP-002 AC-5 (re-points FR-HTTP-008 AC-6)
     @Test
     public void sdsAc5_FR_APP_002_AC5_builderAndCreateAreTheOnlyPublicStaticRestAppFactoriesOfRestApp() {
-        // FR-DX-012: start(int, Configurer) is a public static too but returns a ServerHandle, not a RestApp or its
-        // builder, so the AC (the only statics that return a RestApp or its Builder) stays true.
+        // FR-DX-012, FR-DX-016: both start methods are public statics too but return a ServerHandle, not a
+        // RestApp or its builder, so the AC (the only statics that return a RestApp or its Builder) stays true.
         Set<String> factories = new TreeSet<>();
         for (java.lang.reflect.Method m : RestApp.class.getDeclaredMethods()) {
             if (Modifier.isPublic(m.getModifiers()) && Modifier.isStatic(m.getModifiers())

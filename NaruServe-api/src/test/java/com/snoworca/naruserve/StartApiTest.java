@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import com.snoworca.naruserve.spi.HttpAdapter;
 import com.snoworca.naruserve.testing.SettingsCapturingAdapter;
 import com.snoworca.naruserve.testing.StubJsonCodec;
 import java.io.File;
@@ -37,26 +38,30 @@ public class StartApiTest {
                 .logger(new com.snoworca.naruserve.testing.RecordingLogger()).build();
     }
 
-    // FR-DX-012 AC-1
+    // FR-DX-012 AC-1; FR-DX-016 AC-2: the second start method takes the adapter
     @Test
     public void FR_DX_012_AC1_startIsTheOnlyEntryAndTheRejectedNamesAreAbsent() throws Exception {
         Method start = RestApp.class.getDeclaredMethod("start", int.class, Configurer.class);
         assertTrue(Modifier.isPublic(start.getModifiers()) && Modifier.isStatic(start.getModifiers()));
         assertEquals(ServerHandle.class, start.getReturnType());
+        Method onAdapter = RestApp.class.getDeclaredMethod("start", int.class, HttpAdapter.class, Configurer.class);
+        assertTrue(Modifier.isPublic(onAdapter.getModifiers()) && Modifier.isStatic(onAdapter.getModifiers()));
+        assertEquals(ServerHandle.class, onAdapter.getReturnType());
         int named = 0;
         for (Method m : RestApp.class.getDeclaredMethods()) {
             if (m.getName().equals("start")) {
                 named++;
             }
         }
-        assertEquals("exactly one start method, with a port", 1, named);
+        assertEquals("exactly two start methods, both with a port", 2, named);
         for (Class<?> type : new Class<?>[] {RestApp.class, ServerHandle.class}) {
             for (Method m : type.getMethods()) {
                 for (String banned : new String[] {"run", "startAsync", "await", "close"}) {
                     assertFalse(type.getSimpleName() + "." + banned, m.getName().equals(banned));
                 }
                 // getMethods also sees what RestApp inherits, so an instance start from a parent type is caught
-                assertTrue(type.getSimpleName() + ": " + m, !m.getName().equals("start") || m.equals(start));
+                assertTrue(type.getSimpleName() + ": " + m, !m.getName().equals("start") || m.equals(start)
+                        || m.equals(onAdapter));
             }
         }
         assertFalse(AutoCloseable.class.isAssignableFrom(ServerHandle.class));
@@ -73,8 +78,8 @@ public class StartApiTest {
                     "com/snoworca/naruserve/utils/auth/Auth$Builder#recoveryFromEnv",
                     "com/snoworca/naruserve/utils/auth/AuthFileKey#fromEnv")));
 
-    // FR-DX-012 AC-1: no Core class reads the environment (0.10.0 check: no Core class file holds the bytes "getenv"
-    // at all, so a reflective read or a getenv constant is caught too); inside utils.auth only the allowed explicit
+    // FR-DX-012 AC-1; FR-DX-016 AC-2: no Core class reads the environment (0.10.0 check: no Core class file holds the
+    // bytes "getenv" at all, so a reflective read or a getenv constant is caught too); inside utils.auth only the allowed explicit
     // calls do
     @Test
     public void FR_DX_012_AC1_noMainClassOfTheApiCallsGetenv() throws Exception {
@@ -310,6 +315,60 @@ public class StartApiTest {
             fail("null routes accepted");
         } catch (NullPointerException expected) {
             assertTrue(expected.getMessage(), expected.getMessage().contains("routes"));
+        }
+    }
+
+    // FR-DX-016 AC-1
+    @Test
+    public void FR_DX_016_AC1_createHasExactlyTheTwoForms() throws Exception {
+        List<String> creates = new ArrayList<>();
+        for (Method m : RestApp.class.getDeclaredMethods()) {
+            if (m.getName().equals("create")) {
+                assertTrue(Modifier.isPublic(m.getModifiers()) && Modifier.isStatic(m.getModifiers()));
+                assertEquals(RestApp.class, m.getReturnType());
+                creates.add(java.util.Arrays.toString(m.getParameterTypes()));
+            }
+        }
+        java.util.Collections.sort(creates);
+        assertEquals(java.util.Arrays.asList("[]", "[interface " + HttpAdapter.class.getName() + "]"), creates);
+    }
+
+    // FR-DX-016 AC-3, AC-4: null arguments fail before the provider lookup (an IllegalStateException here)
+    @Test
+    public void FR_DX_016_AC3_AC4_nullArgumentsThrowNullPointerBeforeTheProviderLookup() {
+        AtomicInteger calls = new AtomicInteger();
+        SettingsCapturingAdapter adapter = new SettingsCapturingAdapter();
+        assertNullPointer("adapter", () -> RestApp.create(null));
+        assertNullPointer("adapter", () -> RestApp.start(0, null, app -> calls.incrementAndGet()));
+        assertNullPointer("routes", () -> RestApp.start(0, adapter, null));
+        assertEquals(0, calls.get());
+        assertEquals(0, adapter.binds.size());
+    }
+
+    private static void assertNullPointer(String argument, Runnable call) {
+        try {
+            call.run();
+            fail("null " + argument + " accepted");
+        } catch (NullPointerException expected) {
+            assertEquals(argument, expected.getMessage());
+        }
+    }
+
+    // FR-DX-016 AC-9: both signatures stay inside the package @NullMarked scope with no nullness annotation of their
+    // own, so Kotlin sees neither RestApp! nor HttpAdapter! (a typed Kotlin declaration would accept both)
+    @Test
+    public void FR_DX_016_AC9_noPositionOfTheNewSignaturesLeavesTheNullMarkedScope() throws Exception {
+        for (Class<?> type : new Class<?>[] {RestApp.class, HttpAdapter.class}) {
+            assertTrue(type.getPackage().isAnnotationPresent(org.jspecify.annotations.NullMarked.class));
+            assertFalse(type.isAnnotationPresent(org.jspecify.annotations.NullUnmarked.class));
+        }
+        for (Method m : new Method[] {RestApp.class.getMethod("create", HttpAdapter.class),
+                RestApp.class.getMethod("start", int.class, HttpAdapter.class, Configurer.class)}) {
+            assertEquals(m.toString(), 0, m.getAnnotations().length);
+            assertEquals(m.toString(), 0, m.getAnnotatedReturnType().getAnnotations().length);
+            for (java.lang.reflect.AnnotatedType p : m.getAnnotatedParameterTypes()) {
+                assertEquals(m.toString(), 0, p.getAnnotations().length);
+            }
         }
     }
 

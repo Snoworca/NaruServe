@@ -7,6 +7,8 @@ import static org.junit.Assert.fail;
 
 import com.snoworca.naruserve.ConsoleLogger;
 import com.snoworca.naruserve.RestApp;
+import com.snoworca.naruserve.spi.HttpAdapter;
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
 import java.io.File;
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -51,11 +53,12 @@ public class DefaultLoggerTest {
     }
 
     /**
-     * The logger class name of an app from {@code DefaultAppFactory.create()} loaded through a dedicated loader: the
+     * The logger class name of an app from {@code DefaultAppFactory.create()}, or with {@code onAdapter} from
+     * {@code create(HttpAdapter)}, loaded through a dedicated loader: the
      * test class path minus this module's test classes, plus the fake Log, minus NaruServe-logcat unless
      * {@code withLogcat}; parent null keeps the application loader (and its classes) out.
      */
-    private String loggerThroughFakeAndroid(boolean withLogcat) throws Exception {
+    private String loggerThroughFakeAndroid(boolean withLogcat, boolean onAdapter) throws Exception {
         File src = temp.newFolder();
         File out = temp.newFolder();
         File logSource = new File(src, "Log.java");
@@ -79,7 +82,11 @@ public class DefaultLoggerTest {
         try (URLClassLoader dedicated = new URLClassLoader(urls.toArray(new URL[0]), null)) {
             Class<?> factory = dedicated.loadClass(DefaultAppFactory.class.getName());
             assertTrue(factory != DefaultAppFactory.class);
-            Object app = factory.getMethod("create").invoke(factory.getConstructor().newInstance());
+            Object provider = factory.getConstructor().newInstance();
+            Object app = onAdapter
+                    ? factory.getMethod("create", dedicated.loadClass(HttpAdapter.class.getName())).invoke(provider,
+                            dedicated.loadClass(TinyHttpdAdapter.class.getName()).getConstructor().newInstance())
+                    : factory.getMethod("create").invoke(provider);
             return dedicated.loadClass(RestApp.class.getName()).getMethod("logger").invoke(app).getClass().getName();
         }
     }
@@ -87,12 +94,20 @@ public class DefaultLoggerTest {
     // SDS-AC-6; FR-ENGINE-009 AC-3
     @Test
     public void sdsAc6_FR_ENGINE_009_AC3_throughALoaderWithAFakeAndroidLogTheAppLoggerIsLogcat() throws Exception {
-        assertEquals("com.snoworca.naruserve.logcat.LogcatLogger", loggerThroughFakeAndroid(true));
+        assertEquals("com.snoworca.naruserve.logcat.LogcatLogger", loggerThroughFakeAndroid(true, false));
     }
 
     // FR-ENGINE-009 AC-3: on Android without NaruServe-logcat (NaruServe alone) the bootstrap keeps the console logger
     @Test
     public void fr_ENGINE_009_AC3_withAFakeAndroidLogButNoLogcatModuleTheAppLoggerIsConsole() throws Exception {
-        assertEquals(ConsoleLogger.class.getName(), loggerThroughFakeAndroid(false));
+        assertEquals(ConsoleLogger.class.getName(), loggerThroughFakeAndroid(false, false));
+    }
+
+    // FR-DX-016 AC-3: create(HttpAdapter) picks the logger by the rule of create()
+    @Test
+    public void FR_DX_016_AC3_anAppOnAGivenAdapterGetsTheLoggerOfCreate() throws Exception {
+        assertSame(ConsoleLogger.class, RestApp.create(new TinyHttpdAdapter()).logger().getClass());
+        assertEquals("com.snoworca.naruserve.logcat.LogcatLogger", loggerThroughFakeAndroid(true, true));
+        assertEquals(ConsoleLogger.class.getName(), loggerThroughFakeAndroid(false, true));
     }
 }
