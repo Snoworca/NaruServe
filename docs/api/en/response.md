@@ -375,7 +375,7 @@ app.get("/report.csv") { req, res -> res.download(BlobSource(data, 1), "report.c
 - When `length()` or `lastModified()` is below `-1`, or `etag()` is not a complete entity tag, the `res.file` or `res.download` call throws `IllegalArgumentException` before anything is sent.
 - `open(offset)` is called at most once per response, with the position of the first byte to send. It is never called for a `HEAD` request or for a `304`, `412` or `416` response.
 - NaruServe never reads or skips a byte before `offset`, so `open` must return a stream that is already positioned at `offset`.
-- When `open` throws `FileNotFoundException`, an `HttpException` with status `404` enters the error path; any other `IOException` gives status `500`.
+- When `open` throws `FileNotFoundException`, an `HttpException` with status `404` enters the error path; any other `IOException` gives status `500`. A `Content-Disposition` that the app set itself is then removed too, so the error answer is not saved as the file.
 
 ### What NaruServe guarantees
 

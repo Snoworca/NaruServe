@@ -330,7 +330,7 @@ public final class DefaultResponse implements Response {
     // @req FR-STATIC-011
     private void answerFile(File file, @Nullable String disposition) {
         String type = mimeType(file.getName());
-        answer(disposition, req -> {
+        answer(disposition != null, req -> {
             ResourceResolver r = FileResponder.tapped(FileResourceResolver.forFile(file), tap);
             attach(disposition);
             FileResponder.respond(req, this, r, file.getName(), type, null);
@@ -340,7 +340,7 @@ public final class DefaultResponse implements Response {
     // @req IR-HTTP-016
     // @req FR-STATIC-013
     private void answerSource(FileResponder.OwnedSource source, String type, @Nullable String disposition) {
-        answer(disposition, req -> {
+        answer(true, req -> {
             attach(disposition);
             FileResponder.respond(req, this, source, type);
         });
@@ -362,10 +362,15 @@ public final class DefaultResponse implements Response {
         void send(DefaultRequest req) throws IOException;
     }
 
-    /** Runs {@code answer}: missing content is a 404 and any other I/O failure a 500 for the error path. */
+    /**
+     * Runs {@code answer}: missing content is a 404 and any other I/O failure a 500 for the error path. With
+     * {@code dropDisposition} a failure also takes away Content-Disposition, whoever set it, so an onError answer is
+     * not saved as the file.
+     */
     // @req FR-STATIC-011
     // @req IR-HTTP-016
-    private void answer(@Nullable String disposition, Answer answer) {
+    // @req REL-STATIC-001
+    private void answer(boolean dropDisposition, Answer answer) {
         boolean answered = false;
         try {
             synchronized (this) {
@@ -378,8 +383,8 @@ public final class DefaultResponse implements Response {
         } catch (IOException e) {
             throw new HttpException(500, null, e);
         } finally {
-            if (!answered) {
-                dropDisposition(disposition);
+            if (!answered && dropDisposition) {
+                dropDisposition();
             }
         }
     }
@@ -414,9 +419,8 @@ public final class DefaultResponse implements Response {
         }
     }
 
-    /** A failed download keeps no attachment header, so an onError answer is not saved as a file. */
-    private synchronized void dropDisposition(@Nullable String disposition) {
-        if (disposition != null && state == ResponseState.NEW) {
+    private synchronized void dropDisposition() {
+        if (state == ResponseState.NEW) {
             remove("Content-Disposition");
         }
     }

@@ -374,7 +374,7 @@ app.get("/report.csv") { req, res -> res.download(BlobSource(data, 1), "report.c
 - `length()`나 `lastModified()`가 `-1`보다 작거나 `etag()`가 완전한 엔티티 태그가 아니면, 응답을 보내기 전에 `res.file`·`res.download` 호출이 `IllegalArgumentException`을 던집니다.
 - `open(offset)`은 응답 하나에 많아야 한 번, 보낼 첫 바이트의 위치로 불립니다. `HEAD` 요청과 `304`, `412`, `416` 응답에서는 불리지 않습니다.
 - NaruServe는 `offset` 앞의 바이트를 읽거나 건너뛰지 않습니다. 그러므로 `open`은 이미 `offset`에 위치한 스트림을 돌려줘야 합니다.
-- `open`이 `FileNotFoundException`을 던지면 `404`, 다른 `IOException`을 던지면 `500`인 `HttpException`이 오류 경로로 갑니다.
+- `open`이 `FileNotFoundException`을 던지면 `404`, 다른 `IOException`을 던지면 `500`인 `HttpException`이 오류 경로로 갑니다. 오류 응답이 파일로 저장되지 않도록, 앱이 직접 넣은 `Content-Disposition`도 이때 지웁니다.
 
 ### NaruServe가 보장하는 것
 
