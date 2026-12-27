@@ -92,7 +92,8 @@ public final class AuthTlsAndBasicDocsTest {
     }
 
     private static String basic(String page) throws IOException {
-        return section(page, "이름 붙인 경로의 Basic: basicAuth", "Basic on named paths: basicAuth");
+        return ReleaseNotesDocsTest.section(doc(page), "### "
+                + (page.equals(KO) ? "이름 붙인 경로의 Basic: basicAuth" : "Basic on named paths: basicAuth"));
     }
 
     // OPS-AUTH-035 AC-1: what Basic needs, what its two parts are, and where it is never read
@@ -188,7 +189,7 @@ public final class AuthTlsAndBasicDocsTest {
                         "\"/dav/*path\"");
             }
             contains("migration", lineWith(doc(ko ? "express-migration.md" : "en/express-migration.md"), "express-basic-auth"),
-                    "`.basicAuth(\"/dav\")`", ko ? "계정 비밀번호가 아니라 API 키" : "an API key, not the account password",
+                    ".apiKeys(store).basicAuth(\"/dav\")`", ko ? "계정 비밀번호가 아니라 API 키" : "an API key, not the account password",
                     ko ? "(auth.md#이름-붙인-경로의-basic-basicauth)" : "(auth.md#basic-on-named-paths-basicauth)");
         }
     }
