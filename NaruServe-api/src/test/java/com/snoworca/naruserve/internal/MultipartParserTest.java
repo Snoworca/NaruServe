@@ -233,7 +233,7 @@ public class MultipartParserTest {
     // FR-MULTIPART-007 AC-1, CON-BUILD-023 AC-4: the parser's own running count past the int range, about 3 seconds
     @Test
     public void FR_MULTIPART_007_AC1_parserEnforcesMaxFileSizeBeyondTheIntRange() throws IOException {
-        long limit = 2147483648L;
+        long limit = 2147483648L + 1048576; // blocks follow the int range, so a count that wrapped would show
         assertEquals("the accepted maximum", limit, parsedSize(limit, limit));
         try {
             fail("accepted " + parsedSize(limit + 1, limit));
