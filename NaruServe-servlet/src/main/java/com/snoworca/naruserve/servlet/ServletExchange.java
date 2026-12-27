@@ -57,6 +57,8 @@ final class ServletExchange implements HttpExchange {
     /** The largest chunk {@link #sendFile} reads and writes at once. */
     static final int CHUNK = 65536;
 
+    /** Set on a request that is dispatched back only to fail, see {@link NaruServeServlet#service}. */
+    static final String CUT_ATTRIBUTE = ServletExchange.class.getName() + ".cut";
     /** How long abort() waits for a running drain write before completing anyway (a write blocked on the client). */
     static final long ABORT_WAIT_MILLIS = 250;
 
@@ -77,6 +79,9 @@ final class ServletExchange implements HttpExchange {
     private boolean managed;
     private boolean stopRequested;
     private boolean asyncStarting;
+    /** An ordinary body was started and its transport still works, so an abort has to be made visible to the client. */
+    private boolean bodyOpen;
+    private boolean cutBody;
     private boolean aborting;
     private boolean retired;
     // Guarded by this; an owning SSE drain sees the original failure before generic abort notification.
@@ -250,6 +255,7 @@ final class ServletExchange implements HttpExchange {
                 synchronized (this) {
                     requireStartable();
                     started = true;
+                    bodyOpen = true;
                     claimed = true;
                 }
                 head(status, headers);
@@ -269,6 +275,12 @@ final class ServletExchange implements HttpExchange {
         }
     }
 
+    /** Aborts an exchange whose connection is broken already, so nothing has to be cut any more. */
+    private void transportFailed() {
+        synchronized (this) { bodyOpen = false; }
+        abort();
+    }
+
     interface IoOperation { void run() throws IOException; }
 
     private void writeBody(IoOperation operation) throws IOException {
@@ -284,7 +296,7 @@ final class ServletExchange implements HttpExchange {
             }
         } catch (IOException | RuntimeException failure) {
             // Abort callbacks may enter the core; never notify while the transport write lock is held.
-            if (attempted) abort();
+            if (attempted) transportFailed();
             throw failure;
         }
     }
@@ -361,6 +373,7 @@ final class ServletExchange implements HttpExchange {
             if (finished && !retentions.isRetained()) return;
             aborting = true;
             aborted = true;
+            cutBody = bodyOpen && !finished;
             finished = true;
             task = drainTask;
         }
@@ -558,7 +571,7 @@ final class ServletExchange implements HttpExchange {
                     retireIfDone();
                 }
                 @Override public void onTimeout(AsyncEvent event) { abort(); }
-                @Override public void onError(AsyncEvent event) { abort(); }
+                @Override public void onError(AsyncEvent event) { transportFailed(); }
                 @Override public void onStartAsync(AsyncEvent event) { event.getAsyncContext().addListener(this); }
             });
             boolean ended;
@@ -638,18 +651,29 @@ final class ServletExchange implements HttpExchange {
         completeIfReady();
     }
 
-    /** Completion invokes container listeners, so neither exchange nor IO monitors are held around it. */
+    /**
+     * Completion invokes container listeners, so neither exchange nor IO monitors are held around it. A body that was
+     * cut before its end is not completed, which would frame it as a whole response: the request is dispatched back to
+     * the servlet, whose exception makes the container end the connection as it does for a cut inside the handler.
+     */
     private void completeIfReady() {
         AsyncContext ac;
         boolean finishContext;
+        boolean cut;
         synchronized (this) {
             if (!finished || asyncStarting || aborting || !aborted && retentions.isRetained()) return;
             ac = async;
             finishContext = ac != null && completed.compareAndSet(false, true);
+            cut = cutBody;
         }
         if (finishContext) {
             try {
-                ac.complete();
+                if (cut) {
+                    ac.getRequest().setAttribute(CUT_ATTRIBUTE, Boolean.TRUE);
+                    ac.dispatch();
+                } else {
+                    ac.complete();
+                }
             } catch (IllegalStateException ignored) {
                 // The container has already ended the request.
             }

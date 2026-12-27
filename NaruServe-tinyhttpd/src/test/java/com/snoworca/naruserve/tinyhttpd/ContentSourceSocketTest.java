@@ -2,6 +2,7 @@ package com.snoworca.naruserve.tinyhttpd;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 
 import com.snoworca.naruserve.ContentSource;
@@ -11,9 +12,11 @@ import com.snoworca.naruserve.tinyhttpd.RawTargetSocketTest.Http;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import org.jspecify.annotations.Nullable;
 import org.junit.After;
 import org.junit.Test;
@@ -28,7 +31,7 @@ public class ContentSourceSocketTest {
         app.shutdown(2, TimeUnit.SECONDS);
     }
 
-    private static final class UnknownLengthSource implements ContentSource {
+    private static class UnknownLengthSource implements ContentSource {
         final byte[] content = new byte[20000];
 
         @Override
@@ -79,6 +82,37 @@ public class ContentSourceSocketTest {
             assertNull(head, Http.header(head, "Accept-Ranges"));
             assertNull(head, Http.header(head, "Content-Length"));
             assertEquals(0, RawResponseSocketTest.readToEof(socket.getInputStream()).length);
+        }
+    }
+
+    // A body cut before its end has no terminating chunk, inside the handler and from another thread after it returned.
+    @Test(timeout = 60000)
+    public void FR_STATIC_014_AC10_aFailedSourceOfUnknownLengthIsNeverAComplete200() throws IOException { // FR-STATIC-014 AC-10
+        for (int length : new int[] {1000, 150000}) {
+            UnknownLengthSource failing = new UnknownLengthSource() {
+                @Override
+                public InputStream open(long offset) {
+                    return new SequenceInputStream(new ByteArrayInputStream(new byte[length]), new InputStream() {
+                        @Override
+                        public int read() throws IOException {
+                            throw new IOException("source failed");
+                        }
+                    });
+                }
+            };
+            app.get("/now-" + length, (req, res) -> res.file(failing, "text/plain"));
+            app.get("/late-" + length, (req, res, next) -> new Thread(() -> {
+                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(100));
+                res.file(failing, "text/plain");
+            }, "late-answer").start());
+        }
+        int port = app.listen(0).port();
+        for (String path : new String[] {"/now-1000", "/now-150000", "/late-1000", "/late-150000"}) {
+            try (Socket socket = request(port, Http.get(path))) {
+                String answer = Http.readAll(socket.getInputStream());
+                assertFalse(path, answer.startsWith("HTTP/1.1 200")
+                        && (answer.endsWith("\r\n0\r\n\r\n") || answer.contains("\r\nContent-Length:")));
+            }
         }
     }
 }
