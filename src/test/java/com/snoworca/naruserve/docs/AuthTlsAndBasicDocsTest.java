@@ -124,7 +124,8 @@ public final class AuthTlsAndBasicDocsTest {
         contains(KO, lineWith(basic(KO), "**챌린지:**"), challenge, "이름 붙인 경로의 401에만", "다른 경로의 401에는 붙지 않으므로");
         contains(KO, lineWith(basic(KO), "**보안 연결:**"), "PROD에서 로컬이 아닌 평문 요청은 403 `insecure_transport`이고",
                 "자격 증명을 읽지 않습니다");
-        contains(KO, lineWith(basic(KO), "**Origin:**"), "CSRF 토큰은 필요 없습니다.",
+        contains(KO, lineWith(basic(KO), "**Origin:**"), "쓰기는 모든 전달 모드에서 출처를 검사합니다.",
+                "CSRF 토큰은 필요 없습니다.",
                 "GET·HEAD·OPTIONS가 아닌 요청에 `Origin`이 있으면 요청 자신의 출처이거나 `.trustedOrigins(...)`에 있어야 하고, "
                         + "아니면(`null` 포함) 403 `csrf_failed`입니다.", "`Origin`이 없는 요청은 통과합니다.");
         contains(EN, lineWith(basic(EN), "**With a `naru_at` cookie:**"),
@@ -134,7 +135,8 @@ public final class AuthTlsAndBasicDocsTest {
                 "A 401 on any other path does not carry it, so");
         contains(EN, lineWith(basic(EN), "**Secure transport:**"),
                 "In PROD a plain-text request that is not local is 403 `insecure_transport`", "the credential is not read");
-        contains(EN, lineWith(basic(EN), "**Origin:**"), "No CSRF token is needed.",
+        contains(EN, lineWith(basic(EN), "**Origin:**"), "so a write checks its origin in every transport mode.",
+                "No CSRF token is needed.",
                 "When a request other than GET, HEAD and OPTIONS carries an `Origin`, it must be the request's own origin or "
                         + "listed in `.trustedOrigins(...)`; any other value, `null` included, is 403 `csrf_failed`.",
                 "A request without an `Origin` passes.");
@@ -160,9 +162,11 @@ public final class AuthTlsAndBasicDocsTest {
     @Test
     public void OPS_AUTH_035_AC4_csrfOfEveryUnsafeMethod() throws IOException {
         contains(KO, section(KO, "CSRF: 쿠키 모드의 쓰기", ""),
-                "`naru_at` 쿠키로 인증한 GET·HEAD·OPTIONS가 아닌 모든 메서드의 요청", "`X-CSRF-Token`");
+                "`naru_at` 쿠키로 인증한 GET·HEAD·OPTIONS가 아닌 모든 메서드의 요청", "`X-CSRF-Token`",
+                "통과합니다. GET·HEAD·OPTIONS, Bearer 요청, API 키 요청, Basic 요청은 검사하지 않습니다(");
         contains(EN, section(EN, "", "CSRF: cookie-mode writes"),
-                "a request of any method except GET, HEAD and OPTIONS, authenticated by the `naru_at` cookie", "`X-CSRF-Token`");
+                "a request of any method except GET, HEAD and OPTIONS, authenticated by the `naru_at` cookie", "`X-CSRF-Token`",
+                "family. GET, HEAD and OPTIONS, Bearer requests, API-key requests and Basic requests are not checked (");
         contains(KO, lineWith(doc(KO), "| `X-CSRF-Token` |"), "쿠키로 인증한 쓰기(GET·HEAD·OPTIONS가 아닌 모든 메서드)");
         contains(EN, lineWith(doc(EN), "| `X-CSRF-Token` |"),
                 "cookie-authenticated writes (every method except GET, HEAD and OPTIONS)");

@@ -11,6 +11,11 @@ import java.util.Base64
 /** `basicAuth` from Kotlin, compiled and run, with the example of the auth guide (OPS-AUTH-035). */
 class BasicAuthKotlinTest {
 
+    /** Stands in for the JVM environment, so that the example runs word for word with a test secret. */
+    private object System {
+        fun getenv(name: String): String = if (name == "JWT_SECRET") AuthTestSupport.SECRET else error(name)
+    }
+
     private fun basic(user: String, password: String): String =
         "Basic " + Base64.getEncoder().encodeToString("$user:$password".toByteArray())
 
@@ -45,8 +50,7 @@ class BasicAuthKotlinTest {
     @Test
     fun `OPS-AUTH-035 AC-5 cookie pages and a Basic path`() {
         // docs-example: auth.md#59
-        // adapted: a fixed test secret instead of JWT_SECRET and cheap hashing; a TestApp sends the requests
-        val auth = AuthTestAccess.fastBuilder(AuthTestSupport.SECRET)
+        val auth = Auth.builder(System.getenv("JWT_SECRET"))
             .roles(RolePolicy.builder().role("member", "files:read", "files:write").build())
             .transport(TokenTransport.COOKIE)
             .apiKeys(InMemoryApiKeyStore())

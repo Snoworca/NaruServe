@@ -38,8 +38,9 @@ public class TlsWayOutTest {
         f.start(peer, secure, config);
     }
 
+    /** A login whose query, headers and body each hold a secret. */
     private void login() {
-        f.post("/auth/login", W8.login("alice", "SECRET-PW-XYZ"), "Authorization", "Bearer SECRET-TOKEN-XYZ", "Cookie",
+        f.post("/auth/login?access_token=SECRET-QUERY-XYZ", W8.login("alice", "SECRET-PW-XYZ"), "Authorization", "Bearer SECRET-TOKEN-XYZ", "Cookie",
                 "naru_at=SECRET-COOKIE-XYZ", "User-Agent", "SECRET-AGENT-XYZ");
     }
 
