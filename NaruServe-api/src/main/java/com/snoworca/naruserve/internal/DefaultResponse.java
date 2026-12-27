@@ -14,6 +14,7 @@ import com.snoworca.naruserve.common.AbortListeners;
 import com.snoworca.naruserve.common.SafeCallbacks;
 import com.snoworca.naruserve.spi.HttpExchange;
 import com.snoworca.naruserve.spi.JsonCodec;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -54,6 +55,7 @@ import org.jspecify.annotations.Nullable;
 // @req IR-HTTP-014
 // @req IR-HTTP-016
 // @req IR-HTTP-018
+// @req FR-HTTP-040
 public final class DefaultResponse implements Response {
 
     private static final int CHUNK = 8192;
@@ -801,13 +803,8 @@ public final class DefaultResponse implements Response {
             throw e;
         }
         synchronized (this) {
-            if (state != ResponseState.COMMITTED) {
-                return; // aborted meanwhile; abort closed the input
-            }
-            pendingOut = out;
-            state = ResponseState.STREAMING;
-            if (!handlerDone) {
-                return; // the Dispatcher runs or aborts the copy when the handler finishes
+            if (!startStreaming(out) || !handlerDone) {
+                return; // aborted, or the Dispatcher runs or aborts the copy when the handler finishes
             }
         }
         // Called from another thread after the handler finished: the Dispatcher already passed, so this call owns it.
@@ -822,13 +819,28 @@ public final class DefaultResponse implements Response {
         }
     }
 
-    /** Copies the pending stream to the exchange in 8192-byte reads; never throws to the adapter. */
+    /** COMMITTED to STREAMING into {@code out}; false when aborted meanwhile, which closed the input. */
+    private synchronized boolean startStreaming(OutputStream out) {
+        if (state != ResponseState.COMMITTED) {
+            return false;
+        }
+        pendingOut = out;
+        state = ResponseState.STREAMING;
+        return true;
+    }
+
+    /**
+     * Copies the pending stream to the exchange in 8192-byte reads; never throws to the adapter. With settings a
+     * chunk is no larger than the rate allows at once and waits between its read and its write, outside every lock.
+     */
     // @req FR-HTTP-014
     // @req FR-HTTP-016
+    // @req FR-HTTP-040
     public void runTransfer() {
         InputStream in;
         OutputStream out;
         long left;
+        TransferMeter meter;
         synchronized (this) {
             if (state != ResponseState.STREAMING || pendingIn == null || pendingOut == null) {
                 return;
@@ -838,16 +850,21 @@ public final class DefaultResponse implements Response {
             left = pendingLimit;
             pendingOut = null; // claims the copy: a second runTransfer finds nothing to run
             copying = true;
+            meter = transfer == null ? null : transfer.meter(left, transferTime, listenerLogger());
         }
         try {
             byte[] buf = new byte[CHUNK];
             while (left != 0) {
-                int n = in.read(buf, 0, left < 0 ? buf.length : (int) Math.min(buf.length, left));
+                int wanted = left < 0 ? buf.length : (int) Math.min(buf.length, left);
+                int n = in.read(buf, 0, meter == null ? wanted : (int) meter.chunk(wanted));
                 if (n == -1) {
                     if (left > 0) {
                         throw new IOException("the source ended " + left + " bytes before the committed length");
                     }
                     break;
+                }
+                if (meter != null) {
+                    meter.await(n);
                 }
                 if (state() != ResponseState.STREAMING) {
                     return; // aborted meanwhile
@@ -857,12 +874,20 @@ public final class DefaultResponse implements Response {
                 if (left > 0) {
                     left -= n;
                 }
+                if (meter != null) {
+                    meter.passed(n);
+                }
             }
             ex.finish();
+            boolean completed;
             synchronized (this) {
-                if (state == ResponseState.STREAMING) {
+                completed = state == ResponseState.STREAMING;
+                if (completed) {
                     state = ResponseState.COMPLETED;
                 }
+            }
+            if (completed && meter != null) {
+                meter.finish();
             }
         } catch (IOException | RuntimeException e) {
             abort(e);
@@ -1179,10 +1204,20 @@ public final class DefaultResponse implements Response {
         return new Commit(status, new ArrayList<>(headers), length, body);
     }
 
-    /** Runs the exchange calls of a prepared commit outside the lock; COMMITTED to COMPLETED, or ABORTED. */
+    /**
+     * Runs the exchange calls of a prepared commit outside the lock; COMMITTED to COMPLETED, or ABORTED. The body
+     * goes out in one write, or with settings through {@link #runTransfer}, which paces and reports it.
+     */
+    // @req FR-HTTP-040
     private void deliver(Commit c) {
         try {
             OutputStream out = ex.commit(c.status, c.headers, c.length);
+            if (metered(c.body)) {
+                if (startStreaming(out)) {
+                    runTransfer();
+                }
+                return;
+            }
             if (c.body.length > 0) {
                 out.write(c.body);
                 bytesWritten.addAndGet(c.body.length);
@@ -1201,6 +1236,16 @@ public final class DefaultResponse implements Response {
             }
         }
         fireDone();
+    }
+
+    /** Whether settings apply to {@code body}, which then is the pending input; a bodyless answer has none. */
+    private synchronized boolean metered(byte[] body) {
+        if (transfer == null || bodyless()) {
+            return false;
+        }
+        pendingIn = new ByteArrayInputStream(body);
+        pendingLimit = body.length;
+        return true;
     }
 
     /** Closes the stream's input at most once, whichever of success, failure or abort gets here first. */

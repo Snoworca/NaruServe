@@ -22,9 +22,13 @@ final class TransferMeter {
         this.progress = progress;
     }
 
-    /** The most of {@code wanted} bytes that the next chunk may have. */
+    /** The most of {@code wanted} bytes, above 0, that the next chunk may have; it waits for no byte past the end. */
     long chunk(long wanted) {
-        return throttle == null || finished ? wanted : Math.min(wanted, throttle.burst());
+        if (throttle == null || finished) {
+            return wanted;
+        }
+        long allowed = Math.min(wanted, throttle.burst());
+        return total < 0 ? allowed : Math.max(1, Math.min(allowed, total - transferred));
     }
 
     /** Returns once {@code bytes}, at most a {@link #chunk}, may pass. */
