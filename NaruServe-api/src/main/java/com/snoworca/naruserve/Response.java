@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 // @req IR-STATIC-002
 // @req IR-SSE-001
 // @req IR-HTTP-014
+// @req IR-HTTP-016
 public interface Response {
 
     /**
@@ -214,6 +215,27 @@ public interface Response {
      */
     // @req IR-STATIC-002
     default void download(File file, String filename) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no file writer");
+    }
+
+    /**
+     * Sends {@code source} as {@link #file(File)} sends a file, with {@code contentType} and no
+     * {@code Content-Disposition}. A null argument throws {@link NullPointerException} and a content type that is no
+     * valid header value {@link IllegalArgumentException}, both before the commit. The default throws
+     * {@link UnsupportedOperationException}.
+     */
+    // @req IR-HTTP-016
+    default void file(ContentSource source, String contentType) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no file writer");
+    }
+
+    /**
+     * Sends {@code source} as an attachment named {@code filename}, as {@link #download(File, String)} sends a file;
+     * the content type comes from the extension of {@code filename}. A null argument throws
+     * {@link NullPointerException} before the commit. The default throws {@link UnsupportedOperationException}.
+     */
+    // @req IR-HTTP-016
+    default void download(ContentSource source, String filename) {
         throw new UnsupportedOperationException(getClass().getName() + " has no file writer");
     }
 

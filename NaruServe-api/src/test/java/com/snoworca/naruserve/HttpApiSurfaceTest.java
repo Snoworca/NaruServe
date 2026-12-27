@@ -142,7 +142,8 @@ public class HttpApiSurfaceTest {
     }
 
     // SDS-AC-2; IR-HTTP-001 AC-2; SDS-AC-11 (wave 5-3); FR-COOKIE-002 AC-8 adds addCookie; IR-STATIC-002 AC-5 adds
-    // cache, file and download; IR-HTTP-014 AC-3 adds append, onAbort and relay with every earlier signature unchanged
+    // cache, file and download; IR-HTTP-014 AC-3 adds append, onAbort and relay with every earlier signature unchanged;
+    // IR-HTTP-016 AC-7 adds the ContentSource overloads of file and download
     @Test
     public void sdsAc2_IR_HTTP_001_AC2_responseStatusAndHeaderReturnReceiverWritersReturnVoid() throws Exception {
         assertTrue(Response.class.isInterface());
@@ -164,7 +165,9 @@ public class HttpApiSurfaceTest {
                 "cookie(String,String)->Response", "cookie(String,String,Configurer)->Response",
                 "clearCookie(String)->Response", "clearCookie(String,Configurer)->Response",
                 // 0.12.0: IR-HTTP-014 AC-3
-                "append(String,String)->Response", "onAbort(Runnable)->void", "relay(InputStream,long)->void"),
+                "append(String,String)->Response", "onAbort(Runnable)->void", "relay(InputStream,long)->void",
+                // 0.13.0: IR-HTTP-016 AC-7
+                "file(ContentSource,String)->void", "download(ContentSource,String)->void"),
                 signatures(Response.class));
         assertEquals(InputStream.class, Response.class.getMethod("stream", InputStream.class, String.class)
                 .getParameterTypes()[0]);
@@ -279,9 +282,11 @@ public class HttpApiSurfaceTest {
                 "Request.file[class java.lang.String]#return",
                 // 0.13.0: IR-HTTP-017 AC-11
                 "Request.checkPreconditions[class java.lang.String, long]#p0",
+                // 0.13.0: IR-HTTP-016 AC-7
+                "ContentSource.etag[]#return",
                 "UploadFile.filename[]#return",
                 "UploadFile.contentType[]#return"),
-                nullablePositions(Request.class, Response.class, UploadFile.class));
+                nullablePositions(Request.class, Response.class, ContentSource.class, UploadFile.class));
         assertEquals(setOf("RestApp.defaultCache[class com.snoworca.naruserve.CachePolicy]#p0"),
                 nullablePositions(RestApp.class, RouteBuilder.class, RouteHandler.class));
     }
@@ -699,6 +704,27 @@ public class HttpApiSurfaceTest {
             }
             java.lang.reflect.Method override = com.snoworca.naruserve.internal.DefaultRequest.class
                     .getDeclaredMethod("checkPreconditions", parameters);
+            assertTrue(override.toString(), Modifier.isPublic(override.getModifiers()));
+        }
+    }
+
+    @Test
+    public void IR_HTTP_016_AC2_sourceOverloadsThrowByDefaultAndTheCoreOverridesThem() throws Exception { // IR-HTTP-016 AC-2
+        ContentSource source = new ContentSourceApiTest.RecordingSource(1, 0, null);
+        for (String name : new String[] {"file", "download"}) {
+            java.lang.reflect.Method m = Response.class.getMethod(name, ContentSource.class, String.class);
+            assertTrue(m.toString(), m.isDefault());
+            assertEquals(m.toString(), void.class, m.getReturnType());
+            try {
+                m.invoke(new BareResponse(), source, "a.txt");
+                fail(m + " of a bare Response returned");
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                assertEquals(m.toString(), UnsupportedOperationException.class, e.getCause().getClass());
+                assertTrue(e.getCause().getMessage(),
+                        e.getCause().getMessage().startsWith(BareResponse.class.getName() + " has no "));
+            }
+            java.lang.reflect.Method override = com.snoworca.naruserve.internal.DefaultResponse.class
+                    .getDeclaredMethod(name, ContentSource.class, String.class);
             assertTrue(override.toString(), Modifier.isPublic(override.getModifiers()));
         }
     }

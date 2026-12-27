@@ -1,27 +1,34 @@
 package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.CachePolicy;
+import com.snoworca.naruserve.ContentSource;
 import com.snoworca.naruserve.ResourceResolver;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.TimeZone;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Engine-free file answers for static mounts, {@code res.file} and {@code res.download}: validators, the conditional
- * 304 (If-None-Match before If-Modified-Since), one byte range (206 or 416) and If-Range, following RFC 9110 §13 and
- * §14. Several or malformed ranges get the full 200. Only GET and HEAD evaluate conditionals; Range is GET only.
+ * Engine-free file and {@link ContentSource} answers for static mounts, {@code res.file} and {@code res.download}:
+ * validators, the conditional 304 (If-None-Match before If-Modified-Since), one byte range (206 or 416) and If-Range,
+ * following RFC 9110 §13 and §14. Several or malformed ranges get the full 200. Only GET and HEAD evaluate
+ * conditionals; Range is GET only.
  */
 // @req FR-STATIC-009
 // @req FR-STATIC-010
 // @req FR-STATIC-011
+// @req FR-STATIC-013
+// @req FR-STATIC-014
 final class FileResponder {
 
     private static final String IMF = "EEE, dd MMM yyyy HH:mm:ss zzz";
@@ -36,6 +43,11 @@ final class FileResponder {
             DAY + ", [0-9]{2} " + MONTH + " [0-9]{4} " + TIME + " GMT"
             + "|" + LONG_DAY + ", [0-9]{2}-" + MONTH + "-[0-9]{2} " + TIME + " GMT"
             + "|" + DAY + " " + MONTH + " ([0-9]{2}| [0-9]) " + TIME + " [0-9]{4}");
+
+    /** The length of content whose size is not known. */
+    private static final long UNKNOWN_LENGTH = -1;
+    /** The time of content without one. Not -1, the value of a source, because a file may carry that time. */
+    private static final long NO_TIME = Long.MIN_VALUE;
 
     private FileResponder() {
     }
@@ -79,37 +91,15 @@ final class FileResponder {
             tag = r.etag(path);
             modified = r.modified(path);
         }
-        long seconds = modified / 1000;
-        String method = req.methodToken();
-        boolean conditional = Preconditions.isGetOrHead(method);
-
-        int status = 200;
-        long[] range = null;
-        if (conditional) {
-            List<String> inm = req.headers("If-None-Match");
-            if (!inm.isEmpty()) {
-                status = Preconditions.matchesWeakly(inm, tag) ? 304 : 200;
-            } else {
-                long ims = parseDate(req.header("If-Modified-Since"));
-                status = ims != Long.MIN_VALUE && ims / 1000 >= seconds ? 304 : 200;
-            }
-        }
-        if (status == 200 && "GET".equals(method) && ifRangeHolds(req.header("If-Range"), tag, seconds)) {
-            List<String> ranges = req.headers("Range");
-            // Repeated fields represent several ranges, whose documented fallback is the full response.
-            range = ranges.size() == 1 ? range(ranges.get(0), length) : null;
-            if (range != null) {
-                status = range[0] < 0 ? 416 : 206;
-            }
-        }
-        InputStream in = status == 200 || status == 206 ? r.open(path) : null;
+        Evaluation e = new Evaluation(req, length, modified, tag);
+        InputStream in = e.hasContent() ? r.open(path) : null;
         boolean changed = false;
         if (in != null && stat != null) {
             try {
                 changed = !Arrays.equals(stat, ((FileResourceResolver) r).stat(path));
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException failure) {
                 in.close(); // vanished after the open: the stream must not outlive the failed request
-                throw e;
+                throw failure;
             }
         }
         if (changed) {
@@ -120,38 +110,151 @@ final class FileResponder {
             }
             throw new IOException("file changed while it was answered: " + path);
         }
+        send(req, res, e, in, e.first(), type, policy);
+    }
+
+    /**
+     * Answers {@code source} as {@code type}. The body is opened at the first byte of the answer and not at all for an
+     * answer without one. Each metadata value is read once, and an invalid one throws
+     * {@link IllegalArgumentException} before the response changes.
+     */
+    // @req IR-HTTP-016
+    // @req FR-STATIC-013
+    // @req FR-STATIC-014
+    static void respond(DefaultRequest req, DefaultResponse res, ContentSource source, String type)
+            throws IOException {
+        long length = source.length();
+        long modified = source.lastModified();
+        String tag = source.etag();
+        checkMetadata(length, modified, tag);
+        Evaluation e = new Evaluation(req, length, modified == Preconditions.UNKNOWN_TIME ? NO_TIME : modified, tag);
+        InputStream in = null;
+        if (e.hasContent()) {
+            in = "HEAD".equals(req.methodToken()) ? new ByteArrayInputStream(new byte[0])
+                    : Objects.requireNonNull(source.open(e.first()), "ContentSource.open returned null");
+        }
+        send(req, res, e, in, 0, type, null);
+    }
+
+    // @req FR-STATIC-014
+    private static void checkMetadata(long length, long modified, @Nullable String tag) {
+        if (length < UNKNOWN_LENGTH) {
+            throw new IllegalArgumentException("ContentSource.length " + length + " is below " + UNKNOWN_LENGTH);
+        }
+        if (modified < Preconditions.UNKNOWN_TIME) {
+            throw new IllegalArgumentException(
+                    "ContentSource.lastModified " + modified + " is below " + Preconditions.UNKNOWN_TIME);
+        }
+        if (tag != null && !isEntityTag(tag)) {
+            throw new IllegalArgumentException("ContentSource.etag is not a quoted entity tag: " + tag);
+        }
+    }
+
+    /**
+     * Whether the one reader of entity-tag lists finds {@code tag} as itself and finds no {@code *}, the only member
+     * that matches content without a tag.
+     */
+    // @req FR-STATIC-014
+    private static boolean isEntityTag(String tag) {
+        List<String> list = Collections.singletonList(tag);
+        return Preconditions.matchesWeakly(list, tag) && !Preconditions.matchesWeakly(list, null);
+    }
+
+    /** What the conditional and range headers of one request ask of content with the given validators. */
+    // @req FR-STATIC-009
+    // @req FR-STATIC-010
+    // @req FR-STATIC-013
+    private static final class Evaluation {
+        final long length;
+        final long modified;
+        final @Nullable String tag;
+        final int status;
+        /** The answered {@code {first, last}}, {@code {-1}} for a 416, or null for the whole content. */
+        final long @Nullable [] range;
+
+        Evaluation(DefaultRequest req, long length, long modified, @Nullable String tag) {
+            this.length = length;
+            this.modified = modified;
+            this.tag = tag;
+            boolean fresh = Preconditions.isGetOrHead(req.methodToken()) && notModified(req);
+            this.range = fresh || !"GET".equals(req.methodToken()) ? null : requestedRange(req);
+            this.status = fresh ? 304 : range == null ? 200 : range[0] < 0 ? 416 : 206;
+        }
+
+        private boolean notModified(DefaultRequest req) {
+            List<String> inm = req.headers("If-None-Match");
+            if (!inm.isEmpty()) {
+                return Preconditions.matchesWeakly(inm, tag);
+            }
+            long ims = parseDate(req.header("If-Modified-Since"));
+            return ims != Long.MIN_VALUE && modified != NO_TIME && ims / 1000 >= modified / 1000;
+        }
+
+        private long @Nullable [] requestedRange(DefaultRequest req) {
+            if (length == UNKNOWN_LENGTH || !ifRangeHolds(req.header("If-Range"), tag, modified)) {
+                return null;
+            }
+            List<String> ranges = req.headers("Range");
+            // Repeated fields represent several ranges, whose documented fallback is the full response.
+            return ranges.size() == 1 ? range(ranges.get(0), length) : null;
+        }
+
+        boolean hasContent() {
+            return status == 200 || status == 206;
+        }
+
+        long first() {
+            return range == null ? 0 : range[0];
+        }
+
+        long count() {
+            return range == null ? length : range[1] - range[0] + 1;
+        }
+    }
+
+    /**
+     * Sends the answer {@code e}; {@code in} is null without content, else {@code skip} bytes before the first one.
+     * Closes {@code in} and drops the file headers when the response refuses the answer.
+     */
+    private static void send(DefaultRequest req, DefaultResponse res, Evaluation e, @Nullable InputStream in,
+            long skip, String type, @Nullable CachePolicy policy) throws IOException {
         try {
-            answer(req, res, in, status, range, length, tag, seconds, type, policy);
-        } catch (IOException | RuntimeException e) {
+            answer(req, res, e, in, skip, type, policy);
+        } catch (IOException | RuntimeException failure) {
             if (in != null) {
                 in.close(); // a refused header (response already committed) must not leak the descriptor
             }
             res.dropFileHeaders(policy != null);
-            throw e;
+            throw failure;
         }
     }
 
-    private static void answer(DefaultRequest req, DefaultResponse res, @Nullable InputStream in, int status,
-            long @Nullable [] range, long length, String tag, long seconds, String type, @Nullable CachePolicy policy)
-            throws IOException {
-        res.header("ETag", tag).header("Last-Modified", format(seconds * 1000)).header("Accept-Ranges", "bytes")
-                .header("X-Content-Type-Options", "nosniff");
+    private static void answer(DefaultRequest req, DefaultResponse res, Evaluation e, @Nullable InputStream in,
+            long skip, String type, @Nullable CachePolicy policy) throws IOException {
+        if (e.tag != null) {
+            res.header("ETag", e.tag);
+        }
+        if (e.modified != NO_TIME) {
+            res.header("Last-Modified", format(e.modified / 1000 * 1000));
+        }
+        if (e.length != UNKNOWN_LENGTH) {
+            res.header("Accept-Ranges", "bytes");
+        }
+        res.header("X-Content-Type-Options", "nosniff");
         if (policy != null) {
             res.cache(policy);
         }
-        if (status == 304) {
+        if (e.status == 304) {
             res.status(304).end();
-        } else if (status == 416) {
-            res.header("Content-Range", "bytes */" + length);
+        } else if (e.status == 416) {
+            res.header("Content-Range", "bytes */" + e.length);
             Dispatcher.error(res, 416, req.requestId());
         } else if (in != null) {
             res.header("Content-Type", type);
-            if (range != null) {
-                res.header("Content-Range", "bytes " + range[0] + "-" + range[1] + "/" + length);
-                res.sendBody(206, in, range[0], range[1] - range[0] + 1);
-            } else {
-                res.sendBody(200, in, 0, length);
+            if (e.range != null) {
+                res.header("Content-Range", "bytes " + e.range[0] + "-" + e.range[1] + "/" + e.length);
             }
+            res.sendBody(e.status, in, skip, e.count());
         }
     }
 
@@ -217,11 +320,11 @@ final class FileResponder {
     }
 
     /**
-     * True for no If-Range, the current strong ETag, or a date whose whole seconds equal {@code modifiedSeconds}; a
-     * weak tag, another tag or another date is false.
+     * True for no If-Range, the current strong ETag, or a date in the same whole second as {@code modified}; a
+     * weak tag, another tag, another date or a validator the content does not have is false.
      */
     // @req FR-STATIC-010
-    static boolean ifRangeHolds(@Nullable String ifRange, String etag, long modifiedSeconds) {
+    static boolean ifRangeHolds(@Nullable String ifRange, @Nullable String etag, long modified) {
         if (ifRange == null) {
             return true;
         }
@@ -233,7 +336,7 @@ final class FileResponder {
             return v.equals(etag);
         }
         long d = parseDate(v);
-        return d != Long.MIN_VALUE && d / 1000 == modifiedSeconds;
+        return d != Long.MIN_VALUE && modified != NO_TIME && d / 1000 == modified / 1000;
     }
 
     /** IMF-fixdate, RFC 850 or asctime in epoch millis; {@link Long#MIN_VALUE} when absent or unparsable. */
