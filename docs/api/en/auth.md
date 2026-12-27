@@ -169,7 +169,7 @@ curl -X POST http://localhost:8080/posts -H "Authorization: Bearer eyJ..."   # 2
 | `.hashCost(HashCost)`, `.hashConcurrency(int)`, `.passwordHasher(PasswordHasher)` | The PBKDF2 cost of new hashes (default `HashCost.defaults()`, calibrated to 500 ms) / how many hashes run at once (default `max(1, cores / 2)`) / the hasher (default a `Pbkdf2PasswordHasher` at that cost). See [Password hashing](#password-hashing-passwordhasher-hashcost) | `bcrypt.hash(pw, rounds)` |
 | `.user(name, @Nullable password, roles...)`, `.recovery(boolean)` | An account created on start when missing / opens the one-time setup token of a password-less admin `.user` (default false). See [The first account](#the-first-account-user) | a seed script |
 | `.allowPreAuthMiddleware(path...)` | The exact paths of path middleware that may be registered before install | — |
-| `.allowInsecureTransport(reason)` | Turns the PROD secure-transport check off (a device server without its TLS adapter yet); the reason goes into a doctor WARN on every start. Use TLS when you can | — |
+| `.allowInsecureTransport(reason)` | Turns the PROD secure-transport check off (a LAN or device server without TLS); the reason goes into a doctor WARN on every start. Use TLS when you can | — |
 | `build()` | Checks every rule and throws all violations **at once** as one `AuthConfigException`. Every call returns a new, independent instance | — |
 
 `AuthConfigException` (unchecked): `getViolations()` (one entry per violation, unmodifiable) and a `getMessage()` holding every entry. Messages never carry a secret value. `build()` refuses:
@@ -279,9 +279,9 @@ In PROD the auth middleware looks at the connection **before** it reads any toke
 
 Express counterpart: `app.set('trust proxy', 1)` plus a middleware that refuses when `req.secure` is false.
 
-**Calling it from a LAN or a device:** the default TinyHttpd engine has no HTTPS, so a PROD server called in plain text from another device on your network (a phone, another PC) answers login and protected paths with 403 `insecure_transport`. On that first refusal auth logs one WARN: `auth: POST /auth/login was refused with 403 insecure_transport: PROD serves protected paths and credential endpoints only over HTTPS or to local requests. Serve HTTPS through a TLS reverse proxy and set app.trustProxyHops(1) or app.trustProxyCidrs(...); for a LAN or device server without TLS, build with .allowInsecureTransport("reason"); for local testing, build with .mode(AuthMode.DEV). Logged once`. There are three ways out. 1. Put a TLS-terminating reverse proxy (nginx or similar) in front and call `app.trustProxyHops(1)` (or `app.trustProxyCidrs(...)`); recommended. 2. For a LAN or device server without TLS, give the builder `.allowInsecureTransport("office LAN demo, no TLS")`; tokens then travel in clear text and get fixed lifetimes (access 5 minutes, refresh 24 hours). 3. For tests on your own machine, `.mode(AuthMode.DEV)`.
+**Calling it from a LAN or a device:** the TinyHttpd engine serves plain HTTP unless it gets a `TlsConfig`, and a PROD server called in plain text from another device on your network (a phone, another PC) answers login and protected paths with 403 `insecure_transport`. On that first refusal auth logs one WARN: `auth: POST /auth/login was refused with 403 insecure_transport: PROD serves protected paths and credential endpoints only over HTTPS or to local requests. Serve HTTPS on the adapter itself with new TinyHttpdAdapter(TlsConfig), or through a TLS reverse proxy and set app.trustProxyHops(1) or app.trustProxyCidrs(...); for a LAN or device server without TLS, build with .allowInsecureTransport("reason"); for local testing, build with .mode(AuthMode.DEV). Logged once`. There are four ways out. 1. Serve HTTPS on the adapter itself: `new TinyHttpdAdapter(TlsConfig)` ([example](#prod-auth-over-the-adapters-own-tls)). The app supplies the certificate, and the clients must trust it. 2. Put a TLS-terminating reverse proxy (nginx or similar) in front and call `app.trustProxyHops(1)` (or `app.trustProxyCidrs(...)`). 3. For a LAN or device server without TLS, give the builder `.allowInsecureTransport("office LAN demo, no TLS")`; tokens then travel in clear text and get fixed lifetimes (access 5 minutes, refresh 24 hours). 4. For tests on your own machine, `.mode(AuthMode.DEV)`. Only 1 and 2 keep passwords and tokens encrypted, so prefer them.
 
-**The Core LAN warning:** when the bind address is not loopback (for example `app.server(o -> o.bindAddress("0.0.0.0"))`), `listen()` logs the Core WARN `listening on <address>, reachable beyond this device: the app must add its own authentication` (`<address>` is the bind address). Core does not look for auth, so the WARN appears even when auth is installed. When you see the line, check two things. 1. Auth is installed with `app.use(auth)` before the routes (the `protected: ...` line of `auth.describe()` shows the protected range). 2. In PROD the secure-transport rule above applies: a plain-text request from another device is 403 `insecure_transport`, so choose a TLS proxy or `.allowInsecureTransport(...)`. When both hold, the WARN can stay.
+**The Core LAN warning:** when the bind address is not loopback (for example `app.server(o -> o.bindAddress("0.0.0.0"))`), `listen()` logs the Core WARN `listening on <address>, reachable beyond this device: the app must add its own authentication` (`<address>` is the bind address). Core does not look for auth, so the WARN appears even when auth is installed. When you see the line, check two things. 1. Auth is installed with `app.use(auth)` before the routes (the `protected: ...` line of `auth.describe()` shows the protected range). 2. In PROD the secure-transport rule above applies: a plain-text request from another device is 403 `insecure_transport`, so serve HTTPS (on the adapter itself or through a TLS proxy) or choose `.allowInsecureTransport(...)`. When both hold, the WARN can stay.
 
 **The reverse-proxy configuration is a mandatory deployment step.** The proxy adds `X-Forwarded-For` and `X-Forwarded-Proto`, and the app trusts it with `app.trustProxyHops(1)` or `app.trustProxyCidrs("10.0.0.0/8")`. For nginx:
 
@@ -1802,19 +1802,19 @@ class PostsApiTest {
 
 ## Plain-text transport: allowInsecureTransport
 
-`.allowInsecureTransport(reason)` is the only switch that turns the PROD secure-transport check off (DEV turns it off by itself). In exchange it fixes the token lifetimes: access tokens 5 minutes and refresh tokens 24 hours, overriding `.accessTtl`, `.refreshTtl` and the profile. Every start logs one WARN line holding the reason, and a cookie delivery over plain text, whose auth cookies lack Secure, is logged as a WARN. An empty reason is refused by `build()`. Remove it once a TLS adapter exists.
+`.allowInsecureTransport(reason)` is the only switch that turns the PROD secure-transport check off (DEV turns it off by itself). In exchange it fixes the token lifetimes: access tokens 5 minutes and refresh tokens 24 hours, overriding `.accessTtl`, `.refreshTtl` and the profile. Every start logs one WARN line holding the reason, and a cookie delivery over plain text, whose auth cookies lack Secure, is logged as a WARN. An empty reason is refused by `build()`. Serve HTTPS instead when you can, on the adapter itself with `new TinyHttpdAdapter(TlsConfig)` or through a TLS reverse proxy ([The secure-transport rule](#the-secure-transport-rule)), and then remove this call.
 
 Express equivalent: an in-house device server started with `http.createServer(app)` and no `https`; Express does not block plain text, so it has no such switch.
 
 ```java
 Auth auth = Auth.builder(System.getenv("JWT_SECRET"))
-    .allowInsecureTransport("LAN device server; TLS adapter pending")   // access 5 minutes, refresh 24 hours
+    .allowInsecureTransport("LAN device server without TLS")   // access 5 minutes, refresh 24 hours
     .build();
 ```
 
 ```kotlin
 val auth = Auth.builder(System.getenv("JWT_SECRET"))
-    .allowInsecureTransport("LAN device server; TLS adapter pending")
+    .allowInsecureTransport("LAN device server without TLS")
     .build()
 println(auth.tokens().accessTtl)
 ```
@@ -2359,4 +2359,28 @@ val auth = Auth.builder(System.getenv("JWT_SECRET")).hashCost(cost).build()
 val ann = auth.users().create("ann", "ann-password-1".toCharArray())
 val stored = auth.userStore().findById(ann.id!!)?.passwordHash
 println("fixed=${cost.isFixed} iterations=${cost.iterations} " + stored?.startsWith("pbkdf2-sha256\$600000\$"))
+```
+
+### PROD auth over the adapter's own TLS
+
+A PROD auth app that serves HTTPS itself, so it needs neither a proxy nor `.allowInsecureTransport(...)` ([The secure-transport rule](#the-secure-transport-rule)). Express counterpart: `https.createServer({key, cert}, app).listen(8443)`.
+
+```java
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.security.KeyStore;
+
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+KeyStore keys = KeyStore.getInstance("PKCS12");
+try (InputStream in = new FileInputStream("server.p12")) {   // the certificate and its private key
+    keys.load(in, password);
+}
+TlsConfig tls = TlsConfig.builder().keyStore(keys, password).build();
+RestApp app = RestApp.create(new TinyHttpdAdapter(tls));
+app.server(o -> o.bindAddress("0.0.0.0"));   // reachable from other devices
+Auth auth = Auth.builder(System.getenv("JWT_SECRET")).build();   // PROD, the default mode
+app.use(auth);
+app.listen(8443);
 ```

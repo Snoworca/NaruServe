@@ -169,7 +169,7 @@ curl -X POST http://localhost:8080/posts -H "Authorization: Bearer eyJ..."   # 2
 | `.hashCost(HashCost)`, `.hashConcurrency(int)`, `.passwordHasher(PasswordHasher)` | 새 해시의 PBKDF2 비용(기본 `HashCost.defaults()`, 500 ms로 보정) / 동시에 도는 해시 수(기본 `max(1, 코어/2)`) / 해시기(기본 그 비용의 `Pbkdf2PasswordHasher`). [비밀번호 해시](#비밀번호-해시-passwordhasher-hashcost) | `bcrypt.hash(pw, rounds)` |
 | `.user(name, @Nullable password, roles...)`, `.recovery(boolean)` | 기동할 때 없으면 만드는 계정 / 비밀번호 없는 관리자 `.user`의 일회용 setup 토큰을 엽니다(기본 false). [첫 계정](#첫-계정-user) | 시드 스크립트 |
 | `.allowPreAuthMiddleware(path...)` | install 앞에 등록해도 되는 경로 미들웨어의 정확한 경로 | — |
-| `.allowInsecureTransport(reason)` | PROD의 보안 연결 검사를 끕니다(TLS 어댑터가 아직 없는 기기 서버). 이유는 기동할 때마다 doctor WARN에 적힙니다. 가능하면 TLS를 쓰세요 | — |
+| `.allowInsecureTransport(reason)` | PROD의 보안 연결 검사를 끕니다(TLS가 없는 LAN·기기 서버). 이유는 기동할 때마다 doctor WARN에 적힙니다. 가능하면 TLS를 쓰세요 | — |
 | `build()` | 규칙을 모두 검사하고 위반을 **한꺼번에** `AuthConfigException`으로 던집니다. 부를 때마다 독립된 새 인스턴스 | — |
 
 `AuthConfigException`(unchecked): `getViolations()`(위반마다 한 항목, 수정 불가)와 모든 항목을 담은 `getMessage()`. 메시지에 비밀값은 들어가지 않습니다. `build()`가 거부하는 것:
@@ -279,9 +279,9 @@ PROD에서 auth 미들웨어는 토큰을 읽기 **전에** 연결을 봅니다.
 
 Express 대응: `app.set('trust proxy', 1)` 뒤에 `req.secure`가 거짓이면 거절하는 미들웨어.
 
-**LAN이나 기기에서 부를 때:** 기본 TinyHttpd 엔진에는 HTTPS가 없어서, PROD 서버를 같은 네트워크의 다른 기기(휴대폰, 다른 PC)에서 평문으로 부르면 로그인과 보호 경로가 403 `insecure_transport`입니다. 그 첫 거절에 auth가 WARN을 한 번 남깁니다: `auth: POST /auth/login was refused with 403 insecure_transport: PROD serves protected paths and credential endpoints only over HTTPS or to local requests. Serve HTTPS through a TLS reverse proxy and set app.trustProxyHops(1) or app.trustProxyCidrs(...); for a LAN or device server without TLS, build with .allowInsecureTransport("reason"); for local testing, build with .mode(AuthMode.DEV). Logged once`. 방법은 셋입니다. ① TLS를 끝내는 리버스 프록시(nginx 등)를 앞에 두고 `app.trustProxyHops(1)`(또는 `app.trustProxyCidrs(...)`)을 켭니다(권장). ② TLS가 없는 LAN·기기 서버라면 빌더에 `.allowInsecureTransport("사내 LAN 데모, TLS 없음")`을 줍니다. 토큰이 평문으로 오가고 수명이 고정됩니다(access 5분, refresh 24시간). ③ 내 PC에서만 시험한다면 `.mode(AuthMode.DEV)`.
+**LAN이나 기기에서 부를 때:** TinyHttpd 엔진은 `TlsConfig`를 주지 않으면 평문 HTTP로 서비스하므로, 그런 PROD 서버를 같은 네트워크의 다른 기기(휴대폰, 다른 PC)에서 평문으로 부르면 로그인과 보호 경로가 403 `insecure_transport`입니다. 그 첫 거절에 auth가 WARN을 한 번 남깁니다: `auth: POST /auth/login was refused with 403 insecure_transport: PROD serves protected paths and credential endpoints only over HTTPS or to local requests. Serve HTTPS on the adapter itself with new TinyHttpdAdapter(TlsConfig), or through a TLS reverse proxy and set app.trustProxyHops(1) or app.trustProxyCidrs(...); for a LAN or device server without TLS, build with .allowInsecureTransport("reason"); for local testing, build with .mode(AuthMode.DEV). Logged once`. 방법은 넷입니다. ① 어댑터 자체에서 HTTPS로 서비스합니다: `new TinyHttpdAdapter(TlsConfig)`([예제](#어댑터-자체-tls로-prod-auth)). 인증서는 앱이 준비하고, 클라이언트가 그 인증서를 신뢰해야 합니다. ② TLS를 끝내는 리버스 프록시(nginx 등)를 앞에 두고 `app.trustProxyHops(1)`(또는 `app.trustProxyCidrs(...)`)을 켭니다. ③ TLS가 없는 LAN·기기 서버라면 빌더에 `.allowInsecureTransport("사내 LAN 데모, TLS 없음")`을 줍니다. 토큰이 평문으로 오가고 수명이 고정됩니다(access 5분, refresh 24시간). ④ 내 PC에서만 시험한다면 `.mode(AuthMode.DEV)`. 비밀번호와 토큰을 암호화해 보내는 것은 ①과 ②뿐이므로 둘 가운데 하나를 권장합니다.
 
-**Core의 LAN 경고:** 바인딩 주소가 루프백이 아니면(예: `app.server(o -> o.bindAddress("0.0.0.0"))`) `listen()`이 Core WARN `listening on <address>, reachable beyond this device: the app must add its own authentication`을 남깁니다(`<address>`는 바인딩 주소). Core는 auth가 있는지 보지 않으므로 auth를 설치해도 이 WARN은 나옵니다. 이 줄을 보면 두 가지를 확인합니다. ① 라우트보다 먼저 `app.use(auth)`로 auth를 설치했는지(`auth.describe()`의 `protected: ...` 줄로 보호 범위를 봅니다). ② PROD라면 위 보안 연결 규칙이 적용된다는 것: 다른 기기에서 온 평문 요청은 403 `insecure_transport`이므로 TLS 프록시나 `.allowInsecureTransport(...)` 가운데 하나를 고릅니다. 둘 다 맞으면 이 WARN은 그대로 두어도 됩니다.
+**Core의 LAN 경고:** 바인딩 주소가 루프백이 아니면(예: `app.server(o -> o.bindAddress("0.0.0.0"))`) `listen()`이 Core WARN `listening on <address>, reachable beyond this device: the app must add its own authentication`을 남깁니다(`<address>`는 바인딩 주소). Core는 auth가 있는지 보지 않으므로 auth를 설치해도 이 WARN은 나옵니다. 이 줄을 보면 두 가지를 확인합니다. ① 라우트보다 먼저 `app.use(auth)`로 auth를 설치했는지(`auth.describe()`의 `protected: ...` 줄로 보호 범위를 봅니다). ② PROD라면 위 보안 연결 규칙이 적용된다는 것: 다른 기기에서 온 평문 요청은 403 `insecure_transport`이므로 HTTPS로 서비스하거나(어댑터 자체 또는 TLS 프록시) `.allowInsecureTransport(...)`를 고릅니다. 둘 다 맞으면 이 WARN은 그대로 두어도 됩니다.
 
 **리버스 프록시 설정은 필수 배포 단계입니다.** 프록시가 `X-Forwarded-For`와 `X-Forwarded-Proto`를 붙이고, 앱은 `app.trustProxyHops(1)` 또는 `app.trustProxyCidrs("10.0.0.0/8")`로 프록시를 신뢰합니다. nginx 예:
 
@@ -1802,19 +1802,19 @@ class PostsApiTest {
 
 ## 평문 전송 허용: allowInsecureTransport
 
-`.allowInsecureTransport(reason)`은 PROD의 보안 연결 검사를 끄는 유일한 스위치입니다(DEV는 이것 없이도 끕니다). 대신 토큰 수명을 고정합니다. access 토큰 5분, refresh 토큰 24시간이며 `.accessTtl`·`.refreshTtl`·프로필 값을 덮어씁니다. 기동할 때마다 이유 문자열을 담은 WARN을 한 줄 남기고, 쿠키 전달이 평문으로 나가 auth 쿠키에 Secure가 빠지면 그 사실을 WARN으로 남깁니다. 이유가 비었으면 `build()`가 거부합니다. TLS 어댑터가 생기면 지우세요.
+`.allowInsecureTransport(reason)`은 PROD의 보안 연결 검사를 끄는 유일한 스위치입니다(DEV는 이것 없이도 끕니다). 대신 토큰 수명을 고정합니다. access 토큰 5분, refresh 토큰 24시간이며 `.accessTtl`·`.refreshTtl`·프로필 값을 덮어씁니다. 기동할 때마다 이유 문자열을 담은 WARN을 한 줄 남기고, 쿠키 전달이 평문으로 나가 auth 쿠키에 Secure가 빠지면 그 사실을 WARN으로 남깁니다. 이유가 비었으면 `build()`가 거부합니다. 가능하면 HTTPS로 서비스하고(`new TinyHttpdAdapter(TlsConfig)`로 어댑터 자체에서, 또는 TLS 리버스 프록시로. [보안 연결 규칙](#보안-연결-규칙)) 이 호출은 지우세요.
 
 Express 대응: `https` 없이 `http.createServer(app)`로 띄운 사내 기기 서버. Express는 평문을 막지 않으므로 이런 스위치가 따로 없습니다.
 
 ```java
 Auth auth = Auth.builder(System.getenv("JWT_SECRET"))
-    .allowInsecureTransport("LAN device server; TLS adapter pending")   // access 5분, refresh 24시간
+    .allowInsecureTransport("LAN device server without TLS")   // access 5분, refresh 24시간
     .build();
 ```
 
 ```kotlin
 val auth = Auth.builder(System.getenv("JWT_SECRET"))
-    .allowInsecureTransport("LAN device server; TLS adapter pending")
+    .allowInsecureTransport("LAN device server without TLS")
     .build()
 println(auth.tokens().accessTtl)
 ```
@@ -2359,4 +2359,28 @@ val auth = Auth.builder(System.getenv("JWT_SECRET")).hashCost(cost).build()
 val ann = auth.users().create("ann", "ann-password-1".toCharArray())
 val stored = auth.userStore().findById(ann.id!!)?.passwordHash
 println("fixed=${cost.isFixed} iterations=${cost.iterations} " + stored?.startsWith("pbkdf2-sha256\$600000\$"))
+```
+
+### 어댑터 자체 TLS로 PROD auth
+
+직접 HTTPS로 서비스하는 PROD auth 앱이라 프록시도 `.allowInsecureTransport(...)`도 필요 없습니다([보안 연결 규칙](#보안-연결-규칙)). Express 대응: `https.createServer({key, cert}, app).listen(8443)`.
+
+```java
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.security.KeyStore;
+
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+KeyStore keys = KeyStore.getInstance("PKCS12");
+try (InputStream in = new FileInputStream("server.p12")) {   // 인증서와 그 개인 키
+    keys.load(in, password);
+}
+TlsConfig tls = TlsConfig.builder().keyStore(keys, password).build();
+RestApp app = RestApp.create(new TinyHttpdAdapter(tls));
+app.server(o -> o.bindAddress("0.0.0.0"));   // 다른 기기에서 접속 가능
+Auth auth = Auth.builder(System.getenv("JWT_SECRET")).build();   // PROD(기본 모드)
+app.use(auth);
+app.listen(8443);
 ```

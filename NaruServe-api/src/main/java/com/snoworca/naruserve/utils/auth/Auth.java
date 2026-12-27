@@ -1982,6 +1982,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
     /** OPS-AUTH-004: the first insecure_transport refusal says why and how to get out, once per process. */
     // @req OPS-AUTH-004
+    // @req OPS-AUTH-034
     private void insecureTransportWarning(Request req) {
         if (req.header("X-Forwarded-For") != null && req.header("X-Forwarded-Proto") == null
                 && proxyProtoWarned.compareAndSet(false, true)) { // OPS-AUTH-027 AC-3
@@ -1995,8 +1996,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             logger.warn("auth: " + req.methodToken() + " " + req.path()
                     + " was refused with 403 insecure_transport: "
                     + "PROD serves protected paths and credential endpoints only over HTTPS or to local requests. "
-                    + "Serve HTTPS through a TLS reverse proxy and set app.trustProxyHops(1) or "
-                    + "app.trustProxyCidrs(...); for a LAN or device server without TLS, build with "
+                    + "Serve HTTPS on the adapter itself with new TinyHttpdAdapter(TlsConfig), or through a TLS reverse "
+                    + "proxy and set app.trustProxyHops(1) or app.trustProxyCidrs(...); for a LAN or device server without TLS, build with "
                     + ".allowInsecureTransport(\"reason\"); for local testing, build with .mode(AuthMode.DEV). "
                     + "Logged once");
         }
@@ -4524,8 +4525,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         }
 
         /**
-         * Turns the PROD secure-transport check off for a deployment without TLS yet (an Android device server before
-         * its TLS adapter); {@code reason} is logged on every start. Prefer TLS: without it tokens travel in clear text.
+         * Turns the PROD secure-transport check off for a LAN or device server without TLS; {@code reason} is logged on
+         * every start. Prefer TLS, on the adapter itself or through a proxy: without it tokens travel in clear text.
          * It forces short token lifetimes, overriding {@code .accessTtl}, {@code .refreshTtl} and the profile: access
          * tokens live 5 minutes and refresh tokens 24 hours. Auth cookies sent over plain text lack Secure, which is
          * logged as a WARN.
