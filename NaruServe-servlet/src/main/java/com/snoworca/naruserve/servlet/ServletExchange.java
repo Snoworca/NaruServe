@@ -82,6 +82,8 @@ final class ServletExchange implements HttpExchange {
     /** An ordinary body was started and its transport still works, so an abort has to be made visible to the client. */
     private boolean bodyOpen;
     private boolean cutBody;
+    /** A path of the own servlet: a dispatch without one would run a servlet that forwarded the request again. */
+    private volatile String cutPath = "/";
     private boolean aborting;
     private boolean retired;
     // Guarded by this; an owning SSE drain sees the original failure before generic abort notification.
@@ -522,6 +524,10 @@ final class ServletExchange implements HttpExchange {
         }
     }
 
+    /** {@code prefix} is the mapping prefix of the servlet that serves this exchange. */
+    // @req FR-STATIC-014
+    void servedBelow(String prefix) { cutPath = prefix + "/"; }
+
     // @req FR-SVL-009 AC-2 AC-4
     synchronized void managed() { managed = true; }
 
@@ -670,7 +676,7 @@ final class ServletExchange implements HttpExchange {
             try {
                 if (cut) {
                     ac.getRequest().setAttribute(CUT_ATTRIBUTE, Boolean.TRUE);
-                    ac.dispatch();
+                    ac.dispatch(cutPath);
                 } else {
                     ac.complete();
                 }

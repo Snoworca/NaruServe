@@ -1,5 +1,6 @@
 package com.snoworca.naruserve.servlet;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -14,7 +15,13 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import javax.servlet.ServletException;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import org.eclipse.jetty.servlet.ServletHolder;
 import org.jspecify.annotations.Nullable;
 import org.junit.Before;
 import org.junit.Rule;
@@ -113,9 +120,13 @@ public class ServletAbortConnectionTest {
      * open: for {@code Connection: close} Jetty sends no chunks, and the end of the connection is the end of the body.
      */
     private String get(String path) throws IOException {
+        return get(container.port(), path);
+    }
+
+    private static String get(int port, String path) throws IOException {
         ByteArrayOutputStream all = new ByteArrayOutputStream();
         try (Socket s = new Socket()) {
-            s.connect(new InetSocketAddress("127.0.0.1", container.port()), 5000);
+            s.connect(new InetSocketAddress("127.0.0.1", port), 5000);
             s.setSoTimeout(10000);
             s.getOutputStream().write(("GET " + path + " HTTP/1.1\r\nHost: x\r\n\r\n")
                     .getBytes(StandardCharsets.ISO_8859_1));
@@ -158,6 +169,39 @@ public class ServletAbortConnectionTest {
         }
         for (String path : new String[] {"/late-whole-1000", "/late-whole-150000"}) {
             assertTrue(path, isComplete200(get(path)));
+        }
+    }
+
+    // FR-STATIC-014 AC-10: a servlet in front that forwards only once must not be run again and finish the cut body
+    @Test(timeout = 60000)
+    public void FR_STATIC_014_AC10_aFailedLateSourceOfAForwardedRequestIsCut() throws Exception {
+        AtomicInteger runs = new AtomicInteger();
+        ContainerRule front = new ContainerRule();
+        try {
+            ServletAdapter adapter = new ServletAdapter();
+            SharedApp.listen(adapter, app -> app.get("/late",
+                    later(res -> res.file(source(150000, false), "text/plain"))));
+            ServletHolder once = new ServletHolder(new HttpServlet() {
+                private static final long serialVersionUID = 1L;
+
+                @Override
+                protected void service(HttpServletRequest req, HttpServletResponse res)
+                        throws ServletException, IOException {
+                    if (runs.incrementAndGet() == 1) {
+                        req.getRequestDispatcher("/api/late").forward(req, res);
+                    } else {
+                        res.getOutputStream().print("link already used");
+                    }
+                }
+            });
+            once.setAsyncSupported(true);
+            front.servlet(new NaruServeServlet(adapter, "/api"), "/api/*").addServlet(once, "/once");
+            String text = get(front.port(), "/once");
+            assertTrue(text.startsWith("HTTP/1.1 200"));
+            assertFalse(isComplete200(text));
+            assertEquals("runs of the servlet in front", 1, runs.get());
+        } finally {
+            front.after();
         }
     }
 
