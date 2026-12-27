@@ -443,7 +443,9 @@ public class MultipartFailureCleanupTest {
     public void FR_MULTIPART_007_AC11_canonicalPathReadBeforeTheSaveDoesNotHideTheTarget() throws Exception {
         File target = new File(tmp.getRoot(), "target.bin");
         File link = link("link.bin", target);
-        String classPath = location(CachedCanonicalPathProbe.class) + File.pathSeparator + location(DefaultUploadFile.class);
+        // the Java 8 launcher resolves the enclosing class too, which needs the test fixtures
+        String classPath = String.join(File.pathSeparator, location(CachedCanonicalPathProbe.class),
+                location(DefaultUploadFile.class), location(InMemoryHttpAdapter.class));
         File log = tmp.newFile("probe.log");
         Process probe = new ProcessBuilder(new File(System.getProperty("java.home"), "bin/java").getPath(),
                 "-Dsun.io.useCanonCaches=true", "-cp", classPath, CachedCanonicalPathProbe.class.getName(), link.getPath())

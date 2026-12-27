@@ -135,6 +135,9 @@ public final class DefaultUploadFile implements UploadFile {
         if (!destination.exists()) {
             return; // the open failed, and a link that still points nowhere is the caller's
         }
+        // Java 8 caches canonical paths for 30 s, so one read before the copy still says the link is its own target.
+        // Every File.delete() empties that cache; this one deletes nothing, a file has no children.
+        new File(destination, "-").delete();
         File created = destination;
         try {
             created = destination.getCanonicalFile();
