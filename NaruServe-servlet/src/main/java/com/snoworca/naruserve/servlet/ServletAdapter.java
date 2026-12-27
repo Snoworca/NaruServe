@@ -281,9 +281,12 @@ public final class ServletAdapter implements HttpAdapter {
         return settings;
     }
 
-    /** The adapter's own answer: fixed header values and the standard body, never sendError, nothing logged. */
+    /**
+     * The adapter's own answer: fixed header values and the standard body, never sendError, nothing logged. Returns the
+     * body length.
+     */
     // @req FR-SVL-002
-    void reject(HttpServletResponse res, int status, boolean close) throws IOException {
+    int reject(HttpServletResponse res, int status, boolean close) throws IOException {
         byte[] body = errorRenderer().render(status).getBytes(StandardCharsets.UTF_8);
         res.setStatus(status);
         res.setHeader("Content-Type", ErrorRenderer.JSON_TYPE);
@@ -292,5 +295,6 @@ public final class ServletAdapter implements HttpAdapter {
         }
         res.setHeader("Content-Length", Integer.toString(body.length));
         res.getOutputStream().write(body);
+        return body.length;
     }
 }

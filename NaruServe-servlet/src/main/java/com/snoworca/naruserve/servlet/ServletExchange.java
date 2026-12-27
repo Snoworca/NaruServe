@@ -87,6 +87,7 @@ final class ServletExchange implements HttpExchange {
     private boolean cutBody;
     /** The exchange was aborted before any answer started, so the container would send an empty 200. */
     private boolean unanswered;
+    private boolean refused;
     /**
      * Dispatches to the context and path that a forward sent here, or null for a request that came directly. A dispatch
      * without a path goes to the URI of the client, so it would run the servlet in front again.
@@ -389,6 +390,8 @@ final class ServletExchange implements HttpExchange {
             task = drainTask;
         }
         try {
+            // Before the abort listeners: one of them writes the access log line with the status of this answer.
+            if (async != null) refuseUnanswered();
             // Core cancellation may release its retention reentrantly; defer physical completion until this abort exits.
             try {
                 // An undrained core SSE client records its protocol cause before generic request cancellation.
@@ -676,13 +679,11 @@ final class ServletExchange implements HttpExchange {
         AsyncContext ac;
         boolean finishContext;
         boolean cut;
-        boolean refuse;
         synchronized (this) {
             if (!finished || asyncStarting || aborting || !aborted && retentions.isRetained()) return;
             ac = async;
             finishContext = ac != null && completed.compareAndSet(false, true);
             cut = cutBody;
-            refuse = unanswered;
         }
         if (finishContext) {
             try {
@@ -695,7 +696,7 @@ final class ServletExchange implements HttpExchange {
                         forwarded.accept(ac);
                     }
                 } else {
-                    if (refuse) refuse();
+                    refuseUnanswered();
                     ac.complete();
                 }
             } catch (IllegalStateException ignored) {
@@ -705,12 +706,22 @@ final class ServletExchange implements HttpExchange {
         retireIfDone();
     }
 
-    /** Sends the standard 500 of a request that ends without an answer; nothing else can start a response any more. */
+    /**
+     * Sends the standard 500 once when the exchange was aborted without an answer; nothing else can start a response
+     * any more.
+     */
     // @req FR-STATIC-014
-    private void refuse() {
-        if (adapter == null || res.isCommitted()) return;
+    // @req IR-HTTP-009 AC-8
+    private void refuseUnanswered() {
+        synchronized (this) {
+            if (!unanswered || refused || adapter == null) return;
+            refused = true;
+        }
         try {
-            adapter.reject(res, 500, true);
+            if (res.isCommitted()) return;
+            adapterResponseStatus = 500;
+            adapterResponseBytes = 0;
+            adapterResponseBytes = adapter.reject(res, 500, true);
         } catch (IOException | RuntimeException ignored) {
             // The client is gone; the request ends either way.
         }

@@ -8,6 +8,7 @@ import com.snoworca.naruserve.ContentSource;
 import com.snoworca.naruserve.Middleware;
 import com.snoworca.naruserve.Response;
 import com.snoworca.naruserve.RestApp;
+import com.snoworca.naruserve.testing.RecordingLogger;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -268,7 +269,8 @@ public class ServletAbortConnectionTest {
                     });
                 }
                 ServletAdapter adapter = new ServletAdapter();
-                RestApp late = SharedApp.onJetty(web, adapter, "/*", null, routes -> routes.get("/closed",
+                RecordingLogger log = new RecordingLogger();
+                RestApp late = SharedApp.onJetty(web, adapter, "/*", log, routes -> routes.get("/closed",
                         (req, res, next) -> {
                             res.onAbort(aborts::incrementAndGet);
                             later(r -> {
@@ -287,7 +289,11 @@ public class ServletAbortConnectionTest {
                     stopping.start();
                 }
                 String text = get(web.port(), "/closed");
-                assertFalse("stop=" + stop + ": " + text, text.startsWith("HTTP/1.1 200"));
+                assertTrue("stop=" + stop + ": " + text, text.startsWith("HTTP/1.1 500"));
+                String out = " out=" + (text.length() - text.indexOf("\r\n\r\n") - 4) + " ";
+                assertTrue("IR-HTTP-009 AC-8, stop=" + stop + ": " + log.lines, SharedApp.until(() -> log.info().stream()
+                        .anyMatch(line -> line.contains("GET /closed 500 ") && (line + " ").contains(out)),
+                        5, TimeUnit.SECONDS));
                 assertEquals("abort notices", 1, aborts.get());
             } finally {
                 web.after();
