@@ -303,11 +303,13 @@ configure(naruProjects) { p ->
 
     test {
         useJUnit()
-        // Tests compare the guides, READMEs, build scripts and Kotlin examples of the whole repository with the code,
-        // so a change there runs them again.
+        // Tests compare the guides, READMEs, build scripts, sources with their Javadoc and Kotlin examples of the whole
+        // repository with each other, so a change there runs them again, also one that leaves the classes as they are.
         inputs.files(rootProject.fileTree(rootDir) {
             include 'docs/api/**', 'docs/spec/91.completed-work-log.md', 'README*.md', 'build.gradle', 'gradle/*.gradle'
-            include naruModules.collect { "${it.substring(1)}/src/test/kotlin/**".toString() }
+            include naruModules.collectMany { module ->
+                ['src/main', 'src/test/kotlin'].collect { "${module.substring(1)}/$it/**".toString() }
+            }
         }).withPropertyName('repositoryFilesReadByTests').withPathSensitivity(PathSensitivity.RELATIVE)
     }
 

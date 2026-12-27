@@ -88,7 +88,10 @@ public class TlsWayOutTest {
             assertEquals(r.text(), 403, r.status());
             assertEquals("insecure_transport", W8.code(r));
         }
-        assertEquals(f.logger.lines.toString(), 1, warns().size());
+        for (String path : new String[] {"/other", "/api/x"}) {
+            assertEquals(403, f.get(path).status());
+        }
+        assertEquals("once, not once per path: " + f.logger.lines, 1, warns().size());
         String w = warns().get(0);
         int last = -1;
         for (String part : new String[] {"POST /auth/login", "new TinyHttpdAdapter(TlsConfig)", "app.trustProxyHops(",
