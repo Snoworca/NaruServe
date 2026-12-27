@@ -121,7 +121,7 @@ public final class DefaultResponse implements Response {
         this.sseRegistry = registry;
     }
 
-    /** The app logger an onAbort listener's RuntimeException goes to; unset means a console logger. */
+    /** The app logger for a failing onAbort listener or ContentSource close; unset means a console logger. */
     // @req FR-HTTP-035
     synchronized void listenerLogger(SafeLogger logger) {
         this.listenerLogger = logger;
@@ -302,20 +302,29 @@ public final class DefaultResponse implements Response {
 
     /** As {@link #file(File)} for bytes that are not a file, with the given Content-Type. */
     // @req IR-HTTP-016
+    // @req REL-STATIC-001
     @Override
     public void file(ContentSource source, String contentType) {
-        Objects.requireNonNull(source, "source");
-        checkHeader("Content-Type", contentType);
-        answerSource(source, contentType, null);
+        try (FileResponder.OwnedSource owned = own(source)) {
+            checkHeader("Content-Type", contentType);
+            answerSource(owned, contentType, null);
+        }
     }
 
     /** As {@link #download(File, String)}; the name is the only one a type can come from. */
     // @req IR-HTTP-016
+    // @req REL-STATIC-001
     @Override
     public void download(ContentSource source, String filename) {
-        Objects.requireNonNull(source, "source");
-        Objects.requireNonNull(filename, "filename");
-        answerSource(source, mimeType(filename), disposition(filename));
+        try (FileResponder.OwnedSource owned = own(source)) {
+            Objects.requireNonNull(filename, "filename");
+            answerSource(owned, mimeType(filename), disposition(filename));
+        }
+    }
+
+    // @req REL-STATIC-001
+    private FileResponder.OwnedSource own(ContentSource source) {
+        return new FileResponder.OwnedSource(Objects.requireNonNull(source, "source"), listenerLogger());
     }
 
     // @req FR-STATIC-011
@@ -330,7 +339,7 @@ public final class DefaultResponse implements Response {
 
     // @req IR-HTTP-016
     // @req FR-STATIC-013
-    private void answerSource(ContentSource source, String type, @Nullable String disposition) {
+    private void answerSource(FileResponder.OwnedSource source, String type, @Nullable String disposition) {
         answer(disposition, req -> {
             synchronized (this) {
                 requireNew(); // before the source is read or opened for an answer that cannot be sent
@@ -925,11 +934,14 @@ public final class DefaultResponse implements Response {
                 sse.endBy("error"); // wakes a waiting drain, which writes what is queued and ends
             }
             ex.abort();
-            if (!copyRunning) {
-                closeInput();
-            }
         } finally {
-            abortListeners.abort(); // on this thread, also when the cleanup threw; no listener stops the rest
+            try {
+                if (!copyRunning) {
+                    closeInput();
+                }
+            } finally {
+                abortListeners.abort(); // on this thread, also when the cleanup threw; no listener stops the rest
+            }
         }
         fireDone(); // a running copy fires it when it ends
         if (sse != null && !sse.drainStarted()) {

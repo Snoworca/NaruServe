@@ -4,6 +4,8 @@ import com.snoworca.naruserve.CachePolicy;
 import com.snoworca.naruserve.ContentSource;
 import com.snoworca.naruserve.ResourceResolver;
 import java.io.ByteArrayInputStream;
+import java.io.Closeable;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
@@ -30,6 +33,7 @@ import org.jspecify.annotations.Nullable;
 // @req FR-STATIC-011
 // @req FR-STATIC-013
 // @req FR-STATIC-014
+// @req REL-STATIC-001
 final class FileResponder {
 
     private static final String IMF = "EEE, dd MMM yyyy HH:mm:ss zzz";
@@ -115,15 +119,74 @@ final class FileResponder {
     }
 
     /**
-     * Answers {@code source} as {@code type}. The body is opened at the first byte of the answer and not at all for an
+     * The one owner of a source given to a response. {@link #close} closes a source that was never opened; the stream
+     * from {@link #open} closes itself and then the source, once, whichever thread closes it first. A failing close is
+     * logged only: the answer is decided by then.
+     */
+    // @req REL-STATIC-001
+    static final class OwnedSource implements Closeable {
+        final ContentSource source;
+        private final SafeLogger log;
+        private boolean opened;
+
+        OwnedSource(ContentSource source, SafeLogger log) {
+            this.source = source;
+            this.log = log;
+        }
+
+        InputStream open(long offset) throws IOException {
+            InputStream in = Objects.requireNonNull(source.open(offset), "ContentSource.open returned null");
+            opened = true;
+            return new OwnedStream(in);
+        }
+
+        @Override
+        public void close() {
+            if (!opened) {
+                closeLogged(source::close, "ContentSource close failed");
+            }
+        }
+
+        private void closeLogged(Closeable resource, String message) {
+            try {
+                resource.close();
+            } catch (Throwable failure) {
+                log.error(message, failure);
+            }
+        }
+
+        private final class OwnedStream extends FilterInputStream {
+            private final AtomicBoolean closed = new AtomicBoolean();
+
+            OwnedStream(InputStream in) {
+                super(in);
+            }
+
+            @Override
+            public void close() {
+                if (!closed.compareAndSet(false, true)) {
+                    return;
+                }
+                try {
+                    closeLogged(in, "ContentSource stream close failed");
+                } finally {
+                    closeLogged(source::close, "ContentSource close failed");
+                }
+            }
+        }
+    }
+
+    /**
+     * Answers {@code owned} as {@code type}. The body is opened at the first byte of the answer and not at all for an
      * answer without one. Each metadata value is read once, and an invalid one throws
-     * {@link IllegalArgumentException} before the response changes.
+     * {@link IllegalArgumentException} before the response changes. A failed open leaves no file header behind.
      */
     // @req IR-HTTP-016
     // @req FR-STATIC-013
     // @req FR-STATIC-014
-    static void respond(DefaultRequest req, DefaultResponse res, ContentSource source, String type)
-            throws IOException {
+    // @req REL-STATIC-001
+    static void respond(DefaultRequest req, DefaultResponse res, OwnedSource owned, String type) throws IOException {
+        ContentSource source = owned.source;
         long length = source.length();
         long modified = source.lastModified();
         String tag = source.etag();
@@ -131,8 +194,12 @@ final class FileResponder {
         Evaluation e = new Evaluation(req, length, modified == Preconditions.UNKNOWN_TIME ? NO_TIME : modified, tag);
         InputStream in = null;
         if (e.hasContent()) {
-            in = "HEAD".equals(req.methodToken()) ? new ByteArrayInputStream(new byte[0])
-                    : Objects.requireNonNull(source.open(e.first()), "ContentSource.open returned null");
+            try {
+                in = "HEAD".equals(req.methodToken()) ? new ByteArrayInputStream(new byte[0]) : owned.open(e.first());
+            } catch (Throwable failure) {
+                res.dropFileHeaders(false);
+                throw failure;
+            }
         }
         send(req, res, e, in, 0, type, null);
     }
@@ -221,14 +288,17 @@ final class FileResponder {
      */
     private static void send(DefaultRequest req, DefaultResponse res, Evaluation e, @Nullable InputStream in,
             long skip, String type, @Nullable CachePolicy policy) throws IOException {
+        boolean sent = false;
         try {
             answer(req, res, e, in, skip, type, policy);
-        } catch (IOException | RuntimeException failure) {
-            if (in != null) {
-                in.close(); // a refused header (response already committed) must not leak the descriptor
+            sent = true;
+        } finally {
+            if (!sent) {
+                res.dropFileHeaders(policy != null);
+                if (in != null) {
+                    in.close(); // a refused header (response already committed) must not leak the descriptor
+                }
             }
-            res.dropFileHeaders(policy != null);
-            throw failure;
         }
     }
 

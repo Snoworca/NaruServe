@@ -353,6 +353,11 @@ public class ContentSourceCloseTest {
             assertSame(failure, thrownBy(res -> { }, file(failing)));
             assertEquals(opened, failing.events());
         }
+        ClosingSource unanswered = new ClosingSource(SIZE);
+        unanswered.openFailure = new IllegalStateException("open");
+        RecordingExchange ex = get(res -> res.header("ETag", ClosingSource.TAG).file(unanswered, TYPE));
+        assertEquals(500, ex.status);
+        assertEquals("the 500 is not the content", Collections.emptyList(), ex.committed("ETag"));
         ClosingSource nothing = new ClosingSource(SIZE);
         nothing.openNull = true;
         assertEquals(NullPointerException.class, thrownBy(res -> { }, file(nothing)).getClass());
