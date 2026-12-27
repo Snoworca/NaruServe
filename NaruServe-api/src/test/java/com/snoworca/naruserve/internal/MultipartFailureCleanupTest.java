@@ -437,6 +437,54 @@ public class MultipartFailureCleanupTest {
         }
     }
 
+    // FR-MULTIPART-007 AC-11: Java 8 remembers canonical paths for 30 s, so the path check an app makes before save
+    // must not hide the target. Our test JVMs run without that cache, so this one runs in a JVM of its own.
+    @Test
+    public void FR_MULTIPART_007_AC11_canonicalPathReadBeforeTheSaveDoesNotHideTheTarget() throws Exception {
+        File target = new File(tmp.getRoot(), "target.bin");
+        File link = link("link.bin", target);
+        String classPath = location(CachedCanonicalPathProbe.class) + File.pathSeparator + location(DefaultUploadFile.class);
+        File log = tmp.newFile("probe.log");
+        Process probe = new ProcessBuilder(new File(System.getProperty("java.home"), "bin/java").getPath(),
+                "-Dsun.io.useCanonCaches=true", "-cp", classPath, CachedCanonicalPathProbe.class.getName(), link.getPath())
+                .redirectErrorStream(true).redirectOutput(log).start();
+        try {
+            assertTrue("the probe ended", probe.waitFor(60, TimeUnit.SECONDS));
+        } finally {
+            probe.destroyForcibly();
+        }
+        assertEquals("the save failed as planned", "disk full",
+                new String(Files.readAllBytes(log.toPath()), StandardCharsets.UTF_8).trim());
+        assertFalse("the partial copy is gone", target.exists());
+        assertTrue("the link stays", Files.isSymbolicLink(link.toPath()));
+    }
+
+    private static String location(Class<?> c) throws Exception {
+        return new File(c.getProtectionDomain().getCodeSource().getLocation().toURI()).getPath();
+    }
+
+    /** Reads the canonical path of the link args[0], then saves to it with a write that fails half-way. */
+    public static final class CachedCanonicalPathProbe {
+
+        public static void main(String[] args) throws IOException {
+            File link = new File(args[0]);
+            link.getCanonicalPath();
+            SpoolRegistry spool = new SpoolRegistry();
+            spool.opener(f -> new FilterOutputStream(new FileOutputStream(f)) {
+                @Override
+                public void write(byte[] b, int off, int len) throws IOException {
+                    out.write(b, off, len / 2);
+                    throw new IOException("disk full");
+                }
+            });
+            try {
+                new DefaultUploadFile("f", "a.bin", null, 4, new byte[4], null, spool).save(link);
+            } catch (IOException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+
     // FR-MULTIPART-007 AC-9: a failed save keeps the content, so the handler can try again; the request end deletes it
     @Test
     public void FR_MULTIPART_007_AC9_requestEndDeletesTheTempFileOfAFailedSave() {

@@ -5,7 +5,10 @@ import static com.snoworca.naruserve.docs.WaveFiveDocsTest.doc;
 import static com.snoworca.naruserve.docs.WaveFiveDocsTest.lineWith;
 import static org.junit.Assert.assertEquals;
 
+import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
@@ -53,8 +56,19 @@ public final class MultipartDocsTest {
                     "`413`", "`shutdown`", ko ? "끊었을 때" : "disconnect", ko ? "요청이 끝날 때" : "when the request ends");
         }
         assertEquals("one UploadFile block", uploadFileBlock(KO), uploadFileBlock(EN));
-        contains(KO, uploadFileBlock(KO), "@Nullable String filename();", "@Nullable String contentType();", "long size();",
-                "void save(File destination) throws IOException;", "void close();");
+        assertEquals("the block declares what the interface declares", declarations(source("UploadFile")),
+                declarations(uploadFileBlock(KO)));
+    }
+
+    /** Java source without its comments, on one line. */
+    private static String declarations(String java) {
+        return java.replaceAll("(?s)/\\*.*?\\*/|//[^\n]*", " ").replaceAll("\\s+", " ").trim();
+    }
+
+    private static String source(String type) throws IOException {
+        String text = new String(Files.readAllBytes(new File(System.getProperty("naruserve.rootDir"),
+                "NaruServe-api/src/main/java/com/snoworca/naruserve/" + type + ".java").toPath()), StandardCharsets.UTF_8);
+        return text.substring(text.indexOf("public interface " + type));
     }
 
     // OPS-MULTIPART-002 AC-2, OPS-MULTIPART-002 AC-7: WaveSixDocsTest compares the Korean rows with the code
