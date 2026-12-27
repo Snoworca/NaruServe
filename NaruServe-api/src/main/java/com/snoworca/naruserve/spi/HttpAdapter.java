@@ -4,8 +4,9 @@ import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Binds an HTTP engine to the core. Implemented by every engine adapter. One instance serves one app: {@code listen} of
- * a second app on an instance in use throws {@link IllegalStateException} and calls no method of its lifecycle.
+ * Binds an HTTP engine to the core. Implemented by every engine adapter. One instance serves one app:
+ * {@code bind} on an instance already bound throws {@link AdapterInUseException}, and the core then calls neither
+ * {@link #stop} nor {@link #release} for the refused app. After any other failure of {@code bind} it calls both.
  */
 // @req IR-HTTP-007
 // @req CON-HTTP-001

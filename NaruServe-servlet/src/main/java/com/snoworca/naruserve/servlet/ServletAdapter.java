@@ -1,6 +1,7 @@
 package com.snoworca.naruserve.servlet;
 
 import com.snoworca.naruserve.spi.ErrorRenderer;
+import com.snoworca.naruserve.spi.AdapterInUseException;
 import com.snoworca.naruserve.spi.ExchangeHandler;
 import com.snoworca.naruserve.spi.HttpAdapter;
 import com.snoworca.naruserve.spi.ServerSettings;
@@ -81,7 +82,7 @@ public final class ServletAdapter implements HttpAdapter {
         lock.lock();
         try {
             if (bound) {
-                throw new IllegalStateException("ServletAdapter is already bound; one adapter serves one app");
+                throw new AdapterInUseException("this ServletAdapter is already bound; one adapter serves one app");
             }
             bound = true;
             settings = s;

@@ -11,6 +11,7 @@ import com.snoworca.naruserve.Configurer;
 import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.ServerHandle;
 import com.snoworca.naruserve.internal.DefaultRestApp;
+import com.snoworca.naruserve.spi.AdapterInUseException;
 import com.snoworca.naruserve.spi.JsonCodec;
 import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
@@ -27,6 +28,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import javax.tools.ToolProvider;
 import org.junit.Rule;
@@ -76,13 +83,47 @@ public class StartOnAdapterTest {
             try {
                 RestApp.start(0, adapter, app -> second[0] = app);
                 fail("the second start was accepted");
-            } catch (IllegalStateException expected) {
+            } catch (AdapterInUseException expected) {
                 assertEquals(AppState.TERMINATED, second[0].state());
             }
             assertEquals(AppState.RUNNING, first.state());
             assertEquals(200, status(first.url() + "/x"));
         } finally {
             first.shutdown(2, TimeUnit.SECONDS);
+        }
+    }
+
+    // FR-DX-016 AC-11
+    @Test(timeout = 60000)
+    public void FR_DX_016_AC11_ofTwoStartsAtTheSameTimeOneServesAndTheOtherIsRefused() throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            for (int round = 0; round < 20; round++) {
+                TinyHttpdAdapter adapter = new TinyHttpdAdapter();
+                CyclicBarrier together = new CyclicBarrier(2);
+                Callable<ServerHandle> start = () -> {
+                    together.await();
+                    return RestApp.start(0, adapter, routes(new RecordingLogger()));
+                };
+                ServerHandle serving = null;
+                int refused = 0;
+                for (Future<ServerHandle> f : pool.invokeAll(Arrays.asList(start, start))) {
+                    try {
+                        serving = f.get();
+                    } catch (ExecutionException e) {
+                        assertTrue(String.valueOf(e.getCause()), e.getCause() instanceof AdapterInUseException);
+                        refused++;
+                    }
+                }
+                assertEquals(1, refused);
+                try {
+                    assertEquals(200, status(serving.url() + "/x"));
+                } finally {
+                    serving.shutdown(2, TimeUnit.SECONDS);
+                }
+            }
+        } finally {
+            pool.shutdownNow();
         }
     }
 

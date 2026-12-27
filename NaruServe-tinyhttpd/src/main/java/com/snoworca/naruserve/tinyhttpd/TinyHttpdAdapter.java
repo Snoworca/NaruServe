@@ -2,6 +2,7 @@ package com.snoworca.naruserve.tinyhttpd;
 
 import com.snoworca.naruserve.ConsoleLogger;
 import com.snoworca.naruserve.Logger;
+import com.snoworca.naruserve.spi.AdapterInUseException;
 import com.snoworca.naruserve.spi.ExchangeHandler;
 import com.snoworca.naruserve.spi.HttpAdapter;
 import com.snoworca.naruserve.spi.ServerSettings;
@@ -100,7 +101,7 @@ public final class TinyHttpdAdapter implements HttpAdapter {
     @Override
     public synchronized void bind(ServerSettings settings, ExchangeHandler handler) throws IOException {
         if (server != null) {
-            throw new IllegalStateException("this adapter is already bound");
+            throw new AdapterInUseException("this TinyHttpdAdapter is already bound; one adapter serves one app");
         }
         WorkerThreadFactory f = new WorkerThreadFactory(settings.logger());
         // The NaruServe SSE counter; TinyHttpd's own maxEventStreams counts only startEventStream, never called.

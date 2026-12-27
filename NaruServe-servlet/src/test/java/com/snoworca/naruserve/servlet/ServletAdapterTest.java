@@ -1,11 +1,14 @@
 package com.snoworca.naruserve.servlet;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import com.snoworca.naruserve.AppState;
 import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.ServerHandle;
+import com.snoworca.naruserve.spi.AdapterInUseException;
 import com.snoworca.naruserve.spi.ExchangeHandler;
 import com.snoworca.naruserve.spi.ServerSettings;
 import com.snoworca.naruserve.testing.LiveThreads;
@@ -107,6 +110,27 @@ public class ServletAdapterTest {
             fail("second bind");
         } catch (IllegalStateException expected) {
             // one adapter serves one app
+        }
+    }
+
+    // FR-DX-016 AC-11
+    @Test
+    public void FR_DX_016_AC11_aRefusedSecondAppLeavesTheFirstOneServing() {
+        ServletAdapter adapter = new ServletAdapter();
+        RestApp first = RestApp.builder().httpAdapter(adapter).jsonCodec(SharedApp.CODEC).build();
+        first.listen(0);
+        try {
+            RestApp second = RestApp.builder().httpAdapter(adapter).jsonCodec(SharedApp.CODEC).build();
+            try {
+                second.listen(0);
+                fail("an adapter in use was accepted");
+            } catch (AdapterInUseException expected) {
+                assertEquals(AppState.TERMINATED, second.state());
+            }
+            assertNotNull("the first app still takes requests", adapter.enter());
+            adapter.leave();
+        } finally {
+            first.shutdown(5, TimeUnit.SECONDS);
         }
     }
 

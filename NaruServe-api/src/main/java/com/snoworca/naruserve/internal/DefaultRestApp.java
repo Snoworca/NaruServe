@@ -32,6 +32,7 @@ import com.snoworca.naruserve.routing.RoutePattern;
 import com.snoworca.naruserve.routing.Router;
 import com.snoworca.naruserve.routing.RouterPolicy;
 import com.snoworca.naruserve.spi.ExchangeHandler;
+import com.snoworca.naruserve.spi.AdapterInUseException;
 import com.snoworca.naruserve.spi.HttpAdapter;
 import com.snoworca.naruserve.spi.JsonCodec;
 import com.snoworca.naruserve.spi.ServerSettings;
@@ -678,10 +679,15 @@ public final class DefaultRestApp implements RestApp {
                 frozen.logger().warn("listening on " + frozen.bindAddress() + ", reachable beyond this device:"
                         + " the app must add its own authentication");
             }
-            AdapterClaims.claim(a);
             bindAttempted = true;
             Dispatcher d = frozenDispatcher();
-            a.bind(frozen, new GatedExchangeHandler(lifecycle, d, d.accessLog()));
+            try {
+                a.bind(frozen, new GatedExchangeHandler(lifecycle, d, d.accessLog()));
+            } catch (AdapterInUseException e) {
+                // the adapter serves another app: failStart must not stop it
+                bindAttempted = false;
+                throw e;
+            }
             bound = a.boundPort();
             boundPort = bound;
             if (!lifecycle.markRunning()) {
@@ -705,9 +711,9 @@ public final class DefaultRestApp implements RestApp {
 
     /**
      * The failed-start path: FAILED (held requests get 503), adapter stop and release if bind was attempted (never
-     * for an adapter that another app has claimed), the owned close in reverse, the logger flush and close,
-     * TERMINATED. Each cleanup failure is suppressed on the result. Returns an unchecked cause as is and wraps a checked one in {@link AppStartException}; an
-     * {@link Error} is rethrown from here after the cleanup.
+     * for an adapter in use by another app), the owned close in reverse, the logger flush and close, TERMINATED. Each
+     * cleanup failure is suppressed on the result. Returns an unchecked cause as is and wraps a checked one in
+     * {@link AppStartException}; an {@link Error} is rethrown from here after the cleanup.
      */
     // @req FR-APP-008
     // @req FR-APP-010
@@ -730,8 +736,6 @@ public final class DefaultRestApp implements RestApp {
                     a.release();
                 } catch (Throwable e) {
                     cleanupError = cleanupFailure(result, cleanupError, e);
-                } finally {
-                    AdapterClaims.release(a);
                 }
             }
             try {
@@ -870,8 +874,8 @@ public final class DefaultRestApp implements RestApp {
         Thread self = Thread.currentThread();
         lifecycleThread.set(self);
         Error error = null;
-        HttpAdapter a = Objects.requireNonNull(adapter, "adapter");
         try {
+            HttpAdapter a = Objects.requireNonNull(adapter, "adapter");
             error = firstError(error, shutdownParticipants.run(ShutdownParticipants.Phase.BEFORE_WAIT, log, deadlineNanos));
             try {
                 a.stop(left(deadlineNanos), TimeUnit.NANOSECONDS);
@@ -912,7 +916,6 @@ public final class DefaultRestApp implements RestApp {
             }
         } finally {
             lifecycleThread.compareAndSet(self, null);
-            AdapterClaims.release(a);
             lifecycle.terminate();
         }
         if (error != null) {
