@@ -98,7 +98,7 @@ public final class WaveFiveDocsTest {
 
     // --- defaults.md table parsing ---
 
-    private static final Pattern VALUE = Pattern.compile("([0-9]+)\\s*(KiB|MiB|GiB|B/s|B|초|시간)?");
+    private static final Pattern VALUE = Pattern.compile("([0-9]+)\\s*(KiB|MiB|GiB|TiB|B/s|B|초|시간)?");
 
     /** A cell such as {@code 16 KiB}, {@code 8190 B}, {@code 10초} or {@code 1시간} in bytes, milliseconds or units. */
     static long value(String cell) {
@@ -113,6 +113,8 @@ public final class WaveFiveDocsTest {
                 return n * 1024L * 1024L;
             case "GiB":
                 return n * 1024L * 1024L * 1024L;
+            case "TiB":
+                return n * 1024L * 1024L * 1024L * 1024L;
             case "초":
                 return n * 1000L;
             case "시간":
@@ -389,6 +391,7 @@ public final class WaveFiveDocsTest {
     public void valueCellsParse() {
         assertEquals(16384, value("16 KiB"));
         assertEquals(1073741824L, value("1 GiB"));
+        assertEquals(1099511627776L, value("1 TiB"));
         assertEquals(8190, value("8190 B"));
         assertEquals(10000, value("10초"));
         assertEquals(3600000, value("1시간"));
