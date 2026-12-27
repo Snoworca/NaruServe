@@ -6,6 +6,7 @@ import com.snoworca.naruserve.ContentSource;
 import com.snoworca.naruserve.Cookie;
 import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.Method;
+import com.snoworca.naruserve.ProgressListener;
 import com.snoworca.naruserve.ResourceResolver;
 import com.snoworca.naruserve.Response;
 import com.snoworca.naruserve.SseClient;
@@ -52,6 +53,7 @@ import org.jspecify.annotations.Nullable;
 // @req FR-SSE-001
 // @req IR-HTTP-014
 // @req IR-HTTP-016
+// @req IR-HTTP-018
 public final class DefaultResponse implements Response {
 
     private static final int CHUNK = 8192;
@@ -90,6 +92,9 @@ public final class DefaultResponse implements Response {
     private boolean sessionOpen;
     private final AbortListeners abortListeners = new AbortListeners();
     private @Nullable SafeLogger listenerLogger;
+    /** What throttle and onProgress set; null without a setting. */
+    private @Nullable TransferSettings transfer;
+    private TransferTime transferTime = TransferTime.SYSTEM;
 
     /** Status 200, no headers, state NEW; {@code headRequest} makes every body bodyless. */
     // @req FR-HTTP-013
@@ -121,19 +126,20 @@ public final class DefaultResponse implements Response {
         this.sseRegistry = registry;
     }
 
-    /** The app logger for a failing onAbort listener or ContentSource close; unset means a console logger. */
+    /** The app logger for a failing listener or ContentSource close; unset means a console logger. */
     // @req FR-HTTP-035
     synchronized void listenerLogger(SafeLogger logger) {
         this.listenerLogger = logger;
     }
 
     private synchronized SafeLogger listenerLogger() {
-        SafeLogger logger = listenerLogger;
-        if (logger == null) {
-            logger = new SafeLogger(new ConsoleLogger());
-            listenerLogger = logger;
-        }
-        return logger;
+        return SafeLogger.orConsole(listenerLogger);
+    }
+
+    /** The test hook for the clock and the waits of a body with settings. */
+    // @req FR-HTTP-040
+    synchronized void transferTime(TransferTime time) {
+        this.transferTime = time;
     }
 
     /**
@@ -519,6 +525,24 @@ public final class DefaultResponse implements Response {
         } else {
             abortListeners.onAbort(logged);
         }
+    }
+
+    // @req IR-HTTP-018
+    @Override
+    public synchronized Response throttle(long bytesPerSecond) {
+        TransferSettings.checkRate(bytesPerSecond);
+        requireNew();
+        transfer = TransferSettings.withRate(transfer, bytesPerSecond);
+        return this;
+    }
+
+    // @req IR-HTTP-018
+    @Override
+    public synchronized Response onProgress(ProgressListener listener) {
+        Objects.requireNonNull(listener, "listener");
+        requireNew();
+        transfer = TransferSettings.withListener(transfer, listener);
+        return this;
     }
 
     /** Records only framework CORS grants, which the standard error response must keep. */

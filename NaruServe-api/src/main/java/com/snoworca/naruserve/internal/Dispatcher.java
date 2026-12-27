@@ -292,6 +292,7 @@ public final class Dispatcher implements ExchangeHandler {
         res.applyDefaultCache(statics.defaultCache());
         res.sseRegistry(sse);
         res.listenerLogger(errors.logger); // FR-HTTP-035 AC-4: no HttpExecution hands it over on this path
+        req.listenerLogger(errors.logger);
         // FR-HTTP-035 AC-7: as HttpExecution.cancel, an adapter-reported disconnect aborts the response (a no-op
         // once it completed), registered before middleware runs so res.onAbort listeners see it on this path too.
         // Only until the session opens: an abort of the upgraded connection ends the session, whose close line

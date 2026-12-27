@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 // @req FR-COOKIE-002
 // @req IR-MULTIPART-002
 // @req IR-HTTP-013
+// @req IR-HTTP-018
 public interface Request {
 
     /** Legacy enum representation; extended wire tokens use methodToken() and throw here rather than inventing a Method. */
@@ -175,6 +176,31 @@ public interface Request {
     // @req FR-HTTP-038
     default InputStream bodyStream(long maxBytes) {
         throw new UnsupportedOperationException(getClass().getName() + " has no body stream");
+    }
+
+    /**
+     * Limits the reads of {@link #bodyStream()} and {@link #bodyStream(long)} to {@code bytesPerSecond}, 1 to
+     * 1099511627776 (1 TiB); returns this request. Without a call there is no limit, and a repeated call replaces the
+     * earlier rate. A {@code Proxy} mount reads its upload through {@code bodyStream}; the JSON, form and multipart
+     * readers are never limited. A rate outside the range throws {@link IllegalArgumentException}, and a call after
+     * {@code bodyStream} throws {@link IllegalStateException}. The default throws
+     * {@link UnsupportedOperationException} so request fakes still compile.
+     */
+    // @req IR-HTTP-018
+    default Request throttle(long bytesPerSecond) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no transfer throttle");
+    }
+
+    /**
+     * Reports the bytes that {@link #bodyStream()} or {@link #bodyStream(long)} delivers to {@code listener}, and once
+     * more when the body was read to its end; returns this request. It covers what {@link #throttle} covers, and a
+     * repeated call replaces the earlier listener. A null listener throws {@link NullPointerException}, and a call
+     * after {@code bodyStream} throws {@link IllegalStateException}. The default throws
+     * {@link UnsupportedOperationException} so request fakes still compile.
+     */
+    // @req IR-HTTP-018
+    default Request onProgress(ProgressListener listener) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no progress listener");
     }
 
     /**

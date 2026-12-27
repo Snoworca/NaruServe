@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 // @req IR-SSE-001
 // @req IR-HTTP-014
 // @req IR-HTTP-016
+// @req IR-HTTP-018
 public interface Response {
 
     /**
@@ -103,6 +104,32 @@ public interface Response {
     // @req FR-HTTP-035
     default void onAbort(Runnable listener) {
         throw new UnsupportedOperationException(getClass().getName() + " has no abort listener");
+    }
+
+    /**
+     * Limits the body of this response to {@code bytesPerSecond}, 1 to 1099511627776 (1 TiB); returns this response.
+     * Without a call there is no limit, and a repeated call replaces the earlier rate. The limit holds for every body,
+     * whether from {@link #send}, {@link #html}, {@link #json}, {@link #stream}, {@link #relay}, {@link #file},
+     * {@link #download} or a static file mount, but not for {@link #sse} and WebSocket sessions. A throttled transfer
+     * keeps its thread for its whole duration. A rate outside the range throws {@link IllegalArgumentException} and a
+     * committed response {@link IllegalStateException}. The default throws {@link UnsupportedOperationException} so
+     * response fakes still compile.
+     */
+    // @req IR-HTTP-018
+    default Response throttle(long bytesPerSecond) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no transfer throttle");
+    }
+
+    /**
+     * Reports the body of this response to {@code listener} while it is sent and once more at its normal end; returns
+     * this response. It covers the bodies that {@link #throttle} covers, a repeated call replaces the earlier
+     * listener, and a response without a body by its method or status (HEAD, 204, 304) reports nothing. A null
+     * listener throws {@link NullPointerException} and a committed response {@link IllegalStateException}. The default
+     * throws {@link UnsupportedOperationException} so response fakes still compile.
+     */
+    // @req IR-HTTP-018
+    default Response onProgress(ProgressListener listener) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no progress listener");
     }
 
     /**
