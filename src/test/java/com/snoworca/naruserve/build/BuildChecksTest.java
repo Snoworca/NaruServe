@@ -484,7 +484,7 @@ public class BuildChecksTest {
         assertTrue(out, out.contains("com.google.code.gson:gson:2.10.1 on runtimeClasspath of :NaruServe-slf4j"));
     }
 
-    // SDS-AC-17; CON-BUILD-009 AC-2, CON-BUILD-009 AC-3, CON-BUILD-009 AC-4, CON-BUILD-016 AC-1
+    // SDS-AC-17; CON-BUILD-009 AC-2, CON-BUILD-009 AC-3, CON-BUILD-009 AC-4, CON-BUILD-022 AC-5
     @Test
     public void sdsAc17_CON_BUILD_009_AC2_AC3_tinyHttpdOutsideAdapterOrRouterFails() throws IOException {
         appendBuild("project(':NaruServe-gson') { dependencies { implementation 'com.snoworca:tinyhttpd-core:3.1.0' } }\n"
@@ -492,6 +492,213 @@ public class BuildChecksTest {
         String out = runner(":checkDependencyRules").buildAndFail().getOutput();
         assertTrue(out, out.contains("com.snoworca:tinyhttpd-core declared by :NaruServe-gson"));
         assertTrue(out, out.contains("com.snoworca:tinyhttpd-router on runtimeClasspath of :NaruServe-tinyhttpd"));
+    }
+
+    /** Runs with the outer build's Android SDK, so the copy includes NaruServe-android exactly when the outer build does. */
+    private static GradleRunner runnerWithOuterSdk(String... args) {
+        Map<String, String> env = new HashMap<>(System.getenv());
+        env.remove("ANDROID_HOME");
+        env.remove("ANDROID_SDK_ROOT");
+        if (BuildLayoutTest.androidIncluded()) {
+            env.put("ANDROID_HOME", BuildLayoutTest.property("naruserve.androidSdkDir"));
+        }
+        return runner(args).withEnvironment(env);
+    }
+
+    /** Every module the TinyHttpd type ban covers: all but the adapter, NaruServe-android when it is built. */
+    private static List<String> modulesOutsideTheAdapter() {
+        List<String> modules = new ArrayList<>(BuildLayoutTest.MODULES);
+        modules.remove("NaruServe-tinyhttpd");
+        if (BuildLayoutTest.androidIncluded()) {
+            modules.add(BuildLayoutTest.ANDROID_MODULE);
+        }
+        return modules;
+    }
+
+    // CON-BUILD-022 AC-4 — tinyhttpd-core passes on a compile or test compile classpath it reaches through the module's
+    // own dependency on NaruServe-tinyhttpd
+    @Test
+    public void con_BUILD_022_AC4_coreThroughAnAdapterDependencyPasses() throws IOException {
+        appendBuild("project(':NaruServe-filelog') { dependencies { testImplementation project(':NaruServe-tinyhttpd') } }");
+        BuildResult result = runner(":checkDependencyRules").build();
+        assertEquals(TaskOutcome.SUCCESS, result.task(":checkDependencyRules").getOutcome());
+        List<String> report = Arrays.asList(BuildLayoutTest.read(
+                new File(work, "build/reports/naruserve/dependency-graphs.txt")).split("\n"));
+        for (String reached : new String[] {":NaruServe|compileClasspath", ":NaruServe-proxy|testCompileClasspath",
+            ":NaruServe-filelog|testCompileClasspath"}) {
+            assertTrue(reached, report.contains(reached + "|com.snoworca:tinyhttpd-core:3.1.1"));
+        }
+    }
+
+    // CON-BUILD-022 AC-5, CON-BUILD-022 AC-1 — a direct declaration fails in any configuration, also in a module that
+    // depends on the adapter
+    @Test
+    public void con_BUILD_022_AC5_aDirectDeclarationOutsideTheAdapterFailsInAnyConfiguration() throws IOException {
+        String core = "'com.snoworca:tinyhttpd-core:3.1.1'";
+        String websocket = "'com.snoworca:tinyhttpd-websocket:3.1.1'";
+        appendBuild("project(':NaruServe-servlet') { dependencies { compileOnly " + core + " } }\n"
+                + "project(':NaruServe-slf4j') { dependencies { testRuntimeOnly " + websocket + " } }\n"
+                + "project(':NaruServe-api') { dependencies { testFixturesCompileOnly " + core + " } }\n"
+                + "project(':NaruServe-logcat') { dependencies { annotationProcessor " + core + " } }\n"
+                + "project(':NaruServe-proxy') { dependencies { testImplementation " + core + " } }\n"
+                + "if (findProject(':NaruServe-android') != null) {\n"
+                + "    project(':NaruServe-android') { dependencies { debugImplementation " + websocket + " } }\n"
+                + "}");
+        String out = runnerWithOuterSdk(":checkDependencyRules").buildAndFail().getOutput();
+        List<String> declared = new ArrayList<>(Arrays.asList("tinyhttpd-core declared by :NaruServe-servlet",
+                "tinyhttpd-websocket declared by :NaruServe-slf4j", "tinyhttpd-core declared by :NaruServe-api",
+                "tinyhttpd-core declared by :NaruServe-logcat", "tinyhttpd-core declared by :NaruServe-proxy"));
+        if (BuildLayoutTest.androidIncluded()) {
+            declared.add("tinyhttpd-websocket declared by :NaruServe-android");
+        }
+        for (String violation : declared) {
+            assertTrue(violation + "\n" + out, out.contains("com.snoworca:" + violation + " "));
+        }
+    }
+
+    // CON-BUILD-022 AC-5 — tinyhttpd-websocket stays off the compile classpaths of the modules that use the adapter
+    @Test
+    public void con_BUILD_022_AC5_websocketOnACompileClasspathOutsideTheAdapterFails() throws IOException {
+        appendBuild("project(':NaruServe-tinyhttpd') { dependencies { api 'com.snoworca:tinyhttpd-websocket:3.1.1' } }");
+        String out = runner(":checkDependencyRules").buildAndFail().getOutput();
+        assertTrue(out, out.contains("com.snoworca:tinyhttpd-websocket on compileClasspath of :NaruServe "));
+        assertTrue(out, out.contains("com.snoworca:tinyhttpd-websocket on testCompileClasspath of :NaruServe-proxy "));
+        assertFalse(out, out.contains("com.snoworca:tinyhttpd-core on"));
+    }
+
+    // CON-BUILD-022 AC-5, CON-BUILD-022 AC-3 — an adapter leaking out of NaruServe puts tinyhttpd-core on the classpaths
+    // of modules that declare no dependency on it
+    @Test
+    public void con_BUILD_022_AC5_coreWithoutAnAdapterDependencyFails() throws IOException {
+        appendBuild("project(':NaruServe') { dependencies { api project(':NaruServe-tinyhttpd') } }");
+        String out = runnerWithOuterSdk(":checkDependencyRules").buildAndFail().getOutput();
+        String core = "com.snoworca:tinyhttpd-core on ";
+        assertTrue(out, out.contains(core + "compileClasspath of :NaruServe-kotlin "));
+        assertTrue(out, out.contains(core + "testCompileClasspath of :NaruServe-kotlin "));
+        if (BuildLayoutTest.androidIncluded()) {
+            assertTrue(out, out.contains(core + "releaseCompileClasspath of :NaruServe-android "));
+        }
+        assertFalse(out, out.contains("of :NaruServe "));
+        assertFalse(out, out.contains("of :NaruServe-proxy "));
+    }
+
+    // CON-BUILD-022 AC-5 — the same leak on the unit-test compile classpath of NaruServe-android alone
+    @Test
+    public void con_BUILD_022_AC5_coreOnAnAndroidTestCompileClasspathWithoutAnAdapterDependencyFails() throws IOException {
+        org.junit.Assume.assumeTrue("no Android SDK resolved, NaruServe-android is not built",
+                BuildLayoutTest.androidIncluded());
+        appendBuild("project(':NaruServe-filelog') { dependencies { api project(':NaruServe-tinyhttpd') } }\n"
+                + "project(':NaruServe-android') { dependencies { testImplementation project(':NaruServe-filelog') } }");
+        String out = runnerWithOuterSdk(":checkDependencyRules").buildAndFail().getOutput();
+        assertTrue(out, out.contains(
+                "com.snoworca:tinyhttpd-core on debugUnitTestCompileClasspath of :NaruServe-android "));
+        assertFalse(out, out.contains("of :NaruServe-filelog "));
+    }
+
+    // CON-BUILD-022 AC-5 — router and session are refused on every classpath, the test-fixtures and Android ones included
+    @Test
+    public void con_BUILD_022_AC5_routerOrSessionOnAnyClasspathFails() throws IOException {
+        appendBuild("project(':NaruServe-tinyhttpd') { dependencies {\n"
+                + "    api 'com.snoworca:tinyhttpd-session:3.1.1'\n"
+                + "    annotationProcessor 'com.snoworca:tinyhttpd-router:3.1.1'\n"
+                + "} }\n"
+                + "project(':NaruServe-api') { dependencies { testFixturesImplementation project(':NaruServe-tinyhttpd') } }");
+        String out = runnerWithOuterSdk(":checkDependencyRules").buildAndFail().getOutput();
+        List<String> places = new ArrayList<>(Arrays.asList("runtimeClasspath of :NaruServe-tinyhttpd",
+                "runtimeClasspath of :NaruServe-kotlin", "testRuntimeClasspath of :NaruServe-proxy",
+                "testFixturesCompileClasspath of :NaruServe-api", "testFixturesRuntimeClasspath of :NaruServe-api"));
+        if (BuildLayoutTest.androidIncluded()) {
+            places.addAll(Arrays.asList("releaseRuntimeClasspath of :NaruServe-android",
+                    "debugRuntimeClasspath of :NaruServe-android", "debugUnitTestRuntimeClasspath of :NaruServe-android"));
+        }
+        for (String place : places) {
+            assertTrue(place + "\n" + out, out.contains("com.snoworca:tinyhttpd-session on " + place + " "));
+        }
+        assertTrue(out, out.contains("com.snoworca:tinyhttpd-router declared by :NaruServe-tinyhttpd "));
+    }
+
+    // CON-BUILD-022 AC-6 — build runs the class-reference check on every module the TinyHttpd ban covers, and the
+    // unchanged modules pass it
+    @Test
+    public void con_BUILD_022_AC6_buildRunsTheTypeBanAndTheUnchangedModulesPass() {
+        String dry = runnerWithOuterSdk("-m", "build").build().getOutput();
+        BuildResult result = runnerWithOuterSdk("checkClassReferences").build();
+        for (String module : modulesOutsideTheAdapter()) {
+            String task = ":" + module + ":checkClassReferences";
+            assertTrue(task + "\n" + dry, dry.contains(task + " "));
+            assertEquals(task, TaskOutcome.SUCCESS, result.task(task).getOutcome());
+        }
+    }
+
+    // CON-BUILD-022 AC-6 — NaruServe has tinyhttpd-core on its compile classpath, so only this check stops a main class
+    // that uses its types, be it in code, in a member type or in a generic signature alone
+    @Test
+    public void con_BUILD_022_AC6_bootstrapMainReferencingATinyHttpdTypeFails() throws IOException {
+        String dir = "NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/";
+        String pkg = "package com.snoworca.naruserve.bootstrap.probe;\n";
+        addSource(dir + "EngineInCode.java", pkg
+                + "class EngineInCode { Object type() { return com.snoworca.tinyhttpd.TinyHttpd.class; } }\n");
+        addSource(dir + "EngineInMember.java", pkg
+                + "abstract class EngineInMember { abstract void take(com.snoworca.tinyhttpd.TlsConfig tls); }\n");
+        addSource(dir + "EngineInSignature.java", pkg
+                + "class EngineInSignature { java.util.List<com.snoworca.tinyhttpd.TlsConfig> all; }\n");
+        // The core has no generic public type; a stub stands in for one that is itself a parameterized argument.
+        addSource("NaruServe/src/main/java/com/snoworca/tinyhttpd/GenericStub.java",
+                "package com.snoworca.tinyhttpd;\npublic class GenericStub<T> { }\n");
+        addSource(dir + "EngineInNestedSignature.java", pkg
+                + "class EngineInNestedSignature { java.util.List<com.snoworca.tinyhttpd.GenericStub<String>> all; }\n");
+        // Only the signature names these bounds, each behind a type parameter whose own name holds an L.
+        addSource(dir + "EngineInClassBound.java", pkg
+                + "class EngineInClassBound<L extends com.snoworca.tinyhttpd.TlsConfig> { }\n");
+        addSource(dir + "EngineInMethodBound.java", pkg
+                + "abstract class EngineInMethodBound {\n"
+                + "  abstract <LISTENER extends com.snoworca.tinyhttpd.TlsConfig> void on(Class<LISTENER> c);\n}\n");
+        BuildResult failed = runner(":NaruServe:checkClassReferences").buildAndFail();
+        String out = failed.getOutput();
+        assertTrue(out, out.contains("checkClassReferences: :NaruServe main classes reference forbidden packages"));
+        assertEquals(TaskOutcome.FAILED, failed.task(":NaruServe:checkClassReferences").getOutcome());
+        for (String hit : new String[] {"EngineInCode -> com/snoworca/tinyhttpd/TinyHttpd",
+            "EngineInMember -> com/snoworca/tinyhttpd/TlsConfig", "EngineInSignature -> com/snoworca/tinyhttpd/TlsConfig",
+            "EngineInNestedSignature -> com/snoworca/tinyhttpd/GenericStub",
+            "EngineInClassBound -> com/snoworca/tinyhttpd/TlsConfig",
+            "EngineInMethodBound -> com/snoworca/tinyhttpd/TlsConfig"}) {
+            assertTrue(hit + "\n" + out, out.contains("com/snoworca/naruserve/bootstrap/probe/" + hit));
+        }
+    }
+
+    // CON-BUILD-022 AC-6 — the ban holds in every other module, NaruServe-android included (source stubs stand in for the
+    // engine type, which those compile classpaths lack), and does not apply to the adapter
+    @Test
+    public void con_BUILD_022_AC6_everyModuleButTheAdapterRefusesATinyHttpdReference() throws IOException {
+        List<String> banned = modulesOutsideTheAdapter();
+        List<String> probed = new ArrayList<>(banned);
+        probed.add("NaruServe-tinyhttpd");
+        for (String module : probed) {
+            addSource(module + "/src/main/java/com/snoworca/tinyhttpd/EngineStub.java",
+                    "package com.snoworca.tinyhttpd;\npublic class EngineStub { }\n");
+            // The Kotlin module's own main classes are Kotlin output, so its probe is Kotlin too.
+            if (module.equals("NaruServe-kotlin")) {
+                addSource(module + "/src/main/kotlin/com/snoworca/naruserve/probe/UsesEngine.kt",
+                        "package com.snoworca.naruserve.probe\n\n"
+                                + "class UsesEngine(val engine: com.snoworca.tinyhttpd.EngineStub)\n");
+            } else {
+                addSource(module + "/src/main/java/com/snoworca/naruserve/probe/UsesEngine.java",
+                        "package com.snoworca.naruserve.probe;\n"
+                                + "public class UsesEngine { public com.snoworca.tinyhttpd.EngineStub engine; }\n");
+            }
+        }
+        BuildResult failed = runnerWithOuterSdk("--continue", "checkClassReferences").buildAndFail();
+        String out = failed.getOutput();
+        for (String module : banned) {
+            String task = ":" + module + ":checkClassReferences";
+            assertEquals(task + "\n" + out, TaskOutcome.FAILED, failed.task(task).getOutcome());
+            int message = out.indexOf("checkClassReferences: :" + module + " main classes reference");
+            assertTrue(module + "\n" + out, message >= 0);
+            String own = out.substring(message, out.indexOf("* Try:", message));
+            assertTrue(module + "\n" + own, own.contains(
+                    "com/snoworca/naruserve/probe/UsesEngine -> com/snoworca/tinyhttpd/EngineStub"));
+        }
+        assertEquals(TaskOutcome.SUCCESS, failed.task(":NaruServe-tinyhttpd:checkClassReferences").getOutcome());
     }
 
     // SDS-AC-18; CON-BUILD-012 AC-1, CON-BUILD-012 AC-2

@@ -114,7 +114,7 @@ public class PublishedPomTest {
         }
     }
 
-    // CON-BUILD-018 AC-1 AC-2; SDS-AC-6; FR-REL-005 AC-2
+    // CON-BUILD-018 AC-1 AC-2; SDS-AC-6; FR-REL-005 AC-2; CON-BUILD-022 AC-2, CON-BUILD-022 AC-3
     @Test
     public void fr_REL_005_AC2_dependenciesCarryResolvedVersionsAndScopes() throws Exception {
         Map<String, Element> poms = poms();
@@ -123,8 +123,9 @@ public class PublishedPomTest {
             Dep d = tiny.get("com.snoworca:" + t);
             assertNotNull(t + " in " + tiny, d);
             assertEquals(t, TINYHTTPD_VERSION, d.version);
-            assertEquals(t+" remains implementation-scope", "runtime", d.scope);
         }
+        assertEquals("tinyhttpd-core is api", "compile", tiny.get("com.snoworca:tinyhttpd-core").scope);
+        assertEquals("tinyhttpd-websocket is implementation", "runtime", tiny.get("com.snoworca:tinyhttpd-websocket").scope);
         Dep gson = deps(poms.get("naruserve-gson")).get("com.google.code.gson:gson");
         assertNotNull(gson);
         assertEquals("2.14.0", gson.version);
