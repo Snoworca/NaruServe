@@ -646,6 +646,20 @@ public class BuildChecksTest {
         }
     }
 
+    // CON-BUILD-022 AC-5 — "any classpath" includes the compiler-plugin ones, reached here through a third-party artifact
+    @Test
+    public void con_BUILD_022_AC5_routerOnACompilerPluginClasspathFails() throws IOException {
+        appendBuild("project(':NaruServe-slf4j') { dependencies {\n"
+                + "    components { withModule('org.hamcrest:hamcrest-library') { allVariants { withDependencies {\n"
+                + "        add('com.snoworca:tinyhttpd-router:3.1.1')\n"
+                + "    } } } }\n"
+                + "    kotlinCompilerPluginClasspath 'org.hamcrest:hamcrest-library:1.3'\n"
+                + "} }");
+        String out = runnerWithOuterSdk(":checkDependencyRules").buildAndFail().getOutput();
+        String violation = "com.snoworca:tinyhttpd-router on kotlinCompilerPluginClasspathMain of :NaruServe-slf4j ";
+        assertTrue(out, out.contains(violation));
+    }
+
     // CON-BUILD-022 AC-6 — build runs the class-reference check on every module the TinyHttpd ban covers, and the
     // unchanged modules pass it
     @Test
