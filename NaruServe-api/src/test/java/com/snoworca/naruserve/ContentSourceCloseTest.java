@@ -430,6 +430,22 @@ public class ContentSourceCloseTest {
     }
 
     @Test
+    public void REL_STATIC_001_AC6_aDispositionOfTheAppGoesWithTheFailedFile() { // REL-STATIC-001 AC-6
+        for (IOException failure : new IOException[] {new FileNotFoundException("gone"), new IOException("broken")}) {
+            ClosingSource source = new ClosingSource(SIZE);
+            source.openFailure = failure;
+            RecordingExchange ex = get(res -> {
+                res.header("Content-Disposition", "attachment; filename=\"a.bin\""); // an error page is not that file
+                res.header("X-App", "kept");
+                res.file(source, TYPE);
+            });
+            assertEquals(failure instanceof FileNotFoundException ? 404 : 500, ex.status);
+            assertEquals(Collections.emptyList(), ex.committed("Content-Disposition"));
+            assertEquals(Collections.singletonList("kept"), ex.committed("X-App"));
+        }
+    }
+
+    @Test
     public void REL_STATIC_001_AC7_aHandlerThatThrowsAfterTheCallClosesOnce() { // REL-STATIC-001 AC-7
         for (Throwable failure : new Throwable[] {new IOException("late"), new IllegalStateException("late"),
             new AssertionError("late")}) {

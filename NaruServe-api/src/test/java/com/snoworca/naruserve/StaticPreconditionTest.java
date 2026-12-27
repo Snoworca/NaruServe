@@ -5,8 +5,10 @@ import static com.snoworca.naruserve.StaticConditionalTest.MODIFIED;
 import static com.snoworca.naruserve.StaticConditionalTest.bytes;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
 
 import com.snoworca.naruserve.ContentSourceApiTest.RecordingSource;
 import com.snoworca.naruserve.testing.ClosingSource;
@@ -225,6 +227,22 @@ public class StaticPreconditionTest {
                     assertTrue(path + calls, calls.contains("length") && !calls.contains("open"));
                     assertTrue(r.text(), r.text().startsWith("<!DOCTYPE html>"));
                 }
+            }
+        }
+    }
+
+    // FR-STATIC-012 AC-6: the recording resolver above takes its own branch, so the resolver of an app is checked with a
+    // file that cannot be opened
+    @Test
+    public void FR_STATIC_012_AC6_aFileThatCannotBeOpenedStillGives412() {
+        File file = new File(tmp.getRoot(), "k.bin");
+        assertTrue(file.setReadable(false, false));
+        assumeFalse("this user reads every file", file.canRead());
+        for (String path : new String[] {"/static/k.bin", "/file", "/download"}) {
+            assertNotEquals(path, 200, t.send("GET", path).status());
+            for (String[] failing : FAILING) {
+                assertStatus(412, "GET", path, failing);
+                assertStatus(412, "GET", path, join(failing, "Range", PART));
             }
         }
     }
