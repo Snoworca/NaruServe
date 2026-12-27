@@ -252,7 +252,7 @@ public class ContentSourceApiTest {
             }
             for (Path f : sources) {
                 String code = new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
-                assertFalse(f.toString(), code.contains("ContentSource") && code.matches("(?s).*\\bandroid\\.[a-z].*"));
+                assertFalse(f.toString(), code.contains("ContentSource") && code.matches("(?s).*\\bandroidx?\\.[a-z].*"));
             }
         }
     }
