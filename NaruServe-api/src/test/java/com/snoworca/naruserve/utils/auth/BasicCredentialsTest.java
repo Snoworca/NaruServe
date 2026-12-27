@@ -144,19 +144,38 @@ public class BasicCredentialsTest {
         return r.text().replaceAll("\"requestId\":\"[^\"]*\"", "\"requestId\":\"\"");
     }
 
-    /** Every malformed value of AC-7, by name. */
-    private static Map<String, String> malformed(String key) {
+    /** A Basic value of a new user and a key of that user, which is shown to work; only its spelling can spoil it. */
+    private String working(String name) throws Exception {
+        String id = f.user(name, W8.PW, "reader");
+        String value = basic(name, issue(id).getPlainKey());
+        assertUser(name, id, value);
+        return value;
+    }
+
+    /**
+     * Every malformed value of AC-7, by name. A value a lax decoder could still read names a real user and a key of that
+     * user, so it is refused for its form and not for its name.
+     */
+    private Map<String, String> malformed(String key) throws Exception {
         Map<String, String> out = new LinkedHashMap<>();
         String good = basic("kim", key);
         out.put("no value", "Basic");
         out.put("not base64", "Basic %%%");
-        out.put("a character of the URL alphabet",
-                basicOf(("kim?>?:" + key).getBytes(StandardCharsets.UTF_8)).replace('/', '_'));
+        String slash = working("kim?>?");
+        assertTrue(slash, slash.contains("/"));
+        out.put("a character of the URL alphabet", slash.replace('/', '_'));
+        String plus = working("a~~");
+        assertTrue(plus, plus.contains("+"));
+        out.put("the other character of the URL alphabet", plus.replace('+', '-'));
         out.put("text after the value", good + " x");
-        out.put("no padding", basicOf(("ki:" + key).getBytes(StandardCharsets.UTF_8)).replace("=", ""));
+        String padded = working("ki");
+        assertTrue(padded, padded.endsWith("="));
+        out.put("no padding", padded.replace("=", ""));
         out.put("too much padding", good + "====");
         out.put("only padding", "Basic ====");
-        out.put("not UTF-8", basicOf(("k\u00efm:" + key).getBytes(StandardCharsets.ISO_8859_1)));
+        String replaced = f.auth.apiKeys().issue(f.user("k\ufffdm", W8.PW, "reader"), "drive", null, "posts:read")
+                .getPlainKey(); // a lax decoder reads the byte as U+FFFD
+        out.put("not UTF-8", basicOf(("k\u00efm:" + replaced).getBytes(StandardCharsets.ISO_8859_1)));
         out.put("no colon", basicOf(key.getBytes(StandardCharsets.UTF_8)));
         out.put("empty name", basic("", key));
         out.put("blank name", basic("  ", key));
