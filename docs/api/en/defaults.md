@@ -15,8 +15,8 @@ These are design defaults checked by JVM automated tests. They have not been val
 | JSON request body | 1 MiB | 1 GiB | `413` | `app.jsonLimit(bytes)` |
 | JSON nesting depth | 64 | 255 | `400` | `new GsonJsonCodec(gson, maxDepth)` |
 | Form body | 1 MiB | 1 GiB | `413` | `app.formLimit(bytes)`; applies to the urlencoded body and the total multipart text-field contents per request |
-| One uploaded file | 32 MiB | 4 GiB | `413` | `app.multipart(c -> c.maxFileSize(...))` |
-| Entire upload request | 64 MiB | 4 GiB | `413` | `c.maxRequestSize(...)` |
+| One uploaded file | 32 MiB | 1 TiB | `413` | `app.multipart(c -> c.maxFileSize(...))` |
+| Entire upload request | 64 MiB | 1 TiB | `413` | `c.maxRequestSize(...)` |
 | Upload parts | 20 | 10000 | `413` | `c.maxParts(...)` |
 | Upload memory threshold | 64 KiB | 16 MiB | Spill to disk | `c.memoryThreshold(...)` |
 | One part-header line | 8192 B | Fixed | `413` | Not configurable |
