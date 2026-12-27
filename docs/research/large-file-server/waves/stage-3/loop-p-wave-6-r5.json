@@ -1,0 +1,164 @@
+{
+  "wave": "wave-6",
+  "round": 5,
+  "verifier": "loop-p-wave-6-r5",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-DX-015 AC-4",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::realTlsBindForms (against the mutated code)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in AppStarter.log: `if (DefaultRestApp.isLoopback(address))` -> `if (address.startsWith(\"127.\") || address.equals(\"::1\") || address.equals(\"localhost\"))`. full :NaruServe-api:test :NaruServe:test :NaruServe-servlet:test :NaruServe-tinyhttpd:test :NaruServe-kotlin:test: BUILD SUCCESSFUL in 5m 4s, no test red. LpProbeTest under the mutation: AssertionError: Listening on https://[::1]:53223. Press Ctrl+C to stop. expected:<true> but was:<false>. The same gap one level down, in DefaultRestApp.isLoopback: dropping `|| a.equals(\"0:0:0:0:0:0:0:1\")` -> BUILD SUCCESSFUL in 5m 2s; equalsIgnoreCase(\"localhost\") -> equals -> BUILD SUCCESSFUL in 5m 2s.",
+      "note": "Test gap, not a product defect: the unmutated code is correct and the probe is green on it. The start line of a loopback bind given as [::1], 0:0:0:0:0:0:0:1 or LOCALHOST can lose `(this device only)` unnoticed; assertStartLines covers only 127.0.0.1, 127.0.0.2, ::1 and localhost. AC-5 has the same gap (shared helper). The isLoopback call itself predates the wave; the wave rewrote the rest of log(). Fix: add the three spellings to assertStartLines."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-DX-015 AC-1",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::realTlsBindForms",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Ten bind forms on real TLS sockets for listen and start; each returned URL answered 200 over HTTPS. Mutation isSecure() read outside the try: red. Reading it after markRunning stayed green, but no criterion states when it is read."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-DX-015 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java::FR_DX_015_AC2_aPlainAdapterKeepsHttpUrlsForEveryBindForm",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce"
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-DX-015 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java::FR_DX_015_AC3_theHandleGainsNoMemberAndACustomHandleKeepsTheHttpDefault",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce"
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-DX-015 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java::FR_DX_015_AC5_theStartLineOfAPlainAdapterKeepsItsHttpUrls",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce; shares the gap of LP-1"
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-DX-016 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java::FR_DX_016_AC1_createHasExactlyTheTwoForms",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce"
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-DX-016 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java::FR_DX_012_AC1_startIsTheOnlyEntryAndTheRejectedNamesAreAbsent",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce"
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-DX-016 AC-3",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultAppFactoryTest.java::FR_DX_016_AC3_createOnAnAdapterGivesANewAppWithThatAdapterAndTheGsonCodec",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce, with DefaultLoggerTest and StartOnAdapterTest"
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-DX-016 AC-4",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::retryAfterBusyPort",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A start on a busy port fails with AppStartException and the adapter can be used again. Three mutations of older shared AppStarter code stayed green in the full module runs: hook re-check on TERMINATED only, unguarded Stopping line, unguarded shutdown in endQuietly. Not kept: the wave did not change that code, both start forms stay the same as each other, and the hook rules belong to FR-DX-014."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-DX-016 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppFactoryLoaderTest.java::FR_DX_016_AC5_withoutExactlyOneProviderTheAdapterFormsThrowTheCreateError",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce, with aProviderOfCreateAloneThrowsItsUnsupportedOperationException"
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-DX-016 AC-6",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultAppFactoryTest.java::sdsAc7_FR_ENGINE_009_AC4_jarHoldsTheConsumerRulesAndTheServicesFile",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce; reads whole rule lines from the built jar. R8 itself was not run."
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-DX-016 AC-7",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultAppFactoryTest.java::FR_DX_016_AC7_theFormsWithoutAnAdapterStillUseANewPlainTinyHttpdAdapter",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce"
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-DX-016 AC-8",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultAppFactoryTest.java::FR_DX_016_AC8_startOnATlsAdapterLogsHttpsAndServesAnHttpsRequest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce; confirmed by LP-2 on real sockets"
+    },
+    {
+      "id": "LP-14",
+      "cites": "FR-DX-016 AC-9",
+      "test": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/StartKotlinTest.kt::FR-DX-016 AC-9 start and create with an adapter compile and run from Kotlin",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce, with the NullMarked check of StartApiTest. animalsnifferMain of NaruServe-api, NaruServe and NaruServe-tinyhttpd: BUILD SUCCESSFUL."
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-DX-016 AC-10",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java (exact RestApp method set and statics)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "existing test, read against the criterion and green on 8375bce"
+    },
+    {
+      "id": "LP-16",
+      "cites": "FR-DX-016 AC-11",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::refusedAppNeverTouchesTheFirst",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Over TLS with a request in flight: three refused apps, each shut down again, leave the first one serving. Mutations red: TinyHttpd bind unsynchronized, Servlet check outside the lock, bindAttempted not reset, any IllegalStateException treated as in use, server field set before start."
+    },
+    {
+      "id": "LP-17",
+      "cites": "FR-DX-016 AC-11",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::nestedStart",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "App B started on the adapter inside A's onStart keeps serving when A is refused."
+    }
+  ],
+  "summary": {
+    "tests_written": 4,
+    "kept": 1
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "wave": "wave-9",
+  "round": 1,
+  "verifier": "loop-p-wave-9-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-MULTIPART-007 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/Lp9Test.java::AC7_danglingSymlinkLeavesNoPartialCopy",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: the file that save created holds 4096 bytes; link still there: false (Lp9Test.java:47), on unmodified 6abe180",
+      "note": "Product defect. dest is a symbolic link whose target does not exist, so dest.exists() is false before the call. The FileOutputStream follows the link and creates the target; the copy fails; destination.delete() removes the link, not the file. The caller's link is lost and the partial copy stays under the target name. The link path itself no longer exists, so AC-7 is met by its letter for that path, but the file the call created is left behind, against the requirement title ('every failed upload or save leaves no partial file')."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-MULTIPART-007 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/Lp9Test.java::AC8_emptyDirectoryAndEmptyFileStay",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in DefaultUploadFile.save: destination.exists() -> destination.isFile(). Full :NaruServe-api:test :NaruServe-tinyhttpd:test :NaruServe-servlet:test with the mutation: BUILD SUCCESSFUL, no red test. My test goes red with it (green on 6abe180). A second mutation, destination.exists() -> destination.length() > 0, also passed the same full run and turns the same test red.",
+      "note": "Test gap, no product defect. With isFile() a failed save to an existing empty directory deletes the directory; with length() > 0 a failed save deletes an existing empty file (e.g. one from File.createTempFile). The wave's AC-8 test only uses a 3-byte regular file."
+    },
+    {
+      "id": "LP-3",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/Lp9Test.java::AC4_parserRefusesTheFirstByteAboveALimitBeyondInt",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in MultipartParser.copyPart: int[] count, with addWithin(count[0], len, limit, limitName); count[0] += len;. Full :NaruServe-api:test :NaruServe-tinyhttpd:test :NaruServe-servlet:test with the mutation: BUILD SUCCESSFUL, no red test. MultipartLongRunningTest with the mutation: 1 test, 0 failures, 23.6 s. My test (a generated part of limit+1 bytes through MultipartParser.parse, nothing stored) goes red with it and is green on 6abe180.",
+      "note": "Test gap, no product defect. The count wraps, so maxFileSize above 2 GiB is never enforced. The default build only checks the helper addWithin with values it supplies, and the spooled size only in SpoolingBuffer; no test drives the running count of copyPart past the int range. My test covers 2147483648 and 4294967297, both edges, in 5.5 s for the whole method."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-MULTIPART-007 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/Lp9Test.java::AC7_destinationIsClosedBeforeItIsDeleted",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in DefaultUploadFile.save: on a failed copy destination.delete() runs before out.close(). Full :NaruServe-api:test :NaruServe-tinyhttpd:test :NaruServe-servlet:test with the mutation: BUILD SUCCESSFUL, no red test. My test (the destination still exists when its stream is closed) goes red with it and is green on 6abe180.",
+      "note": "Test gap, no product defect. Low severity and platform-dependent: on macOS/Linux the file still disappears; on Windows an open FileOutputStream blocks the delete, so the partial copy would stay. Inferred from known Windows behaviour, not run on Windows. The requirement's implementation notes ask to close the output before deleting."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-MULTIPART-007 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/Lp9Test.java::AC6_tempFileIsClosedBeforeItIsDeleted",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in SpoolingBuffer.discard: spool.forget(f) runs before fileOut.close(). Full :NaruServe-api:test :NaruServe-tinyhttpd:test :NaruServe-servlet:test with the mutation: BUILD SUCCESSFUL, no red test. My test goes red with it and is green on 6abe180.",
+      "note": "Test gap, no product defect. Same platform caveat as the previous row: inferred for Windows, not run there. The temp file would stay until shutdown. Removing the close from discard altogether also passed the multipart, spool, upload and limit tests (not run in full)."
+    },
+    {
+      "id": "LP-6",
+      "cites": "OPS-MULTIPART-002 AC-1",
+      "test": "docs/api/en/multipart.md (mutation)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Removing 'when the request ends, ' from the English clean-up sentence: root *DocsTest and DocsExamplesCompileTest stay green.",
+      "note": "Not kept: the current text is correct, and the requirement's verification method includes inspection."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-MULTIPART-007 AC-1",
+      "test": "MultipartLongRunningTest + NaruServe-api/src/test/java/com/snoworca/naruserve/internal/Lp9Test.java::AC4_parserRefusesTheFirstByteAboveALimitBeyondInt",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Long-running test ran once, on the intCount mutant (which does not touch storage or size), and passed: size, saved length, checksum. Sizes 2147483648 and 4294967297 are exact through the parser on 6abe180."
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-MULTIPART-007 AC-2",
+      "test": "MultipartLongRunningTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Heap assertion passed in the same run; not run separately on unmodified code."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-MULTIPART-007 AC-3",
+      "test": "MultipartFailureCleanupTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Reviewed; existing AC-3 tests cover the exact limit, one byte over, and the refused part itself being on disk."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-MULTIPART-007 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/Lp9Test.java::AC4_requestLimitEdges",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Exact request limit accepted, one less gives 413 and no file. Mutations that skip clean-up for BodyTooLargeException are caught."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-MULTIPART-007 AC-5",
+      "test": "MultipartFailureCleanupTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Reviewed; both edges 5368709120/5368709121 are asserted. An int count in LimitedInputStream is caught by other default-build tests."
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-MULTIPART-007 AC-6",
+      "test": "MultipartFailureCleanupTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Mutations caught: a swallowed close failure, and a temp file tracked only after open."
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-MULTIPART-007 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/Lp9Test.java::AC8_symlinkToExistingFileStays",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Link and target stay, target holds the 4096 bytes copied."
+    },
+    {
+      "id": "LP-14",
+      "cites": "FR-MULTIPART-007 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/Lp9Test.java::AC8_emptyDirectoryAndEmptyFileStay",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "After three failed saves bytes() still returns 30000 bytes, a retry succeeds and the temp file is gone. Releasing the content on a failed save is caught."
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-MULTIPART-007 AC-10",
+      "test": ":NaruServe-api:animalsnifferMain",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Passes on 6abe180; java.nio.file.Files in DefaultUploadFile makes it fail. Bytecode version is asserted by the wave's test."
+    },
+    {
+      "id": "LP-16",
+      "cites": "OPS-MULTIPART-002 AC-1",
+      "test": "MultipartDocsTest, WaveSixDocsTest, DocsExamplesCompileTest, KotlinDocsMarkersTest, WaveSixKotlinTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Ranges, defaults, parts(), formLimit, bytes() and clean-up match the code in both languages."
+    },
+    {
+      "id": "LP-17",
+      "cites": "OPS-MULTIPART-002 AC-2",
+      "test": "MultipartDocsTest, WaveSixDocsTest, DocsExamplesCompileTest, KotlinDocsMarkersTest, WaveSixKotlinTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Rows match MultipartSettings in both languages."
+    },
+    {
+      "id": "LP-18",
+      "cites": "OPS-MULTIPART-002 AC-3",
+      "test": "MultipartDocsTest, WaveSixDocsTest, DocsExamplesCompileTest, KotlinDocsMarkersTest, WaveSixKotlinTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Matches SpoolingBuffer and save."
+    },
+    {
+      "id": "LP-19",
+      "cites": "OPS-MULTIPART-002 AC-4",
+      "test": "MultipartDocsTest, WaveSixDocsTest, DocsExamplesCompileTest, KotlinDocsMarkersTest, WaveSixKotlinTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Equal limits refuse a file of exactly maxFileSize: NaruServe-api/src/test/java/com/snoworca/naruserve/internal/Lp9Test.java::AC4_requestLimitEdges."
+    },
+    {
+      "id": "LP-20",
+      "cites": "OPS-MULTIPART-002 AC-5",
+      "test": "MultipartDocsTest, WaveSixDocsTest, DocsExamplesCompileTest, KotlinDocsMarkersTest, WaveSixKotlinTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Linked sections exist in both languages."
+    },
+    {
+      "id": "LP-21",
+      "cites": "OPS-MULTIPART-002 AC-6",
+      "test": "MultipartDocsTest, WaveSixDocsTest, DocsExamplesCompileTest, KotlinDocsMarkersTest, WaveSixKotlinTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Matches the code except for the dangling link of LP-1."
+    },
+    {
+      "id": "LP-22",
+      "cites": "OPS-MULTIPART-002 AC-7",
+      "test": "MultipartDocsTest, WaveSixDocsTest, DocsExamplesCompileTest, KotlinDocsMarkersTest, WaveSixKotlinTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Java blocks compile and match across languages; the Kotlin marker and run test pass."
+    },
+    {
+      "id": "LP-23",
+      "cites": "CON-BUILD-023 AC-3",
+      "test": "timings of existing default-build results",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Slowest default-build test case in the results found in the main checkout is 16.3 s. All tests that send bodies above 4 GiB are in the four *LongRunningTest classes; only MultipartLongRunningTest stores one."
+    },
+    {
+      "id": "LP-24",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "RequestBodyStreamLimitsTest, LimitedInputStreamTest, ContentSourceRangeTest, ProxyRequestBodyTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "LargeBody-, ContentSource- and ProxyLargeBodyLongRunningTest: reviewed, default-build counterparts check limits and lengths beyond int. Of these only LimitedInputStream was mutated (caught). The multipart class is the kept row above."
+    }
+  ],
+  "summary": {
+    "tests_written": 7,
+    "kept": 5
+  }
+}

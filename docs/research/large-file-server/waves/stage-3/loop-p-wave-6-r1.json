@@ -1,0 +1,220 @@
+{
+  "wave": "wave-6",
+  "round": 1,
+  "verifier": "loop-p-wave-6-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-DX-016 AC-4",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::sameAdapterTwice_theFirstAppKeepsServing",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "org.junit.ComparisonFailure: first app is RUNNING so must still serve expected:<[200 ok false]> but was:<[java.net.ConnectException: Connection refused]>",
+      "note": "Product behaviour. start(0, adapter, ..) twice with one TinyHttpdAdapter: the second start throws IllegalStateException \"this adapter is already bound\" as it should, but DefaultRestApp.failStart then calls stop() on the shared adapter (bindAttempted is set before bind), so the first app's socket closes while its handle still says RUNNING. AC-4 limits the clean-up of a failed listen to the shutdown of that app, as with start(int, Configurer), where a failed start cannot touch another app. The cause predates the wave (failStart and the adapter's stop are not in the diff): the control test control_sameAdapterTwiceThroughBuilder fails the same way through RestApp.builder(). The wave makes it reachable from the bootstrap entry point. AC-4 does not name adapter reuse explicitly, so the citation is an interpretation."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: RestApp.start(port, adapter, routes) calls AppStarter.start(0, adapter, routes)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "The mutated code passes every existing test. Full suite with the four surviving adapter-form mutations applied together: ./gradlew -PtinyHttpdFromMaven=true test -> BUILD SUCCESSFUL, 4609 tests, 0 failures. Discriminating test /private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::fixedPortAndBusyPort: green at 2678094, red on the mutant with \"java.lang.AssertionError (a busy port is accepted)\".",
+      "note": "Test gap, product correct. AC-4 says it calls listen(port); every test of the new form passes port 0, so dropping the port goes unseen. The plain form start(int, Configurer) has the same gap (mutation port-ignored-plain-form, green in the affected test classes)."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-DX-016 AC-3",
+      "test": "mutation: DefaultAppFactory.create(HttpAdapter) uses new GsonJsonCodec(new Gson()) instead of new GsonJsonCodec()",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "The mutated code passes every existing test. Full suite with the four surviving adapter-form mutations applied together: ./gradlew -PtinyHttpdFromMaven=true test -> BUILD SUCCESSFUL, 4609 tests, 0 failures. Discriminating test /private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::codecIsBuiltFromDefaultGson: green at 2678094, red on the mutant with \"java.lang.AssertionError: built without disableJdkUnsafe()\".",
+      "note": "Test gap, product correct. AC-3 requires a codec built from defaultGson(). The wave test checks it with lenient JSON, but GsonJsonCodec.decode makes any default Gson STRICT, so the check cannot tell them apart; disableJdkUnsafe() does (a class without a no-arg constructor)."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: AppStarter.start(int, HttpAdapter, Configurer) passes Hooks whose remove() does nothing",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "The mutated code passes every existing test. Full suite with the four surviving adapter-form mutations applied together: ./gradlew -PtinyHttpdFromMaven=true test -> BUILD SUCCESSFUL, 4609 tests, 0 failures. Discriminating test /private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::realHookIsAddedOnceAndRemoved: green at 2678094, red on the mutant with \"java.lang.AssertionError: HOOKS 1 1 1 (expected HOOKS 1 0 0)\".",
+      "note": "Test gap, product correct. AC-4 requires the same hook removal; only SIGTERM registration is tested for the adapter form."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: AppStarter.start(int, HttpAdapter, Configurer) passes null instead of loader as the Android detection loader",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "The mutated code passes every existing test. Full suite with the four surviving adapter-form mutations applied together: ./gradlew -PtinyHttpdFromMaven=true test -> BUILD SUCCESSFUL, 4609 tests, 0 failures. Discriminating test /private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::onAndroidTheAdapterFormRegistersNoHookAndNoCtrlC: green at 2678094, red on the mutant with \"java.lang.AssertionError: HOOKS 1 [Listening on http://127.0.0.1:50011 (this device only). Press Ctrl+C to stop.]\".",
+      "note": "Test gap, product correct. With android.util.Log visible the adapter form must register no hook and print no Ctrl+C text, like the plain form. Existing tests check detection only through the five-argument AppStarter.start. The plain form has the same gap (mutation android-not-detected-plain-form, green in the affected test classes)."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-DX-015 AC-1",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::realTlsOnWildcardAndIpv6",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "0.0.0.0, ::, ::1 and localhost on a real TLS socket: url() as specified and GET /x over it answers 200.",
+      "note": "Mutation run over the affected test classes: scheme-ignored, secure-false, zone-raw and isSecure-outside-try all go red."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-DX-015 AC-2",
+      "test": "NaruServe-api AppStarterTest::FR_DX_015_AC2_aPlainAdapterKeepsHttpUrlsForEveryBindForm",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Existing test read and run: green.",
+      "note": "Mutation run over the affected test classes: zone-raw goes red."
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-DX-015 AC-3",
+      "test": "NaruServe-api StartApiTest::FR_DX_015_AC3_theHandleGainsNoMemberAndACustomHandleKeepsTheHttpDefault",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Existing test read and run: green.",
+      "note": "Mutation run over the affected test classes: default-tls-url goes red."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-DX-015 AC-4",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::realTlsOnWildcardAndIpv6",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "The one INFO line matches exactly for loopback and wildcard binds on real TLS.",
+      "note": "Mutation run over the affected test classes: wild-line-http, android-line-secure and line-twice go red."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-DX-015 AC-5",
+      "test": "NaruServe-api AppStarterTest::FR_DX_015_AC5_theStartLineOfAPlainAdapterKeepsItsHttpUrls",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Existing test read and run: green.",
+      "note": "Mutation run over the affected test classes: line-twice goes red."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-DX-016 AC-1",
+      "test": "NaruServe-api StartApiTest::FR_DX_016_AC1_createHasExactlyTheTwoForms",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Existing test read and run: green.",
+      "note": ""
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-DX-016 AC-2",
+      "test": "NaruServe-api StartApiTest::FR_DX_012_AC1_startIsTheOnlyEntryAndTheRejectedNamesAreAbsent, FR_DX_012_AC1_noMainClassOfTheApiCallsGetenv",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Existing tests read and run: green.",
+      "note": ""
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-DX-016 AC-3",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::codecIsBuiltFromDefaultGson",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Green at head for create() and create(adapter).",
+      "note": "Mutation run over the affected test classes: logger-console, no-adapter-npe-loader and adapter-ignored go red."
+    },
+    {
+      "id": "LP-14",
+      "cites": "FR-DX-016 AC-4",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::failingLambdaLeavesTheAdapterUsable",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Error from the lambda rethrown unchanged; ports -1 and 65536 throw and leave the app TERMINATED; the same TLS adapter then starts and serves.",
+      "note": "Mutation run over the affected test classes: routes-twice, no-routes-npe and always-android-adapter-form go red."
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-DX-016 AC-4",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::fixedPortAndBusyPort",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "A busy port gives the same AppStartException and cause as the plain form; a free fixed port is used.",
+      "note": ""
+    },
+    {
+      "id": "LP-16",
+      "cites": "FR-DX-016 AC-4",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::realHookIsAddedOnceAndRemoved",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "HOOKS 1 0 0: one hook after start, none after shutdown, none after a failing lambda.",
+      "note": ""
+    },
+    {
+      "id": "LP-17",
+      "cites": "FR-DX-016 AC-4",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1Test.java::onAndroidTheAdapterFormRegistersNoHookAndNoCtrlC",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Green at head with a fake android.util.Log.",
+      "note": ""
+    },
+    {
+      "id": "LP-18",
+      "cites": "FR-DX-016 AC-5",
+      "test": "NaruServe-api AppFactoryLoaderTest::FR_DX_016_AC5_*",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Existing tests read and run: green; a create()-only provider still works for create().",
+      "note": "Mutation run over the affected test classes: unsupported-wrapped goes red."
+    },
+    {
+      "id": "LP-19",
+      "cites": "FR-DX-016 AC-6",
+      "test": "R8 run: /private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/r8.sh",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "R8 9.3.16 in classfile mode over the built jars with only their own consumer rules: the shrunk app runs create(adapter) and start(0, adapter, ..) and serves GET /x.",
+      "note": "Mutation run over the affected test classes: keep-rule-dropped and override-dropped go red. Desktop class files, not a dex build."
+    },
+    {
+      "id": "LP-20",
+      "cites": "FR-DX-016 AC-7",
+      "test": "NaruServe DefaultAppFactoryTest::FR_DX_016_AC7_theFormsWithoutAnAdapterStillUseANewPlainTinyHttpdAdapter",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Existing test read and run: green.",
+      "note": "Mutation run over the affected test classes: plain-create-shared-adapter goes red."
+    },
+    {
+      "id": "LP-21",
+      "cites": "FR-DX-016 AC-8",
+      "test": "NaruServe DefaultAppFactoryTest::FR_DX_016_AC8_startOnATlsAdapterLogsHttpsAndServesAnHttpsRequest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Existing test read and run over a real TLS socket: green.",
+      "note": "Mutation run over the affected test classes: scheme-ignored and secure-false go red."
+    },
+    {
+      "id": "LP-22",
+      "cites": "FR-DX-016 AC-9",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-6-r1-x/keep/LpWave6R1KotlinTest.kt::FR-DX-016 AC-9 real engine",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Trailing lambda and create(adapter) compile and serve on the real engine; animalsnifferMain passes for NaruServe-api and NaruServe.",
+      "note": "The test needed NaruServe-tinyhttpd as an explicit test dependency, as docs/spec/02.build.srs.md intends."
+    },
+    {
+      "id": "LP-23",
+      "cites": "FR-DX-016 AC-10",
+      "test": "NaruServe-api HttpApiSurfaceTest::sdsAc6_*, sdsAc3_*",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Existing tests read and run: green.",
+      "note": ""
+    }
+  ],
+  "summary": {
+    "tests_written": 9,
+    "kept": 5,
+    "mutations_run": 26,
+    "criteria_judged": 15
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "wave": "wave-6",
+  "round": 2,
+  "verifier": "loop-p-wave-6-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: DefaultRestApp.start also catches Error from a.bind and sets bindAttempted=false; NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpErrorTest.java::ac11_anErrorOfBindStopsAndReleases",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation: `} catch (Error e) { bindAttempted = false; throw e; }` after the AdapterInUseException catch. Existing suites stay green: :NaruServe-api:test :NaruServe:test BUILD SUCCESSFUL in 3m 21s; :NaruServe-servlet:test :NaruServe-tinyhttpd:test :NaruServe-kotlin:test BUILD SUCCESSFUL in 1m 48s. Probe under the mutation: expected:<[stop, release]> but was:<[]>.",
+      "note": "Test gap; the code at af02275 is correct (probe green on head). No test checks that an Error of bind (e.g. OutOfMemoryError: unable to create native thread) still stops and releases the adapter; only IllegalStateException and IOException are covered."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: TinyHttpdAdapter.bind accepts a stopped adapter again; NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::ac11_tlsOrdersOfSharing",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation: `if (server != null)` -> `if (server != null && !stopped)`. :NaruServe-tinyhttpd:test :NaruServe:test BUILD SUCCESSFUL in 1m 14s. Probe ac11_tlsOrdersOfSharing FAILED under the mutation: the late listen is accepted.",
+      "note": "Test gap; head is correct. No test starts a second app on a TinyHttpdAdapter whose first app has ended. Under the mutation stop() returns at once for the second app (stopped stays true), so its server could not be stopped."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: ServletAdapter.keep accepts a released adapter again; NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpServletProbeTest.java::ac11_concurrentStartsAndLateStart",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation: `if (bound)` -> `if (handler != null)`. :NaruServe-servlet:test BUILD SUCCESSFUL in 40s. Probe FAILED under the mutation: the late listen is accepted.",
+      "note": "Test gap; head is correct. No test starts a second app on a ServletAdapter whose first app has ended; under the mutation it would be RUNNING while stopping stays true, so every request is refused."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: ServletAdapter.keep without its lock; NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpServletSpinTest.java::ac11_concurrentBindAcceptsOne",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation: lock.lock()/lock.unlock() removed from keep(). :NaruServe-servlet:test BUILD SUCCESSFUL in 40s. Probe under the mutation: adapters bound by more than one app expected:<0> but was:<63362> (of 200000, 4 threads).",
+      "note": "Test gap; head is correct (0 of 200000). \"Also when the two apps start at the same time\" is tested only on TinyHttpdAdapter."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-DX-016 AC-2",
+      "test": "mutation: type argument of the start signatures; NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::ac2_genericSignatures",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation: RestApp.start(int, HttpAdapter, Configurer<? super RestApp>) with an unchecked cast inside. :NaruServe-api:test :NaruServe:test BUILD SUCCESSFUL in 3m 27s; the same mutation of start(int, Configurer) also BUILD SUCCESSFUL in 3m 26s. Probe ac2_genericSignatures FAILED under the mutation.",
+      "note": "Test gap; head is correct. AC-2 names Configurer<RestApp>, but StartApiTest and HttpApiSurfaceTest compare erased types."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-DX-016 AC-11",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::ac11_busyPortRacingAGoodStart",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "On unmodified af02275: served 289, dead 11 of 300 rounds (second run: served 267, dead 33).",
+      "note": "Real behaviour, not kept: app A listens on a busy port while app B starts on the same TinyHttpdAdapter. A's bind fails with a BindException, B binds, then A's failStart stops the shared adapter and B dies. AC-11 literally requires stop and release after any other failure of bind, so the test asks for more than the criterion. For the owner to decide whether AC-11 should cover this."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-DX-015 AC-1",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::ac1_realTlsUrlsAreReachable",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Real TLS on 127.0.0.1, 0.0.0.0, ::1 and localhost: url() is https and GET returns 200. All address forms incl. zone id read in AppStarterTest."
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-DX-015 AC-2",
+      "test": "existing AppStarterTest, StartApiTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Judged by reading and the green baseline; all five forms are asserted on listen and start."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-DX-015 AC-3",
+      "test": "existing StartApiTest::FR_DX_015_AC3",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Judged by reading and the green baseline."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-DX-015 AC-4",
+      "test": "mutation: http scheme in the wildcard line; existing AppStarterTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught by FR_DX_015_AC4. The real TLS probe also saw one start line without http://."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-DX-015 AC-5",
+      "test": "existing AppStarterTest::FR_DX_015_AC5",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Judged by reading and the green baseline."
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-DX-016 AC-1",
+      "test": "existing StartApiTest::FR_DX_016_AC1",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Judged by reading and the green baseline."
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-DX-016 AC-3",
+      "test": "mutations: null check removed, plain Gson codec; existing tests",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught by StartApiTest and StartOnAdapterTest."
+    },
+    {
+      "id": "LP-14",
+      "cites": "FR-DX-016 AC-4",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::ac4_failureAtEachStep",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Failure in lambda, isSecure, onStart, bind (checked and unchecked), boundPort: same exception, TERMINATED, stop/release only after bind was attempted. Mutations of port, hook loader and routes null check are caught by existing tests."
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-DX-016 AC-5",
+      "test": "mutation: fall back to create() on UnsupportedOperationException; existing AppFactoryLoaderTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught by FR_DX_016_AC5."
+    },
+    {
+      "id": "LP-16",
+      "cites": "FR-DX-016 AC-6",
+      "test": "R8 full run on the built jars",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "R8 9.3.16 with the consumer rules: both create methods of DefaultAppFactory are kept and the shrunk RestApp.start(0, adapter, routes) serves 200."
+    },
+    {
+      "id": "LP-17",
+      "cites": "FR-DX-016 AC-7",
+      "test": "mutation: one shared TinyHttpdAdapter in create(); existing tests",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught by FR_DX_016_AC7 and two older tests."
+    },
+    {
+      "id": "LP-18",
+      "cites": "FR-DX-016 AC-8",
+      "test": "existing DefaultAppFactoryTest::FR_DX_016_AC8 and NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::ac1_realTlsUrlsAreReachable",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Real HTTPS request returns 200 ok."
+    },
+    {
+      "id": "LP-19",
+      "cites": "FR-DX-016 AC-9",
+      "test": "existing StartKotlinTest, StartApiTest::FR_DX_016_AC9",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Judged by reading and the green test run; the animal-sniffer task was not run separately."
+    },
+    {
+      "id": "LP-20",
+      "cites": "FR-DX-016 AC-10",
+      "test": "existing HttpApiSurfaceTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Method set and nullable positions judged by reading and the green baseline (generic arguments: see the AC-2 row)."
+    },
+    {
+      "id": "LP-21",
+      "cites": "FR-DX-016 AC-11",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::ac11_tlsOrdersOfSharing, ac11_innerStartInsideRoutes; NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpServletProbeTest.java::ac11_concurrentStartsAndLateStart",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "On unmodified af02275: refused apps end TERMINATED and the first keeps serving, during a slow request, for nested starts, for 4 concurrent servlet starts, and a late start is refused. Mutations inuse->ISE, release on refusal, ISE/IOException treated as in use, and an unsynchronized TinyHttpd bind are caught. The Korean and English app.md sentences match this behaviour."
+    }
+  ],
+  "summary": {
+    "tests_written": 9,
+    "kept": 5
+  }
+}

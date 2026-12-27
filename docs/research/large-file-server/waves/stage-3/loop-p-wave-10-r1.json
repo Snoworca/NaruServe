@@ -1,0 +1,94 @@
+{
+  "wave": "wave-10",
+  "round": 1,
+  "verifier": "loop-p-wave-10-r1",
+  "head": "98f32a00e9d57c8b92e2af2b12ecd584b922b3ad",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "REL-STATIC-001 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpW10ProbeTest.java::REL_STATIC_001_AC2_aThrowingExchangeAbortStillCloses",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Test gap. Mutation in DefaultResponse.abort(Throwable, boolean): move `if (!copyRunning) closeInput();` from the finally block back behind `ex.abort();` in the try block (the form before this wave). The full :NaruServe-api:test, :NaruServe-tinyhttpd:test and :NaruServe-servlet:test suites stay green without the probe; the probe is red: 'LpW10ProbeTest > REL_STATIC_001_AC2_aThrowingExchangeAbortStillCloses FAILED'.",
+      "note": "The product code at HEAD is correct (probe green). No test of the repository covers res.abort() when HttpExchange.abort() throws, although the wave changed exactly this: the opened stream and the source then stay open. Probe: res.file(source), then res.abort(null), on an exchange whose abort() throws IllegalStateException or AssertionError; stream and source must each be closed once."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-DX-013 AC-1",
+      "test": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/ContentSourceDocsKotlinTest.kt::OPS-DX-013 AC-1 (mutated guide)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Test gap. Two mutations, each in both pages: the unknown value `-1` -> `0` in the length() row; the same in the lastModified() row. Both leave the tests green. All *Docs* tests of :NaruServe-api:test and :test were rerun (--rerun); the control mutation 'already positioned at `offset`' -> 'positioned at zero' in the English page is red.",
+      "note": "AC-1 requires the pages to state -1 for unknown for both methods; the test looks only for the row names and for 'is below `-1`'."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-DX-013 AC-1",
+      "test": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/ContentSourceDocsKotlinTest.kt::OPS-DX-013 AC-1 (mutated guide)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Test gap. Two mutations, each in both pages: length() unknown 'has no `Content-Length` but keeps `Accept-Ranges`' (Range sentence dropped); lastModified() unknown 'the response carries the current time as `Last-Modified`'. Both leave the tests green. All *Docs* tests of :NaruServe-api:test and :test were rerun (--rerun); the control mutation 'already positioned at `offset`' -> 'positioned at zero' in the English page is red.",
+      "note": "AC-1 requires the pages to state what an unknown value leaves out; the test looks only for the bare header names, so the opposite statement passes."
+    },
+    {
+      "id": "LP-4",
+      "cites": "OPS-DX-013 AC-1",
+      "test": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/ContentSourceDocsKotlinTest.kt::OPS-DX-013 AC-1 (mutated guide)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Test gap. Mutation in both pages: the etag() case is removed from the sentence on invalid values, so only length() and lastModified() throw IllegalArgumentException. The tests stay green. All *Docs* tests of :NaruServe-api:test and :test were rerun (--rerun); the control mutation 'already positioned at `offset`' -> 'positioned at zero' in the English page is red.",
+      "note": "AC-1 requires that an invalid value throws IllegalArgumentException, for the entity tag too; the test does not check that the sentence names etag()."
+    },
+    {
+      "id": "LP-5",
+      "cites": "REL-STATIC-001 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpW10ProbeTest.java::REL_STATIC_001_AC2_engineFailures",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "commit, write or finish throws IOException, RuntimeException or Error: closed once"
+    },
+    {
+      "id": "LP-6",
+      "cites": "REL-STATIC-001 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpW10ProbeTest.java::REL_STATIC_001_AC7_nextAfterTheCall",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "next.run(), next.error() or a second source after res.file(source): each source closed once"
+    },
+    {
+      "id": "LP-7",
+      "cites": "REL-STATIC-001 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpW10ProbeTest.java::REL_STATIC_001_AC2_lateRaces",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "4000 races of a late res.file(source) against an abort from another thread"
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-STATIC-012 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpW10ProbeTest.java::FR_STATIC_012_AC5_oddTimes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "epoch and sub-second times, weak tag with a comma, repeated If-Match, *"
+    },
+    {
+      "id": "LP-9",
+      "cites": "OPS-DX-013 AC-7",
+      "test": "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java (mutated guide)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Not kept: a Java BlobSource.open that ignores offset, or a SAF open without position(offset), passes all docs tests, but AC-7 and AC-5 ask only for compiling and for the skip entry. The Java examples are not run; by reading, both are correct. The SAF class was not compiled: no android.jar on this machine."
+    }
+  ],
+  "summary": {
+    "tests_written": 5,
+    "mutations": 8,
+    "kept": 4
+  }
+}

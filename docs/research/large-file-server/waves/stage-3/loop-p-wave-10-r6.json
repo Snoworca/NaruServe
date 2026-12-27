@@ -1,0 +1,110 @@
+{
+  "wave": "wave-10",
+  "round": 6,
+  "verifier": "loop-p-wave-10-r6",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "REL-STATIC-001 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::sourceFromOnError",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "a source answered from an onError handler"
+    },
+    {
+      "id": "LP-2",
+      "cites": "REL-STATIC-001 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::nextErrorAfterCall",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "next.error after res.file, with and without a throwing onError handler"
+    },
+    {
+      "id": "LP-3",
+      "cites": "REL-STATIC-001 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::middlewareThenRoute",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "second source answer after a middleware already started one"
+    },
+    {
+      "id": "LP-4",
+      "cites": "REL-STATIC-001 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::everyFileHeaderOfAFailedOpenGoes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "all five headers set by the app, default and onError answers"
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-STATIC-012 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::indexAndSpa",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "412 with the validators of the 200 on directory index and SPA fallback, GET and HEAD"
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-012 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::weakTagAndCors",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "412 of a source with a weak tag"
+    },
+    {
+      "id": "LP-7",
+      "cites": "REL-STATIC-001 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::abortDuringOpenAndMetadata",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "abort inside open"
+    },
+    {
+      "id": "LP-8",
+      "cites": "REL-STATIC-001 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpSocketTest.java::abortAndReadFailures",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: res.abort during a read, IOException/RuntimeException/Error, in the handler and late"
+    },
+    {
+      "id": "LP-9",
+      "cites": "REL-STATIC-001 AC-6",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpSocketTest.java::failedOpen",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: failed open of a ranged download"
+    },
+    {
+      "id": "LP-10",
+      "cites": "REL-STATIC-001 AC-3",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpServletTest.java::abortAndReadFailures",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: res.abort during a read, RuntimeException/Error, in the handler and late"
+    },
+    {
+      "id": "LP-11",
+      "cites": "REL-STATIC-001 AC-6",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpServletTest.java::failedOpen",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: failed open of a ranged download"
+    }
+  ],
+  "summary": {
+    "tests_written": 11,
+    "kept": 0
+  }
+}
