@@ -7,6 +7,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -23,6 +24,16 @@ final class Preconditions {
 
     private static final String ANY = "*";
     private static final String WEAK_PREFIX = "W/";
+
+    private static final String MONTH = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
+    private static final String DAY = "(Mon|Tue|Wed|Thu|Fri|Sat|Sun)";
+    private static final String LONG_DAY = "(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)";
+    private static final String TIME = "[0-9]{2}:[0-9]{2}:[0-9]{2}";
+    /** The RFC 9110 HTTP-date grammar: IMF-fixdate, RFC 850 or asctime, case-sensitive and in GMT only. */
+    private static final Pattern HTTP_DATE = Pattern.compile(
+            DAY + ", [0-9]{2} " + MONTH + " [0-9]{4} " + TIME + " GMT"
+            + "|" + LONG_DAY + ", [0-9]{2}-" + MONTH + "-[0-9]{2} " + TIME + " GMT"
+            + "|" + DAY + " " + MONTH + " ([0-9]{2}| [0-9]) " + TIME + " [0-9]{4}");
 
     private Preconditions() {
     }
@@ -86,8 +97,18 @@ final class Preconditions {
         if (!ifMatch.isEmpty()) {
             return matches(ifMatch, etag, false);
         }
-        long date = FileResponder.parseDate(ifUnmodifiedSince);
+        long date = httpDate(ifUnmodifiedSince);
         return date == Long.MIN_VALUE || modified == UNKNOWN_TIME || date / 1000 >= modified / 1000;
+    }
+
+    /**
+     * {@link FileResponder#parseDate} for a value in the HTTP-date grammar, else {@link Long#MIN_VALUE}: that parser
+     * alone also reads other zones, letter cases and name lengths.
+     */
+    // @req FR-HTTP-039 AC-8
+    private static long httpDate(@Nullable String value) {
+        boolean valid = value != null && HTTP_DATE.matcher(value.trim()).matches();
+        return valid ? FileResponder.parseDate(value) : Long.MIN_VALUE;
     }
 
     /** Whether the {@code If-None-Match} lines name {@code etag} under weak comparison, or are {@code *}. */
