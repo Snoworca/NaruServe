@@ -6,6 +6,7 @@ import static com.snoworca.naruserve.StaticConditionalTest.bytes;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeFalse;
@@ -19,6 +20,8 @@ import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -92,6 +95,25 @@ public class StaticPreconditionTest {
                 for (String[] failing : FAILING) {
                     assertStatus(412, method, path, failing);
                 }
+            }
+        }
+    }
+
+    // FR-STATIC-012 AC-1, FR-STATIC-012 AC-5: -1 ms is a real time of a file, not the -1 of an unknown one
+    @Test
+    public void FR_STATIC_012_AC1_AC5_aFileFromAroundTheEpochHasATimeToo() throws IOException {
+        File file = new File(tmp.getRoot(), "k.bin");
+        for (long millis : new long[] {-86400000L, -1000L, -1L, 0L, 1L}) {
+            Files.setLastModifiedTime(file.toPath(), FileTime.fromMillis(millis));
+            for (String path : new String[] {"/static/k.bin", "/file", "/download"}) {
+                ClientResponse whole = t.send("GET", path);
+                String modified = whole.header("Last-Modified");
+                assertNotNull(path + " " + millis, modified);
+                assertStatus(200, "GET", path, "If-Unmodified-Since", modified);
+                ClientResponse refused = t.send("GET", path, "If-Unmodified-Since", "Fri, 01 Jan 1960 00:00:00 GMT");
+                assertEquals(path + " " + millis, 412, refused.status());
+                assertEquals(modified, refused.header("Last-Modified"));
+                assertEquals(whole.header("ETag"), refused.header("ETag"));
             }
         }
     }
