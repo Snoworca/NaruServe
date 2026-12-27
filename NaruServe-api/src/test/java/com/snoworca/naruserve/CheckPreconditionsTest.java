@@ -147,8 +147,11 @@ public class CheckPreconditionsTest {
     @Test
     public void FR_HTTP_039_AC8_repeatedIfUnmodifiedSinceIsIgnored() {
         assertTrue(holds("PUT", TAG, MODIFIED, "If-Unmodified-Since", SECOND_BEFORE + ", " + SECOND_BEFORE));
-        assertTrue(holds("PUT", TAG, MODIFIED, "If-Unmodified-Since", SECOND_BEFORE, "If-Unmodified-Since",
-                SECOND_BEFORE));
+        String[][] lines = {{SECOND_BEFORE, SECOND_BEFORE}, {"", SECOND_BEFORE}, {SECOND_BEFORE, ""}};
+        for (String[] two : lines) {
+            assertTrue(String.join("|", two), holds("PUT", TAG, MODIFIED, "If-Unmodified-Since", two[0],
+                    "If-Unmodified-Since", two[1]));
+        }
     }
 
     // IR-HTTP-017 AC-5
