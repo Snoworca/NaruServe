@@ -47,6 +47,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -545,6 +546,38 @@ public class ProxyRequestBodyTest {
         assertNotEquals("status", 413, a.status);
         assertEquals("backend connections", 1, a.backendConnections);
         assertTrue(a.backendHead, a.backendHead.contains("\r\ncontent-length: 5368709120\r\n"));
+    }
+
+    // CON-BUILD-023 AC-4, FR-PROXY-023 AC-4: the whole declared length is copied, not its low 32 bits, which are 1 here:
+    // the backend gets every byte the client sends before it stops
+    @Test(timeout = 30000)
+    public void con_BUILD_023_AC4_aDeclaredLengthBeyondIntIsNotCutShort() throws Exception {
+        try (ServerSocket server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))) {
+            FutureTask<Integer> received = new FutureTask<>(() -> {
+                try (Socket s = server.accept()) {
+                    s.setSoTimeout(3000);
+                    InputStream in = new BufferedInputStream(s.getInputStream());
+                    readHead(in);
+                    int count = 0;
+                    try {
+                        while (in.read() >= 0) {
+                            count++;
+                        }
+                    } catch (SocketTimeoutException e) {
+                        // the proxy stopped early and waits for the response
+                    }
+                    return count;
+                }
+            });
+            Thread backend = new Thread(received, "counting-backend");
+            backend.setDaemon(true);
+            backend.start();
+            mount(Proxy.to("http://127.0.0.1:" + server.getLocalPort()).bodyLimit(5368709120L));
+
+            adapter.send(request("POST", "Content-Length", "4294967297").body(randomBytes(32768, 31)));
+
+            assertEquals(32768, (int) received.get(10, TimeUnit.SECONDS));
+        }
     }
 
     // FR-PROXY-023 AC-3: a mount without bodyLimit is under the app's rawBodyLimit, 1048576 bytes by default: that

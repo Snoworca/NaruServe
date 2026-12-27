@@ -636,7 +636,10 @@ public class RequestBodyStreamLimitsTest {
         }
     }
 
-    /** Skips to one byte before {@code end}, reads that byte, and returns what the next read does. */
+    /**
+     * Skips to two bytes before {@code end}, takes one with a single and one with a bulk read, so that every way of
+     * reading counts beyond int, and returns what the next read does.
+     */
     private static Object nextReadAfter(long bodyLength, long limit, long end, String... headerPairs) {
         RecordingLogger log = new RecordingLogger();
         DefaultRestApp app = (DefaultRestApp) RestApp.builder().httpAdapter(new InMemoryHttpAdapter())
@@ -645,8 +648,9 @@ public class RequestBodyStreamLimitsTest {
         List<Object> seen = Collections.synchronizedList(new ArrayList<>());
         app.post("/p", (req, res) -> {
             InputStream in = req.bodyStream(limit);
-            assertEquals(end - 1, in.skip(end - 1));
+            assertEquals(end - 2, in.skip(end - 2));
             assertEquals(0, in.read());
+            assertEquals(1, in.read(new byte[4]));
             try {
                 seen.add(in.read());
             } catch (BodyTooLargeException e) {
