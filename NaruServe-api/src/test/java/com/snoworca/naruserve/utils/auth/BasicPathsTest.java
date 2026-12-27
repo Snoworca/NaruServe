@@ -188,7 +188,7 @@ public class BasicPathsTest {
         for (TokenTransport t : new TokenTransport[] {TokenTransport.HEADER, TokenTransport.BOTH}) {
             start(b -> b.basicAuth("/dav").transport(t));
             assertOwner("/dav/a");
-            for (String header : new String[] {"Token abc", "Digest username=\"kim\"", basic}) {
+            for (String header : new String[] {"Token abc", "Digest username=\"bank_user\"", basic}) {
                 ClientResponse r = f.get("/api/x", "Authorization", header);
                 assertNoCredential(t + " " + header, r);
                 assertTrue(r.text(), message(r).contains("Authorization: Bearer"));
