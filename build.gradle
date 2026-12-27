@@ -532,6 +532,12 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
     def configurationsOf = { Project p ->
         p.configurations.names.findAll { isCompileClasspath(it) || it.toLowerCase(Locale.ROOT).endsWith('runtimeclasspath') }
     }
+    // @req CON-BUILD-022 AC-5
+    // The annotation-processor classpaths fall under the router and session rule only: nothing on them ships, so they
+    // stay out of the report. On NaruServe-android only the variants' *AnnotationProcessorClasspath can be resolved.
+    def processorConfigurationsOf = { Project p ->
+        p.configurations.findAll { it.canBeResolved && it.name ==~ /(?i).*annotationProcessor(Classpath)?/ }
+    }
     def mainConfigurations = ['compileClasspath', 'runtimeClasspath', 'releaseCompileClasspath', 'releaseRuntimeClasspath']
     doLast {
         // TinyHttpd 3.0.0 publishes under group com.snoworca; the tinyhttpd- name prefix tells it from
@@ -540,6 +546,11 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
         def unusedTinyHttpd = ['tinyhttpd-router', 'tinyhttpd-session']
         def lines = []
         def violations = []
+        def refuseUnusedTinyHttpd = { mv, String cn, String path ->
+            if (isTinyHttpd(mv) && mv.name in unusedTinyHttpd) {
+                violations << "${mv.group}:${mv.name} on ${cn} of ${path} (router and session are not used)"
+            }
+        }
         modules.each { Project p ->
             def path = p.path
             // Declarations as written: a configuration that feeds none of the classpaths below counts too.
@@ -580,9 +591,7 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
                     if (mv.group == 'com.google.code.gson' && mv.name == 'gson' && mv.version != '2.14.0') {
                         violations << "${coordinate} on ${cn} of ${path} (Gson must resolve to 2.14.0)"
                     }
-                    if (isTinyHttpd(mv) && mv.name in unusedTinyHttpd) {
-                        violations << "${mv.group}:${mv.name} on ${cn} of ${path} (router and session are not used)"
-                    }
+                    refuseUnusedTinyHttpd(mv, cn, path)
                     if (isTinyHttpd(mv) && path != ':NaruServe-tinyhttpd' && isCompileClasspath(cn)
                             && !(mv.name == 'tinyhttpd-core' && usesAdapter)) {
                         violations << "${mv.group}:${mv.name} on ${cn} of ${path} (only core, through :NaruServe-tinyhttpd)"
@@ -599,6 +608,9 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
                         violations << "${coordinate} on ${cn} of ${path} (no jakarta.servlet in v1)"
                     }
                 }
+            }
+            processorConfigurationsOf(p).each { c ->
+                c.incoming.resolutionResult.allComponents.each { refuseUnusedTinyHttpd(it.moduleVersion, c.name, path) }
             }
         }
         reportFile.parentFile.mkdirs()
