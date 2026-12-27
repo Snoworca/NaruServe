@@ -154,7 +154,7 @@ public final class AppStarter {
         StringBuilder line = new StringBuilder("Listening on ");
         if (ServerUrls.isWildcard(address)) {
             String url = handle.url();
-            String scheme = ServerUrls.scheme(url.startsWith("https://"));
+            String scheme = url.substring(0, url.indexOf("://") + 3);
             line.append(scheme).append(ServerUrls.bracketed(address)).append(':').append(port).append(" - open ")
                     .append(url).append(" or ").append(scheme).append("<this-device-ip>:").append(port);
         } else {

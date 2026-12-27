@@ -1,16 +1,15 @@
 package com.snoworca.naruserve
 
+import com.snoworca.naruserve.internal.AppFactoryLoaderTest
 import com.snoworca.naruserve.internal.AppStarter
 import com.snoworca.naruserve.spi.AppFactory
 import com.snoworca.naruserve.spi.HttpAdapter
 import com.snoworca.naruserve.spi.JsonCodec
 import com.snoworca.naruserve.testing.SettingsCapturingAdapter
 import com.snoworca.naruserve.testing.TestSupport
-import java.io.File
 import java.io.Reader
 import java.io.Writer
 import java.lang.reflect.Type
-import java.net.URLClassLoader
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -52,15 +51,9 @@ class StartKotlinTest {
 
     @Test
     fun `FR-DX-016 AC-9 start and create with an adapter compile and run from Kotlin`() {
-        val services = File(temp.root, "META-INF/services/" + AppFactory::class.java.name)
-        assertTrue(services.parentFile.mkdirs())
-        services.writeText(KotlinStartFactory::class.java.name)
-        val classPath = System.getProperty("java.class.path").split(File.pathSeparator).map { File(it) }
-        val urls = (listOf(temp.root) + classPath).map { it.toURI().toURL() }.toTypedArray()
-        URLClassLoader(urls, ClassLoader.getSystemClassLoader().parent).use { own ->
-            val result = own.loadClass(KotlinStartEntry::class.java.name).getMethod("run").invoke(null)
-            assertEquals("http://127.0.0.1:8080 binds=1 TERMINATED NEW", result)
-        }
+        val result = AppFactoryLoaderTest.callWithProviders(temp.root, KotlinStartEntry::class.java, "run",
+            KotlinStartFactory::class.java)
+        assertEquals("http://127.0.0.1:8080 binds=1 TERMINATED NEW", result)
     }
 
     @Test

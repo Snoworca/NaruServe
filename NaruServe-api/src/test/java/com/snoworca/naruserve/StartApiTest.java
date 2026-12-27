@@ -79,8 +79,8 @@ public class StartApiTest {
                     "com/snoworca/naruserve/utils/auth/AuthFileKey#fromEnv")));
 
     // FR-DX-012 AC-1; FR-DX-016 AC-2: no Core class reads the environment (0.10.0 check: no Core class file holds the
-    // bytes "getenv" at all, so a reflective read or a getenv constant is caught too); inside utils.auth only the allowed explicit
-    // calls do
+    // bytes "getenv" at all, so a reflective read or a getenv constant is caught too); inside utils.auth only the
+    // allowed explicit calls do
     @Test
     public void FR_DX_012_AC1_noMainClassOfTheApiCallsGetenv() throws Exception {
         List<String> hits = new ArrayList<>();

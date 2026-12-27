@@ -26,13 +26,7 @@ public final class ServerUrls {
     /** {@link #of(String, int)} with {@code https://} when {@code secure}. */
     // @req FR-DX-015
     static String of(boolean secure, String address, int port) {
-        return scheme(secure) + host(address) + ":" + port;
-    }
-
-    /** {@code https://} when {@code secure}, else {@code http://}. */
-    // @req FR-DX-015
-    static String scheme(boolean secure) {
-        return secure ? "https://" : "http://";
+        return (secure ? "https://" : "http://") + host(address) + ":" + port;
     }
 
     /** The host part: {@code localhost} for a wildcard, an IPv6 literal in brackets, else the address as it is. */

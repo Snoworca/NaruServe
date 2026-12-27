@@ -3,7 +3,7 @@ package com.snoworca.naruserve;
 import com.snoworca.naruserve.internal.ServerUrls;
 import java.util.concurrent.TimeUnit;
 
-/** The result of {@link RestApp#listen(int)} and {@link RestApp#start(int, Configurer)}. */
+/** The result of {@link RestApp#listen(int)} and of the two {@code RestApp.start} methods. */
 // @req IR-APP-005
 // @req FR-DX-013
 public interface ServerHandle {

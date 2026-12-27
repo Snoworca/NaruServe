@@ -47,9 +47,8 @@ public class AppFactoryLoaderTest {
     @Rule
     public final TemporaryFolder temp = new TemporaryFolder();
 
-    /** A fresh temp dir with a services file listing {@code providers}. */
-    private File servicesRoot(Class<?>... providers) throws IOException {
-        File root = temp.newFolder();
+    /** Writes a services file listing {@code providers} under {@code root} and returns {@code root}. */
+    private static File servicesRoot(File root, Class<?>... providers) throws IOException {
         File services = new File(root, SERVICES);
         assertTrue(services.getParentFile().mkdirs());
         StringBuilder sb = new StringBuilder();
@@ -64,7 +63,7 @@ public class AppFactoryLoaderTest {
 
     /** A loader that sees a services file listing {@code providers} only in a fresh temp dir. */
     private ClassLoader loaderWith(Class<?>... providers) throws IOException {
-        return new URLClassLoader(new URL[] {servicesRoot(providers).toURI().toURL()},
+        return new URLClassLoader(new URL[] {servicesRoot(temp.newFolder(), providers).toURI().toURL()},
                 AppFactoryLoaderTest.class.getClassLoader());
     }
 
@@ -92,17 +91,25 @@ public class AppFactoryLoaderTest {
         }
     }
 
-    /** {@link Entry#outcomes()} over the test class path plus a services file listing {@code providers}. */
-    private List<?> outcomesWith(Class<?>... providers) throws Exception {
+    /**
+     * The result of the static no-argument {@code method} of {@code entry}, loaded with the whole test class path and a
+     * services file for {@code providers} (written under {@code root}) in one loader of its own, as an app sees them.
+     */
+    public static Object callWithProviders(File root, Class<?> entry, String method, Class<?>... providers)
+            throws Exception {
         List<URL> urls = new ArrayList<>();
-        urls.add(servicesRoot(providers).toURI().toURL());
-        for (String entry : System.getProperty("java.class.path").split(File.pathSeparator)) {
-            urls.add(new File(entry).toURI().toURL());
+        urls.add(servicesRoot(root, providers).toURI().toURL());
+        for (String path : System.getProperty("java.class.path").split(File.pathSeparator)) {
+            urls.add(new File(path).toURI().toURL());
         }
         try (URLClassLoader own = new URLClassLoader(urls.toArray(new URL[0]),
                 ClassLoader.getSystemClassLoader().getParent())) {
-            return (List<?>) own.loadClass(Entry.class.getName()).getMethod("outcomes").invoke(null);
+            return own.loadClass(entry.getName()).getMethod(method).invoke(null);
         }
+    }
+
+    private List<?> outcomesWith(Class<?>... providers) throws Exception {
+        return (List<?>) callWithProviders(temp.newFolder(), Entry.class, "outcomes", providers);
     }
 
     // FR-DX-016 AC-5: no provider and two providers give the exception of create(), and routes never runs
