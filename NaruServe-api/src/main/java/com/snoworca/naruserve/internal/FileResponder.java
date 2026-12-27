@@ -2,7 +2,6 @@ package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.CachePolicy;
 import com.snoworca.naruserve.ResourceResolver;
-import com.snoworca.naruserve.common.HttpHeaderValues;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.ParsePosition;
@@ -78,7 +77,7 @@ final class FileResponder {
         if (conditional) {
             List<String> inm = req.headers("If-None-Match");
             if (!inm.isEmpty()) {
-                status = noneMatch(HttpHeaderValues.commaSeparated(inm), tag) ? 304 : 200;
+                status = Preconditions.matchesWeakly(inm, tag) ? 304 : 200;
             } else {
                 long ims = parseDate(req.header("If-Modified-Since"));
                 status = ims != Long.MIN_VALUE && ims / 1000 >= seconds ? 304 : 200;
@@ -149,26 +148,6 @@ final class FileResponder {
     // @req FR-STATIC-009
     static String etag(long length, long modified) {
         return "\"" + Long.toHexString(length) + "-" + Long.toHexString(modified) + "\"";
-    }
-
-    /** RFC 9110 weak comparison against a list of entity tags or {@code *}. */
-    // @req FR-STATIC-009
-    static boolean noneMatch(@Nullable String ifNoneMatch, String etag) {
-        if (ifNoneMatch == null) {
-            return false;
-        }
-        String mine = weakless(etag);
-        for (String t : ifNoneMatch.split(",")) {
-            String v = t.trim();
-            if (v.equals("*") || weakless(v).equals(mine)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static String weakless(String tag) {
-        return tag.startsWith("W/") ? tag.substring(2) : tag;
     }
 
     /**
