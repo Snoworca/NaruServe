@@ -1,0 +1,70 @@
+{
+ "base": {
+  "wave-6": "43248decb0c148497f1491a6af7931e3f1138014",
+  "wave-9": "d110f87e807aa197bb6cfec4d1742b038d5e09df",
+  "wave-10": "fa45dfad29fd129c03bcfda776c1b697d07b564c"
+ },
+ "lock_digest": "97b5546fa1a78dbd5f801e0df95de264ca4f63eff7bcf221a1960d25f1ac6e08",
+ "lock_commit": "60ddfabd7e80e093599c31ff143f3177bbb8b69d",
+ "lanes": [
+  {
+   "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-6",
+   "stage": 1,
+   "wave": "2026-12-27.NaruServe.large-file-server-wave-6",
+   "sds": null,
+   "writeSet": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/RestApp.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppFactoryLoader.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppStarter.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ServerUrls.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ConsumerRulesTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppFactoryLoaderTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/ServerUrlsTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/StartKotlinTest.kt",
+    "NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/DefaultAppFactory.java",
+    "NaruServe/src/main/resources/META-INF/proguard/naruserve-bootstrap.pro",
+    "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultAppFactoryTest.java"
+   ]
+  },
+  {
+   "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-9",
+   "stage": 1,
+   "wave": "2026-12-27.NaruServe.large-file-server-wave-9",
+   "sds": null,
+   "writeSet": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/UploadFile.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultUploadFile.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartParser.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartFailureCleanupTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartLongRunningTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartParserTest.java",
+    "docs/api/defaults.md",
+    "docs/api/en/defaults.md",
+    "docs/api/en/multipart.md",
+    "docs/api/multipart.md"
+   ]
+  },
+  {
+   "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-10",
+   "stage": 1,
+   "wave": "2026-12-27.NaruServe.large-file-server-wave-10",
+   "sds": null,
+   "writeSet": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceCloseTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/StaticPreconditionTest.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/PreconditionSocketTest.java",
+    "docs/api/en/response.md",
+    "docs/api/response.md",
+    "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java"
+   ]
+  }
+ ]
+}
