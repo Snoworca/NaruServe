@@ -14,6 +14,7 @@ import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -21,6 +22,7 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import org.eclipse.jetty.servlet.ServletContextHandler;
 import org.eclipse.jetty.servlet.ServletHolder;
 import org.jspecify.annotations.Nullable;
 import org.junit.Before;
@@ -172,37 +174,57 @@ public class ServletAbortConnectionTest {
         }
     }
 
-    // FR-STATIC-014 AC-10: a servlet in front that forwards only once must not be run again and finish the cut body
+    // FR-STATIC-014 AC-10: whatever other servlets the application has, the failed request comes back to its own one
     @Test(timeout = 60000)
-    public void FR_STATIC_014_AC10_aFailedLateSourceOfAForwardedRequestIsCut() throws Exception {
-        AtomicInteger runs = new AtomicInteger();
-        ContainerRule front = new ContainerRule();
-        try {
-            ServletAdapter adapter = new ServletAdapter();
-            SharedApp.listen(adapter, app -> app.get("/late",
-                    later(res -> res.file(source(150000, false), "text/plain"))));
-            ServletHolder once = new ServletHolder(new HttpServlet() {
-                private static final long serialVersionUID = 1L;
-
-                @Override
-                protected void service(HttpServletRequest req, HttpServletResponse res)
-                        throws ServletException, IOException {
-                    if (runs.incrementAndGet() == 1) {
-                        req.getRequestDispatcher("/api/late").forward(req, res);
-                    } else {
-                        res.getOutputStream().print("link already used");
-                    }
+    public void FR_STATIC_014_AC10_otherServletsOfTheApplicationNeverFinishTheCutBody() throws Exception {
+        String[][] cases = {
+            // prefix, mapping, another servlet's mapping, request path, forward target
+            {"", "/*", "", "/late", null}, {"", "/", "", "/late", null}, {"/api", "/api/*", "/api/", "/api/late", null},
+            {"/api", "/api/*", "/api/", "/api/a%20b/%ED%95%9C;v=1?q=%41", null},
+            {"/api", "/api/*", "/api/", "/once", "/api/late"}, {"/api", "/api/*", "/api/", "/once", "/api/a%20b/x?q=1"},
+        };
+        for (String[] c : cases) {
+            ContainerRule web = new ContainerRule();
+            AtomicInteger others = new AtomicInteger();
+            try {
+                ServletAdapter adapter = new ServletAdapter();
+                SharedApp.listen(adapter, app -> {
+                    app.get("/late", later(res -> res.file(source(150000, false), "text/plain")));
+                    app.get("/:n/:x", later(res -> res.file(source(150000, false), "text/plain")));
+                });
+                ServletContextHandler ctx = web.servlet(new NaruServeServlet(adapter, c[0]), c[1], "/ctx");
+                ctx.addServlet(page(others, c[4]), c[4] != null ? "/once" : c[2]);
+                if (c[4] != null) {
+                    ctx.addServlet(page(others, null), c[2]);
                 }
-            });
-            once.setAsyncSupported(true);
-            front.servlet(new NaruServeServlet(adapter, "/api"), "/api/*").addServlet(once, "/once");
-            String text = get(front.port(), "/once");
-            assertTrue(text.startsWith("HTTP/1.1 200"));
-            assertFalse(isComplete200(text));
-            assertEquals("runs of the servlet in front", 1, runs.get());
-        } finally {
-            front.after();
+                String text = get(web.port(), "/ctx" + c[3]);
+                assertTrue(Arrays.toString(c) + text.substring(0, Math.min(300, text.length())),
+                        text.startsWith("HTTP/1.1 200"));
+                assertFalse(Arrays.toString(c), isComplete200(text));
+                assertEquals(Arrays.toString(c), c[4] != null ? 1 : 0, others.get());
+            } finally {
+                web.after();
+            }
         }
+    }
+
+    /** A servlet that forwards its first request to {@code target}, if given, and answers every other with a page. */
+    private static ServletHolder page(AtomicInteger runs, @Nullable String target) {
+        ServletHolder holder = new ServletHolder(new HttpServlet() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            protected void service(HttpServletRequest req, HttpServletResponse res)
+                    throws ServletException, IOException {
+                if (runs.incrementAndGet() == 1 && target != null) {
+                    req.getRequestDispatcher(target).forward(req, res);
+                } else {
+                    res.getOutputStream().print("another page");
+                }
+            }
+        });
+        holder.setAsyncSupported(true);
+        return holder;
     }
 
     // FR-STATIC-014 AC-10: such a failure keeps no request open, so the server goes on answering and stops at once

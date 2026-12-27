@@ -34,6 +34,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import javax.servlet.AsyncContext;
 import javax.servlet.AsyncEvent;
 import javax.servlet.AsyncListener;
+import javax.servlet.RequestDispatcher;
 import java.nio.charset.StandardCharsets;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -82,8 +83,11 @@ final class ServletExchange implements HttpExchange {
     /** An ordinary body was started and its transport still works, so an abort has to be made visible to the client. */
     private boolean bodyOpen;
     private boolean cutBody;
-    /** A path of the own servlet: a dispatch without one would run a servlet that forwarded the request again. */
-    private volatile String cutPath = "/";
+    /**
+     * The path below the context that a forward sent here, or null for a request that came directly. A dispatch without
+     * a path goes to the URI of the client, so it would run the servlet in front again.
+     */
+    private volatile @Nullable String forwardedPath;
     private boolean aborting;
     private boolean retired;
     // Guarded by this; an owning SSE drain sees the original failure before generic abort notification.
@@ -524,10 +528,6 @@ final class ServletExchange implements HttpExchange {
         }
     }
 
-    /** {@code prefix} is the mapping prefix of the servlet that serves this exchange. */
-    // @req FR-STATIC-014
-    void servedBelow(String prefix) { cutPath = prefix + "/"; }
-
     // @req FR-SVL-009 AC-2 AC-4
     synchronized void managed() { managed = true; }
 
@@ -569,6 +569,9 @@ final class ServletExchange implements HttpExchange {
         AsyncContext context = null;
         try {
             // Container calls and listener callbacks do not execute under the exchange monitor.
+            if (req.getAttribute(RequestDispatcher.FORWARD_REQUEST_URI) != null) {
+                forwardedPath = req.getRequestURI().substring(req.getContextPath().length());
+            }
             context = req.isAsyncStarted() ? req.getAsyncContext() : req.startAsync();
             if (managedRequest) context.addListener(new AsyncListener() {
                 @Override public void onComplete(AsyncEvent event) {
@@ -676,7 +679,12 @@ final class ServletExchange implements HttpExchange {
             try {
                 if (cut) {
                     ac.getRequest().setAttribute(CUT_ATTRIBUTE, Boolean.TRUE);
-                    ac.dispatch(cutPath);
+                    String forwarded = forwardedPath;
+                    if (forwarded == null) {
+                        ac.dispatch();
+                    } else {
+                        ac.dispatch(forwarded);
+                    }
                 } else {
                     ac.complete();
                 }

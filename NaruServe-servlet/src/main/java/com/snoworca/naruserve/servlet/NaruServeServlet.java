@@ -61,7 +61,6 @@ final class NaruServeServlet extends HttpServlet {
                 return;
             }
             ServletExchange ex = new ServletExchange(req, res, path, adapter);
-            ex.servedBelow(prefix);
             adapter.track(ex);
             tracked = true;
             try {
