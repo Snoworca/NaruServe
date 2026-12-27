@@ -283,4 +283,28 @@ class HttpApiKotlinTest {
             file.delete()
         }
     }
+
+    // close() is not overridden; the typed values and the String? of etag() show no platform type
+    @Test
+    fun `IR-HTTP-016 AC-8 Kotlin implements ContentSource and sends it from route lambdas`() {
+        class TextSource(private val text: ByteArray) : ContentSource {
+            override fun length(): Long = text.size.toLong()
+            override fun lastModified(): Long = 1700000000123L
+            override fun etag(): String? = null
+            override fun open(offset: Long): InputStream =
+                ByteArrayInputStream(text, offset.toInt(), text.size - offset.toInt())
+        }
+        val source: ContentSource = TextSource("hello".toByteArray())
+        source.close()
+        val t = TestApp.create()
+        t.app().get("/file") { _, res -> res.file(source, "text/plain") }
+        t.app().get("/download") { _, res -> res.download(source, "a.txt") }
+        val file = t.send("GET", "/file")
+        assertEquals(200, file.status())
+        assertEquals("hello", file.text())
+        assertEquals("text/plain", file.header("Content-Type"))
+        val download = t.send("GET", "/download")
+        assertEquals("hello", download.text())
+        assertEquals("attachment; filename=\"a.txt\"", download.header("Content-Disposition"))
+    }
 }
