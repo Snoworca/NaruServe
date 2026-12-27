@@ -374,16 +374,16 @@ class ProxyDocsKotlinTest {
         assertTrue(p.rewriteLocation())
         assertEquals(Proxy.NO_CONCURRENCY_LIMIT, p.maxConcurrent())
         assertEquals(Proxy.NO_BODY_LIMIT, p.bodyLimit())
-        assertEquals(1073741824L, Proxy.MAX_BODY_LIMIT)
+        assertEquals(1099511627776L, Proxy.MAX_BODY_LIMIT) // FR-PROXY-023 AC-1
         // the lower and upper ends of each stated range are accepted
         assertEquals(0, p.retries(0).retries())
         assertEquals(0L, p.retryDelay(0, TimeUnit.MILLISECONDS).retryDelayNanos())
         assertEquals(1, p.maxConcurrent(1).maxConcurrent())
         assertEquals(1L, p.bodyLimit(1).bodyLimit())
-        assertEquals(Proxy.MAX_BODY_LIMIT, p.bodyLimit(1073741824).bodyLimit())
+        assertEquals(Proxy.MAX_BODY_LIMIT, p.bodyLimit(1099511627776L).bodyLimit())
         assertEquals(1L, p.connectTimeout(1, TimeUnit.NANOSECONDS).connectTimeoutNanos())
         for (bad in listOf<() -> Any>({ p.connectTimeout(0, TimeUnit.SECONDS) }, { p.retries(-1) },
-                { p.retryDelay(-1, TimeUnit.MILLISECONDS) }, { p.bodyLimit(0) }, { p.bodyLimit(1073741825) },
+                { p.retryDelay(-1, TimeUnit.MILLISECONDS) }, { p.bodyLimit(0) }, { p.bodyLimit(1099511627777L) },
                 { p.maxConcurrent(0) }, { p.requestHeader("host", "h") }, { p.responseHeader("Content-Length", "1") })) {
             try {
                 bad()

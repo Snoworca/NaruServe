@@ -10,6 +10,7 @@ import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.testing.TestApp;
+import java.io.DataInputStream;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.Socket;
@@ -156,16 +157,43 @@ public class ProxyOptionsTest {
         assertEquals(0, noDelay.retryDelayNanos());
     }
 
-    // FR-PROXY-002 AC-3: bodyLimit(0) and bodyLimit(1073741825) throw, bodyLimit(1) and bodyLimit(1073741824) are accepted
+    // FR-PROXY-023 AC-1: bodyLimit accepts 1, 1073741824, 1073741825 and 1099511627776 and refuses every value outside
+    // that range with the exact message
     @Test
-    public void fr_PROXY_002_AC3_bodyLimitRange() {
-        assertIllegal("bodyLimit(0)", p -> p.bodyLimit(0));
-        assertIllegal("bodyLimit(-1)", p -> p.bodyLimit(-1));
-        assertIllegal("bodyLimit(1073741825)", p -> p.bodyLimit(1073741825L));
-        assertIllegal("bodyLimit(Long.MAX_VALUE)", p -> p.bodyLimit(Long.MAX_VALUE));
-        assertEquals(1, assertAccepted("bodyLimit(1)", p -> p.bodyLimit(1)).bodyLimit());
-        assertEquals(1073741824L,
-                assertAccepted("bodyLimit(1073741824)", p -> p.bodyLimit(1073741824L)).bodyLimit());
+    public void fr_PROXY_023_AC1_bodyLimitRangeIsOneToOneTebibyte() {
+        for (final long good : new long[] {1L, 1073741824L, 1073741825L, 1099511627776L}) {
+            assertEquals(good, assertAccepted("bodyLimit(" + good + ")", p -> p.bodyLimit(good)).bodyLimit());
+        }
+        for (long bad : new long[] {0L, -1L, 1099511627777L, Long.MAX_VALUE}) {
+            try {
+                proxy().bodyLimit(bad);
+            } catch (IllegalArgumentException e) {
+                assertEquals("bodyLimit must be within 1..1099511627776, got " + bad, e.getMessage());
+                continue;
+            }
+            throw new AssertionError("bodyLimit(" + bad + ") was accepted");
+        }
+    }
+
+    // FR-PROXY-023 AC-3: the default total timeout of 5 minutes does not depend on bodyLimit, and an unset bodyLimit
+    // leaves the app's rawBodyLimit in force (fr_PROXY_023_AC3 of ProxyRequestBodyTest shows the 1 MiB default)
+    @Test
+    public void fr_PROXY_023_AC3_defaultsDoNotDependOnTheBodyLimit() {
+        assertEquals(Proxy.NO_BODY_LIMIT, proxy().bodyLimit());
+        assertEquals(TimeUnit.MINUTES.toNanos(5), proxy().totalTimeoutNanos());
+        assertEquals(TimeUnit.MINUTES.toNanos(5), proxy().bodyLimit(1L).totalTimeoutNanos());
+        assertEquals(TimeUnit.MINUTES.toNanos(5), proxy().bodyLimit(1099511627776L).totalTimeoutNanos());
+    }
+
+    // FR-PROXY-023 AC-8: the changed class is Java 8 bytecode (major 52); the build's animalsnifferMain task checks it
+    // against android-api-level-21
+    @Test
+    public void fr_PROXY_023_AC8_proxyIsJava8Bytecode() throws IOException {
+        try (DataInputStream in = new DataInputStream(Proxy.class.getResourceAsStream("Proxy.class"))) {
+            assertEquals(0xCAFEBABE, in.readInt());
+            in.readUnsignedShort();
+            assertEquals(52, in.readUnsignedShort());
+        }
     }
 
     // FR-PROXY-002 AC-3, IR-HTTP-013: the bodyLimit range Proxy accepts is the range req.bodyStream(n) accepts, where
@@ -198,9 +226,9 @@ public class ProxyOptionsTest {
         }
     }
 
-    // FR-PROXY-002 AC-3: maxConcurrent(0) throws IllegalArgumentException while maxConcurrent(1) is accepted
+    // FR-PROXY-023 AC-2: maxConcurrent(0) throws IllegalArgumentException while maxConcurrent(1) is accepted
     @Test
-    public void fr_PROXY_002_AC3_maxConcurrentRange() {
+    public void fr_PROXY_023_AC2_maxConcurrentRange() {
         assertIllegal("maxConcurrent(0)", p -> p.maxConcurrent(0));
         assertIllegal("maxConcurrent(-1)", p -> p.maxConcurrent(-1));
         assertEquals(1, assertAccepted("maxConcurrent(1)", p -> p.maxConcurrent(1)).maxConcurrent());
