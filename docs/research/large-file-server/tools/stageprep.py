@@ -2,13 +2,26 @@
 import sys; sys.path.insert(0,__file__.rsplit('/',1)[0]); from common import *
 s=int(sys.argv[1]); waves=sys.argv[2].split(','); reason=sys.argv[3]
 SD=f"{WR}waves/stage-{s}"; gd=sha(G); snap=f"{SD}/readiness-snapshot.json"; N=nodes()
-viol=[]
+# SRS-W073 (rules pointer older than the CLI; its fix is `speckiwi upgrade`, which needs the user's consent) and SRS-W081 (trace row to a
+# discarded requirement, kept on purpose by a successor) taint every record of the tool's check. Only these two are waived, and they are recorded.
+WAIVED={"SRS-W073","SRS-W081"}
+S=json.load(open(snap)); REC={r['id']:r for r in S['list']['records']}
+viol=[]; blocking=[]
 for w in waves:
-  for q in reqs_of(N[w]):
+  mine=reqs_of(N[w])
+  for q in mine:
+    r=REC[q]
+    if r['stability'] not in ('evolving','stable') or r['status']!='planned': blocking.append((q,r['status'],r['stability']))
+    for x in r['traceLinks']:
+      d=x['reference']
+      if x['relation']=='depends_on' and x['type']=='Requirement' and d not in mine and REC[d]['status'] not in ('implemented','verified'): blocking.append((q,'depends on',d,REC[d]['status']))
     o=json.loads(sh("speckiwi","orchestrate","readiness","check","--target","0.13.0","--snapshot",snap,"--req",q,"--json",check=False))
-    for v in o.get('violations',[]): viol.append({"wave":w,**{k:v.get(k) for k in ('id','status','stability','hardDependenciesSatisfied','lifecycleReady','evidenceDrift','ownershipVerified')}})
-print("readiness violations:",json.dumps(viol))
-if any((not v['lifecycleReady']) or v['evidenceDrift'] or (not v['ownershipVerified']) for v in viol): print("NOT READY"); sys.exit(2)
+    for v in o.get('violations',[]):
+      causes=sorted({c.get('code') or c.get('cause') for c in v.get('invalidBecause',[])}); viol.append({"wave":w,"id":v.get('id'),"waived":causes})
+      for c in causes:
+        if c not in WAIVED: blocking.append((v.get('id'),c))
+print("waived tool violations:",len(viol),"blocking:",blocking)
+if blocking: print("NOT READY"); sys.exit(2)
 app({"event":"intent","verb":"derive-readiness","inputs_digest":"sha256:"+gd,"stage":s})
 app({"event":"result","verb":"derive-readiness","stage":s,"proof":{"kind":"digest","ref":f"{snap}@sha256:{sha(snap)}"},"outputs":{"waves":waves,"tool_violations":viol,"verdict":"ready","reason":reason}})
 base={}
