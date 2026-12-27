@@ -3,24 +3,25 @@
   "run_id": "2026-12-27.NaruServe.large-file-server",
   "run_contract": "docs/research/large-file-server/00.run-contract.md@sha256:d999920b7055943574541a98477f5a824fd471ca409b90b47bab58d0b5e69a43",
   "position": {
-    "wave": 0,
-    "stage": 0,
-    "phase": "intake"
+    "wave": 4,
+    "stage": 2,
+    "phase": "readiness"
   },
   "next_action": {
-    "verb": "intake-investigate",
+    "verb": "derive-readiness",
     "args": {
-      "issues": [
-        67,
-        68,
-        69,
-        70,
-        71,
-        72,
-        73
+      "stage": 2,
+      "waves": [
+        "wave-4",
+        "wave-5",
+        "wave-7",
+        "wave-8"
       ]
     },
-    "preconditions": []
+    "preconditions": [
+      "P-DESIGN-FROZEN",
+      "P-WAVE-ISSUES-CLOSED"
+    ]
   },
   "frozen": {
     "engine": "kiwi-orchestrator",
@@ -61,10 +62,17 @@
         "kind": "git-ref",
         "ref": "kiwi/orch/2026-12-27.NaruServe.large-file-server/integration@bd89368cb265ec2c405c52ed0d4e0707dc381014"
       }
+    },
+    {
+      "key": "stage-1-closed",
+      "proof": {
+        "kind": "git-trailer",
+        "ref": "e7fea8f776d0004fc0db170edfaf676c3ee69f69 Orch-Run=2026-12-27.NaruServe.large-file-server Orch-Verb=promote-requirements"
+      }
     }
   ],
   "open": [],
   "blocked_on": null,
   "invariant_digest": "sha256:3b46bd3f070ffd0c8ac622568150a6fabb7ce3d3a96920a14281e5c6a26f5e73",
-  "written_at": "2026-12-27T00:56:53.826Z"
+  "written_at": "2026-12-27T04:41:19.983Z"
 }
