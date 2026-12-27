@@ -637,8 +637,8 @@ public class RequestBodyStreamLimitsTest {
     }
 
     /**
-     * Skips to two bytes before {@code end}, takes one with a single and one with a bulk read, so that every way of
-     * reading counts beyond int, and returns what the next read does.
+     * Takes three single bytes, skips to two bytes before {@code end}, takes one with a single and one with a bulk
+     * read, so that every way of reading counts beyond int, and returns what the next read does.
      */
     private static Object nextReadAfter(long bodyLength, long limit, long end, String... headerPairs) {
         RecordingLogger log = new RecordingLogger();
@@ -648,7 +648,10 @@ public class RequestBodyStreamLimitsTest {
         List<Object> seen = Collections.synchronizedList(new ArrayList<>());
         app.post("/p", (req, res) -> {
             InputStream in = req.bodyStream(limit);
-            assertEquals(end - 2, in.skip(end - 2));
+            for (int i = 0; i < 3; i++) {
+                assertEquals("single read " + i, 0, in.read());
+            }
+            assertEquals(end - 5, in.skip(end - 5));
             assertEquals(0, in.read());
             assertEquals(1, in.read(new byte[4]));
             try {
@@ -687,6 +690,15 @@ public class RequestBodyStreamLimitsTest {
             assertEquals(-1, nextReadAfter(length + 1, TIB, length, "Content-Length", String.valueOf(length)));
             assertEquals(-1, nextReadAfter(length, TIB, length));
         }
+    }
+
+    // CON-BUILD-023 AC-4, FR-HTTP-038 AC-5: a declared 3 GiB, whose low 32 bits are negative as an int, ends at its
+    // exact length and is refused before any read when it is over the limit
+    @Test
+    public void con_BUILD_023_AC4_aDeclaredLengthBetweenTwoAndFourGibibytesIsExact() {
+        long length = 3221225472L;
+        assertEquals(-1, nextReadAfter(length + 1, TIB, length, "Content-Length", String.valueOf(length)));
+        assert413BeforeAnyRead(declared(-1, 10, String.valueOf(length), r -> r.bodyStream(1024L)));
     }
 
     // FR-HTTP-038 AC-9: the classes this limit changed are Java 8 bytecode (major 52); the build's animalsnifferMain

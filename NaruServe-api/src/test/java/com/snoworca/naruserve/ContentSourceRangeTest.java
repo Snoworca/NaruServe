@@ -10,7 +10,12 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.snoworca.naruserve.ContentSourceApiTest.RecordingSource;
+import com.snoworca.naruserve.internal.DefaultRestApp;
+import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
+import com.snoworca.naruserve.testing.RecordingExchange;
+import com.snoworca.naruserve.testing.RecordingLogger;
+import com.snoworca.naruserve.testing.StubJsonCodec;
 import com.snoworca.naruserve.testing.TestApp;
 import java.io.File;
 import java.io.IOException;
@@ -214,6 +219,59 @@ public class ContentSourceRangeTest {
         assertEquals("4294967298", send(longRunning, "HEAD").header("Content-Length"));
         assertEquals("bytes 4294967297-4294967297/4294967298",
                 send(longRunning, "GET", "Range", "bytes=4294967297-").header("Content-Range"));
+    }
+
+    /** {@code length} bytes that exist only as a position, so that gigabytes are copied without being made. */
+    private static ContentSource virtual(long length) {
+        return new RecordingSource(length, MODIFIED, "\"virtual\"") {
+            @Override
+            public InputStream open(long offset) {
+                return new InputStream() {
+                    private long left = length - offset;
+
+                    @Override
+                    public int read() {
+                        return left == 0 ? -1 : (int) (left-- & 0);
+                    }
+
+                    @Override
+                    public int read(byte[] b, int off, int len) {
+                        assertTrue("asked for " + len + " bytes", len > 0);
+                        int n = left == 0 ? -1 : (int) Math.min(len, left);
+                        left -= Math.max(0, n);
+                        return n;
+                    }
+                };
+            }
+        };
+    }
+
+    private static void assertCopied(long expected, int status, long sourceLength, String... headers) {
+        RecordingLogger log = new RecordingLogger();
+        DefaultRestApp app = (DefaultRestApp) RestApp.builder().httpAdapter(new InMemoryHttpAdapter())
+                .jsonCodec(new StubJsonCodec()).logger(log).build();
+        app.get("/s", (req, res) -> res.file(virtual(sourceLength), TYPE));
+        app.freeze();
+        RecordingExchange ex = new RecordingExchange("GET", "/s", headers);
+        ex.keepBody = false;
+        app.dispatcher().handle(ex);
+        assertEquals(status, ex.status);
+        assertEquals(Collections.singletonList(String.valueOf(expected)), ex.committed("Content-Length"));
+        assertEquals("the length given to the engine", expected, ex.contentLength);
+        assertEquals("the bytes written", expected, ex.bodyBytes.get());
+        assertEquals("completed", 1, ex.finishes.get());
+        assertTrue(log.lines + " has no out=" + expected,
+                (String.join(" ", log.info()) + " ").contains(" out=" + expected + " "));
+    }
+
+    // CON-BUILD-023 AC-4, FR-STATIC-013 AC-7: the whole copy of ContentSourceLongRunningTest without its bytes, a
+    // length whose low 32 bits are negative as an int, and one whose copy passes exactly 4 GiB left
+    @Test(timeout = 60000)
+    public void con_BUILD_023_AC4_bodiesAndRangesBeyondIntAreCopiedInFull() {
+        assertCopied(4294967298L, 200, 4294967298L);
+        assertCopied(4294967297L, 206, 4294967298L, "Range", "bytes=1-");
+        assertCopied(3221225472L, 200, 3221225472L);
+        assertCopied(FIVE_GIB, 200, FIVE_GIB);
     }
 
     @Test
