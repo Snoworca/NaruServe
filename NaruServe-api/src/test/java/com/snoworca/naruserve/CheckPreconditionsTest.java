@@ -231,6 +231,18 @@ public class CheckPreconditionsTest {
         }
     }
 
+    // IR-HTTP-017 AC-8: a name that the file system cannot hold comes from the client and names no file
+    @Test
+    public void IR_HTTP_017_AC8_impossibleFileNameIsNoResource() {
+        String tooLong = new String(new char[5000]).replace('\0', 'n');
+        for (String name : new String[] {tooLong, "a\0b"}) {
+            File f = new File(tmp.getRoot(), name);
+            assertFalse(holds("PUT", f, "If-Match", "*"));
+            assertTrue(holds("PUT", f, "If-None-Match", "*"));
+            assertTrue(holds("PUT", f));
+        }
+    }
+
     // IR-HTTP-017 AC-8: a directory and a symbolic link are not missing although res.file refuses them, so
     // If-None-Match: * cannot overwrite them; res.file sends no tag for them, so a listed tag fails (AC-4)
     @Test
