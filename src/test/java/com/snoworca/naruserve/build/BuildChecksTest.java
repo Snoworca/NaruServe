@@ -27,11 +27,12 @@ import org.junit.Test;
 /**
  * Negative cases of the build checks, run through Gradle TestKit against one temp copy of the root build.
  * Each test adds files or appends to the copy's build.gradle; {@link #restore()} undoes that.
+ * LongRunningTestTaskTest drives the same copy through the package-private members.
  */
 public class BuildChecksTest {
 
     private static File root;
-    private static File work;
+    static File work;
     private static String pristineBuild;
     private final List<File> added = new ArrayList<>();
 
@@ -104,7 +105,7 @@ public class BuildChecksTest {
         }
     }
 
-    private void addSource(String path, String text) throws IOException {
+    void addSource(String path, String text) throws IOException {
         File file = new File(work, path);
         write(file, text);
         added.add(file);
@@ -115,7 +116,7 @@ public class BuildChecksTest {
     }
 
     /** Runs only the given tasks in the temp copy with the Gradle installation running the root build. */
-    private static GradleRunner runner(String... args) {
+    static GradleRunner runner(String... args) {
         List<String> arguments = new ArrayList<>(Arrays.asList(args));
         arguments.add("--console=plain");
         // Command-line flags beat ~/.gradle/gradle.properties, so a global configuration cache or build cache
