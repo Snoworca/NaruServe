@@ -22,6 +22,9 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import org.eclipse.jetty.server.Server;
+import org.eclipse.jetty.server.ServerConnector;
+import org.eclipse.jetty.server.handler.ContextHandlerCollection;
 import org.eclipse.jetty.servlet.ServletContextHandler;
 import org.eclipse.jetty.servlet.ServletHolder;
 import org.jspecify.annotations.Nullable;
@@ -205,6 +208,46 @@ public class ServletAbortConnectionTest {
             } finally {
                 web.after();
             }
+        }
+    }
+
+    // FR-STATIC-014 AC-10: the servlet in front lives in another context, which answers "/" itself, and started async
+    @Test(timeout = 60000)
+    public void FR_STATIC_014_AC10_aFailedLateSourceOfACrossContextForwardIsCut() throws Exception {
+        AtomicInteger others = new AtomicInteger();
+        ServletAdapter adapter = new ServletAdapter();
+        SharedApp.listen(adapter, app -> app.get("/late",
+                later(res -> res.file(source(150000, false), "text/plain"))));
+        ServletContextHandler own = new ServletContextHandler();
+        own.setContextPath("/app");
+        ServletHolder servlet = new ServletHolder(new NaruServeServlet(adapter, ""));
+        servlet.setAsyncSupported(true);
+        own.addServlet(servlet, "/*");
+        ServletContextHandler front = new ServletContextHandler();
+        front.setContextPath("/front");
+        ServletHolder forwarding = new ServletHolder(new HttpServlet() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            protected void service(HttpServletRequest req, HttpServletResponse res)
+                    throws ServletException, IOException {
+                req.startAsync();
+                req.getServletContext().getContext("/app").getRequestDispatcher("/late").forward(req, res);
+            }
+        });
+        forwarding.setAsyncSupported(true);
+        front.addServlet(forwarding, "/once");
+        front.addServlet(page(others, null), "/");
+        Server server = new Server(new InetSocketAddress("127.0.0.1", 0));
+        server.setHandler(new ContextHandlerCollection(own, front));
+        server.start();
+        try {
+            String text = get(((ServerConnector) server.getConnectors()[0]).getLocalPort(), "/front/once");
+            assertTrue(text.substring(0, Math.min(300, text.length())), text.startsWith("HTTP/1.1 200"));
+            assertFalse(isComplete200(text));
+            assertEquals("runs of the other servlet", 0, others.get());
+        } finally {
+            server.stop();
         }
     }
 
