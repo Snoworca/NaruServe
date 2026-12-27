@@ -207,6 +207,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     private final List<String> permitPrefixes;
     private final List<String> protectOnly;
     private final List<String> permitWebSockets;
+    private final BasicPaths basicPaths;
     private final boolean statelessAccess;
     private final UserStore users;
     /** The key source's key file when it is {@code KeySources.fromFile}; null otherwise (FR-IAM-015 doctor count). */
@@ -348,6 +349,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         }
         this.protectOnly = Collections.unmodifiableList(protect);
         this.permitWebSockets = Collections.unmodifiableList(new ArrayList<>(b.permitWebSockets));
+        this.basicPaths = b.basicPaths.paths(Arrays.asList(this.mountPath, this.adminPath));
         this.statelessAccess = b.statelessAccess;
         this.users = b.users != null ? b.users : new InMemoryUserStore();
         this.keyFile = b.keys instanceof KeySources.FileKey ? (KeySources.FileKey) b.keys : null;
@@ -2416,7 +2418,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         return lower;
     }
 
-    private static boolean underPrefix(String path, String prefix) {
+    static boolean underPrefix(String path, String prefix) {
         if (prefix.equals("/")) {
             return true;
         }
@@ -3230,6 +3232,11 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         return newPasswords;
     }
 
+    /** The paths of {@code .basicAuth(...)}; empty when it was not called. */
+    BasicPaths basicPaths() {
+        return basicPaths;
+    }
+
     /** The {@code .trustedOrigins(...)}, normalized ({@code scheme://host[:port]}). */
     Set<String> trustedOrigins() {
         return trustedOrigins;
@@ -3803,6 +3810,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         private final List<String> permitPrefixes = new ArrayList<>();
         private final List<String> protectOnly = new ArrayList<>();
         private final List<String> permitWebSockets = new ArrayList<>();
+        private final BasicPaths.Setting basicPaths = new BasicPaths.Setting();
         private boolean temporaryKey;
         private final List<String> pathViolations = new ArrayList<>();
         private final List<String> configViolations = new ArrayList<>();
@@ -4048,6 +4056,20 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             } else {
                 permitWebSockets.add(path);
             }
+            return this;
+        }
+
+        /**
+         * Accepts {@code Authorization: Basic} at each of {@code prefixes} and everything below it, for clients that
+         * know no other scheme (a WebDAV drive): the user name with an API key of that user as the password. Off
+         * unless called; repeated calls add prefixes. Needs {@code .apiKeys(store)}. The auth endpoints and protocol
+         * upgrades never accept Basic, also under {@code "/"}. {@link #build()} refuses a prefix that is not a plain
+         * absolute ASCII path, that lies in the auth mount path or whose every path is public. Express counterpart:
+         * {@code app.use('/dav', basicAuth({...}))} of express-basic-auth.
+         */
+        // @req IR-APIKEY-006
+        public Builder basicAuth(String... prefixes) {
+            basicPaths.add(prefixes);
             return this;
         }
 
@@ -4510,7 +4532,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             return this;
         }
 
-        private static String trimSlash(String p) {
+        static String trimSlash(String p) {
             return p.length() > 1 && p.endsWith("/") ? p.substring(0, p.length() - 1) : p;
         }
 
@@ -4551,7 +4573,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             return null;
         }
 
-        private static String quote(String s) {
+        static String quote(String s) {
             StringBuilder b = new StringBuilder("\"");
             for (int i = 0; i < s.length(); i++) {
                 char c = s.charAt(i);
@@ -4626,6 +4648,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             }
             seedPasswordPolicy(v, log);
             v.addAll(configViolations);
+            v.addAll(basicPaths.problems(apiKeys != null, mountPath, permitPrefixes, protectOnly));
             RefreshTokenStore refresh = refreshStore(v, log);
             LoginThrottle fileThrottle = fileThrottle(v, log);
             DeviceTrust fileTrust = fileDeviceTrust(v, log);
