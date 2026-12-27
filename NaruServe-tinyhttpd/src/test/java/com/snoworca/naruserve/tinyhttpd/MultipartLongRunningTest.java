@@ -15,7 +15,6 @@ import java.io.OutputStream;
 import java.lang.management.ManagementFactory;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.util.Random;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.CRC32;
 import org.junit.Rule;
@@ -93,18 +92,7 @@ public class MultipartLongRunningTest {
             out.write(ascii("POST /up HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n"
                     + "Content-Type: multipart/form-data; boundary=big\r\n"
                     + "Content-Length: " + (HEAD.length() + SIZE + TAIL.length()) + "\r\n\r\n" + HEAD));
-            byte[] block = new byte[1 << 16];
-            new Random(70).nextBytes(block);
-            long index = 0;
-            for (long left = SIZE; left > 0; index++) {
-                int n = (int) Math.min(block.length, left);
-                for (int i = 0; i < 8; i++) {
-                    block[i] = (byte) (index >>> (8 * i)); // no two blocks are equal, so a lost or moved one shows
-                }
-                sent.update(block, 0, n);
-                out.write(block, 0, n);
-                left -= n;
-            }
+            GeneratedBody.send(SIZE, 70, sent, (block, n) -> out.write(block, 0, n));
             out.write(ascii(TAIL));
             out.flush();
             return Http.readAll(s.getInputStream());

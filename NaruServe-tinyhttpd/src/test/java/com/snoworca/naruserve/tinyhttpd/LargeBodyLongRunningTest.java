@@ -17,7 +17,6 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.util.Random;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.CRC32;
 import org.junit.After;
@@ -120,15 +119,7 @@ public class LargeBodyLongRunningTest {
             OutputStream out = new BufferedOutputStream(s.getOutputStream(), 1 << 17);
             out.write(ascii("POST " + path + " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n"
                     + (chunked ? "Transfer-Encoding: chunked" : "Content-Length: " + length) + "\r\n\r\n"));
-            byte[] block = new byte[1 << 16];
-            new Random(38).nextBytes(block);
-            long index = 0;
-            for (long left = length; left > 0; index++) {
-                int n = (int) Math.min(block.length, left);
-                for (int i = 0; i < 8; i++) {
-                    block[i] = (byte) (index >>> (8 * i)); // no two blocks are equal, so a lost or moved one shows
-                }
-                sent.update(block, 0, n);
+            GeneratedBody.send(length, 38, sent, (block, n) -> {
                 if (chunked) {
                     out.write(ascii(Integer.toHexString(n) + "\r\n"));
                 }
@@ -136,8 +127,7 @@ public class LargeBodyLongRunningTest {
                 if (chunked) {
                     out.write(ascii("\r\n"));
                 }
-                left -= n;
-            }
+            });
             if (chunked) {
                 out.write(ascii("0\r\n\r\n"));
             }
