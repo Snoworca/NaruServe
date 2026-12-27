@@ -41,18 +41,20 @@ final class Preconditions {
 
     /**
      * {@link Request#checkPreconditions(File)}: the stat and tag of {@code res.file}. What exists but {@code res.file}
-     * refuses has no known tag.
+     * refuses has no known tag. A name that the file system cannot hold is a missing file.
      */
     // @req IR-HTTP-017 AC-7 AC-8
     static void check(Request req, File file) {
         long[] stat;
         try {
             stat = FileResourceResolver.forFile(file).stat(file.getName());
-        } catch (FileNotFoundException e) {
-            require(req, file.exists(), null, file.lastModified());
-            return;
         } catch (IOException e) {
-            throw new HttpException(500, null, e);
+            boolean exists = file.exists();
+            if (exists && !(e instanceof FileNotFoundException)) {
+                throw new HttpException(500, null, e);
+            }
+            require(req, exists, null, file.lastModified());
+            return;
         }
         require(req, true, FileResponder.etag(stat[0], stat[1]), stat[1]);
     }
