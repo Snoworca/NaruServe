@@ -17,6 +17,7 @@ object CallbackMatrix {
         Deferred.FailureHandler::class.java,
         ErrorMiddleware::class.java,
         ParamHandler::class.java,
+        ProgressListener::class.java,
         Configurer::class.java,
         ErrorHandler::class.java,
         LifecycleCallback::class.java,

@@ -229,6 +229,25 @@ class CallbackMatrixKotlinTest {
         assertEquals("ok", t.send("GET", "/watched").text())
     }
 
+    // IR-HTTP-018 AC-11: the 0.13.0 ProgressListener is a trailing lambda reached by an upload
+    @Test
+    fun `FR-KT-003 AC-3 m ProgressListener lambda hears of a body that was read`() {
+        val adapter = InMemoryHttpAdapter()
+        val t = TestApp.create(adapter)
+        val heard = ArrayList<Pair<Long, Long>>()
+        t.app().post("/upload") { req, res ->
+            req.onProgress { transferred, total ->
+                hit(ProgressListener::class.java)
+                heard += transferred to total
+            }
+            res.send(req.bodyStream().readBytes().size.toString())
+        }
+        t.start()
+        val upload = ClientRequest.of("POST", "/upload").header("Content-Length", "5").body("hello".toByteArray())
+        assertEquals("5", adapter.send(upload).text())
+        assertEquals(listOf(5L to 5L), heard)
+    }
+
     // CON-AUTH-004 AC-4: the auth callbacks as Kotlin lambdas, each reached through a request on the in-memory harness
     @Test
     fun `FR-KT-003 AC-3 j auth callback lambdas are reached by requests`() {

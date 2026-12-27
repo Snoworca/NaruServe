@@ -1,0 +1,72 @@
+package com.snoworca.naruserve.internal;
+
+import com.snoworca.naruserve.Request;
+import com.snoworca.naruserve.Response;
+import java.util.ArrayList;
+import java.util.List;
+import org.jspecify.annotations.NullMarked;
+
+/**
+ * The time of paced transfers under test: it stands still except that a wait passes at once and moves it by exactly
+ * the time asked for.
+ */
+@NullMarked
+public final class FakeTransferTime implements TransferTime {
+
+    private long now;
+    private long asked;
+    private final List<Long> waits = new ArrayList<>();
+    /** Runs at the start of every wait, on the waiting thread, before the time moves. */
+    public volatile Runnable onWait = () -> { };
+
+    /** Makes the transfers of both sides of one exchange use this time. */
+    public FakeTransferTime installOn(Request req, Response res) {
+        ((DefaultRequest) req).transferTime(this);
+        ((DefaultResponse) res).transferTime(this);
+        return this;
+    }
+
+    @Override
+    public synchronized long nanoTime() {
+        asked++;
+        return now;
+    }
+
+    @Override
+    public void await(Object monitor, long nanos) throws InterruptedException {
+        if (!Thread.holdsLock(monitor)) {
+            throw new IllegalMonitorStateException("a wait needs its monitor");
+        }
+        if (Thread.interrupted()) {
+            throw new InterruptedException();
+        }
+        onWait.run();
+        synchronized (this) {
+            waits.add(nanos);
+            now += nanos;
+        }
+    }
+
+    public synchronized void advance(long nanos) {
+        now += nanos;
+    }
+
+    /** The waits so far in nanoseconds, in order. */
+    public synchronized List<Long> waits() {
+        return new ArrayList<>(waits);
+    }
+
+    /** The sum of {@link #waits}. */
+    public synchronized long waited() {
+        long sum = 0;
+        for (long w : waits) {
+            sum += w;
+        }
+        return sum;
+    }
+
+    /** Whether anything read this time or waited on it. */
+    public synchronized boolean used() {
+        return asked > 0 || !waits.isEmpty();
+    }
+}
