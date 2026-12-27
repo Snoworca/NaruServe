@@ -1,0 +1,188 @@
+{
+ "findings": [
+  {
+   "id": "R1-1",
+   "verdict": "keep",
+   "title": "An etag() that contains a \"*\" list member is accepted, the source is opened and the invalid tag is sent as ETag",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "line_range": "146-149"
+   },
+   "description": "checkMetadata validates the tag by searching it as an If-None-Match list (matchesWeakly(singletonList(tag), tag)). A \"*\" member matches any tag, and only the exact string \"*\" is excluded, so every value with a standalone \"*\" member passes: *,\"a\" / abc, * / \"a\", * / ,* / a space before or after *. FR-STATIC-014 AC-6 requires IllegalArgumentException before the commit for everything that is not a complete entity tag. For *,\\r\\nX: 1 the check also passes; the exception comes only later from Response.header, after open(0) was called. The AC-6 test has \"*\" but no list with \"*\".",
+   "evidence": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true :NaruServe-api:test --tests '*ReviewProbeTest.starInAList' (probe: res.file(source with the bracketed tag); prints accepted/exception, ETag header, open calls)",
+    "output": "[*,\"a\"] accepted etag=*,\"a\" [open(0)]\n[abc, *] accepted etag=abc, * [open(0)]\n[*, abc] accepted etag=*, abc [open(0)]\n[,*] accepted etag=,* [open(0)]\n[ *] accepted etag= * [open(0)]\n[* ] accepted etag=*  [open(0)]\n[\"a\", *] accepted etag=\"a\", * [open(0)]\n[*,\\r\\nX: 1] IllegalArgumentException etag=null [open(0)]\nReviewProbeTest > starInAList FAILED",
+    "intent_output": "Every tag: IllegalArgumentException, no ETag, no open call (FR-STATIC-014 AC-6)"
+   },
+   "is_behavioral": true,
+   "suggested_fix": "Check the complete tag with the test Preconditions.check already uses (tagEnd(etag, 0) == etag.length()), extracted as one package-private method that both callers share, and add *,\"a\" and abc, * to the AC-6 test."
+  },
+  {
+   "id": "R1-2",
+   "verdict": "keep",
+   "title": "A File or static file with modification time -1 ms loses Last-Modified and its date conditions",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "line_range": "92, 179, 226, 328"
+   },
+   "description": "The shared Evaluation and answer use modified == -1 as \"not known\", but File responses pass the real File.lastModified(), for which -1 is the valid time 1969-12-31T23:59:59.999Z. Before the change such a file had Last-Modified (epoch second 0), 304 for If-Modified-Since and 206 for a date If-Range. Now it has no Last-Modified, 200 and 200, for res.file(File), res.download(File) and static files. FR-STATIC-013 and D-041 require unchanged file results. Only the exact value -1 is affected, so the impact is small.",
+   "evidence": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true :NaruServe-api:test --tests '*ReviewProbeTest.fileMtimeMinusOne' (probe: Files.setLastModifiedTime(-1 ms); GET, GET with If-Modified-Since epoch, GET with Range and If-Range epoch); then the same after git checkout 401c4c10 -- FileResponder.java DefaultResponse.java",
+    "output": "new code, FAILED:\n/f LM=null IMS=200 IfRange=200\n/d LM=null IMS=200 IfRange=200\n/s/a.txt LM=null IMS=200 IfRange=200",
+    "intent_output": "old code, passed:\n/f LM=Thu, 01 Jan 1970 00:00:00 GMT IMS=304 IfRange=206\n/d LM=Thu, 01 Jan 1970 00:00:00 GMT IMS=304 IfRange=206\n/s/a.txt LM=Thu, 01 Jan 1970 00:00:00 GMT IMS=304 IfRange=206"
+   },
+   "is_behavioral": true,
+   "suggested_fix": "Keep the unknown sentinel out of the file path, for example pass whether the time is known, or normalise a file time of -1 to 0 for the Evaluation only (same whole second under the old division), leaving the ETag computed from the raw value."
+  },
+  {
+   "id": "R1-3",
+   "verdict": "keep",
+   "title": "The AC-6 test passes when a module ships a ContentSource for the Storage Access Framework",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+    "line_range": "240-257"
+   },
+   "description": "The module scan only rejects a source file that contains both \"ContentSource\" and \"import android\". A class that uses fully qualified android names passes, so the test does not protect the clause \"no NaruServe module ships a ContentSource for Android's Storage Access Framework\" of IR-HTTP-016 AC-6. The product code itself meets the criterion.",
+   "evidence": {
+    "command": "Added NaruServe-logcat/src/main/java/com/snoworca/naruserve/logcat/SafContentSource.java (implements ContentSource over android.content.ContentResolver and android.net.Uri, fully qualified, no import), then ./gradlew -PtinyHttpdFromMaven=true :NaruServe-api:test --tests '*ContentSourceApiTest.IR_HTTP_016_AC6*' --rerun; the file was removed afterwards. The scan reads source text, so the added class was not compiled.",
+    "output": "BUILD SUCCESSFUL; <testsuite name=\"com.snoworca.naruserve.ContentSourceApiTest\" tests=\"1\" skipped=\"0\" failures=\"0\" errors=\"0\">",
+    "intent_output": "The test fails and names SafContentSource.java (IR-HTTP-016 AC-6)"
+   },
+   "is_behavioral": false,
+   "suggested_fix": "Reject any main source outside NaruServe-api that implements ContentSource, or match the text \"android.\" instead of \"import android\" in files that name ContentSource."
+  }
+ ],
+ "clean_code": [
+  {
+   "id": "C-1",
+   "principle": "DRY",
+   "location": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:138-150 and NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java:32-40",
+   "description": "checkMetadata repeats the entity-tag form check and the lastModified lower-bound check of Preconditions.check(Request, String, long), with other wording and a different, weaker tag algorithm. One shared validator would also remove R1-1."
+  },
+  {
+   "id": "C-2",
+   "principle": "Few function arguments",
+   "location": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:208-222",
+   "description": "send and answer each take seven parameters, and skip is meaningful only together with in (it is -1 and unused for a 416)."
+  },
+  {
+   "id": "C-3",
+   "principle": "Single responsibility",
+   "location": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java:303-385",
+   "description": "DefaultResponse grows to 1242 lines and gains the Answer callback interface, answer, attach, mimeType and answeredRequest, although the implementation note of IR-HTTP-016 asks for the new logic in a new class with DefaultResponse only delegating. It stays below the 1500-line limit."
+  }
+ ],
+ "coverage_rows": [
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/ContentSource.java",
+   "hunks_total": 1,
+   "anchors": [
+    "+ * <p>A response reads {@link #length}, {@link #lastModified} and {@link #etag} once each before it is committed. A value"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+   "hunks_total": 2,
+   "anchors": [
+    "+// @req IR-HTTP-016",
+    "+     * {@code Content-Disposition}. A null argument throws {@link NullPointerException} and a content type that is no"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "hunks_total": 10,
+   "anchors": [
+    "+import com.snoworca.naruserve.ContentSource;",
+    "+// @req IR-HTTP-016",
+    "+    /** As {@link #file(File)} for bytes that are not a file, with the given Content-Type. */",
+    "+    private void answerSource(ContentSource source, String type, @Nullable String disposition) {",
+    "-            req = new DefaultRequest(ex, headRequest ? Method.HEAD : method, Collections.<String, String>emptyMap());",
+    "+    /** Runs {@code answer}: missing content is a 404 and any other I/O failure a 500 for the error path. */",
+    "-            ResourceResolver r = FileResponder.tapped(FileResourceResolver.forFile(file), tap);",
+    "-            dropDisposition(disposition);",
+    "+            method = Method.valueOf(ex.methodToken());",
+    "+        return new DefaultRequest(ex, headRequest ? Method.HEAD : method, Collections.<String, String>emptyMap());"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "hunks_total": 20,
+   "anchors": [
+    "+import com.snoworca.naruserve.ContentSource;",
+    "+import java.io.ByteArrayInputStream;",
+    "+import java.util.Collections;",
+    "+import java.util.Objects;",
+    "+ * validators, the conditional 304 (If-None-Match before If-Modified-Since), one byte range (206 or 416) and If-Range,",
+    "+// @req FR-STATIC-013",
+    "+    /** The length of content whose size is not known. */",
+    "-        if (status == 200 && \"GET\".equals(method) && ifRangeHolds(req.header(\"If-Range\"), tag, seconds)) {",
+    "+            } catch (IOException | RuntimeException failure) {",
+    "+                throw failure;",
+    "+     * Answers {@code source} as {@code type}. The body is opened at the first byte of the answer and not at all for an",
+    "-            answer(req, res, in, status, range, length, tag, seconds, type, policy);",
+    "-            long @Nullable [] range, long length, String tag, long seconds, String type, @Nullable CachePolicy policy)",
+    "+        if (e.status == 304) {",
+    "+            res.header(\"Content-Range\", \"bytes */\" + e.length);",
+    "+                res.header(\"Content-Range\", \"bytes \" + e.range[0] + \"-\" + e.range[1] + \"/\" + e.length);",
+    "+            res.sendBody(e.status, in, skip, e.count());",
+    "-     * True for no If-Range, the current strong ETag, or a date whose whole seconds equal {@code modifiedSeconds}; a",
+    "+    static boolean ifRangeHolds(@Nullable String ifRange, @Nullable String etag, long modified) {",
+    "+        return d != Long.MIN_VALUE && modified != Preconditions.UNKNOWN_TIME && d / 1000 == modified / 1000;"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "+        assertTrue(ContentSource.class.getMethod(\"etag\").getAnnotatedReturnType().isAnnotationPresent(Nullable.class));"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceMetadataTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "+        for (String bad : new String[] {\"\", \"abc\", \"\\\"a\", \"w/\\\"a\\\"\", \"\\\"a\\\"b\\\"\", \"\\\"a\\r\\nX: 1\\\"\", \"*\", \"W/\", \"\\\"a\\\" \","
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "+            {\"GET\", \"206\", \"Range\", part, \"If-Range\", FILE_TAG}, {\"GET\", \"206\", \"Range\", part, \"If-Range\", LAST_MODIFIED},"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+   "hunks_total": 5,
+   "anchors": [
+    "+    // cache, file and download; IR-HTTP-014 AC-3 adds append, onAbort and relay with every earlier signature unchanged;",
+    "-                \"append(String,String)->Response\", \"onAbort(Runnable)->void\", \"relay(InputStream,long)->void\"),",
+    "+                \"ContentSource.etag[]#return\",",
+    "+                nullablePositions(Request.class, Response.class, ContentSource.class, UploadFile.class));",
+    "+    public void IR_HTTP_016_AC2_sourceOverloadsThrowByDefaultAndTheCoreOverridesThem() throws Exception { // IR-HTTP-016 AC-2"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "+    // close() is not overridden; the typed values and the String? of etag() show no platform type"
+   ]
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceLongRunningTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "+    private static void assertDelivered(int port, int status, long offset, String... headers) throws IOException {"
+   ]
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceSocketTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "+    public void FR_STATIC_014_AC4_unknownLengthIsChunkedForHttp11() throws IOException { // FR-STATIC-014 AC-4"
+   ]
+  }
+ ],
+ "summary": "Compared old and new FileResponder and DefaultResponse line by line (order of side effects, exceptions, retry, closing). Probes run: malformed tags with *; file time -1 ms on new and old code; open that throws FileNotFoundException, IOException, RuntimeException or returns null (404, 500, 500, 500, no validator or disposition headers left); sources shorter and longer than declared (never more than the declared bytes); abort while open runs (stream closed once); length 0 and Long.MAX_VALUE with ranges; an Android source hidden from the AC-6 scan. ContentSource*Test, HttpApiSurfaceTest and HttpApiKotlinTest pass, as do ContentSourceSocketTest, animalsnifferMain and ContentSourceLongRunningTest (9 s). Not run: the full build and the Servlet adapter with a ContentSource (code read only). FileResponder.java has 21 raw hunks; two are the same change, \"throw e;\" to \"throw failure;\", at different indentation, so they share one anchor to give the 20 distinct hunks."
+}

@@ -1,0 +1,87 @@
+> Task :NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-api:compileKotlin NO-SOURCE
+> Task :NaruServe-api:compileJava UP-TO-DATE
+> Task :NaruServe-api:processResources UP-TO-DATE
+> Task :NaruServe-api:classes UP-TO-DATE
+> Task :NaruServe-api:jar UP-TO-DATE
+> Task :NaruServe-api:compileTestFixturesKotlin NO-SOURCE
+> Task :NaruServe-api:compileTestFixturesJava UP-TO-DATE
+> Task :NaruServe-api:processTestFixturesResources NO-SOURCE
+> Task :NaruServe-api:testFixturesClasses UP-TO-DATE
+> Task :NaruServe-api:testFixturesJar UP-TO-DATE
+> Task :NaruServe-api:processTestResources UP-TO-DATE
+> Task :NaruServe-tinyhttpd:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-tinyhttpd:compileKotlin NO-SOURCE
+> Task :NaruServe-api:compileTestKotlin
+
+> Task :NaruServe-tinyhttpd:compileJava
+2 warnings
+
+> Task :NaruServe-api:compileTestJava
+> Task :NaruServe-api:testClasses
+
+> Task :NaruServe-api:test FAILED
+
+ContentSourceRangeTest > FR_STATIC_013_AC5_openIsNeverCalledForABodylessAnswer FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:174
+
+ContentSourceRangeTest > FR_STATIC_013_AC3_matchingConditionsGive304 FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:145
+
+ContentSourceRangeTest > FR_STATIC_013_AC6_offsetsBeyondTwoGibAreExact FAILED
+    java.lang.OutOfMemoryError at ContentSourceRangeTest.java:48
+
+ContentSourceRangeTest > FR_STATIC_013_AC4_theSourceIsOpenedAtTheFirstRequestedByte FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:160
+
+ContentSourceRangeTest > FR_STATIC_013_AC2_rangesOfASource FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:120
+
+ContentSourceRangeTest > FR_STATIC_013_AC1_sourceAndFileGiveTheSameAnswers FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:103
+
+9 tests completed, 6 failed
+
+> Task :NaruServe-tinyhttpd:processResources NO-SOURCE
+> Task :NaruServe-tinyhttpd:classes
+> Task :NaruServe-tinyhttpd:jar
+> Task :NaruServe-tinyhttpd:compileTestKotlin NO-SOURCE
+> Task :NaruServe-tinyhttpd:compileTestJava
+> Task :NaruServe-tinyhttpd:processTestResources NO-SOURCE
+> Task :NaruServe-tinyhttpd:testClasses
+
+> Task :NaruServe-tinyhttpd:longRunningTest
+
+ContentSourceLongRunningTest > FR_STATIC_013_AC7_moreThanFourGibArriveExactly FAILED
+    java.lang.AssertionError at ContentSourceLongRunningTest.java:93
+
+1 test completed, 1 failed
+
+> Task :NaruServe-tinyhttpd:longRunningTest FAILED
+
+[Incubating] Problems report is available at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':NaruServe-api:test'.
+> There were failing tests. See the report at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/NaruServe-api/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':NaruServe-tinyhttpd:longRunningTest'.
+> There were failing tests. See the report at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/NaruServe-tinyhttpd/build/reports/tests/longRunningTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+==============================================================================
+
+BUILD FAILED in 6s
+13 actionable tasks: 7 executed, 6 up-to-date

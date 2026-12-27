@@ -1,0 +1,116 @@
+{
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-8",
+ "wave": "wave-8",
+ "status": "complete",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-8",
+ "base_sha": "7f5c1d4a4e2d33c6e44bc283dbbddbbf069e9099",
+ "head_sha": "d26d0117817d2a10903d44aa22fe12f941e4c3a1",
+ "commits": [
+  {
+   "sha": "d30a02c463d1576e40fe4ef6dcfd5647f43b4a1a",
+   "subject": "test(auth): verify Basic as user name and API key with one uniform 401",
+   "req": "SEC-APIKEY-013",
+   "kind": "test"
+  },
+  {
+   "sha": "e05fb8a658c3fc301a0085d67a146065d87eb1c2",
+   "subject": "feat(auth): require the key owner's user name in a Basic credential",
+   "req": "SEC-APIKEY-013",
+   "kind": "implementation"
+  },
+  {
+   "sha": "99bcc0814758b0dc477ad6fc6de4272be90736a8",
+   "subject": "test(auth): start the 401 challenge with Basic on named paths only",
+   "req": "IR-FLOW-004",
+   "kind": "test"
+  },
+  {
+   "sha": "47121cc2251f42e310b6d78a23ede218415215b2",
+   "subject": "feat(auth): challenge for Basic where a named path accepts it",
+   "req": "IR-FLOW-004",
+   "kind": "implementation"
+  },
+  {
+   "sha": "76c3fe0ae065484a1e37fbeb9140722613d24c92",
+   "subject": "test(auth): refuse Basic writes from a foreign Origin in every transport mode",
+   "req": "SEC-FLOW-019",
+   "kind": "test"
+  },
+  {
+   "sha": "06ab62be55af5c789c6de6d167846ec79a763748",
+   "subject": "feat(auth): check the Origin of writes authenticated by Basic",
+   "req": "SEC-FLOW-019",
+   "kind": "implementation"
+  },
+  {
+   "sha": "d26d0117817d2a10903d44aa22fe12f941e4c3a1",
+   "subject": "test(auth): refuse malformed Basic values for their form, not their name",
+   "req": "SEC-APIKEY-013",
+   "kind": "review"
+  }
+ ],
+ "requirements": {
+  "landed": [
+   "SEC-APIKEY-013",
+   "IR-FLOW-004",
+   "SEC-FLOW-019"
+  ],
+  "failed": null,
+  "held": []
+ },
+ "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-8/.kiwi/deferred-srs-mutations.jsonl",
+ "reports": [],
+ "red_evidence": [
+  {
+   "req": "SEC-APIKEY-013",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCredentialsTest.java",
+   "red_output": "14 tests completed, 13 failed (a wrong user name was accepted, refusals had different messages); SEC_APIKEY_013_AC9_storeFailureIs503 was green before the implementation"
+  },
+  {
+   "req": "IR-FLOW-004",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicChallengeTest.java",
+   "red_output": "7 tests completed, 7 failed: /dav/a expected [Basic realm=\"NaruServe\", charset=\"UTF-8\", Bearer, ApiKey] but was [Bearer, ApiKey]"
+  },
+  {
+   "req": "SEC-FLOW-019",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicOriginTest.java",
+   "red_output": "8 tests completed, 8 failed: HEADER: user expected:<403> but was:<200>"
+  }
+ ],
+ "review_outcome": {
+  "status": "TASK_DONE",
+  "kept_findings": 0,
+  "rounds": 1,
+  "detail": "One independent read-only reviewer over base..06ab62b, not the kiwi-review-fix-loop skill: 0 blocking, 1 minor (AC-7 rows refused for the name, not the form), fixed in the review commit and checked with 4 decoder mutations, all killed.",
+  "not_rereviewed": [
+   "the test-only review commit"
+  ]
+ },
+ "skipped_steps": [
+  "kiwi-pm was loaded, but its kiwi-coder child ran inline in this worker; no pm-state or report files were written",
+  "kiwi-review-fix-loop was not run as a skill; replaced by one independent reviewer",
+  "one wrong expectation of SEC_APIKEY_013_AC3 (scopes of a stateless principal) was corrected in the implementation commit e05fb8a, not in a test commit"
+ ],
+ "intentionally_empty": null,
+ "design_refuted": [],
+ "srs_deltas": [
+  {
+   "req": "SEC-APIKEY-013",
+   "text": "No criterion says that an owner whose user name holds a colon can never use Basic: AC-2 splits at the first colon (RFC 7617), so the rest of the name becomes part of the password and the answer is 401. Candidate for the documentation requirement OPS-AUTH-035.",
+   "evidence": "SEC_APIKEY_013_AC2_firstColonAndNormalisedName: the name kim:x with a valid key is 401"
+  }
+ ],
+ "out_of_lease_paths": [],
+ "test_sufficiency": {
+  "gaps": 0,
+  "detail": "speckiwi coverage --tests --ids: uncited []"
+ },
+ "regression": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build --max-workers=2",
+  "tests": 4960,
+  "skipped": 0,
+  "failures": 0,
+  "exit_code": 0
+ },
+ "bootstrap": "not-applicable"
+}

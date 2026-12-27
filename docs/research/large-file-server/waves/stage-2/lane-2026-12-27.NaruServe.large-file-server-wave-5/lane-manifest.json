@@ -1,0 +1,197 @@
+{
+  "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-5",
+  "wave": "wave-5",
+  "status": "complete",
+  "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-5",
+  "base_sha": "b55c89947ece1e96e846054d5399e81a415bed30",
+  "head_sha": "32f918cb174613fc7592b23754a0defcd019f3f9",
+  "commits": [
+    {
+      "sha": "231f7acb155fd0108caf5bc4cc87a6862e7eafda",
+      "subject": "test(app): rawBodyLimit accepts up to 1 TiB, jsonLimit and formLimit keep 1 GiB",
+      "req": "IR-APP-010",
+      "kind": "test"
+    },
+    {
+      "sha": "4cbb69f899bae4615f97ca31af63c3a7f93a2903",
+      "subject": "feat(app): accept rawBodyLimit up to 1 TiB",
+      "req": "IR-APP-010",
+      "kind": "implementation"
+    },
+    {
+      "sha": "383b6b582fe3a5faf2d056653e2ead23331cf24e",
+      "subject": "test(http): bodyStream limits up to 1 TiB and bodies beyond 1 GiB and 4 GiB",
+      "req": "FR-HTTP-038",
+      "kind": "test"
+    },
+    {
+      "sha": "45a91d85b3b3f95353966ea341d19628b3620517",
+      "subject": "feat(http): accept bodyStream limits up to 1 TiB",
+      "req": "FR-HTTP-038",
+      "kind": "implementation"
+    },
+    {
+      "sha": "be8ebb18eb4530424329b54c49c50a4bb951dedd",
+      "subject": "test(proxy): bodyLimit up to 1 TiB and uploads longer than 1 GiB through a mount",
+      "req": "FR-PROXY-023",
+      "kind": "test"
+    },
+    {
+      "sha": "6030c5d8a7f7ea9e09dd6aec47b0e6c49221a682",
+      "subject": "feat(proxy): accept bodyLimit up to 1 TiB",
+      "req": "FR-PROXY-023",
+      "kind": "implementation"
+    },
+    {
+      "sha": "b212dbe29ea3ee8a61de70f62063fd3ac15740aa",
+      "subject": "test(multipart): maxFileSize and maxRequestSize accept up to 1 TiB",
+      "req": "IR-MULTIPART-003",
+      "kind": "test"
+    },
+    {
+      "sha": "31481834b3cb4a95f3e59bf67bb2ad757570d1be",
+      "subject": "feat(multipart): accept maxFileSize and maxRequestSize up to 1 TiB",
+      "req": "IR-MULTIPART-003",
+      "kind": "implementation"
+    },
+    {
+      "sha": "7284cda3cd153efc263640e0898f0338df96751b",
+      "subject": "test(docs): read TiB values of the defaults table",
+      "req": "IR-MULTIPART-003",
+      "kind": "test"
+    },
+    {
+      "sha": "4a096390f12b8001016f0d39a76e5720b5d03550",
+      "subject": "docs(multipart): state the 1 TiB maximum in the defaults table",
+      "req": "IR-MULTIPART-003",
+      "kind": "implementation"
+    },
+    {
+      "sha": "fe655505be2480d7c98839420e918b679f6b7c60",
+      "subject": "test(http): check in= beyond the int range in the default build",
+      "req": "FR-HTTP-038",
+      "kind": "review"
+    },
+    {
+      "sha": "32f918cb174613fc7592b23754a0defcd019f3f9",
+      "subject": "test(proxy): show that the raised limit is the one in force, and relay more than 4 GiB",
+      "req": "FR-PROXY-023",
+      "kind": "review"
+    }
+  ],
+  "requirements": {
+    "landed": [
+      "IR-APP-010",
+      "FR-HTTP-038",
+      "FR-PROXY-023",
+      "IR-MULTIPART-003"
+    ],
+    "failed": null,
+    "held": []
+  },
+  "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-5/.kiwi/deferred-srs-mutations.jsonl",
+  "reports": [],
+  "red_evidence": [
+    {
+      "req": "IR-APP-010",
+      "test": "RawBodyLimitTest, RawBodyLimitKotlinTest",
+      "red_output": "14 tests, 3 failed: AC-1 IllegalArgumentException at RawBodyLimitTest:164, AC-2 ComparisonFailure, Kotlin AC-1. AC-3 and AC-4 were green (unchanged behaviour)."
+    },
+    {
+      "req": "FR-HTTP-038",
+      "test": "RequestBodyStreamLimitsTest, LargeBodyLongRunningTest",
+      "red_output": "21 tests, 5 failed (AC-1 twice, AC-2, AC-3, AC-4/AC-5); long-running 5 of 5 failed. AC-9 was green (unchanged behaviour)."
+    },
+    {
+      "req": "FR-PROXY-023",
+      "test": "ProxyOptionsTest, ProxyRequestBodyTest, ProxyDocsKotlinTest, ProxyLargeBodyLongRunningTest",
+      "red_output": "104 tests, 5 failed (AC-1, AC-3 defaults, AC-7, the FR-PROXY-002 range test, ProxyDocsKotlinTest); long-running 2 of 3 failed. AC-2, AC-5, AC-8 and the two AC-3 body tests were green."
+    },
+    {
+      "req": "IR-MULTIPART-003",
+      "test": "MultipartApiTest",
+      "red_output": "43 tests, 2 failed (AC-1, AC-2). AC-3 and AC-4 were green (unchanged behaviour)."
+    },
+    {
+      "req": "IR-MULTIPART-003",
+      "test": "WaveSixDocsTest.defaultsMatchCode",
+      "red_output": "first full build, at 3148183: maxFileSize accepted a value above its documented maximum 4294967296. Fixed by 7284cda and 4a09639."
+    }
+  ],
+  "review_outcome": {
+    "status": "TASK_DONE",
+    "kept_findings": 0,
+    "rounds": 1,
+    "fixed": [
+      "F1 defaults.md rows",
+      "F2 exact raised bodyLimit reaches the backend",
+      "F3 in= beyond int in the default build",
+      "R1 proxy upload over 4 GiB",
+      "C1",
+      "C3",
+      "C6"
+    ],
+    "declared_limits": [
+      "R2: no single file part above 4 GiB was run, only read; the reviewer placed that test in a later wave (CON-BUILD-023 AC-3)"
+    ],
+    "clean_code_not_changed": [
+      "C2: test socket client similar in two modules that share no test code",
+      "C4: class-file major check written in two modules",
+      "C5: limit constants and range check live in LimitedInputStream"
+    ],
+    "notes": "One reviewer subagent on b55c899..3148183. The fixes after it (7284cda, 4a09639, fe65550, 32f918c) had no second review round. F2 and F3 tests were run against mutants of the code and failed there; the mutants were reverted."
+  },
+  "steps_skipped": [
+    "kiwi-coder subagent, TDD verifier and in-run reviewer: implementation was done inline in this worker",
+    "kiwi-pm state and report files",
+    "second review round after the fixes"
+  ],
+  "intentionally_empty": null,
+  "design_refuted": [],
+  "srs_deltas": [
+    {
+      "id": "IR-MULTIPART-003",
+      "kind": "note",
+      "text": "Its notes name only MultipartApiTest, but WaveSixDocsTest.defaultsMatchCode ties the two upload rows of docs/api/defaults.md to the code, so the rows had to change with it. This lands part of OPS-MULTIPART-002 AC-2.",
+      "evidence": "first full build at 3148183: 1 failure"
+    },
+    {
+      "id": "DW-1",
+      "kind": "note",
+      "text": "Criteria that restate unchanged behaviour (IR-APP-010 AC-3, AC-4; FR-HTTP-038 AC-9; FR-PROXY-023 AC-2, part of AC-3, AC-5, AC-8; IR-MULTIPART-003 AC-3, AC-4) could not be red before the implementation.",
+      "evidence": "red_evidence"
+    }
+  ],
+  "out_of_lease_paths": [
+    {
+      "path": "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyDocsKotlinTest.kt",
+      "reason": "pinned the old bodyLimit maximum of the class"
+    },
+    {
+      "path": "docs/api/defaults.md",
+      "reason": "the build compares the two upload rows with the code"
+    },
+    {
+      "path": "docs/api/en/defaults.md",
+      "reason": "English mirror of the same rows"
+    },
+    {
+      "path": "src/test/java/com/snoworca/naruserve/docs/WaveFiveDocsTest.java",
+      "reason": "its table value parser did not know TiB"
+    }
+  ],
+  "test_sufficiency": {
+    "gaps": 0,
+    "detail": "speckiwi coverage --tests --ids for the four requirements at 32f918c: passed, all 25 criteria cited"
+  },
+  "regression": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true build --max-workers=2 --continue",
+    "tests": 4947,
+    "failures": 0,
+    "exit_code": 0,
+    "head": "32f918c",
+    "earlier_runs": "at 3148183: 1 failure (WaveSixDocsTest.defaultsMatchCode); at 4a09639: green",
+    "long_running": ":NaruServe-proxy:longRunningTest and :NaruServe-tinyhttpd:longRunningTest passed on the content of 32f918c, before it was committed"
+  },
+  "bootstrap": "not-applicable"
+}

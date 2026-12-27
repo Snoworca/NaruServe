@@ -1,0 +1,198 @@
+{
+  "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-4",
+  "wave": "wave-4",
+  "status": "complete",
+  "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-4",
+  "base_sha": "f797dfa1f7fa3730ef049ea14aa051ec5d775a8d",
+  "head_sha": "6553b595176750e981dfa1c3e4e3f9877e837779",
+  "commits": [
+    {
+      "sha": "388024047f55f7cb3d4e90844e03c12aab0cdc6d",
+      "subject": "test(api): HttpAdapter.isSecure and AppFactory.create(HttpAdapter) as add-only SPI",
+      "req": "IR-HTTP-015",
+      "kind": "test"
+    },
+    {
+      "sha": "0089f5e740fb16a9f11112e174352a734578989d",
+      "subject": "feat(api): let an adapter report TLS and a bootstrap provider take an adapter",
+      "req": "IR-HTTP-015",
+      "kind": "implementation"
+    },
+    {
+      "sha": "69da2177fff8c1da4b8a88e8a41ba08c91c48ee6",
+      "subject": "test(tinyhttpd): TLS constructor of the adapter on one listener",
+      "req": "FR-ENGINE-015",
+      "kind": "test"
+    },
+    {
+      "sha": "26a9972e7166ca1ddc9e73b94996016602f9efac",
+      "subject": "test(tinyhttpd): HTTPS, WSS and SSE over real TLS sockets",
+      "req": "FR-ENGINE-016",
+      "kind": "test"
+    },
+    {
+      "sha": "436300b35584029136c059abe224fd77de04f18b",
+      "subject": "test(tinyhttpd): PROD auth over a TLS listener",
+      "req": "SEC-FLOW-017",
+      "kind": "test"
+    },
+    {
+      "sha": "0636df51e2deb454209ec23e44cb7e6d0b1fc7a7",
+      "subject": "feat(tinyhttpd): serve TLS through TinyHttpdAdapter(TlsConfig)",
+      "req": "FR-ENGINE-015,FR-ENGINE-016,SEC-FLOW-017",
+      "kind": "implementation"
+    },
+    {
+      "sha": "73cdcdabddb191df39e903e4cb26b2cbd184a93b",
+      "subject": "test(build): admit only the exact TLS defaults in the SPI checkpoint",
+      "req": "IR-HTTP-015",
+      "kind": "test"
+    },
+    {
+      "sha": "6553b595176750e981dfa1c3e4e3f9877e837779",
+      "subject": "refactor(test): share raw response, checkout root and class file helpers",
+      "req": "IR-HTTP-015,FR-ENGINE-015,FR-ENGINE-016",
+      "kind": "review"
+    }
+  ],
+  "requirements": {
+    "landed": [
+      "IR-HTTP-015",
+      "FR-ENGINE-015",
+      "FR-ENGINE-016",
+      "SEC-FLOW-017"
+    ],
+    "failed": null,
+    "held": []
+  },
+  "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-4/.kiwi/deferred-srs-mutations.jsonl",
+  "reports": [
+    "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-4/.kiwi/review/review-1.json",
+    "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-4/.kiwi/review/review-2.json"
+  ],
+  "red_evidence": [
+    {
+      "req": "IR-HTTP-015",
+      "test": "TlsSpiKotlinTest (compile)",
+      "red_output": "TlsSpiKotlinTest.kt:32 Unresolved reference 'isSecure'; :35 Too many arguments for 'fun create()'"
+    },
+    {
+      "req": "IR-HTTP-015",
+      "test": "AC-1, AC-2, AC-5 against a wrong-behaviour stub (reverted)",
+      "red_output": "AssertionError at HttpAdapterSpiTest:945, HttpAdapterSpiTest:969, TlsSpiKotlinTest:33; AC-3, AC-4 and the class-file part of AC-5 were red only by the compile failure"
+    },
+    {
+      "req": "IR-HTTP-015",
+      "test": "ServletBuildTest.originalSpiDeclarationsAndIsolationSurviveOptionalLifetimeHooks",
+      "red_output": "ComparisonFailure at ServletBuildTest.java:126 in the first full build, after the implementation; the guard was then extended"
+    },
+    {
+      "req": "FR-ENGINE-015",
+      "test": "TlsAdapterKotlinTest (compile)",
+      "red_output": "TlsAdapterKotlinTest.kt:21 Too many arguments for constructor"
+    },
+    {
+      "req": "FR-ENGINE-015",
+      "test": "AC-2, AC-3, AC-4, AC-6, AC-8 against a constructor that ignores tls (reverted)",
+      "red_output": "AssertionError at TlsAdapterTest:103, :123, :168, :225 and TlsAdapterKotlinTest:22; AC-1, AC-5, AC-7 and the class-file part of AC-8 were red only by the compile failure"
+    },
+    {
+      "req": "FR-ENGINE-016",
+      "test": "AC-1..AC-4 against the same stub",
+      "red_output": "SSLException at TlsSocketTest:107, :133, :186, :206 (twice); AC-5 was red only by the compile failure"
+    },
+    {
+      "req": "SEC-FLOW-017",
+      "test": "AC-1..AC-3 against the same stub",
+      "red_output": "SSLException at TlsAuthSocketTest:93, :134, :152; AC-4 (plain HTTP still refused) was red only by the compile failure"
+    }
+  ],
+  "review_outcome": {
+    "status": "TASK_DONE",
+    "kept_findings": 0,
+    "rounds": 2,
+    "clean_code_fixed": 3,
+    "clean_code_unresolved": [
+      "AdapterSurfaceTest.moduleRoot() returns the checkout root (name)",
+      "HttpAdapterSpiTest.checkoutRoot() duplicates it (copy predates the wave)",
+      "ServletBuildTest: two older tests spell out the pattern of assertOnlyOptionalDefaultAdmitted"
+    ]
+  },
+  "intentionally_empty": null,
+  "design_refuted": [],
+  "srs_deltas": [],
+  "out_of_lease_paths": [
+    {
+      "path": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TestCertificates.java",
+      "reason": "moved here from the NaruServe-proxy tests, as the FR-ENGINE-016 implementation note asks (move, not copy); the leased NaruServe-tinyhttpd TestCertificates.java was therefore not created"
+    },
+    {
+      "path": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/TestCertificates.java",
+      "reason": "removed by that move"
+    },
+    {
+      "path": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/GatewayEndToEndTest.java",
+      "reason": "import line of the moved TestCertificates"
+    },
+    {
+      "path": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyApiTest.java",
+      "reason": "import line of the moved TestCertificates"
+    },
+    {
+      "path": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyTrustCertificatesTest.java",
+      "reason": "import line of the moved TestCertificates"
+    },
+    {
+      "path": "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyDocsKotlinTest.kt",
+      "reason": "import line of the moved TestCertificates"
+    },
+    {
+      "path": "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyTrustCertificatesKotlinTest.kt",
+      "reason": "import line of the moved TestCertificates"
+    },
+    {
+      "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/RawWebSocketClient.java",
+      "reason": "over(Socket, request): the existing client on a TLS socket for WSS"
+    },
+    {
+      "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/spi/TlsSpiKotlinTest.kt",
+      "reason": "IR-HTTP-015 AC-5 needs a Kotlin test"
+    },
+    {
+      "path": "NaruServe-tinyhttpd/src/test/kotlin/com/snoworca/naruserve/tinyhttpd/TlsAdapterKotlinTest.kt",
+      "reason": "FR-ENGINE-015 AC-8 needs a Kotlin test"
+    },
+    {
+      "path": "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/package-info.java",
+      "reason": "its boundary statement had become false"
+    },
+    {
+      "path": "src/test/java/com/snoworca/naruserve/build/ServletBuildTest.java",
+      "reason": "its SPI checkpoint against f7da71d failed on the two additions; it now admits exactly these defaults and has rejection cases"
+    },
+    {
+      "path": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TestSupport.java",
+      "reason": "classFileMajorVersion helper shared by two tests (review clean-code fix)"
+    }
+  ],
+  "test_sufficiency": {
+    "gaps": 0,
+    "detail": "speckiwi coverage --tests --ids for the four requirements: passed, no gaps"
+  },
+  "regression": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true build --continue --max-workers=2",
+    "tests": 4954,
+    "failures": 0,
+    "exit_code": 0,
+    "earlier_runs": "first full build: 1 failure (ServletBuildTest SPI checkpoint), fixed in 73cdcda; no timing failure in any run"
+  },
+  "skipped_steps": [
+    "kiwi-coder child not spawned: the kiwi-pm work was done inline",
+    "no independent TDD verifier",
+    "no kiwi-pm or review session state files",
+    "review fixes made inline instead of by a fixer subagent",
+    "check_review_round not called",
+    "one implementation commit carries FR-ENGINE-015, FR-ENGINE-016 and SEC-FLOW-017: the last two needed no production change of their own"
+  ],
+  "bootstrap": "not-applicable"
+}

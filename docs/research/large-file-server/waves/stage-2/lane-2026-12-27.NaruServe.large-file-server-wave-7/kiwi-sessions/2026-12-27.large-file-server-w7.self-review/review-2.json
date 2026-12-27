@@ -1,0 +1,79 @@
+{
+ "resolved_findings": [
+  {
+   "id": "R1-1",
+   "resolved": true,
+   "evidence": "isEntityTag compared with the independent pattern (?:W/)?\"[\\x21\\x23-\\x7E\\x80-\\xFF]*\": all 6725601 strings up to length 8 over {\" W / * , space a}, 0 differences (20312 accepted); all 1508598 strings up to length 5 over 17 characters adding w, TAB, CR, LF, 0x7F, 0x80, 0xFF, U+0100, U+D55C and backslash, 0 differences; all 2801 strings up to length 4 through res.file, 0 differences, each refused tag giving 500 without ETag. FR_STATIC_014_AC6 fails with the round 1 FileResponder and passes at HEAD."
+  },
+  {
+   "id": "R1-2",
+   "resolved": true,
+   "evidence": "File at mtime -1 ms: Last-Modified is the epoch, If-Modified-Since epoch gives 304, If-Range epoch gives 206. 648 answers (9 mtimes from -1500 to 1700000000123, res.file, res.download and static mount, GET and HEAD, 12 header sets) are identical to baseline 401c4c10. FR_STATIC_013_AC8_aFileModifiedAtMinusOneKeepsItsDate was not skipped, fails with the round 1 FileResponder and passes at HEAD."
+  },
+  {
+   "id": "R1-3",
+   "resolved": true,
+   "evidence": "A SafContentSource in NaruServe-logcat naming android.net.Uri and android.content.ContentResolver fully qualified, and one with import android.net.Uri, each make IR_HTTP_016_AC6_coreNamesNoAndroidType fail; without the file it passes."
+  }
+ ],
+ "findings": [
+  {
+   "id": "R2-1",
+   "verdict": "keep",
+   "title": "The new Android scan no longer catches androidx names, which the round 1 scan caught",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+    "line_range": "255-255"
+   },
+   "description": "Low severity, test only; the shipped code is not wrong. The old check, contains(\"import android\"), also matched \"import androidx\". The new pattern \\bandroid\\.[a-z] needs a dot right after \"android\", so it does not. androidx.documentfile.provider.DocumentFile is the AndroidX wrapper of the Storage Access Framework, so a module source that names ContentSource and reaches SAF only through that type now passes the guard of IR-HTTP-016 AC-6 (no module ships a ContentSource for the Storage Access Framework). A source that also names an android.* type, such as ContentResolver, is still caught.",
+   "evidence": {
+    "command": "Added NaruServe-logcat/src/main/java/com/snoworca/naruserve/logcat/SafContentSource.java (abstract, implements ContentSource, import androidx.documentfile.provider.DocumentFile, a DocumentFile field), then ./gradlew -PtinyHttpdFromMaven=true :NaruServe-api:test --tests '*ContentSourceApiTest.IR_HTTP_016_AC6*' --rerun, at HEAD and again with ContentSourceApiTest.java of 189a2370. The file was removed afterwards. The scan reads source text, so the added class was not compiled.",
+    "output": "HEAD: rc=0, the test passes. Test of 189a2370: rc=1, IR_HTTP_016_AC6_coreNamesNoAndroidType FAILED, AssertionError at ContentSourceApiTest.java:255.",
+    "intent_output": "The test fails at HEAD too, as it did with the round 1 scan."
+   },
+   "is_behavioral": false,
+   "suggested_fix": "Match both prefixes: code.matches(\"(?s).*\\\\bandroidx?\\\\.[a-z].*\")."
+  }
+ ],
+ "clean_code": [],
+ "coverage_rows": [
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "hunks_total": 7,
+   "anchors": [
+    "    /** The time of content without one. Not -1, the value of a source, because a file may carry that time. */",
+    "        Evaluation e = new Evaluation(req, length, modified == Preconditions.UNKNOWN_TIME ? NO_TIME : modified, tag);",
+    "        if (tag != null && !isEntityTag(tag)) {",
+    "    /**",
+    "            return ims != Long.MIN_VALUE && modified != NO_TIME && ims / 1000 >= modified / 1000;",
+    "        if (e.modified != NO_TIME) {",
+    "        return d != Long.MIN_VALUE && modified != NO_TIME && d / 1000 == modified / 1000;"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "                assertFalse(f.toString(), code.contains(\"ContentSource\") && code.matches(\"(?s).*\\\\bandroid\\\\.[a-z].*\"));"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceMetadataTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "            \"\\\"a\\\",\\\"b\\\"\", \"*,\\\"a\\\"\", \"\\\"a\\\", *\", \"abc, *\", \"\\\"a b\\\"\", \"W/W/\\\"a\\\"\", \"\\\"\\uD55C\\\"\"}) {",
+    "        for (String good : new String[] {\"\\\"a\\\"\", \"\\\"\\\"\", \"W/\\\"a\\\"\", \"\\\"a,b\\\"\", \"\\\"*\\\"\", \"\\\"a,*,b\\\"\"}) {"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java",
+   "hunks_total": 3,
+   "anchors": [
+    "import java.nio.file.attribute.FileTime;",
+    "import org.junit.Assume;",
+    "    // -1 means an unknown time for a source only: a file may really have been modified then."
+   ]
+  }
+ ],
+ "summary": "R1-1, R1-2 and R1-3 are resolved by execution. One new low-severity finding, in the test only: the Android scan lost androidx. No functional defect found in FileResponder; file answers equal the baseline in 648 probed cases. At HEAD the ContentSource, file, static, precondition and API surface tests of NaruServe-api pass; the full build and the socket tests were not run."
+}

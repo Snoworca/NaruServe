@@ -1,0 +1,5 @@
+e: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt:290:57 Unresolved reference 'ContentSource'.
+e: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt:291:13 'length' overrides nothing.
+e: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt:292:13 'lastModified' overrides nothing.
+e: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt:293:13 'etag' overrides nothing.
+e: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt:294:13 'open' overrides nothing.

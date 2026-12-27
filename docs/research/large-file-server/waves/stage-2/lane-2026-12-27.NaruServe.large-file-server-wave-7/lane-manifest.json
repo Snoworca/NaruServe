@@ -1,0 +1,273 @@
+{
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-7",
+ "wave": "wave-7",
+ "status": "complete",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-7",
+ "base_sha": "401c4c10f6be8a25c6fb745ef5b632c330970bea",
+ "head_sha": "3b616c7ca28c5d6f2092c053c0a33bbfb802325e",
+ "commits": [
+  {
+   "sha": "82bd10633bbccd80a19a2ac4e213a67ccc021279",
+   "subject": "test(api): ContentSource and the Response overloads that send one",
+   "req": "IR-HTTP-016",
+   "kind": "test"
+  },
+  {
+   "sha": "5940ea0fe86c3bc7b7c88c2b20516cba54ec66c1",
+   "subject": "feat(api): send a ContentSource with res.file and res.download",
+   "req": "IR-HTTP-016",
+   "kind": "implementation"
+  },
+  {
+   "sha": "4940e00c53f4a96e81c774a7833960c21a5cda8f",
+   "subject": "test(api): ranges and conditions of a ContentSource response",
+   "req": "FR-STATIC-013",
+   "kind": "test"
+  },
+  {
+   "sha": "2a9b27f318ad784fbd5da6aa0ef8f75c73cb2b9b",
+   "subject": "test(api): give the Kotlin sample source an entity tag",
+   "req": "FR-STATIC-013",
+   "kind": "test"
+  },
+  {
+   "sha": "9778547a508dbbae8688bb1c2245a7a2e2b4f6b9",
+   "subject": "feat(api): evaluate ranges and conditions of a ContentSource like a file",
+   "req": "FR-STATIC-013",
+   "kind": "implementation"
+  },
+  {
+   "sha": "562e69cb03761aefda30ba09f7a2ca0da33b5a8c",
+   "subject": "test(api): unknown and invalid ContentSource metadata",
+   "req": "FR-STATIC-014",
+   "kind": "test"
+  },
+  {
+   "sha": "189a2370aa533eb7420aabfe0b3b6d7b91604168",
+   "subject": "feat(api): check ContentSource metadata and answer unknown values without them",
+   "req": "FR-STATIC-014",
+   "kind": "implementation"
+  },
+  {
+   "sha": "29f7bff79db15d8ec9bdbd4c50fdac71fa73b2bf",
+   "subject": "test(api): refuse a tag list with a star and strengthen the Android scan",
+   "req": "FR-STATIC-014",
+   "kind": "test"
+  },
+  {
+   "sha": "efde70277d4e6cd62a5af0f5f1eb502800f54915",
+   "subject": "test(api): a file modified at -1 ms keeps its date",
+   "req": "FR-STATIC-013",
+   "kind": "test"
+  },
+  {
+   "sha": "7e9aac8957d8b78193a7528c7e3d8aa688f0a3df",
+   "subject": "fix(api): refuse a star in a source tag and keep the date of a file at -1 ms",
+   "req": "FR-STATIC-014",
+   "kind": "implementation"
+  },
+  {
+   "sha": "3b616c7ca28c5d6f2092c053c0a33bbfb802325e",
+   "subject": "test(api): the Android scan also finds androidx names",
+   "req": "IR-HTTP-016",
+   "kind": "review"
+  }
+ ],
+ "requirements": {
+  "landed": [
+   "IR-HTTP-016",
+   "FR-STATIC-013",
+   "FR-STATIC-014"
+  ],
+  "failed": null,
+  "held": []
+ },
+ "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/deferred-srs-mutations.jsonl",
+ "reports": [
+  "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-7/lanes/w7s2l3/reports/pm-20261227.md",
+  "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-7/lanes/w7s2l3/",
+  "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/sessions/2026-12-27.large-file-server-w7.self-review/"
+ ],
+ "red_evidence": [
+  {
+   "req": "FR-STATIC-013",
+   "test": "FR_STATIC_013_AC5_openIsNeverCalledForABodylessAnswer",
+   "red_output": "ContentSourceRangeTest > FR_STATIC_013_AC5_openIsNeverCalledForABodylessAnswer FAILED java.lang.AssertionError at ContentSourceRangeTest.java:189"
+  },
+  {
+   "req": "FR-STATIC-013",
+   "test": "FR_STATIC_013_AC3_matchingConditionsGive304",
+   "red_output": "ContentSourceRangeTest > FR_STATIC_013_AC3_matchingConditionsGive304 FAILED java.lang.AssertionError at ContentSourceRangeTest.java:160"
+  },
+  {
+   "req": "FR-STATIC-013",
+   "test": "FR_STATIC_013_AC6_offsetsBeyondTwoGibAreExact",
+   "red_output": "ContentSourceRangeTest > FR_STATIC_013_AC6_offsetsBeyondTwoGibAreExact FAILED java.lang.AssertionError at ContentSourceRangeTest.java:198"
+  },
+  {
+   "req": "FR-STATIC-013",
+   "test": "FR_STATIC_013_AC4_theSourceIsOpenedAtTheFirstRequestedByte",
+   "red_output": "ContentSourceRangeTest > FR_STATIC_013_AC4_theSourceIsOpenedAtTheFirstRequestedByte FAILED java.lang.AssertionError at ContentSourceRangeTest.java:175"
+  },
+  {
+   "req": "FR-STATIC-013",
+   "test": "FR_STATIC_013_AC2_rangesOfASource",
+   "red_output": "ContentSourceRangeTest > FR_STATIC_013_AC2_rangesOfASource FAILED java.lang.AssertionError at ContentSourceRangeTest.java:135"
+  },
+  {
+   "req": "FR-STATIC-013",
+   "test": "FR_STATIC_013_AC1_sourceAndFileGiveTheSameAnswers",
+   "red_output": "ContentSourceRangeTest > FR_STATIC_013_AC1_sourceAndFileGiveTheSameAnswers FAILED java.lang.AssertionError at ContentSourceRangeTest.java:118"
+  },
+  {
+   "req": "FR-STATIC-013",
+   "test": "FR_STATIC_013_AC7_moreThanFourGibArriveExactly",
+   "red_output": "ContentSourceLongRunningTest > FR_STATIC_013_AC7_moreThanFourGibArriveExactly FAILED java.lang.AssertionError at ContentSourceLongRunningTest.java:93"
+  },
+  {
+   "req": "FR-STATIC-014",
+   "test": "FR_STATIC_014_AC4_unknownLengthIsChunkedForHttp11",
+   "red_output": "ContentSourceSocketTest > FR_STATIC_014_AC4_unknownLengthIsChunkedForHttp11 FAILED java.lang.AssertionError at ContentSourceSocketTest.java:70"
+  },
+  {
+   "req": "FR-STATIC-014",
+   "test": "FR_STATIC_014_AC3_nullTagHasNoEtagAndMatchesOnlyTheStar",
+   "red_output": "ContentSourceMetadataTest > FR_STATIC_014_AC3_nullTagHasNoEtagAndMatchesOnlyTheStar FAILED java.lang.AssertionError at ContentSourceMetadataTest.java:40"
+  },
+  {
+   "req": "FR-STATIC-014",
+   "test": "FR_STATIC_014_AC5_unknownLengthIgnoresRangesButNotConditions",
+   "red_output": "ContentSourceMetadataTest > FR_STATIC_014_AC5_unknownLengthIgnoresRangesButNotConditions FAILED java.lang.AssertionError at ContentSourceMetadataTest.java:40"
+  },
+  {
+   "req": "FR-STATIC-014",
+   "test": "FR_STATIC_014_AC6_onlyACompleteEntityTagIsAccepted",
+   "red_output": "ContentSourceMetadataTest > FR_STATIC_014_AC6_onlyACompleteEntityTagIsAccepted FAILED java.lang.AssertionError at ContentSourceMetadataTest.java:161"
+  },
+  {
+   "req": "FR-STATIC-014",
+   "test": "FR_STATIC_014_AC4_unknownLengthSendsTheWholeBodyUnframed",
+   "red_output": "ContentSourceMetadataTest > FR_STATIC_014_AC4_unknownLengthSendsTheWholeBodyUnframed FAILED java.lang.AssertionError at ContentSourceMetadataTest.java:141"
+  },
+  {
+   "req": "FR-STATIC-014",
+   "test": "FR_STATIC_014_AC7_valuesBelowMinusOneAreRefusedAndZeroIsValid",
+   "red_output": "ContentSourceMetadataTest > FR_STATIC_014_AC7_valuesBelowMinusOneAreRefusedAndZeroIsValid FAILED java.lang.AssertionError at ContentSourceMetadataTest.java:174"
+  },
+  {
+   "req": "FR-STATIC-014",
+   "test": "FR_STATIC_014_AC2_unknownTimeHasNoLastModifiedAndNoDateCondition",
+   "red_output": "ContentSourceMetadataTest > FR_STATIC_014_AC2_unknownTimeHasNoLastModifiedAndNoDateCondition FAILED java.lang.AssertionError at ContentSourceMetadataTest.java:106"
+  },
+  {
+   "req": "IR-HTTP-016",
+   "test": "AC-2",
+   "red_output": "NoSuchMethodException at HttpApiSurfaceTest.java:727 (observed on a throwaway API skeleton, output not kept; without it the tests did not compile: /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-7/lanes/w7s2l3/red-IR-HTTP-016-compile.txt)"
+  },
+  {
+   "req": "IR-HTTP-016",
+   "test": "AC-3",
+   "red_output": "AssertionError at ContentSourceApiTest.java:187 (observed on a throwaway API skeleton, output not kept; without it the tests did not compile: /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-7/lanes/w7s2l3/red-IR-HTTP-016-compile.txt)"
+  },
+  {
+   "req": "IR-HTTP-016",
+   "test": "AC-4",
+   "red_output": "AssertionError at ContentSourceApiTest.java:207 (observed on a throwaway API skeleton, output not kept; without it the tests did not compile: /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-7/lanes/w7s2l3/red-IR-HTTP-016-compile.txt)"
+  },
+  {
+   "req": "IR-HTTP-016",
+   "test": "AC-5",
+   "red_output": "AssertionError at ContentSourceApiTest.java:217 (observed on a throwaway API skeleton, output not kept; without it the tests did not compile: /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-7/lanes/w7s2l3/red-IR-HTTP-016-compile.txt)"
+  },
+  {
+   "req": "IR-HTTP-016",
+   "test": "AC-8",
+   "red_output": "AssertionError at HttpApiKotlinTest.kt:303 (observed on a throwaway API skeleton, output not kept; without it the tests did not compile: /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-7/lanes/w7s2l3/red-IR-HTTP-016-compile.txt)"
+  },
+  {
+   "req": "FR-STATIC-014",
+   "test": "FR_STATIC_014_AC6_onlyACompleteEntityTagIsAccepted",
+   "red_output": "ContentSourceMetadataTest > FR_STATIC_014_AC6_onlyACompleteEntityTagIsAccepted FAILED java.lang.AssertionError at ContentSourceMetadataTest.java:161 (review round 1)"
+  },
+  {
+   "req": "FR-STATIC-013",
+   "test": "FR_STATIC_013_AC8_aFileModifiedAtMinusOneKeepsItsDate",
+   "red_output": "ContentSourceRangeTest > FR_STATIC_013_AC8_aFileModifiedAtMinusOneKeepsItsDate FAILED java.lang.AssertionError at ContentSourceRangeTest.java:236 (review round 1)"
+  }
+ ],
+ "review_outcome": {
+  "status": "TASK_DONE",
+  "kept_findings": 0,
+  "rounds": 2,
+  "fixed": [
+   "R1-1",
+   "R1-2",
+   "R1-3",
+   "R2-1"
+  ],
+  "clean_code_rounds": 1,
+  "clean_code_unresolved": [
+   "C-1",
+   "C-3"
+  ]
+ },
+ "intentionally_empty": null,
+ "design_refuted": [],
+ "srs_deltas": [
+  {
+   "req": "FR-STATIC-014",
+   "criterion": "AC-4",
+   "issue": "The criterion needs chunked framing on a TinyHttpd socket in the default build, but the lease held only a *LongRunningTest there, which the default build excludes.",
+   "chosen": "added ContentSourceSocketTest",
+   "evidence": "ContentSourceSocketTest failed at line 70 before 189a237"
+  },
+  {
+   "req": "IR-HTTP-016",
+   "criterion": "Implementation Notes",
+   "issue": "The note asks for the new logic in a new class. The shared evaluation is in FileResponder and the shared failure handling in DefaultResponse.",
+   "evidence": "review-1.json C-3"
+  },
+  {
+   "req": "FR-STATIC-011",
+   "criterion": "behaviour of res.download(File)",
+   "issue": "A failed File download now also drops Content-Disposition when a RuntimeException ends it, not only after an I/O failure.",
+   "evidence": "DefaultResponse.answer"
+  },
+  {
+   "req": "REL-STATIC-001",
+   "criterion": "all",
+   "issue": "ContentSource.close() is not called yet; the later wave owns it.",
+   "evidence": "FileResponder.respond(ContentSource)"
+  }
+ ],
+ "out_of_lease_paths": [
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceSocketTest.java",
+   "reason": "new test file for FR-STATIC-014 AC-4, see srs_deltas"
+  }
+ ],
+ "test_sufficiency": {
+  "gaps": 0,
+  "detail": "speckiwi coverage --tests in the worktree: all 26 criteria cited"
+ },
+ "regression": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build --max-workers=2",
+  "tests": 4958,
+  "failures": 0,
+  "exit_code": 0,
+  "log": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/sessions/2026-12-27.large-file-server-w7.self-review/full-build-head.txt",
+  "long_running": "longRunningTest at 3b616c7: 1 test, 0 failures"
+ },
+ "bootstrap": "not-applicable",
+ "notes": [
+  "Criteria never red for a missing behaviour before their implementation commit: IR-HTTP-016 AC-1, AC-6, AC-7, AC-9 (compile failure only); FR-STATIC-013 AC-8, AC-9; FR-STATIC-014 AC-1, AC-8 (already met by 9778547, red against 5940ea0). DW-1 is met for them only in this weaker sense.",
+  "review: 2 rounds with a detached reviewer whose result file was awaited in the foreground; 2 blocking findings fixed; 2 test-only findings recorded and also fixed. The fix of R2-1 (3b616c7, one test line) had no further review round; a planted androidx source made the test fail",
+  "the review-fix-loop fixes and the classification were done inline, not by fixer and classifier subagents",
+  "clean code left open: C-1 the metadata range check resembles Preconditions.check (outside the lease); C-3 the shared answer handling is in DefaultResponse (1242 lines) and FileResponder, not in a new class as the IR-HTTP-016 implementation note asks",
+  "the round 2 reviewer was told that DefaultResponse gained delegation only; it also gained the shared answer, attach and mimeType helpers",
+  "kiwi-coder ran inline, without a separate TDD-review subagent, pm state and lock files or a doculight report",
+  "the full build at the head reused up-to-date test results of the runs just before it; 7e9aac8 took 8m28s, then NaruServe-api:test reran at 3b616c7",
+  "run id has uppercase letters, outside the kiwi-pm session id pattern; kept as dispatched",
+  "review artifacts are in .kiwi, not docs/analysis, to stay inside the write set"
+ ]
+}

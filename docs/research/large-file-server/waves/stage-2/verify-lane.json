@@ -1,0 +1,147 @@
+{
+ "lane-2026-12-27.NaruServe.large-file-server-wave-4": {
+  "head": "6553b595176750e981dfa1c3e4e3f9877e837779",
+  "commits": 8,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "rounds": 2,
+   "clean_code_fixed": 3,
+   "clean_code_unresolved": [
+    "AdapterSurfaceTest.moduleRoot() returns the checkout root (name)",
+    "HttpAdapterSpiTest.checkoutRoot() duplicates it (copy predates the wave)",
+    "ServletBuildTest: two older tests spell out the pattern of assertOnlyOptionalDefaultAdmitted"
+   ]
+  },
+  "landed": [
+   "IR-HTTP-015",
+   "FR-ENGINE-015",
+   "FR-ENGINE-016",
+   "SEC-FLOW-017"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/spi/TlsSpiKotlinTest.kt",
+   "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TestCertificates.java",
+   "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TestSupport.java",
+   "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/GatewayEndToEndTest.java",
+   "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyApiTest.java",
+   "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyTrustCertificatesTest.java",
+   "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyDocsKotlinTest.kt",
+   "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyTrustCertificatesKotlinTest.kt",
+   "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/package-info.java",
+   "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/RawWebSocketClient.java",
+   "NaruServe-tinyhttpd/src/test/kotlin/com/snoworca/naruserve/tinyhttpd/TlsAdapterKotlinTest.kt",
+   "src/test/java/com/snoworca/naruserve/build/ServletBuildTest.java"
+  ],
+  "outside_reason": "a shared test-certificate helper moved to the API test fixtures and its importers, the SPI allow-list of ServletBuildTest, Kotlin tests and package-info",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "exit 0, 4954 tests, 0 failures",
+  "verdict": "pass"
+ },
+ "lane-2026-12-27.NaruServe.large-file-server-wave-5": {
+  "head": "32f918cb174613fc7592b23754a0defcd019f3f9",
+  "commits": 12,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "rounds": 1,
+   "fixed": [
+    "F1 defaults.md rows",
+    "F2 exact raised bodyLimit reaches the backend",
+    "F3 in= beyond int in the default build",
+    "R1 proxy upload over 4 GiB",
+    "C1",
+    "C3",
+    "C6"
+   ],
+   "declared_limits": [
+    "R2: no single file part above 4 GiB was run, only read; the reviewer placed that test in a later wave (CON-BUILD-023 AC-3)"
+   ],
+   "clean_code_not_changed": [
+    "C2: test socket client similar in two modules that share no test code",
+    "C4: class-file major check written in two modules",
+    "C5: limit constants and range check live in LimitedInputStream"
+   ],
+   "notes": "One reviewer subagent on b55c899..3148183. The fixes after it (7284cda, 4a09639, fe65550, 32f918c) had no second review round. F2 and F3 tests were run against mutants of the code and failed there; the mutants were reverted."
+  },
+  "landed": [
+   "IR-APP-010",
+   "FR-HTTP-038",
+   "FR-PROXY-023",
+   "IR-MULTIPART-003"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyDocsKotlinTest.kt",
+   "docs/api/defaults.md",
+   "docs/api/en/defaults.md",
+   "src/test/java/com/snoworca/naruserve/docs/WaveFiveDocsTest.java"
+  ],
+  "outside_reason": "defaults.md rows that WaveSixDocsTest ties to the code, and two docs tests that state the limit",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "exit 0, 4947 tests, 0 failures",
+  "verdict": "pass"
+ },
+ "lane-2026-12-27.NaruServe.large-file-server-wave-7": {
+  "head": "3b616c7ca28c5d6f2092c053c0a33bbfb802325e",
+  "commits": 11,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "rounds": 2,
+   "fixed": [
+    "R1-1",
+    "R1-2",
+    "R1-3",
+    "R2-1"
+   ],
+   "clean_code_rounds": 1,
+   "clean_code_unresolved": [
+    "C-1",
+    "C-3"
+   ]
+  },
+  "landed": [
+   "IR-HTTP-016",
+   "FR-STATIC-013",
+   "FR-STATIC-014"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceSocketTest.java"
+  ],
+  "outside_reason": "FR-STATIC-014 AC-4 needs a socket test in the default build",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "exit 0, 4958 tests, 0 failures",
+  "verdict": "pass"
+ },
+ "lane-2026-12-27.NaruServe.large-file-server-wave-8": {
+  "head": "d26d0117817d2a10903d44aa22fe12f941e4c3a1",
+  "commits": 7,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "rounds": 1,
+   "detail": "One independent read-only reviewer over base..06ab62b, not the kiwi-review-fix-loop skill: 0 blocking, 1 minor (AC-7 rows refused for the name, not the form), fixed in the review commit and checked with 4 decoder mutations, all killed.",
+   "not_rereviewed": [
+    "the test-only review commit"
+   ]
+  },
+  "landed": [
+   "SEC-APIKEY-013",
+   "IR-FLOW-004",
+   "SEC-FLOW-019"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [],
+  "outside_reason": "",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "exit 0, 4960 tests, 0 failures",
+  "verdict": "pass"
+ }
+}

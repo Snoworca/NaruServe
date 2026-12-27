@@ -1,0 +1,55 @@
+{
+ "run_id": "2026-12-27.NaruServe.large-file-server",
+ "wave": "wave-7",
+ "wave_number": 7,
+ "stage": 2,
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-7",
+ "lane_index": 3,
+ "worktree": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-7",
+ "base_sha": "401c4c10f6be8a25c6fb745ef5b632c330970bea",
+ "lane_plan": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/stage-2/lanes.lock.json",
+ "write_set": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/ContentSource.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceMetadataTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+  "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt",
+  "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceLongRunningTest.java"
+ ],
+ "requirements": [
+  "IR-HTTP-016",
+  "FR-STATIC-013",
+  "FR-STATIC-014"
+ ],
+ "node_title": "ContentSource and shared Range processing",
+ "done_when": [
+  {
+   "id": "DW-1",
+   "text": "Every live acceptance criterion of IR-HTTP-016, FR-STATIC-013, FR-STATIC-014 is cited by a test that was red before its implementation commit and is green now."
+  },
+  {
+   "id": "DW-2",
+   "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+  }
+ ],
+ "verification_cmd": "./gradlew -PtinyHttpdFromMaven=true build",
+ "regression_baseline": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json",
+ "queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/deferred-srs-mutations.jsonl",
+ "manifest": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/lane-manifest.json",
+ "trailers": {
+  "Orch-Run": "2026-12-27.NaruServe.large-file-server",
+  "Orch-Wave": "7",
+  "Orch-Stage": "2",
+  "Orch-Lane": "lane-2026-12-27.NaruServe.large-file-server-wave-7"
+ },
+ "kiwi_pm_args": "--req-filter IR-HTTP-016,FR-STATIC-013,FR-STATIC-014 --run-id 2026-12-27.NaruServe.large-file-server-wave-7 --session-suffix w7s2l3 --no-final --no-pipeline-emit --commit-lane-work --defer-srs-mutation /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-7/.kiwi/deferred-srs-mutations.jsonl --regression-baseline /Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json --loops 20",
+ "review_args": "--base 401c4c10f6be8a25c6fb745ef5b632c330970bea --head HEAD --req-filter IR-HTTP-016,FR-STATIC-013,FR-STATIC-014 --no-pipeline-emit --keep-clean-code --loops 20",
+ "prd": "/Users/beom/work/git/NaruServe/docs/prd/2026-12-27.large-file-server.prd.md",
+ "design": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/design/00.design.md",
+ "brief": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/00.worker-brief.md"
+}
