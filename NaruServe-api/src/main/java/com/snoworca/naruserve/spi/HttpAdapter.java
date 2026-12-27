@@ -3,7 +3,10 @@ package com.snoworca.naruserve.spi;
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
-/** Binds an HTTP engine to the core. Implemented by every engine adapter. */
+/**
+ * Binds an HTTP engine to the core. Implemented by every engine adapter. One instance serves one app: {@code listen} of
+ * a second app on an instance in use throws {@link IllegalStateException} and calls no method of its lifecycle.
+ */
 // @req IR-HTTP-007
 // @req CON-HTTP-001
 public interface HttpAdapter {
