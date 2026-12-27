@@ -1,0 +1,164 @@
+{
+  "wave": "wave-3",
+  "round": 2,
+  "verifier": "loop-p-wave-3-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "SEC-APIKEY-012 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t01_moreDotForms",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "13 further dot-segment and undecodable spellings under /dav and /: 401/400, no key lookup"
+    },
+    {
+      "id": "LP-2",
+      "cites": "SEC-APIKEY-012 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t02_authEndpointSpellings",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "case, slash and percent spellings of mount and admin paths, 5 methods, two mounts: 401 unauthenticated, no lookup"
+    },
+    {
+      "id": "LP-3",
+      "cites": "SEC-APIKEY-012 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t03_anonymousEntries",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "login, refresh and logout answer the same with a Basic header"
+    },
+    {
+      "id": "LP-4",
+      "cites": "SEC-APIKEY-012 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t04_upgradeForms",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "upgrade spellings on GET, POST and PROPFIND, also under permitPrefix: 401, no lookup"
+    },
+    {
+      "id": "LP-5",
+      "cites": "SEC-APIKEY-012 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t05_severalHeaders",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "two Authorization headers are 400 in either order, no lookup"
+    },
+    {
+      "id": "LP-6",
+      "cites": "SEC-APIKEY-012 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t06_failureCounter",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "failures count on named paths only; 429 leaves Bearer and login unaffected"
+    },
+    {
+      "id": "LP-7",
+      "cites": "SEC-FLOW-018 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t07_basicDoesNotSkipCsrf",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "another Authorization header beside naru_at does not skip the CSRF or Origin check"
+    },
+    {
+      "id": "LP-8",
+      "cites": "SEC-FLOW-018 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t08_caseVariantTokens",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "case variants of safe tokens never run the route from a foreign Origin"
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-AUTH-011 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t09_mountTokens",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "PROPFIND, MOVE, post and TRACE on eight mount paths, with and without permitPrefix(/auth): no 500"
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-AUTH-011 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t10_publicRuleVariants",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "case, slash and escape variants of public and protected ranges fail closed"
+    },
+    {
+      "id": "LP-11",
+      "cites": "SEC-APIKEY-012 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t11_messages",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "ten foreign-scheme values with nk_ elsewhere get the Bearer hint; the three nk_ key forms keep the key hint"
+    },
+    {
+      "id": "LP-12",
+      "cites": "SEC-APIKEY-012 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t12_messagesKeysOff",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "same with keys off"
+    },
+    {
+      "id": "LP-13",
+      "cites": "SEC-APIKEY-012 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t13_cookieOnAuthEndpoint",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "cookie decides on /auth/me beside Basic under the prefix /"
+    },
+    {
+      "id": "LP-14",
+      "cites": "IR-APIKEY-006 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t14_publicPrefixes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "slash variants of public prefixes are refused. A case variant (/PUB/dav with permitPrefix /pub) is accepted, and rightly: permitPrefix is exact, so /PUB/dav is protected"
+    },
+    {
+      "id": "LP-15",
+      "cites": "SEC-APIKEY-012 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t15_namedPathCombinations",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "extension methods, custom key scheme, scheme case and protectOnly inside the prefix"
+    },
+    {
+      "id": "LP-16",
+      "cites": "PRD-34",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3R2Test.java::t16_offByDefault",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "without basicAuth a key in Basic is no credential"
+    },
+    {
+      "id": "LP-17",
+      "cites": "SEC-APIKEY-012 AC-1",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/LpWave3R2EngineTest.java::t17_realEngine",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "real sockets over TinyHttpd: GET, PROPFIND, MOVE, MKCOL over path spellings, h2c upgrade and duplicate headers"
+    }
+  ],
+  "summary": {
+    "tests_written": 17,
+    "kept": 0
+  }
+}
