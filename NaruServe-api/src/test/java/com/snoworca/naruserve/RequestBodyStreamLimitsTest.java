@@ -14,6 +14,7 @@ import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.testing.RecordingExchange;
+import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.testing.StubJsonCodec;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -637,7 +638,9 @@ public class RequestBodyStreamLimitsTest {
 
     /** Skips to one byte before {@code end}, reads that byte, and returns what the next read does. */
     private static Object nextReadAfter(long bodyLength, long limit, long end, String... headerPairs) {
-        DefaultRestApp app = new DefaultRestApp();
+        RecordingLogger log = new RecordingLogger();
+        DefaultRestApp app = (DefaultRestApp) RestApp.builder().httpAdapter(new InMemoryHttpAdapter())
+                .jsonCodec(new StubJsonCodec()).logger(log).build();
         CountingExchange ex = new CountingExchange(new VirtualBody(bodyLength), headerPairs);
         List<Object> seen = Collections.synchronizedList(new ArrayList<>());
         app.post("/p", (req, res) -> {
@@ -653,7 +656,10 @@ public class RequestBodyStreamLimitsTest {
         });
         app.freeze();
         app.dispatcher().handle(ex);
-        assertEquals("the handler failed: " + ex.recording, 1, seen.size());
+        assertEquals("the handler failed: " + log.lines, 1, seen.size());
+        // the access log counts what was taken from the input: the body, and the probe byte of an overrun
+        long taken = seen.get(0) instanceof BodyTooLargeException ? end + 1 : end;
+        assertTrue(log.lines + " has no in=" + taken, (String.join(" ", log.info()) + " ").contains(" in=" + taken + " "));
         return seen.get(0);
     }
 
@@ -669,8 +675,8 @@ public class RequestBodyStreamLimitsTest {
         }
     }
 
-    // FR-HTTP-038 AC-4, FR-HTTP-038 AC-5, CON-BUILD-023 AC-4: a body longer than 1 GiB and 4 GiB ends after its exact
-    // length, declared (the input holds one byte more, which is not read) or not
+    // FR-HTTP-038 AC-4, FR-HTTP-038 AC-5, FR-HTTP-038 AC-7, CON-BUILD-023 AC-4: a body longer than 1 GiB and 4 GiB
+    // ends after its exact length and is logged with that length after in=, declared (the input holds one byte more, which is not read) or not
     @Test
     public void FR_HTTP_038_AC4_AC5_aBodyBeyondOneAndFourGibibytesEndsAtItsExactLength() {
         for (long length : new long[] {1073741825L, 4294967297L}) {

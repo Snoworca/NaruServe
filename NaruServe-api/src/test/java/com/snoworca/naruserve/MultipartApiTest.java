@@ -25,13 +25,7 @@ public class MultipartApiTest {
 
     /** Asserts that {@code setter} throws IllegalArgumentException with exactly {@code message}. */
     private static void rejected(String message, Configurer<MultipartOptions> setter) {
-        try {
-            app().multipart(setter);
-        } catch (IllegalArgumentException e) {
-            assertEquals(message, e.getMessage());
-            return;
-        }
-        fail("accepted, expected: " + message);
+        RawBodyLimitTest.assertRefused(message, () -> app().multipart(setter));
     }
 
     // IR-MULTIPART-001 AC-1

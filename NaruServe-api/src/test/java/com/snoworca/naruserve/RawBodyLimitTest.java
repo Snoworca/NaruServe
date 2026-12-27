@@ -190,7 +190,8 @@ public class RawBodyLimitTest {
         assertEquals(1073741824L, app.formLimit());
     }
 
-    private static void assertRefused(String message, Runnable call) {
+    /** Asserts that {@code call} throws IllegalArgumentException with exactly {@code message}. */
+    static void assertRefused(String message, Runnable call) {
         try {
             call.run();
         } catch (IllegalArgumentException e) {
