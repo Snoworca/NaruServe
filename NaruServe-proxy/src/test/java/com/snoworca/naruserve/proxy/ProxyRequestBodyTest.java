@@ -2,6 +2,7 @@ package com.snoworca.naruserve.proxy;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import com.snoworca.naruserve.RestApp;
@@ -66,7 +67,7 @@ import org.junit.Test;
 public class ProxyRequestBodyTest {
 
     private static final byte[] HELLO = "hello".getBytes(StandardCharsets.ISO_8859_1);
-    /** The largest mount body limit, 1 GiB. */
+    /** The body size and limit of FR-PROXY-007 AC-7, 1 GiB. */
     private static final long GIB = 1073741824L;
 
     private final InMemoryHttpAdapter adapter = new InMemoryHttpAdapter();
@@ -535,6 +536,16 @@ public class ProxyRequestBodyTest {
         assertRefusedWithoutConnecting(p -> p.bodyLimit(5368709120L), "5368709121");
     }
 
+    // FR-PROXY-023 AC-7, FR-PROXY-023 AC-4, CON-BUILD-023 AC-4: a declared length of exactly the raised limit is let
+    // through to the backend, so the limit in force is the raised one and not a lower one that gives the same 413. The
+    // body itself stops after five bytes, so what the client is answered is not the point here
+    @Test(timeout = 30000)
+    public void fr_PROXY_023_AC7_declaredLengthOfExactlyARaisedLimitReachesTheBackend() throws IOException {
+        Attempt a = attempt(p -> p.bodyLimit(5368709120L), "5368709120");
+        assertNotEquals("status", 413, a.status);
+        assertEquals("backend connections", 1, a.backendConnections);
+    }
+
     // FR-PROXY-023 AC-3: a mount without bodyLimit is under the app's rawBodyLimit, 1048576 bytes by default: that
     // length is forwarded and one byte more is answered 413 before the backend is connected
     @Test(timeout = 30000)
@@ -552,13 +563,31 @@ public class ProxyRequestBodyTest {
     /** A POST declaring {@code contentLength} gets 413 and the backend sees no connection. */
     private void assertRefusedWithoutConnecting(UnaryOperator<Proxy> option, String contentLength)
             throws IOException {
+        Attempt a = attempt(option, contentLength);
+        assertEquals("status", 413, a.status);
+        assertEquals("backend connections", 0, a.backendConnections);
+    }
+
+    /** What the client was answered and how often the proxy connected to its backend. */
+    private static final class Attempt {
+        final int status;
+        final int backendConnections;
+
+        Attempt(int status, int backendConnections) {
+            this.status = status;
+            this.backendConnections = backendConnections;
+        }
+    }
+
+    /** Sends a five-byte POST that declares {@code contentLength} through a mount with {@code option}. */
+    private Attempt attempt(UnaryOperator<Proxy> option, String contentLength) throws IOException {
         List<String> steps = Collections.synchronizedList(new ArrayList<>());
+        int status;
         try (AcceptRecordingBackend backend = new AcceptRecordingBackend(steps)) {
             mount(option.apply(Proxy.to(backend.url())));
 
-            ClientResponse r = adapter.send(request("POST", "Content-Length", contentLength).body(HELLO));
+            status = adapter.send(request("POST", "Content-Length", contentLength).body(HELLO)).status();
 
-            assertEquals("status", 413, r.status());
             // connections are served in order, so once this one was answered an earlier one would be recorded too
             try (Socket sentinel = new Socket("127.0.0.1", URI.create(backend.url()).getPort())) {
                 sentinel.setSoTimeout(10000);
@@ -566,7 +595,7 @@ public class ProxyRequestBodyTest {
                 readToEnd(sentinel.getInputStream());
             }
         }
-        assertEquals("only the sentinel connected", Collections.singletonList("connect"), steps);
+        return new Attempt(status, steps.size() - 1); // without the sentinel
     }
 
     // ---- AC-8 ----
@@ -1014,13 +1043,18 @@ public class ProxyRequestBodyTest {
             RestApp g = RestApp.builder().httpAdapter(new TinyHttpdAdapter()).jsonCodec(new StubJsonCodec())
                     .logger(new RecordingLogger()).build();
             Proxy proxy = Proxy.to("http://127.0.0.1:" + sinkServer.getLocalPort());
-            if (limitedBy.equals("app")) {
-                g.rawBodyLimit(limit);
-            } else {
-                proxy = proxy.bodyLimit(limit);
-            }
-            if (limitedBy.equals("mount-1h")) {
-                proxy = proxy.totalTimeout(1, TimeUnit.HOURS);
+            switch (limitedBy) {
+                case "app":
+                    g.rawBodyLimit(limit);
+                    break;
+                case "mount":
+                    proxy = proxy.bodyLimit(limit);
+                    break;
+                case "mount-1h":
+                    proxy = proxy.bodyLimit(limit).totalTimeout(1, TimeUnit.HOURS);
+                    break;
+                default:
+                    throw new IllegalArgumentException(limitedBy);
             }
             g.use("/api", proxy);
             int port = g.listen(0).port();
