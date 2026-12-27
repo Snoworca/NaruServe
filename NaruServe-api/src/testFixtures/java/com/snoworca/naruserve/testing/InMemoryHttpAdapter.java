@@ -1,7 +1,7 @@
 package com.snoworca.naruserve.testing;
 
+import com.snoworca.naruserve.AdapterInUseException;
 import com.snoworca.naruserve.HttpException;
-import com.snoworca.naruserve.spi.AdapterInUseException;
 import com.snoworca.naruserve.spi.ExchangeHandler;
 import com.snoworca.naruserve.spi.HttpAdapter;
 import com.snoworca.naruserve.spi.HttpExchange;

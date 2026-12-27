@@ -5,8 +5,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import com.snoworca.naruserve.AdapterInUseException;
 import com.snoworca.naruserve.AppState;
-import com.snoworca.naruserve.spi.AdapterInUseException;
 import com.snoworca.naruserve.spi.ExchangeHandler;
 import com.snoworca.naruserve.spi.HttpAdapter;
 import com.snoworca.naruserve.testing.RecordingLogger;

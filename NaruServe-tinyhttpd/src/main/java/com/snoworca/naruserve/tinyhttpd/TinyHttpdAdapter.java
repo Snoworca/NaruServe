@@ -1,8 +1,8 @@
 package com.snoworca.naruserve.tinyhttpd;
 
+import com.snoworca.naruserve.AdapterInUseException;
 import com.snoworca.naruserve.ConsoleLogger;
 import com.snoworca.naruserve.Logger;
-import com.snoworca.naruserve.spi.AdapterInUseException;
 import com.snoworca.naruserve.spi.ExchangeHandler;
 import com.snoworca.naruserve.spi.HttpAdapter;
 import com.snoworca.naruserve.spi.ServerSettings;

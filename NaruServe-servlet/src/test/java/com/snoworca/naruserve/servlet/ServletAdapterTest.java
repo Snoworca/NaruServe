@@ -5,10 +5,10 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import com.snoworca.naruserve.AdapterInUseException;
 import com.snoworca.naruserve.AppState;
 import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.ServerHandle;
-import com.snoworca.naruserve.spi.AdapterInUseException;
 import com.snoworca.naruserve.spi.ExchangeHandler;
 import com.snoworca.naruserve.spi.ServerSettings;
 import com.snoworca.naruserve.testing.LiveThreads;

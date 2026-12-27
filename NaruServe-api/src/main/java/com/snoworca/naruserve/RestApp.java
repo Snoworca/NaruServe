@@ -43,8 +43,8 @@ public interface RestApp extends HttpRoutes<RestApp> {
      * {@link #create()} on {@code adapter}, for example a {@code TinyHttpdAdapter} that serves TLS, with the JSON codec
      * and the logger of the bootstrap. A null adapter throws {@link NullPointerException}; a provider that supports
      * only {@code create()} throws {@link UnsupportedOperationException}. One adapter instance serves one app;
-     * {@code listen} of a second one on it throws {@link com.snoworca.naruserve.spi.AdapterInUseException} and leaves
-     * the first one serving.
+     * {@code listen} of a second one on it throws {@link AdapterInUseException} and leaves the first one
+     * serving.
      */
     // @req FR-DX-016
     static RestApp create(HttpAdapter adapter) {

@@ -1,6 +1,7 @@
 package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.AccessLogOptions;
+import com.snoworca.naruserve.AdapterInUseException;
 import com.snoworca.naruserve.AppStartException;
 import com.snoworca.naruserve.AppState;
 import com.snoworca.naruserve.CachePolicy;
@@ -32,7 +33,6 @@ import com.snoworca.naruserve.routing.RoutePattern;
 import com.snoworca.naruserve.routing.Router;
 import com.snoworca.naruserve.routing.RouterPolicy;
 import com.snoworca.naruserve.spi.ExchangeHandler;
-import com.snoworca.naruserve.spi.AdapterInUseException;
 import com.snoworca.naruserve.spi.HttpAdapter;
 import com.snoworca.naruserve.spi.JsonCodec;
 import com.snoworca.naruserve.spi.ServerSettings;

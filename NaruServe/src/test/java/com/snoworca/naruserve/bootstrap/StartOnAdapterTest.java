@@ -5,13 +5,13 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import com.google.gson.JsonIOException;
+import com.snoworca.naruserve.AdapterInUseException;
 import com.snoworca.naruserve.AppStartException;
 import com.snoworca.naruserve.AppState;
 import com.snoworca.naruserve.Configurer;
 import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.ServerHandle;
 import com.snoworca.naruserve.internal.DefaultRestApp;
-import com.snoworca.naruserve.spi.AdapterInUseException;
 import com.snoworca.naruserve.spi.JsonCodec;
 import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
