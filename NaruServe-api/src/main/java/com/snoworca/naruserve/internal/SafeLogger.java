@@ -1,7 +1,9 @@
 package com.snoworca.naruserve.internal;
 
+import com.snoworca.naruserve.ConsoleLogger;
 import com.snoworca.naruserve.Logger;
 import java.io.Flushable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Framework-side wrapper of the app logger: a RuntimeException from the delegate is dropped, so a failing logger
@@ -15,6 +17,11 @@ final class SafeLogger implements Logger {
     // @req FR-APP-014
     SafeLogger(Logger delegate) {
         this.delegate = delegate;
+    }
+
+    /** {@code logger}, or one over a console logger for an exchange that no app logger was handed to. */
+    static SafeLogger orConsole(@Nullable SafeLogger logger) {
+        return logger != null ? logger : new SafeLogger(new ConsoleLogger());
     }
 
     /**

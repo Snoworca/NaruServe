@@ -42,6 +42,8 @@ public final class RecordingExchange implements HttpExchange {
     public long failWriteAfter = Long.MAX_VALUE;
     public Runnable onWrite = () -> { };
     public Runnable onCommit = () -> { };
+    /** Runs in {@link #finish} after it is counted; may throw. */
+    public Runnable onFinish = () -> { };
     /** Runs in {@link #abort} after it is counted; may throw. */
     public Runnable onAbort = () -> { };
     public volatile List<Map.Entry<String, String>> headers = Collections.emptyList();
@@ -55,6 +57,8 @@ public final class RecordingExchange implements HttpExchange {
     public volatile @Nullable IOException finishFailure;
     /** Replaces {@link #webSocket} when set; without it {@code webSocket} is unsupported. */
     public volatile @Nullable WebSocketScript webSocketScript;
+    /** The request body that the core reads; empty unless a test sets it. */
+    public volatile InputStream requestBody = new ByteArrayInputStream(new byte[0]);
     private volatile @Nullable StreamDrain drain;
 
     /** What {@link #webSocket} does when a test scripts it. */
@@ -109,7 +113,7 @@ public final class RecordingExchange implements HttpExchange {
 
     @Override
     public InputStream requestBody() {
-        return new ByteArrayInputStream(new byte[0]);
+        return requestBody;
     }
 
     @Override
@@ -152,6 +156,7 @@ public final class RecordingExchange implements HttpExchange {
     @Override
     public void finish() throws IOException {
         finishes.incrementAndGet();
+        onFinish.run();
         IOException failure = finishFailure;
         if (failure != null) {
             throw failure;

@@ -1,0 +1,73 @@
+package com.snoworca.naruserve.internal;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Paces and counts one body transfer with settings, on the thread that transfers. For every chunk it goes:
+ * {@link #chunk}, {@link #await}, the transfer itself, {@link #passed}; then {@link #finish} at the normal end.
+ */
+// @req FR-HTTP-040
+final class TransferMeter {
+
+    private final long total;
+    private final @Nullable TransferThrottle throttle;
+    private final @Nullable TransferProgress progress;
+    private long transferred;
+    private boolean finished;
+
+    /** {@code total} is the body length, or -1 when unknown. */
+    TransferMeter(long total, @Nullable TransferThrottle throttle, @Nullable TransferProgress progress) {
+        this.total = total;
+        this.throttle = throttle;
+        this.progress = progress;
+    }
+
+    /** The most of {@code wanted} bytes, above 0, that the next chunk may have; it waits for no byte past the end. */
+    long chunk(long wanted) {
+        if (throttle == null || finished) {
+            return wanted;
+        }
+        long allowed = Math.min(wanted, throttle.burst());
+        return total < 0 ? allowed : Math.max(1, Math.min(allowed, total - transferred));
+    }
+
+    /** Returns once {@code bytes}, at most a {@link #chunk}, may pass. */
+    void await(long bytes) {
+        if (throttle != null && !finished) {
+            throttle.await(bytes);
+        }
+    }
+
+    /** {@code bytes} went through; the last ones of a known length are left to the call of {@link #finish}. */
+    void passed(long bytes) {
+        transferred += bytes;
+        if (throttle != null) {
+            throttle.spend(bytes);
+        }
+        if (progress != null && !complete()) {
+            progress.advanced(transferred);
+        }
+    }
+
+    /** Whether all bytes of a known length went through. */
+    boolean complete() {
+        return transferred == total;
+    }
+
+    /** The source reported its end, which is a normal one unless it misses bytes of a known length. */
+    void sourceEnded() {
+        if (total < 0 || complete()) {
+            finish();
+        }
+    }
+
+    /** The transfer ended normally: the last call of the listener, once. */
+    void finish() {
+        if (!finished) {
+            finished = true;
+            if (progress != null) {
+                progress.call(transferred);
+            }
+        }
+    }
+}

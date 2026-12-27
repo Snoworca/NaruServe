@@ -89,7 +89,7 @@ public class HttpApiSurfaceTest {
     // docs/sds/2026-10-19.naruserve.naruserve-v1-wave-5-3.sds.md; FR-COOKIE-002 AC-8 adds the cookie readers; IR-MULTIPART-002 AC-6 adds
     // form, file, files and parts; IR-HTTP-010 AC-2 adds socketAddress and requestId; IR-HTTP-013 AC-4 adds bodyStream,
     // bodyStream(long), headerNames, rawHeaders and isFromTrustedProxy with every earlier signature unchanged;
-    // IR-HTTP-017 AC-1 adds the two checkPreconditions overloads
+    // IR-HTTP-017 AC-1 adds the two checkPreconditions overloads; IR-HTTP-018 AC-10 adds throttle and onProgress
     @Test
     public void sdsAc1_IR_HTTP_001_AC1_requestDeclaresTheWave3Methods() throws Exception {
         assertTrue(Request.class.isInterface());
@@ -118,7 +118,9 @@ public class HttpApiSurfaceTest {
                 "bodyStream()->InputStream", "bodyStream(long)->InputStream", "headerNames()->Set",
                 "rawHeaders()->List", "isFromTrustedProxy()->boolean",
                 // 0.13.0: IR-HTTP-017 AC-1
-                "checkPreconditions(String,long)->void", "checkPreconditions(File)->void"),
+                "checkPreconditions(String,long)->void", "checkPreconditions(File)->void",
+                // 0.13.0: IR-HTTP-018 AC-10 (restates IR-HTTP-013 AC-4)
+                "throttle(long)->Request", "onProgress(ProgressListener)->Request"),
                 signatures(Request.class));
         for (String name : new String[] {"queries", "headers"}) {
             assertEquals(name, "java.util.List<java.lang.String>",
@@ -143,7 +145,8 @@ public class HttpApiSurfaceTest {
 
     // SDS-AC-2; IR-HTTP-001 AC-2; SDS-AC-11 (wave 5-3); FR-COOKIE-002 AC-8 adds addCookie; IR-STATIC-002 AC-5 adds
     // cache, file and download; IR-HTTP-014 AC-3 adds append, onAbort and relay with every earlier signature unchanged;
-    // IR-HTTP-016 AC-7 adds the ContentSource overloads of file and download
+    // IR-HTTP-016 AC-7 adds the ContentSource overloads of file and download; IR-HTTP-018 AC-9 adds throttle and
+    // onProgress
     @Test
     public void sdsAc2_IR_HTTP_001_AC2_responseStatusAndHeaderReturnReceiverWritersReturnVoid() throws Exception {
         assertTrue(Response.class.isInterface());
@@ -167,7 +170,9 @@ public class HttpApiSurfaceTest {
                 // 0.12.0: IR-HTTP-014 AC-3
                 "append(String,String)->Response", "onAbort(Runnable)->void", "relay(InputStream,long)->void",
                 // 0.13.0: IR-HTTP-016 AC-7
-                "file(ContentSource,String)->void", "download(ContentSource,String)->void"),
+                "file(ContentSource,String)->void", "download(ContentSource,String)->void",
+                // 0.13.0: IR-HTTP-018 AC-9 (restates IR-HTTP-014 AC-3)
+                "throttle(long)->Response", "onProgress(ProgressListener)->Response"),
                 signatures(Response.class));
         assertEquals(InputStream.class, Response.class.getMethod("stream", InputStream.class, String.class)
                 .getParameterTypes()[0]);
@@ -710,6 +715,63 @@ public class HttpApiSurfaceTest {
             java.lang.reflect.Method override = com.snoworca.naruserve.internal.DefaultRequest.class
                     .getDeclaredMethod("checkPreconditions", parameters);
             assertTrue(override.toString(), Modifier.isPublic(override.getModifiers()));
+        }
+    }
+
+    @Test
+    public void IR_HTTP_018_AC1_progressListenerIsAFunctionalInterface() throws Exception { // IR-HTTP-018 AC-1
+        assertTrue(ProgressListener.class.isInterface());
+        assertTrue(Modifier.isPublic(ProgressListener.class.getModifiers()));
+        assertNotNull(ProgressListener.class.getAnnotation(FunctionalInterface.class));
+        assertEquals(setOf("onProgress(long,long)->void"), signatures(ProgressListener.class));
+        java.lang.reflect.Method call = ProgressListener.class.getMethod("onProgress", long.class, long.class);
+        assertTrue(Modifier.isAbstract(call.getModifiers()));
+        assertEquals(Arrays.<Class<?>>asList(Exception.class), Arrays.asList(call.getExceptionTypes()));
+        String source = read(new java.io.File(System.getProperty("user.dir"),
+                "src/main/java/com/snoworca/naruserve/ProgressListener.java"));
+        assertTrue(source, source.contains("{@code total} is -1 when the length is unknown"));
+    }
+
+    // IR-HTTP-018 AC-2, IR-HTTP-018 AC-3: the bare test doubles compile unchanged and inherit the four defaults
+    @Test
+    public void IR_HTTP_018_AC2_AC3_transferSettingsThrowByDefaultAndTheCoreOverridesThem() throws Exception {
+        ProgressListener listener = (transferred, total) -> { };
+        Object[][] types = {
+            {Response.class, new BareResponse(), com.snoworca.naruserve.internal.DefaultResponse.class},
+            {Request.class, new RequestIdAndSocketAddressTest.MinimalRequest(),
+                com.snoworca.naruserve.internal.DefaultRequest.class}};
+        Object[][] calls = {{"throttle", long.class, 1L}, {"onProgress", ProgressListener.class, listener}};
+        for (Object[] t : types) {
+            for (Object[] c : calls) {
+                java.lang.reflect.Method m = ((Class<?>) t[0]).getMethod((String) c[0], (Class<?>) c[1]);
+                assertTrue(m.toString(), m.isDefault());
+                assertEquals(m.toString(), t[0], m.getReturnType());
+                try {
+                    m.invoke(t[1], c[2]);
+                    fail(m + " of a bare implementation returned");
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    assertEquals(m.toString(), UnsupportedOperationException.class, e.getCause().getClass());
+                    assertTrue(e.getCause().getMessage(),
+                            e.getCause().getMessage().startsWith(t[1].getClass().getName() + " has no "));
+                }
+                java.lang.reflect.Method override = ((Class<?>) t[2])
+                        .getDeclaredMethod((String) c[0], (Class<?>) c[1]);
+                assertTrue(override.toString(), Modifier.isPublic(override.getModifiers()));
+            }
+        }
+    }
+
+    @Test
+    public void IR_HTTP_018_AC9_AC10_noStreamLengthOverloadAndNoLaterWaveName() { // IR-HTTP-018 AC-9; IR-HTTP-018 AC-10
+        try {
+            Response.class.getMethod("stream", InputStream.class, long.class);
+            fail("relay is the one writer with a length");
+        } catch (NoSuchMethodException expected) {
+            // as the requirement says
+        }
+        for (String name : new String[] {"form", "file", "files", "parts", "throttle", "onProgress",
+            "checkPreconditions"}) {
+            assertFalse(name, LATER_WAVE_NAMES.contains(name));
         }
     }
 

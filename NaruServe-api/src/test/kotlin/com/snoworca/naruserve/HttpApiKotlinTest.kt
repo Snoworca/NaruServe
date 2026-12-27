@@ -1,6 +1,8 @@
 package com.snoworca.naruserve
 
 import com.snoworca.naruserve.routing.RouterPolicy
+import com.snoworca.naruserve.testing.InMemoryHttpAdapter
+import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest
 import com.snoworca.naruserve.testing.TestApp
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -306,5 +308,27 @@ class HttpApiKotlinTest {
         val download = t.send("GET", "/download")
         assertEquals("hello", download.text())
         assertEquals("attachment; filename=\"a.txt\"", download.header("Content-Disposition"))
+    }
+
+    // the typed receivers show that the calls chain without a platform type, a DSL or `!!`
+    @Test
+    fun `IR-HTTP-018 AC-11 Kotlin route lambdas set throttle and onProgress on req and res`() {
+        val adapter = InMemoryHttpAdapter()
+        val t = TestApp.create(adapter)
+        var last = 0L
+        t.app().get("/down") { _, res ->
+            val paced: Response = res.throttle(1048576L).onProgress { transferred, total -> last = transferred }
+            paced.send("hello")
+        }
+        var taken = 0L
+        t.app().post("/up") { req, res ->
+            val paced: Request = req.throttle(1048576L).onProgress { transferred, total -> taken = transferred }
+            res.send(paced.bodyStream().readBytes())
+        }
+        assertEquals("hello", t.send("GET", "/down").text())
+        assertEquals(5L, last) // FR-HTTP-040 AC-1
+        val up = ClientRequest.of("POST", "/up").header("Content-Length", "6").body("upload".toByteArray())
+        assertEquals("upload", adapter.send(up).text())
+        assertEquals(6L, taken)
     }
 }
