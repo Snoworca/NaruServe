@@ -341,9 +341,6 @@ public final class DefaultResponse implements Response {
     // @req FR-STATIC-013
     private void answerSource(FileResponder.OwnedSource source, String type, @Nullable String disposition) {
         answer(disposition, req -> {
-            synchronized (this) {
-                requireNew(); // before the source is read or opened for an answer that cannot be sent
-            }
             attach(disposition);
             FileResponder.respond(req, this, source, type);
         });
@@ -371,6 +368,9 @@ public final class DefaultResponse implements Response {
     private void answer(@Nullable String disposition, Answer answer) {
         boolean answered = false;
         try {
+            synchronized (this) {
+                requireNew(); // before the content is evaluated, read or opened for an answer that cannot be sent
+            }
             answer.send(answeredRequest());
             answered = true;
         } catch (FileNotFoundException e) {

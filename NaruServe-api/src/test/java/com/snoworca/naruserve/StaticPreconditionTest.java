@@ -258,6 +258,30 @@ public class StaticPreconditionTest {
     }
 
     @Test
+    public void FR_STATIC_012_AC4_aCallOnAStartedAnswerIsStillAnIllegalState() throws IOException { // FR-STATIC-012 AC-4
+        File file = new File(tmp.getRoot(), "k.bin");
+        List<Throwable> thrown = Collections.synchronizedList(new ArrayList<>());
+        t.app().get("/twice", (req, res) -> {
+            res.send("first");
+            for (Runnable second : new Runnable[] {() -> res.file(file), () -> res.download(file, "k.bin"),
+                () -> res.file(source(), TYPE), () -> res.download(source(), "k.bin")}) {
+                try {
+                    second.run();
+                } catch (RuntimeException e) {
+                    thrown.add(e);
+                }
+            }
+        });
+        ClientResponse r = t.send("GET", "/twice", FAILING[0]);
+        assertEquals(200, r.status());
+        assertEquals("first", r.text());
+        assertEquals(4, thrown.size());
+        for (Throwable e : thrown) {
+            assertEquals(IllegalStateException.class, e.getClass());
+        }
+    }
+
+    @Test
     public void FR_STATIC_012_AC9_withoutTheTwoHeadersNothingChanges() { // FR-STATIC-012 AC-9
         Result r = JUnitCore.runClasses(StaticConditionalTest.class, StaticRangeTest.class);
         assertTrue(r.getFailures().toString(), r.wasSuccessful());
