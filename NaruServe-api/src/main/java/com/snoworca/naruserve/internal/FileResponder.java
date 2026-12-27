@@ -2,6 +2,7 @@ package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.CachePolicy;
 import com.snoworca.naruserve.ContentSource;
+import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.ResourceResolver;
 import java.io.ByteArrayInputStream;
 import java.io.Closeable;
@@ -24,13 +25,14 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Engine-free file and {@link ContentSource} answers for static mounts, {@code res.file} and {@code res.download}:
- * validators, the conditional 304 (If-None-Match before If-Modified-Since), one byte range (206 or 416) and If-Range,
- * following RFC 9110 §13 and §14. Several or malformed ranges get the full 200. Only GET and HEAD evaluate
- * conditionals; Range is GET only.
+ * validators, the 412 of a failed If-Match or else If-Unmodified-Since, the conditional 304 (If-None-Match before
+ * If-Modified-Since), one byte range (206 or 416) and If-Range, following RFC 9110 §13 and §14. Several or malformed
+ * ranges get the full 200. Only GET and HEAD evaluate conditionals; Range is GET only.
  */
 // @req FR-STATIC-009
 // @req FR-STATIC-010
 // @req FR-STATIC-011
+// @req FR-STATIC-012
 // @req FR-STATIC-013
 // @req FR-STATIC-014
 // @req REL-STATIC-001
@@ -69,7 +71,8 @@ final class FileResponder {
 
     /**
      * Answers {@code path} of {@code r} with {@code type}; {@code policy}, when given, sets Cache-Control on every
-     * outcome. A missing or refused file throws {@link java.io.FileNotFoundException} before the response changes.
+     * answer. A missing or refused file throws {@link java.io.FileNotFoundException}, and a failed precondition an
+     * {@link HttpException} 412, before the response changes.
      */
     // @req FR-STATIC-003
     // @req FR-STATIC-009
@@ -230,9 +233,13 @@ final class FileResponder {
                 && !Preconditions.matchesWeakly(list, null);
     }
 
-    /** What the conditional and range headers of one request ask of content with the given validators. */
+    /**
+     * What the conditional and range headers of one request ask of content with the given validators. A failed
+     * {@code If-Match} or {@code If-Unmodified-Since} throws the {@link HttpException} 412, before anything is opened.
+     */
     // @req FR-STATIC-009
     // @req FR-STATIC-010
+    // @req FR-STATIC-012
     // @req FR-STATIC-013
     private static final class Evaluation {
         final long length;
@@ -246,9 +253,41 @@ final class FileResponder {
             this.length = length;
             this.modified = modified;
             this.tag = tag;
-            boolean fresh = Preconditions.isGetOrHead(req.methodToken()) && notModified(req);
+            boolean conditional = Preconditions.isGetOrHead(req.methodToken());
+            if (conditional && !preconditionsHold(req)) {
+                throw preconditionFailed();
+            }
+            boolean fresh = conditional && notModified(req);
             this.range = fresh || !"GET".equals(req.methodToken()) ? null : requestedRange(req);
             this.status = fresh ? 304 : range == null ? 200 : range[0] < 0 ? 416 : 206;
+        }
+
+        // @req FR-STATIC-012
+        private boolean preconditionsHold(DefaultRequest req) {
+            // In whole seconds, as Last-Modified, no real time is the -1 of an unknown one.
+            long seconds = modified == NO_TIME ? Preconditions.UNKNOWN_TIME : wholeSeconds(modified);
+            return Preconditions.hold(req.headers("If-Match"), req.headers("If-Unmodified-Since"), tag, seconds);
+        }
+
+        /** The 412 for the error path, with the validators of the 200. */
+        // @req FR-STATIC-012
+        private HttpException preconditionFailed() {
+            HttpException failure = new HttpException(412);
+            if (tag != null) {
+                failure.withHeader("ETag", tag);
+            }
+            if (modified != NO_TIME) {
+                failure.withHeader("Last-Modified", lastModified());
+            }
+            return failure;
+        }
+
+        String lastModified() {
+            return format(wholeSeconds(modified));
+        }
+
+        private static long wholeSeconds(long millis) {
+            return millis / 1000 * 1000;
         }
 
         private boolean notModified(DefaultRequest req) {
@@ -308,7 +347,7 @@ final class FileResponder {
             res.header("ETag", e.tag);
         }
         if (e.modified != NO_TIME) {
-            res.header("Last-Modified", format(e.modified / 1000 * 1000));
+            res.header("Last-Modified", e.lastModified());
         }
         if (e.length != UNKNOWN_LENGTH) {
             res.header("Accept-Ranges", "bytes");

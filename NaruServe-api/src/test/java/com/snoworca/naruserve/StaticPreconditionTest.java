@@ -133,12 +133,13 @@ public class StaticPreconditionTest {
         String[] headers = {"Content-Type", "Content-Security-Policy", "X-Content-Type-Options", "Cache-Control",
             "Content-Disposition", "Accept-Ranges"};
         ClientResponse thrown = t.send("GET", "/thrown");
+        String page = thrown.text().substring(0, thrown.text().indexOf("HttpException<br>")); // the stack trace differs
         for (String path : PATHS) {
             ClientResponse r = t.send("GET", path, FAILING[0]);
             for (String header : headers) {
                 assertEquals(path + " " + header, thrown.header(header), r.header(header));
             }
-            assertTrue(r.text(), r.text().startsWith(thrown.text().substring(0, thrown.text().indexOf("412") + 3)));
+            assertTrue(r.text(), r.text().startsWith(page + "HttpException<br>"));
             assertEquals(0, t.send("HEAD", path, FAILING[0]).body().length);
         }
     }
@@ -148,7 +149,7 @@ public class StaticPreconditionTest {
         AtomicReference<Throwable> seen = new AtomicReference<>();
         t.app().onError((error, req, res) -> {
             seen.set(error);
-            res.status(((HttpException) error).status()).json("changed");
+            res.status(((HttpException) error).status()).send("changed");
         });
         for (String path : PATHS) {
             seen.set(null);
@@ -157,7 +158,7 @@ public class StaticPreconditionTest {
             assertEquals(path, 412, r.status());
             assertNull(path, r.header("Content-Disposition"));
             assertNull(path, r.header("Accept-Ranges"));
-            assertTrue(path + r.text(), r.text().contains("changed"));
+            assertEquals(path, "changed", r.text());
         }
     }
 
