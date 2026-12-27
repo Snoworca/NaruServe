@@ -1,0 +1,128 @@
+{
+  "wave": "wave-3",
+  "round": 1,
+  "verifier": "loop-p-wave-3-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "SEC-APIKEY-012 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::messageForValueContainingNkLetters",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: HEADER: authentication is required; an API key goes in the Authorization header as ApiKey <key>",
+      "note": "Keys on, HEADER, GET /api/x with `Authorization: Digest username=\"bank_user\", realm=\"r\"`. The value is not of the nk_ form, but Auth.unauthenticatedMessage tests a.contains(\"nk_\"), which \"bank_user\" satisfies, so the message lacks `Authorization: Bearer`. The status and code (401 unauthenticated) are right; only the hint is wrong. The contains test predates the wave. The BOTH case was not reached, because the HEADER assertion failed first."
+    },
+    {
+      "id": "LP-2",
+      "cites": "SEC-APIKEY-012 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::messageForKeySchemeWithKeysOff",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: authentication is required; API keys are off: build auth with .apiKeys(store) to accept Authorization: ApiKey <key>",
+      "note": "Keys off, HEADER, GET /api/x with `Authorization: ApiKey abc`. AC-7 exempts the API-key scheme only when keys are on, and exempts nk_ values, so this request falls under it. The verified OPS-AUTH-022 AC-1 asks for the `API keys are off` message for any value in the key scheme: the two texts overlap. Either name both in the message or exempt this case in AC-7. Message only, no access effect; behaviour predates the wave."
+    },
+    {
+      "id": "LP-3",
+      "cites": "SEC-APIKEY-012 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::mountVariants",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "four mounts, escaped/doubled/upper-case forms, GET/PROPFIND/MOVE/POST: no Basic, no key lookup"
+    },
+    {
+      "id": "LP-4",
+      "cites": "SEC-APIKEY-012 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::foldedMount",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "long s and Kelvin sign for s and k in the mount path do not reach /me with Basic"
+    },
+    {
+      "id": "LP-5",
+      "cites": "SEC-APIKEY-012 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::dotForms",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "encoded dots and slashes, bad UTF-8, double encoding, look-alike prefixes"
+    },
+    {
+      "id": "LP-6",
+      "cites": "SEC-APIKEY-012 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::upgradeForms",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Upgrade only, Connection only, split lines, non-GET methods"
+    },
+    {
+      "id": "LP-7",
+      "cites": "SEC-APIKEY-012 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::twoAuthorizationHeaders",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "two Authorization headers are 400 without a key lookup"
+    },
+    {
+      "id": "LP-8",
+      "cites": "SEC-APIKEY-012 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::combinations",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "scheme case, extension methods, permitPrefix, protectOnly, custom key scheme"
+    },
+    {
+      "id": "LP-9",
+      "cites": "SEC-FLOW-018 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::cookieEveryOtherToken",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "MOVE, MKCOL, TRACE, X-FOO, PROPFIND, also beside a Digest or Basic header outside the prefix; repeated X-CSRF-Token refused"
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-AUTH-011 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::lowerCaseTokens",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "get and post in lower case open nothing"
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-AUTH-011 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::extensionOnMounts",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "account and admin endpoints under two mounts, Bearer and API key. First run red because the test's own catch-all route answered under /api/id; fixed in the test"
+    },
+    {
+      "id": "LP-12",
+      "cites": "IR-APIKEY-006 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave3Test.java::builderCombinations",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "protectOnly with permitPrefix, doubled slashes, trailing slash of the mount"
+    },
+    {
+      "id": "LP-13",
+      "cites": "SEC-APIKEY-012 AC-1",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/LpWave3SocketTest.java::realEngine",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Basic on GET, PROPFIND, MOVE, MKCOL over TinyHttpd sockets; dot, escape, other-path and h2c requests do not run the route"
+    }
+  ],
+  "summary": {
+    "tests_written": 13,
+    "kept": 2
+  }
+}

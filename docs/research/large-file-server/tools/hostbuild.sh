@@ -1,7 +1,9 @@
 #!/bin/sh
 # usage: hostbuild.sh <dir> — full Maven-mode build, prints exit and JUnit totals
 cd "$1" || exit 2
-./gradlew -PtinyHttpdFromMaven=true build -q > /tmp/orch-build-$(basename "$1").log 2>&1; ec=$?
+# The test results go first, so that no result of an earlier build is counted; modules run side by side.
+find . -path ./.claude -prune -o -path '*/build/test-results' -type d -prune -exec rm -rf {} +
+./gradlew -PtinyHttpdFromMaven=true --parallel --max-workers=4 build -q > /tmp/orch-build-$(basename "$1").log 2>&1; ec=$?
 /usr/bin/python3 -I - <<'PY'
 import glob,xml.etree.ElementTree as E
 t=f=e=s=0

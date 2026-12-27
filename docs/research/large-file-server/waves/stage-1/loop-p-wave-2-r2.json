@@ -1,0 +1,65 @@
+{
+  "wave": "wave-2",
+  "round": 2,
+  "verifier": "loop-p-wave-2-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-HTTP-039 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R2Test.java::blankLineThenDateIsIgnored",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: expected:<200> but was:<412> at LpWave2R2Test.java:34",
+      "note": "Low impact. PUT with the lines `If-Unmodified-Since:` (empty) and `If-Unmodified-Since: Tue, 14 Nov 2023 22:13:19 GMT`, modification time 1700000000123. The combined field value `, <date>` is not an HTTP date, so the header must be ignored. HttpHeaderValues.commaSeparated adds no separator while its buffer is empty, so the leading empty line vanishes and Preconditions.hold compares the date. The reverse order (LP-2) is ignored, so the answer depends on line order."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-HTTP-039 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R2Test.java::dateThenBlankLineIsIgnored",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "date line followed by an empty line is ignored"
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-HTTP-039 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R2Test.java::linesAreJoinedNotFused",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "a tag cut over two lines does not match; an empty or malformed first line does not hide a match"
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-HTTP-039 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R2Test.java::ifNoneMatchEqualsTheOldParserForFileTags",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "200000 generated lists against the replaced comma-splitting parser; differences containing a quoted run with a comma were excluded as intended by AC-9"
+    },
+    {
+      "id": "LP-5",
+      "cites": "IR-HTTP-017 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R2Test.java::validatorsMatchResFileForOddPathsAndRepeatedDates",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "empty file, name with a space, path with ..; also res.file 304/200 conditionals"
+    },
+    {
+      "id": "LP-6",
+      "cites": "IR-HTTP-017 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R2Test.java::headOnAGetRouteAndNestedRouterGive412",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "HEAD on a GET route and GET; despite the method name no nested router is exercised"
+    }
+  ],
+  "summary": {
+    "tests_written": 6,
+    "kept": 1
+  }
+}

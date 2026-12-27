@@ -1,0 +1,83 @@
+{
+  "wave": "wave-2",
+  "round": 4,
+  "verifier": "loop-p-wave-2-r4",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "IR-HTTP-017 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave2R4Test.java::ac7_tagOfGetRoundTripsForUnusualPaths",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "GET tag and date round-trip for relative, dot-segment, linked-parent, hidden, non-ASCII, pre-1970 and epoch-time files"
+    },
+    {
+      "id": "LP-2",
+      "cites": "IR-HTTP-017 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave2R4Test.java::ac8_missingInOddPlacesIsNoResource",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "child of a file, link loop, impossible ancestor names, empty path, lone surrogate"
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-HTTP-039 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave2R4Test.java::ac9_fileAnswersUnchanged",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "16 If-None-Match values against a real file tag, expected values from the earlier comma splitter"
+    },
+    {
+      "id": "LP-4",
+      "cites": "IR-HTTP-017 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave2R4Test.java::ac2_throughRouterAndErrorHandler",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "call from middleware; header name case; repeated lines"
+    },
+    {
+      "id": "LP-5",
+      "cites": "IR-HTTP-017 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave2R4SocketTest.java::ac2_ac10_overTheEngine",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "over a TinyHttpd socket; also exercises AC-10 (MOVE)"
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-HTTP-039 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave2R4SocketTest.java::ac1_obsTextTagOverTheEngine",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "obs-text tag as an ISO-8859-1 byte over a TinyHttpd socket"
+    },
+    {
+      "id": "LP-7",
+      "cites": "",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave2R4Test.java::probe_starInsideQuotedStringWithSpace",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "java.lang.AssertionError: expected:<412> but was:<204>",
+      "note": "Not kept, cites nothing: If-Match: \"x y,*,z\" holds because reading resumes at the comma and finds *. A string with a space is not an RFC 9110 entity tag, so AC-3 does not cover it."
+    },
+    {
+      "id": "LP-8",
+      "cites": "",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave2R4Test.java::probe_leapSecond",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "java.lang.AssertionError: expected:<412> but was:<204>",
+      "note": "Not kept, cites nothing: If-Unmodified-Since with second 60 (Sat, 31 Dec 2016 23:59:60 GMT) is ignored. AC-8 reads dates as for If-Modified-Since, whose reader refuses second 60 too."
+    }
+  ],
+  "summary": {
+    "tests_written": 8,
+    "kept": 0
+  }
+}
