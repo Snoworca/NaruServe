@@ -326,6 +326,7 @@ class HttpApiKotlinTest {
             res.send(paced.bodyStream().readBytes())
         }
         assertEquals("hello", t.send("GET", "/down").text())
+        assertEquals(5L, last) // FR-HTTP-040 AC-1
         val up = ClientRequest.of("POST", "/up").header("Content-Length", "6").body("upload".toByteArray())
         assertEquals("upload", adapter.send(up).text())
         assertEquals(6L, taken)
