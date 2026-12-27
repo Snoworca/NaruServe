@@ -18,11 +18,13 @@ import java.io.InputStream;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.attribute.FileTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import org.junit.Assume;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -220,6 +222,20 @@ public class ContentSourceRangeTest {
                 StaticReplaceRaceTest.class);
         assertTrue(r.getFailures().toString(), r.wasSuccessful());
         assertTrue(r.getRunCount() > 20);
+    }
+
+    // -1 means an unknown time for a source only: a file may really have been modified then.
+    @Test
+    public void FR_STATIC_013_AC8_aFileModifiedAtMinusOneKeepsItsDate() throws IOException { // FR-STATIC-013 AC-8
+        File file = bytes(new File(tmp.getRoot(), "old.bin"), 1000);
+        Files.setLastModifiedTime(file.toPath(), FileTime.fromMillis(-1));
+        Assume.assumeTrue("the file system keeps the time", file.lastModified() == -1);
+        TestApp t = TestApp.create();
+        t.app().get("/file", (req, res) -> res.file(file));
+        String epoch = "Thu, 01 Jan 1970 00:00:00 GMT";
+        assertEquals(epoch, t.send("GET", "/file").header("Last-Modified"));
+        assertEquals(304, t.send("GET", "/file", "If-Modified-Since", epoch).status());
+        assertEquals(206, t.send("GET", "/file", "Range", "bytes=0-99", "If-Range", epoch).status());
     }
 
     @Test
