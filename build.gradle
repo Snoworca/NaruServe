@@ -533,13 +533,11 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
         p.configurations.names.findAll { isCompileClasspath(it) || it.toLowerCase(Locale.ROOT).endsWith('runtimeclasspath') }
     }
     // @req CON-BUILD-022 AC-5
-    // The other classpaths (annotation processors, compiler plugins) fall under the router and session rule only: nothing
-    // on them ships, so they stay out of the report. Those of NaruServe-android are resolved per variant.
+    // Every other resolvable configuration (annotation processors, compiler plugins, build tools) falls under the router
+    // and session rule only: nothing on them ships, so they stay out of the report.
     def toolConfigurationsOf = { Project p ->
         def reported = configurationsOf(p)
-        p.configurations.findAll {
-            it.canBeResolved && it.name ==~ /(?i).*(annotationProcessor|classpath.*)/ && !(it.name in reported)
-        }
+        p.configurations.findAll { it.canBeResolved && !(it.name in reported) }
     }
     def mainConfigurations = ['compileClasspath', 'runtimeClasspath', 'releaseCompileClasspath', 'releaseRuntimeClasspath']
     doLast {
