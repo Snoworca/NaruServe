@@ -10,6 +10,7 @@ import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.spi.JsonCodec;
 import com.snoworca.naruserve.testing.RecordingLogger;
+import com.snoworca.naruserve.testing.TestCertificates;
 import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;

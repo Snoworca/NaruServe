@@ -13,6 +13,7 @@ import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.testing.TestApp;
+import com.snoworca.naruserve.testing.TestCertificates;
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;

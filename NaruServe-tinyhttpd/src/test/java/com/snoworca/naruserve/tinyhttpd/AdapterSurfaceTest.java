@@ -10,6 +10,7 @@ import com.snoworca.naruserve.spi.HttpExchange;
 import com.snoworca.naruserve.spi.StreamDrain;
 import com.snoworca.naruserve.spi.WebSocketSettings;
 import com.snoworca.naruserve.testing.NoLeftoverThreads;
+import com.snoworca.tinyhttpd.TlsConfig;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -23,7 +24,9 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -83,13 +86,16 @@ public class AdapterSurfaceTest {
         return Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers);
     }
 
-    // SDS-AC-1; FR-ENGINE-011 AC-1
+    // FR-ENGINE-015 AC-1 (re-states FR-ENGINE-011 AC-1): the one engine type in a public signature is the TlsConfig
+    // parameter of the second constructor; SDS-AC-1
     @Test
     public void sdsAc1_FR_ENGINE_011_AC1_noEngineTypeInAnyPublicSignature() throws Exception {
         int mod = TinyHttpdAdapter.class.getModifiers();
         assertTrue(Modifier.isPublic(mod) && Modifier.isFinal(mod));
         assertTrue(HttpAdapter.class.isAssignableFrom(TinyHttpdAdapter.class));
-        assertTrue(Modifier.isPublic(TinyHttpdAdapter.class.getConstructor().getModifiers()));
+        Constructor<?> tlsConstructor = TinyHttpdAdapter.class.getConstructor(TlsConfig.class);
+        assertEquals(new HashSet<>(Arrays.asList(TinyHttpdAdapter.class.getConstructor(), tlsConstructor)),
+                new HashSet<>(Arrays.asList(TinyHttpdAdapter.class.getConstructors())));
 
         List<String> leaks = new ArrayList<>();
         int publicClasses = 0;
@@ -106,7 +112,7 @@ public class AdapterSurfaceTest {
                 sigs.add(t.getTypeName());
             }
             for (Constructor<?> k : c.getDeclaredConstructors()) {
-                if (exposed(k.getModifiers())) {
+                if (exposed(k.getModifiers()) && !k.equals(tlsConstructor)) {
                     sigs.add(k.toGenericString());
                 }
             }
@@ -488,9 +494,9 @@ public class AdapterSurfaceTest {
         }
     }
 
-    // SDS-AC-3; FR-ENGINE-011 AC-5
+    // FR-ENGINE-015 AC-7 (re-states FR-ENGINE-011 AC-5): only TinyHttpdAdapter references TlsConfig; SDS-AC-3
     @Test
-    public void sdsAc3_FR_ENGINE_011_AC5_noClassReferencesTlsConfig() throws Exception {
+    public void sdsAc3_FR_ENGINE_011_AC5_onlyTheAdapterReferencesTlsConfig() throws Exception {
         List<String> hits = new ArrayList<>();
         List<File> files = mainClassFiles();
         assertFalse(files.isEmpty());
@@ -501,7 +507,7 @@ public class AdapterSurfaceTest {
                 hits.add(f.getName());
             }
         }
-        assertEquals(Collections.emptyList(), hits);
+        assertEquals(Collections.singletonList("TinyHttpdAdapter.class"), hits);
     }
 
     private static void javaSources(File dir, List<File> out) {
