@@ -5,6 +5,7 @@ import static com.snoworca.naruserve.docs.WaveFiveDocsTest.doc;
 import static com.snoworca.naruserve.docs.WaveFiveDocsTest.lineWith;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
 import java.util.List;
@@ -23,6 +24,14 @@ public final class AuthTlsAndBasicDocsTest {
 
     private static String transport(String page) throws IOException {
         return section(page, "보안 연결 규칙", "The secure-transport rule");
+    }
+
+    /** The example under {@code heading} of the page's examples section, up to the next heading. */
+    private static String example(String page, String ko, String en) throws IOException {
+        String text = section(page, "더 많은 예제", "More examples") + "\n### ";
+        int start = text.indexOf("\n### " + (page.equals(KO) ? ko : en) + "\n");
+        assertTrue(page + " has the example", start >= 0);
+        return text.substring(start, text.indexOf("\n### ", start + 1));
     }
 
     // OPS-AUTH-034 AC-3: the four ways stand, numbered, in the paragraph of the secure-transport rule
@@ -48,14 +57,17 @@ public final class AuthTlsAndBasicDocsTest {
     @Test
     public void OPS_AUTH_034_AC3_aProdAppOnTheTlsAdapter() throws IOException {
         for (String page : new String[] {KO, EN}) {
-            List<String> java = ReadmeDocsTest.blocks(transport(page), "java");
+            String example = example(page, "어댑터 자체 TLS로 PROD auth", "PROD auth over the adapter's own TLS");
+            contains(page, transport(page),
+                    page.equals(KO) ? "[예제](#어댑터-자체-tls로-prod-auth)" : "[example](#prod-auth-over-the-adapters-own-tls)");
+            List<String> java = ReadmeDocsTest.blocks(example, "java");
             assertEquals(page, 1, java.size());
             contains(page, java.get(0), "TlsConfig.builder().keyStore(", "RestApp.create(new TinyHttpdAdapter(tls))",
                     "app.use(auth);", "Auth.builder(System.getenv(\"JWT_SECRET\")).build()", "app.listen(");
             for (String other : new String[] {"AuthMode.DEV", "allowInsecureTransport", "trustProxy"}) {
                 assertFalse(page + " needs no " + other, java.get(0).contains(other));
             }
-            contains(page, transport(page), "`https.createServer({key, cert}, app).listen(8443)`");
+            contains(page, example, "`https.createServer({key, cert}, app).listen(8443)`");
         }
     }
 
