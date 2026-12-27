@@ -220,6 +220,18 @@ public class BasicCredentialsTest {
         assertRefused("a name that only starts like the owner's", send(basic("kim x", key)));
     }
 
+    // OPS-AUTH-035 AC-7: an owner whose name holds a colon cannot use Basic, and the API-key scheme still serves it
+    @Test
+    public void OPS_AUTH_035_AC7_ownerWithAColonInTheName() throws Exception {
+        start(b -> b);
+        String owner = f.user("kim:x", W8.PW, "reader");
+        String key = issue(owner).getPlainKey();
+        assertRefused("Basic splits at the first colon", send(basic("kim:x", key)));
+        ClientResponse byKey = send("ApiKey " + key);
+        assertEquals(byKey.text(), 200, byKey.status());
+        assertTrue(byKey.text(), byKey.text().startsWith(owner + "|kim:x|"));
+    }
+
     // SEC-APIKEY-013 AC-3: the principal equals that of the key scheme, and a missing key scope is 403 without a
     // challenge; a name mismatch comes first, before any scope is judged
     @Test

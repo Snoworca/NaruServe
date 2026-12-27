@@ -28,7 +28,7 @@ import org.junit.Test;
 /** The insecure_transport WARN names four ways out, the adapter's own TLS among them (OPS-AUTH-034). */
 public class TlsWayOutTest {
 
-    private static final Pattern HEADER_NAME = Pattern.compile("\"([A-Z][A-Za-z]*(?:-[A-Za-z]+)+)\"");
+    private static final Pattern HEADER_NAME = Pattern.compile("\"([A-Z][A-Za-z]*(?:-[A-Za-z]+)*)\"");
     private static final String REMOTE = "203.0.113.9";
 
     private W8 f = new W8();
@@ -50,7 +50,7 @@ public class TlsWayOutTest {
                 "naru_at=SECRET-COOKIE-XYZ", "User-Agent", "SECRET-AGENT-XYZ");
     }
 
-    /** A secret in every header that servers commonly read and in every one that the auth sources name. */
+    /** A secret in every header that servers commonly read and in every capitalized word that the auth sources quote. */
     private static String[] secretHeaders() throws Exception {
         Set<String> names = new TreeSet<>(Arrays.asList("Authorization", "Cookie", "User-Agent", "Host", "Origin",
                 "Referer", "Accept", "Accept-Language", "X-Forwarded-For", "X-Real-IP", "X-Request-Id"));
@@ -61,7 +61,7 @@ public class TlsWayOutTest {
                 names.add(name.group(1));
             }
         }
-        assertTrue(names.toString(), names.contains("X-API-Key"));
+        assertTrue(names.toString(), names.contains("X-API-Key") && names.contains("Forwarded"));
         names.removeAll(Arrays.asList("Content-Length", "Transfer-Encoding")); // framing: not free text
         List<String> headers = new ArrayList<>();
         for (String name : names) {

@@ -7,7 +7,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.Test;
@@ -25,24 +28,50 @@ public final class AuthTlsAndBasicDocsTest {
     }
 
     /**
-     * Each statement that {@code criterion} has in {@code docs-statements/auth-tls-and-basic.txt} is a whole line of its
-     * page (for Auth.java, a whole Javadoc), so that no part of it changes unnoticed. A deliberate change of a page
-     * changes that file as well.
+     * What {@code docs-statements/auth-tls-and-basic.txt} holds for each {@code <criterion> <page>}. Each is a whole line
+     * of the page (for Auth.java a whole Javadoc, for {@code java} a line of the example without its comment), so that no
+     * part of it changes unnoticed. A deliberate change of a page changes that file as well.
      */
-    private static void statements(String criterion) throws IOException {
-        String page = null;
-        int checked = 0;
+    private static Map<String, List<String>> expected() throws IOException {
+        Map<String, List<String>> all = new LinkedHashMap<>();
+        List<String> current = null;
         for (String line : ReadmeDocsTest.read("src/test/resources/docs-statements/auth-tls-and-basic.txt").split("\n")) {
             if (line.startsWith("@ ")) {
-                page = line.startsWith("@ " + criterion + " ") ? line.substring(criterion.length() + 3) : null;
-            } else if (page != null && !line.isEmpty()) {
+                current = new ArrayList<>();
+                all.put(line.substring(2), current);
+            } else if (!line.isEmpty()) {
+                current.add(line);
+            }
+        }
+        return all;
+    }
+
+    /** Every statement of {@code criterion} stands in its page, in both languages. */
+    private static void statements(String criterion) throws IOException {
+        Map<String, List<String>> all = expected();
+        for (String page : new String[] {KO, EN, "express-migration.md", "en/express-migration.md", "Auth.java"}) {
+            List<String> lines = all.get(criterion + " " + page);
+            assertTrue(criterion + " in " + page, lines != null || !page.equals(KO) && !page.equals(EN));
+            for (String line : lines == null ? new ArrayList<String>() : lines) {
                 boolean found = page.equals("Auth.java") ? javadocs().contains(line)
                         : ("\n" + doc(page) + "\n").contains("\n" + line + "\n");
                 assertTrue(page + " lacks: " + line, found);
-                checked++;
             }
         }
-        assertTrue(criterion + " in both languages: " + checked, checked >= 2);
+    }
+
+    /** The one Java block of {@code example} is the code of {@code criterion}, whatever its comments say. */
+    private static void javaExample(String criterion, String page, String example) throws IOException {
+        List<String> blocks = ReadmeDocsTest.blocks(example, "java");
+        assertEquals(page, 1, blocks.size());
+        List<String> code = new ArrayList<>();
+        for (String line : blocks.get(0).split("\n")) {
+            String bare = line.replaceAll("\\s*// .*$", "");
+            if (!bare.trim().isEmpty()) {
+                code.add(bare);
+            }
+        }
+        assertEquals(page, expected().get(criterion + " java"), code);
     }
 
     /** Auth.java with every Javadoc on one line. */
@@ -77,13 +106,7 @@ public final class AuthTlsAndBasicDocsTest {
             String example = example(page, "어댑터 자체 TLS로 PROD auth", "PROD auth over the adapter's own TLS");
             contains(page, transport(page),
                     page.equals(KO) ? "[예제](#어댑터-자체-tls로-prod-auth)" : "[example](#prod-auth-over-the-adapters-own-tls)");
-            List<String> java = ReadmeDocsTest.blocks(example, "java");
-            assertEquals(page, 1, java.size());
-            contains(page, java.get(0), "TlsConfig.builder().keyStore(", "RestApp.create(new TinyHttpdAdapter(tls))",
-                    "app.use(auth);", "Auth.builder(System.getenv(\"JWT_SECRET\")).build()", "app.listen(");
-            for (String other : new String[] {"AuthMode.DEV", "allowInsecureTransport", "trustProxy"}) {
-                assertFalse(page + " needs no " + other, java.get(0).contains(other));
-            }
+            javaExample("OPS-AUTH-034 AC-3", page, example);
             contains(page, example, "`https.createServer({key, cert}, app).listen(8443)`");
         }
     }
@@ -137,12 +160,8 @@ public final class AuthTlsAndBasicDocsTest {
         statements("OPS-AUTH-035 AC-5");
         for (String page : new String[] {KO, EN}) {
             String example = example(page, "쿠키 웹 페이지와 Basic 경로", "Cookie web pages and a Basic path");
-            for (String lang : new String[] {"java", "kotlin"}) {
-                List<String> blocks = ReadmeDocsTest.blocks(example, lang);
-                assertEquals(page + " " + lang, 1, blocks.size());
-                contains(page, blocks.get(0), ".transport(TokenTransport.COOKIE)", ".basicAuth(\"/dav\")", "\"/api/files\"",
-                        "\"/dav/*path\"");
-            }
+            javaExample("OPS-AUTH-035 AC-5", page, example);
+            assertEquals(page, 1, ReadmeDocsTest.blocks(example, "kotlin").size());
         }
     }
 
