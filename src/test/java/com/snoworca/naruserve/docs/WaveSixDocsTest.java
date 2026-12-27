@@ -115,8 +115,8 @@ public final class WaveSixDocsTest {
         contains("multipart.md", lineWith(m, "| `tempDirectory`"), "`java.io.tmpdir`", "Android");
         contains("multipart.md", lineWith(m, "무제한 설정 허용 여부"), "허용하지 않습니다", "`IllegalArgumentException`",
                 "이유");
-        contains("multipart.md", lineWith(m, "| `maxFileSize`"), "4294967296");
-        contains("multipart.md", lineWith(m, "| `maxRequestSize`"), "4294967296");
+        contains("multipart.md", lineWith(m, "| `maxFileSize`"), "1099511627776");
+        contains("multipart.md", lineWith(m, "| `maxRequestSize`"), "1099511627776");
         contains("multipart.md", lineWith(m, "| `maxParts`"), "10000");
         contains("multipart.md", lineWith(m, "| `memoryThreshold`"), "16777216");
         contains("multipart.md", lineWith(m, "텍스트 필드(`filename`이 없는 파트)"), "메모리", "`app.formLimit(bytes)`",

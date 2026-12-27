@@ -42,6 +42,32 @@ class WaveSixKotlinTest {
         assertEquals("a.png|3|hi|2", String(r.body(), Charsets.UTF_8))
     }
 
+    // docs-example: multipart.md#2
+    // adapted: spoolDir is a temporary folder instead of File("/data/upload-tmp")
+    @Test
+    fun `OPS-MULTIPART-002 AC-7 multipart md large upload settings spool to the given folder`() {
+        val adapter = InMemoryHttpAdapter()
+        val t = TestApp.create(adapter)
+        val app = t.app()
+        val spoolDir = File(tmp.root, "upload-tmp")
+        check(spoolDir.isDirectory || spoolDir.mkdirs()) { "Cannot create upload temp directory: $spoolDir" }
+
+        app.multipart { config ->
+            config.maxFileSize(10L * 1024 * 1024 * 1024)
+            config.maxRequestSize(10L * 1024 * 1024 * 1024 + 2L * 1024 * 1024)
+            config.tempDirectory(spoolDir)
+        }
+
+        app.post("/upload") { req, res ->
+            res.send("${req.requireFile("f").size()}|${spoolDir.list()!!.size}")
+        }
+        t.start()
+        val part = "Content-Disposition: form-data; name=\"f\"; filename=\"a.bin\"\r\n\r\n" + "x".repeat(65537)
+        val r = post(adapter, "/upload", "multipart/form-data; boundary=XB", multipart("XB", part))
+        assertEquals("65537|1", String(r.body(), Charsets.UTF_8))
+        assertEquals(0, spoolDir.list()!!.size)
+    }
+
     @Test
     fun `OPS-STATIC-001 AC-6 staticFiles options and CachePolicy from Kotlin`() {
         val dir = tmp.newFolder("www")
