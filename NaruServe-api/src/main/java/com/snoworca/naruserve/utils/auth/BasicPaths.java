@@ -15,7 +15,10 @@ import org.jspecify.annotations.Nullable;
  */
 // @req IR-APIKEY-006
 // @req SEC-APIKEY-012
+// @req IR-FLOW-004
 final class BasicPaths {
+
+    private static final String CHALLENGE = BasicCredentials.SCHEME + " realm=\"NaruServe\", charset=\"UTF-8\"";
 
     private final List<String> prefixes;
     /** The auth mount; the admin path lies below it. */
@@ -40,6 +43,15 @@ final class BasicPaths {
     // @req SEC-APIKEY-012
     boolean accepts(Request req) {
         return !prefixes.isEmpty() && !Auth.isUpgrade(req) && covers(req.baseUrl() + req.path());
+    }
+
+    /**
+     * The {@code WWW-Authenticate} value of a 401 to {@code req}: {@code others}, after the Basic challenge where Basic
+     * is accepted. Elsewhere a Basic challenge would open the browser's password prompt in the pages of the app.
+     */
+    // @req IR-FLOW-004
+    String challenge(Request req, String others) {
+        return accepts(req) ? CHALLENGE + ", " + others : others;
     }
 
     /** True when {@code req} carries a Basic credential that counts: one {@code Authorization} header, on a covered path. */

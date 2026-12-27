@@ -2629,15 +2629,17 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     /**
      * IR-FLOW-001: the one {@code WWW-Authenticate} value of an auth error, or null. Every 401 carries the Bearer
      * challenge, with {@code error="invalid_token"} only for {@code invalid_token}, followed by the key scheme without
-     * attributes when API keys are on; a 403 {@code insufficient_scope} of a JWT request carries
-     * {@code Bearer error="insufficient_scope"}; a 403 of a key-authenticated request and every other status none.
+     * attributes when API keys are on, and preceded by the Basic challenge on a path that accepts Basic; a 403
+     * {@code insufficient_scope} of a JWT request carries {@code Bearer error="insufficient_scope"}; a 403 of a
+     * key-authenticated request and every other status none.
      */
     // @req IR-FLOW-001
+    // @req IR-FLOW-004
     @Nullable String challenge(Request req, int status, String code) {
         if (status == 401) {
             String bearer = AuthErrorCode.INVALID_TOKEN.getCode().equals(code) ? "Bearer error=\"invalid_token\""
                     : "Bearer";
-            return apiKeys != null ? bearer + ", " + apiKeyScheme : bearer;
+            return basicPaths.challenge(req, apiKeys != null ? bearer + ", " + apiKeyScheme : bearer);
         }
         if (status == 403 && AuthErrorCode.INSUFFICIENT_SCOPE.getCode().equals(code) && !keyRequest(req)) {
             return "Bearer error=\"insufficient_scope\"";
