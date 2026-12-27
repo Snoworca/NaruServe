@@ -57,6 +57,13 @@ final class ApiKeyCredentials implements CredentialResolver {
         return (sp < 0 ? h : h.substring(0, sp)).equalsIgnoreCase(scheme);
     }
 
+    /** True when the {@code Authorization} value is an {@code nk_} key, bare or after a scheme; not when it only contains one. */
+    // @req SEC-APIKEY-012 AC-7
+    static boolean holdsKey(String header) {
+        String h = header.trim();
+        return h.substring(h.indexOf(' ') + 1).trim().startsWith("nk_");
+    }
+
     // @req SEC-APIKEY-001
     @Override
     public @Nullable Credential resolve(Request req) throws Exception {

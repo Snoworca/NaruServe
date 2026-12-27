@@ -1827,7 +1827,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         if (authorization.size() == 1) { // OPS-AUTH-022 AC-1..AC-3
             String a = authorization.get(0);
             boolean scheme = ApiKeyCredentials.isScheme(a, apiKeyScheme);
-            boolean keyLike = a.contains("nk_") || scheme && apiKeys == null;
+            boolean keyLike = ApiKeyCredentials.holdsKey(a) || scheme && apiKeys == null;
             if (keyLike && apiKeys == null) {
                 return "authentication is required; API keys are off: build auth with .apiKeys(store) to accept "
                         + "Authorization: " + apiKeyScheme + " <key>";
