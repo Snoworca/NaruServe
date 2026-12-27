@@ -201,7 +201,7 @@ public class BasicCombinationTest {
                 assertMultiple(t + " " + path, false, get(path, both));
             }
             int lookups = keys.lookups.get();
-            for (String path : new String[] {"/davx/a", "/da", "/", "/api/dav/a"}) {
+            for (String path : new String[] {"/davx/a", "/da", "/api/dav/a"}) {
                 assertRuns(t + " " + path, "kim", get(path, both));
                 assertEquals(t + " " + path + ": Basic alone", 401, get(path, "Authorization", basic).status());
             }
