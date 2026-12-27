@@ -290,7 +290,7 @@ class HttpApiKotlinTest {
         class TextSource(private val text: ByteArray) : ContentSource {
             override fun length(): Long = text.size.toLong()
             override fun lastModified(): Long = 1700000000123L
-            override fun etag(): String? = null
+            override fun etag(): String? = "\"k\""
             override fun open(offset: Long): InputStream =
                 ByteArrayInputStream(text, offset.toInt(), text.size - offset.toInt())
         }
