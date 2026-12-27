@@ -5,7 +5,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -105,14 +104,27 @@ public final class DefaultUploadFile implements UploadFile {
     }
 
     /**
-     * Copies through a truncating FileOutputStream, never File.renameTo, then releases the content. The content
-     * stream is opened first, so a released part throws before the destination is truncated.
+     * Copies through a truncating stream, never File.renameTo, then releases the content. The content stream is opened
+     * first, so a released part throws before the destination is truncated. A copy that fails, its close included,
+     * deletes the destination it created; one that existed before stays as the copy left it. The content is kept then.
      */
     // @req FR-MULTIPART-005
+    // @req FR-MULTIPART-007
     @Override
     public void save(File destination) throws IOException {
-        try (InputStream in = inputStream(); OutputStream out = new FileOutputStream(destination)) {
-            copy(in, out);
+        try (InputStream in = inputStream()) {
+            boolean existed = destination.exists();
+            boolean saved = false;
+            try {
+                try (OutputStream out = spool.openForWriting(destination)) {
+                    copy(in, out);
+                }
+                saved = true;
+            } finally {
+                if (!saved && !existed) {
+                    destination.delete();
+                }
+            }
         }
         close();
     }
