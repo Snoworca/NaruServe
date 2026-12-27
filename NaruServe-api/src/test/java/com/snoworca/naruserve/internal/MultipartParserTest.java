@@ -3,6 +3,7 @@ package com.snoworca.naruserve.internal;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import com.snoworca.naruserve.HttpException;
@@ -11,6 +12,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
@@ -167,6 +169,56 @@ public class MultipartParserTest {
         File[] files = tmp.getRoot().listFiles();
         assertEquals(1, files.length);
         parts.get(0).release();
+        assertEquals(0, tmp.getRoot().list().length);
+    }
+
+    // FR-MULTIPART-007 AC-1, CON-BUILD-023 AC-4: the maxFileSize count of a part around 4 GiB and at the largest limit;
+    // MultipartLongRunningTest stores a real part of 4294967297 bytes
+    @Test
+    public void FR_MULTIPART_007_AC1_partSizeCountIsExactBeyondTheIntRange() {
+        for (long limit : new long[] {2147483648L, 4294967296L, 4294967297L, 5368709120L, 1099511627776L}) {
+            assertEquals("the accepted maximum", limit, MultipartParser.addWithin(limit - 8192, 8192, limit, "maxFileSize"));
+            try {
+                MultipartParser.addWithin(limit - 8192, 8193, limit, "maxFileSize");
+                fail("the first byte above " + limit + " was accepted");
+            } catch (HttpException e) {
+                assertEquals(413, e.status());
+                assertEquals("multipart part exceeds maxFileSize", e.getMessage());
+            }
+        }
+    }
+
+    // FR-MULTIPART-007 AC-1, CON-BUILD-023 AC-4: the spooled size of 4294967297 bytes, handed to a stream that drops them
+    @Test
+    public void FR_MULTIPART_007_AC1_spooledSizeIsExactBeyondFourGibibytes() throws IOException {
+        SpoolRegistry spool = new SpoolRegistry();
+        long[] written = {0};
+        spool.opener(f -> new OutputStream() {
+            @Override
+            public void write(int b) {
+                written[0]++;
+            }
+
+            @Override
+            public void write(byte[] b, int off, int len) {
+                written[0] += len;
+            }
+        });
+        SpoolingBuffer buf = new SpoolingBuffer(16, tmp.getRoot(), spool);
+        byte[] none = new byte[0]; // the stream above never reads it, so its length does not matter
+        for (int len : new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE, 3}) {
+            buf.write(none, 0, len);
+        }
+        DefaultUploadFile part = buf.toUpload("f", "a.bin", null);
+        assertEquals(4294967297L, part.size());
+        assertEquals(4294967297L, written[0]);
+        try {
+            part.bytes(); // its size cut to an int would be 1
+            fail("bytes() of a part over 4 GiB did not throw");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("4294967297"));
+        }
+        part.release();
         assertEquals(0, tmp.getRoot().list().length);
     }
 }
