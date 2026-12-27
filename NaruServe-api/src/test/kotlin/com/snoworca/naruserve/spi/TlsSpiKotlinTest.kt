@@ -3,7 +3,7 @@ package com.snoworca.naruserve.spi
 import com.snoworca.naruserve.RestApp
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter
 import com.snoworca.naruserve.testing.StubJsonCodec
-import java.io.DataInputStream
+import com.snoworca.naruserve.testing.TestSupport
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,11 +41,7 @@ class TlsSpiKotlinTest {
         HttpAdapter::class.java.getMethod("isSecure")
         AppFactory::class.java.getMethod("create", HttpAdapter::class.java)
         for (type in listOf(HttpAdapter::class.java, AppFactory::class.java)) {
-            DataInputStream(type.getResourceAsStream(type.simpleName + ".class")!!).use {
-                it.readInt()
-                it.readUnsignedShort()
-                assertEquals(type.name, 52, it.readUnsignedShort())
-            }
+            assertEquals(type.name, 52, TestSupport.classFileMajorVersion(type))
         }
     }
 }

@@ -78,15 +78,8 @@ public class TlsSocketTest {
 
     /** One response with a Content-Length body off a connection that stays open. */
     private static String readResponse(InputStream in) throws IOException {
-        String head = readUntil(in, "\r\n\r\n");
-        byte[] body = new byte[Integer.parseInt(Http.header(head, "Content-Length"))];
-        for (int off = 0; off < body.length; ) {
-            int n = in.read(body, off, body.length - off);
-            if (n < 0) {
-                throw new EOFException("end of stream inside the body of " + head);
-            }
-            off += n;
-        }
+        String head = RawResponseSocketTest.readHead(in);
+        byte[] body = RawResponseSocketTest.readExactly(in, Integer.parseInt(Http.header(head, "Content-Length")));
         return head + new String(body, StandardCharsets.UTF_8);
     }
 
@@ -186,7 +179,7 @@ public class TlsSocketTest {
         try (SSLSocket s = Tls.connect(port)) {
             write(s, Http.get("/events"));
             InputStream in = s.getInputStream();
-            String head = readUntil(in, "\r\n\r\n");
+            String head = RawResponseSocketTest.readHead(in);
             assertEquals(head, 200, Http.status(head));
             assertEquals("text/event-stream; charset=UTF-8", Http.header(head, "Content-Type"));
             readUntil(in, "data: one\n\n");
@@ -272,11 +265,9 @@ public class TlsSocketTest {
         assertTrue("made " + age + " ms ago in a JVM of " + jvmAge + " ms", age <= jvmAge + 2000);
 
         assertTrue("the scan bites", KEY_FILE.matcher("server.p12").matches());
-        File dir = new File(System.getProperty("user.dir")).getAbsoluteFile();
-        File root = new File(dir, "settings.gradle").isFile() ? dir : dir.getParentFile();
         List<String> hits = new ArrayList<>();
         int modules = 0;
-        for (File module : root.listFiles()) {
+        for (File module : AdapterSurfaceTest.moduleRoot().listFiles()) {
             File src = new File(module, "src");
             if (module.getName().startsWith("NaruServe") && src.isDirectory()) {
                 modules++;

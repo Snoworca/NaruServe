@@ -2,10 +2,10 @@ package com.snoworca.naruserve.tinyhttpd
 
 import com.snoworca.naruserve.RestApp
 import com.snoworca.naruserve.testing.StubJsonCodec
+import com.snoworca.naruserve.testing.TestSupport
 import com.snoworca.naruserve.tinyhttpd.RawTargetSocketTest.Http
 import com.snoworca.naruserve.tinyhttpd.TlsAdapterTest.Tls
 import com.snoworca.tinyhttpd.TlsConfig
-import java.io.DataInputStream
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,10 +34,6 @@ class TlsAdapterKotlinTest {
     @Test
     fun `FR-ENGINE-015 AC-8 the adapter is a Java 8 class file with the constructor`() {
         TinyHttpdAdapter::class.java.getConstructor(TlsConfig::class.java)
-        DataInputStream(TinyHttpdAdapter::class.java.getResourceAsStream("TinyHttpdAdapter.class")!!).use {
-            it.readInt()
-            it.readUnsignedShort()
-            assertEquals(52, it.readUnsignedShort())
-        }
+        assertEquals(52, TestSupport.classFileMajorVersion(TinyHttpdAdapter::class.java))
     }
 }
