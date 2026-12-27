@@ -17,8 +17,6 @@ public final class MultipartSettings implements MultipartOptions {
     /** Bytes of all header lines of one part. */
     public static final int MAX_HEADER_TOTAL = 16384;
 
-    private static final long MAX_SIZE = 4294967296L;
-
     private long maxFileSize = 33554432L;
     private long maxRequestSize = 67108864L;
     private int maxParts = 20;
@@ -52,16 +50,18 @@ public final class MultipartSettings implements MultipartOptions {
     }
 
     // @req IR-MULTIPART-001
+    // @req IR-MULTIPART-003
     @Override
     public MultipartOptions maxFileSize(long bytes) {
-        maxFileSize = range("maxFileSize", bytes, MAX_SIZE);
+        maxFileSize = range("maxFileSize", bytes, LimitedInputStream.MAX_STREAMED_LIMIT);
         return this;
     }
 
     // @req IR-MULTIPART-001
+    // @req IR-MULTIPART-003
     @Override
     public MultipartOptions maxRequestSize(long bytes) {
-        maxRequestSize = range("maxRequestSize", bytes, MAX_SIZE);
+        maxRequestSize = range("maxRequestSize", bytes, LimitedInputStream.MAX_STREAMED_LIMIT);
         return this;
     }
 

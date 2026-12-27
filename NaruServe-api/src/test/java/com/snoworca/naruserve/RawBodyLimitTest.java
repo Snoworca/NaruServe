@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import com.snoworca.naruserve.internal.DefaultRestApp;
+import com.snoworca.naruserve.spi.JsonCodec;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
@@ -15,17 +16,22 @@ import com.snoworca.naruserve.testing.StubJsonCodec;
 import com.snoworca.naruserve.testing.TestApp;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Reader;
+import java.io.Writer;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Type;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.NullUnmarked;
+import org.jspecify.annotations.Nullable;
 import org.junit.Test;
 
 /** The app-wide raw body limit {@code app.rawBodyLimit(bytes)} that {@code req.bodyStream()} reads under. */
 public class RawBodyLimitTest {
 
     private static final long MIB = 1048576L;
+    private static final long TIB = 1099511627776L;
 
     private static DefaultRestApp newApp() {
         return (DefaultRestApp) RestApp.builder().httpAdapter(new InMemoryHttpAdapter())
@@ -150,26 +156,102 @@ public class RawBodyLimitTest {
         assertEquals("tooLarge " + MIB + " " + MIB, postWithoutLength(t, a, "/byte", (int) MIB + 1).text());
     }
 
-    // IR-APP-009 AC-3: 0, -1 and 1073741825 throw IllegalArgumentException and leave the limit unchanged;
-    // 1 and 1073741824 are accepted
+    // IR-APP-010 AC-1: 1, 1073741824, 1073741825 and 1099511627776 are accepted and each returns the receiver
     @Test
-    public void IR_APP_009_AC3_rangeIsOneToOneGibibyte() {
+    public void IR_APP_010_AC1_rawBodyLimitAcceptsOneToOneTebibyte() {
         DefaultRestApp app = newApp();
-        assertEquals(MIB, app.rawBodyLimit());
-        for (long bad : new long[] {0, -1, 1073741825L}) {
-            try {
-                app.rawBodyLimit(bad);
-                fail("rawBodyLimit(" + bad + ") must throw");
-            } catch (IllegalArgumentException e) {
-                assertTrue(e.getMessage(), e.getMessage().contains("rawBodyLimit"));
-                assertTrue(e.getMessage(), e.getMessage().contains("1..1073741824"));
-            }
+        for (long good : new long[] {1L, 1073741824L, 1073741825L, TIB}) {
+            assertSame(app, app.rawBodyLimit(good));
+            assertEquals(good, app.rawBodyLimit());
         }
-        assertEquals(MIB, app.rawBodyLimit());
-        assertSame(app, app.rawBodyLimit(1));
-        assertEquals(1L, app.rawBodyLimit());
-        assertSame(app, app.rawBodyLimit(1073741824L));
-        assertEquals(1073741824L, app.rawBodyLimit());
+    }
+
+    // IR-APP-010 AC-2: 0, a negative value and a value above 1099511627776 throw IllegalArgumentException with the
+    // exact message and leave the limit set before unchanged
+    @Test
+    public void IR_APP_010_AC2_rawBodyLimitRefusesEveryOtherValueAndKeepsTheLimit() {
+        DefaultRestApp app = newApp();
+        app.rawBodyLimit(4096L);
+        for (long bad : new long[] {0L, -1L, Long.MIN_VALUE, TIB + 1, Long.MAX_VALUE}) {
+            assertRefused("rawBodyLimit must be in 1..1099511627776 bytes: " + bad, () -> app.rawBodyLimit(bad));
+            assertEquals(4096L, app.rawBodyLimit());
+        }
+    }
+
+    // IR-APP-010 AC-3: jsonLimit and formLimit accept 1073741824 and refuse 1073741825, naming the setting and the range
+    @Test
+    public void IR_APP_010_AC3_jsonAndFormLimitsKeepTheirOneGibibyteMaximum() {
+        DefaultRestApp app = newApp();
+        assertSame(app, app.jsonLimit(1073741824L));
+        assertSame(app, app.formLimit(1073741824L));
+        assertRefused("jsonLimit must be in 1..1073741824 bytes: 1073741825", () -> app.jsonLimit(1073741825L));
+        assertRefused("formLimit must be in 1..1073741824 bytes: 1073741825", () -> app.formLimit(1073741825L));
+        assertEquals(1073741824L, app.jsonLimit());
+        assertEquals(1073741824L, app.formLimit());
+    }
+
+    /** Asserts that {@code call} throws IllegalArgumentException with exactly {@code message}. */
+    static void assertRefused(String message, Runnable call) {
+        try {
+            call.run();
+        } catch (IllegalArgumentException e) {
+            assertEquals(message, e.getMessage());
+            return;
+        }
+        fail("accepted, expected: " + message);
+    }
+
+    // IR-APP-010 AC-4: with none of the three settings called, a raw, a JSON and a form body of 1048576 bytes are read
+    // and one of 1048577 bytes is answered 413
+    @Test
+    public void IR_APP_010_AC4_theDefaultOfAllThreeLimitsIsOneMebibyte() {
+        InMemoryHttpAdapter a = new InMemoryHttpAdapter();
+        RestApp app = RestApp.builder().httpAdapter(a).jsonCodec(new DrainingCodec()).build();
+        app.post("/raw", (req, res) -> {
+            try (InputStream in = req.bodyStream()) {
+                res.send("read " + in.read());
+            }
+        });
+        app.post("/json", (req, res) -> res.send("read " + req.body(String.class)));
+        app.post("/form", (req, res) -> res.send("read " + req.requireForm("a").length()));
+        app.listen(0);
+        try {
+            for (String[] c : new String[][] {{"/raw", "application/octet-stream"}, {"/json", "application/json"},
+                    {"/form", "application/x-www-form-urlencoded"}}) {
+                ClientResponse atLimit = postDeclared(a, c[0], c[1], (int) MIB);
+                assertEquals(c[0] + ": " + atLimit.text(), 200, atLimit.status());
+                assertEquals(c[0], 413, postDeclared(a, c[0], c[1], (int) MIB + 1).status());
+            }
+        } finally {
+            app.shutdown(5, TimeUnit.SECONDS);
+        }
+    }
+
+    /** POSTs {@code a=xx...} of {@code size} bytes with its Content-Length. */
+    private static ClientResponse postDeclared(InMemoryHttpAdapter a, String path, String type, int size) {
+        byte[] body = new byte[size];
+        Arrays.fill(body, (byte) 'x');
+        body[0] = 'a';
+        body[1] = '=';
+        return a.send(ClientRequest.of("POST", path).header("Content-Type", type)
+                .header("Content-Length", String.valueOf(size)).body(body));
+    }
+
+    /** Reads the JSON text to its end and decodes it to null. */
+    private static final class DrainingCodec implements JsonCodec {
+        @Override
+        public <T> @Nullable T decode(Reader reader, Type type) throws IOException {
+            char[] buf = new char[8192];
+            while (reader.read(buf) != -1) {
+                // drain
+            }
+            return null;
+        }
+
+        @Override
+        public void encode(@Nullable Object value, Writer writer) {
+            throw new UnsupportedOperationException();
+        }
     }
 
     // IR-APP-009 AC-4: outside NEW rawBodyLimit throws IllegalStateException before it records anything, so even an
@@ -180,7 +262,7 @@ public class RawBodyLimitTest {
         app.rawBodyLimit(4096L);
         app.listen(0);
         try {
-            for (long value : new long[] {5L, 0L, 1073741825L}) {
+            for (long value : new long[] {5L, 0L, TIB + 1}) {
                 try {
                     app.rawBodyLimit(value);
                     fail("rawBodyLimit(" + value + ") in RUNNING must throw");

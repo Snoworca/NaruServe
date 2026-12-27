@@ -50,8 +50,9 @@ public final class Proxy implements Middleware {
     static final long NO_BODY_LIMIT = -1;
     /** {@link #maxConcurrent()} when no {@code maxConcurrent} is set: no per-mount limit. */
     static final int NO_CONCURRENCY_LIMIT = 0;
-    /** The largest {@code bodyLimit}, the same 1 GiB bound as {@code app.rawBodyLimit}. */
-    static final long MAX_BODY_LIMIT = 1073741824L;
+    /** The largest {@code bodyLimit}, the same 1 TiB bound as {@code app.rawBodyLimit}. */
+    // @req FR-PROXY-023
+    static final long MAX_BODY_LIMIT = 1099511627776L;
 
     /** The decided request framing of a chunked client body (see {@link #requestBodyLength}). */
     private static final long CHUNKED_BODY = -1;
@@ -163,8 +164,9 @@ public final class Proxy implements Middleware {
         return derived(options.withPreserveHost(enabled));
     }
 
-    /** The request body limit in bytes for this mount (default: the app's raw body limit). */
+    /** The request body limit in bytes for this mount, 1 to 1099511627776 (default: the app's raw body limit). */
     // @req IR-PROXY-001
+    // @req FR-PROXY-023
     public Proxy bodyLimit(long bytes) {
         if (bytes < 1 || bytes > MAX_BODY_LIMIT) {
             throw new IllegalArgumentException("bodyLimit must be within 1.." + MAX_BODY_LIMIT + ", got " + bytes);

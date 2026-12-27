@@ -11,10 +11,10 @@ import java.io.File;
 // @req IR-MULTIPART-001
 public interface MultipartOptions {
 
-    /** Bytes of one uploaded file, {@code 1..4294967296}; default 33554432 (32 MiB). */
+    /** Bytes of one uploaded file, {@code 1..1099511627776} (1 TiB); default 33554432 (32 MiB). */
     MultipartOptions maxFileSize(long bytes);
 
-    /** Bytes of the whole multipart body, {@code 1..4294967296}; default 67108864 (64 MiB). */
+    /** Bytes of the whole multipart body, {@code 1..1099511627776} (1 TiB); default 67108864 (64 MiB). */
     MultipartOptions maxRequestSize(long bytes);
 
     /** Parts in one request, {@code 1..10000}; default 20. */

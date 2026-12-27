@@ -167,10 +167,12 @@ public interface Request {
     }
 
     /**
-     * As {@link #bodyStream()} with {@code maxBytes} as the limit for this call instead of the app's raw body limit.
-     * The default throws {@link UnsupportedOperationException} so request fakes still compile.
+     * As {@link #bodyStream()} with {@code maxBytes} as the limit for this call instead of the app's raw body limit,
+     * {@code 1..1099511627776} (1 TiB); a value outside throws {@link IllegalArgumentException}. The default
+     * throws {@link UnsupportedOperationException} so request fakes still compile.
      */
     // @req IR-HTTP-013
+    // @req FR-HTTP-038
     default InputStream bodyStream(long maxBytes) {
         throw new UnsupportedOperationException(getClass().getName() + " has no body stream");
     }

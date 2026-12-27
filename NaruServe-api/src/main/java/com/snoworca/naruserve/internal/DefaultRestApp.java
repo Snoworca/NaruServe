@@ -320,12 +320,13 @@ public final class DefaultRestApp implements RestApp {
     }
 
     // @req IR-APP-009
+    // @req IR-APP-010
     @Override
     public RestApp rawBodyLimit(long bytes) {
         refuseForeignWatcher();
         synchronized (this) {
             lifecycle.requireConfigurable("rawBodyLimit");
-            this.rawBodyLimit = LimitedInputStream.byteLimit("rawBodyLimit", bytes);
+            this.rawBodyLimit = LimitedInputStream.streamedByteLimit("rawBodyLimit", bytes);
             return this;
         }
     }

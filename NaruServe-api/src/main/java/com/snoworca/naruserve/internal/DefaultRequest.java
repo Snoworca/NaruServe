@@ -267,14 +267,15 @@ public final class DefaultRequest implements Request {
 
     /**
      * As {@link #bodyStream()} with {@code maxBytes} as the limit of this call only. {@code maxBytes} outside
-     * {@code 1..1073741824} throws {@link IllegalArgumentException} before the body is taken.
+     * {@code 1..1099511627776} throws {@link IllegalArgumentException} before the body is taken.
      */
     // @req IR-HTTP-013
     // @req FR-HTTP-030
     // @req FR-HTTP-031
+    // @req FR-HTTP-038
     @Override
     public InputStream bodyStream(long maxBytes) {
-        return rawStream(LimitedInputStream.byteLimit("maxBytes", maxBytes));
+        return rawStream(LimitedInputStream.streamedByteLimit("maxBytes", maxBytes));
     }
 
     /**
