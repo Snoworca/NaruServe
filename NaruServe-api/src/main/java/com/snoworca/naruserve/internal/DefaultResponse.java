@@ -329,8 +329,12 @@ public final class DefaultResponse implements Response {
     }
 
     // @req IR-HTTP-016
+    // @req FR-STATIC-013
     private void answerSource(ContentSource source, String type, @Nullable String disposition) {
         answer(disposition, req -> {
+            synchronized (this) {
+                requireNew(); // before the source is read or opened for an answer that cannot be sent
+            }
             attach(disposition);
             FileResponder.respond(req, this, source, type);
         });

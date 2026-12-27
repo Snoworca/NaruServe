@@ -12,9 +12,12 @@ import static org.junit.Assert.assertTrue;
 import com.snoworca.naruserve.ContentSourceApiTest.RecordingSource;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.testing.TestApp;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.junit.Test;
@@ -165,6 +168,41 @@ public class ContentSourceMetadataTest {
         for (String good : new String[] {"\"a\"", "\"\"", "W/\"a\"", "\"a,b\"", "\"*\"", "\"a,*,b\""}) {
             assertEquals(good, send(source(1000, MODIFIED, good), "GET").header("ETag"));
         }
+    }
+
+    // FR-STATIC-013 AC-5 too: a response that was answered already refuses the call before the source is touched.
+    @Test
+    public void FR_STATIC_014_AC1_anAnsweredResponseLeavesTheSourceUntouched() { // FR-STATIC-014 AC-1; FR-STATIC-013 AC-5
+        RecordingSource used = source(1000, MODIFIED, TAG);
+        RecordingSource afterSource = source(1000, MODIFIED, TAG);
+        RecordingSource afterSend = source(1000, MODIFIED, TAG);
+        List<Class<?>> refused = new ArrayList<>();
+        TestApp t = TestApp.create();
+        t.app().get("/source", (req, res) -> {
+            res.file(used, "text/plain");
+            try {
+                res.file(afterSource, "text/plain");
+            } catch (IllegalStateException e) {
+                refused.add(e.getClass());
+            }
+        });
+        t.app().get("/send", (req, res) -> {
+            res.send("done");
+            for (Consumer<ContentSource> call : Arrays.<Consumer<ContentSource>>asList(
+                    s -> res.file(s, "text/plain"), s -> res.download(s, "a.txt"))) {
+                try {
+                    call.accept(afterSend);
+                } catch (IllegalStateException e) {
+                    refused.add(e.getClass());
+                }
+            }
+        });
+        assertEquals(200, t.send("GET", "/source").status());
+        assertEquals("done", new String(t.send("GET", "/send").body(), StandardCharsets.UTF_8));
+        assertEquals(Collections.nCopies(3, IllegalStateException.class), refused);
+        assertEquals(Collections.singletonList("open(0)"), used.bodyCalls());
+        assertEquals(Collections.emptyList(), afterSource.calls);
+        assertEquals(Collections.emptyList(), afterSend.calls);
     }
 
     // An adapter may write such a character as other bytes, so a client that returns the tag would never match it.
