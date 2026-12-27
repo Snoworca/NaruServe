@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
 import org.junit.Before;
@@ -165,6 +166,20 @@ public class StaticPreconditionTest {
             }
             assertTrue(r.text(), r.text().startsWith(page + "HttpException<br>"));
             assertEquals(0, t.send("HEAD", path, FAILING[0]).body().length);
+        }
+    }
+
+    @Test
+    public void FR_STATIC_012_AC4_the412TakesNoCachePolicyOfItsMount() { // FR-STATIC-012 AC-4
+        t.app().staticFiles("/cached", tmp.getRoot(), o -> o.cache("**", CachePolicy.publicFor(1, TimeUnit.DAYS)));
+        for (String method : new String[] {"GET", "HEAD"}) {
+            assertEquals("public, max-age=86400", t.send(method, "/cached/k.bin").header("Cache-Control"));
+            for (String[] failing : FAILING) {
+                ClientResponse r = t.send(method, "/cached/k.bin", failing);
+                assertEquals(412, r.status());
+                assertEquals("as for any other HttpException", t.send(method, "/cached/none").header("Cache-Control"),
+                        r.header("Cache-Control"));
+            }
         }
     }
 
