@@ -1,0 +1,110 @@
+{
+  "wave": "wave-7",
+  "round": 8,
+  "verifier": "loop-p-wave-7-r8",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "IR-HTTP-009 AC-8",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R8Test.java::IR_HTTP_009_AC8_theRefusalOfAnUnansweredRequestIsLoggedWithItsStatus",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: wire 500 with 100 bytes, log [INFO GET /a 200 aborted 250ms in=0 out=0 rid=c057871d682e0f5e, ...] (red in 2 of 2 runs)",
+      "note": "GET whose handler returned and whose late thread calls res.abort(null) before any answer, on Jetty 9.4.58. ServletExchange.refuse() (added in b3fcd23) sends the adapter's own 500, but unlike unsupportedAsync() it sets neither adapterResponseStatus nor adapterResponseBytes, and it runs after the abort listeners that write the access-log line. AC-8 requires the log to keep the actual status and body-byte count of an error response the adapter emits itself."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R8Test.java::FR_STATIC_014_AC10_aFilterThatThrowsBehindALateAnswer",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "filter in front throws after the late body started"
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R8Test.java::FR_STATIC_014_AC10_forwardsWithUnusualPaths",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "9 forward targets (%2F, %3F, %25, %3B, ;v=1, //, +, non-ASCII, %2525) in 3 context paths; the servlet in front ran once each"
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-SVL-009 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R8Test.java::FR_SVL_009_AC2_abortRacingCommitFinishAndReturn",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "1500 aborts racing with commit, finish and the handler's return, with a pipelined second request; no mix, no second notice, no in-flight leak"
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R8Test.java::FR_STATIC_014_AC10_shapesOnAKeptConnection",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "GET and HEAD; unknown, known and short lengths, in the handler and late, second request on the connection"
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R8Test.java::FR_STATIC_014_AC10_timeoutStopAndDisconnect",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "async timeout in the middle of a body, ASYNC filter runs once more, client half-close during a late body read"
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R8Test.java::FR_STATIC_014_AC10_appShutdownAndServerStopInTheMiddle",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "app.shutdown deadline and Server.stop during a late body"
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R8Test.java::FR_SVL_009_AC4_retainedRequestAbortedAfterACompleteAnswer",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "retained request aborted after a complete answer stays a complete 200 and is released once"
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R8ApiTest.java::FR_STATIC_013_AC1_randomRequestsGiveEqualAnswers",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "every combination of 15 Range, 9 If-Range, 9 If-None-Match and 4 If-Modified-Since values, 3 methods, 3 sizes: File equals source"
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-STATIC-014 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R8ApiTest.java::FR_STATIC_014_brokenSourcesGiveACleanError",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "null stream, I/O, missing, runtime and metadata failures leave no file headers. A first version also threw StackOverflowError from open and expected a 500; the core rethrows an Error by design, so that case was a wrong expectation and was removed"
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-STATIC-013 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R8ApiTest.java::FR_STATIC_013_aLongerStreamIsCutAndClosed",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "a stream longer than its length is cut there and closed once"
+    }
+  ],
+  "summary": {
+    "tests_written": 11,
+    "kept": 1
+  }
+}

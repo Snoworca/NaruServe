@@ -1,0 +1,209 @@
+{
+  "wave": "wave-7",
+  "round": 3,
+  "verifier": "loop-p-wave-7-r3",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-STATIC-014 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R3Test.java::FR_STATIC_014_AC4_failedUnknownLengthSourceFromAnotherThread",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "expected:<[]> but was:<[/t1000 complete 200: HTTP/1.1 200 OK | ETag: \"a\" | Last-Modified: Tue, 14 Nov 2023 22:13:20 GMT | X-Content-Type-Options: nosniff | Content-Type: text/plain | Content-Length: 1000 | Server: Jetty(9.4.58.v20250814)\n/t150000 complete 200: HTTP/1.1 200 OK | ETag: \"a\" | ... | Transfer-Encoding: chunked | Server: Jetty(9.4.58.v20250814)\n]>",
+      "note": "Servlet adapter (Jetty) only. app.get(\"/t\", (req,res,next) -> new Thread(() -> { sleep 100 ms; res.file(source, \"text/plain\"); }).start()) with length() -1 and a stream that delivers 1000 or 150000 bytes and then throws IOException. The client gets a well-formed 200: Content-Length 1000 made by the container, or chunked with the terminating 0 chunk, with the ETag of the whole content, although the body was not read to its end. The same source answered inside the handler (/sync1000, /sync150000) is not completed, and TinyHttpd is correct in both cases. Likely cause: ServletExchange.abort() -> completeIfReady() -> AsyncContext.complete(); NaruServeServlet throws only for abortedWithoutStream(), i.e. async == null. The cause lies outside the diff: ServletExchange is unchanged since 401c4c1 and res.stream(InputStream) shows the same result at this head (LP-2). A known length is not affected, because the declared Content-Length exposes the missing bytes."
+    },
+    {
+      "id": "LP-2",
+      "cites": "",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R3Test.java::PRE_streamFromAnotherThread",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "200 with Content-Length: 1000 for a res.stream body that failed after 1000 bytes",
+      "note": "Comparison for LP-1 without a citation: the adapter behaviour is not specific to ContentSource."
+    },
+    {
+      "id": "LP-3",
+      "cites": "PRD-24",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R3Test.java::FR_STATIC_013_brokenSourcesNeverLookComplete",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "/t/unknown and /t/unknown0: complete 200 with Content-Length 1000 and 0",
+      "note": "Duplicate of LP-1. The known-length cases (short, empty, failing) in it never looked complete."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R3Test.java::FR_STATIC_013_AC1_fileAndSourceOverTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "32 requests, file and download: status, all headers but Date and X-Request-Id, and body equal; 200, 206, 304 and 416 all seen"
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R3Test.java::FR_STATIC_013_AC1_fileAndSourceOverTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "32 requests, file and download: status, all headers but Date and X-Request-Id, and body equal; 200, 206, 304 and 416 all seen"
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-014 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R3Test.java::FR_STATIC_014_AC4_unknownLength",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "GET with Range and HEAD, unknown length"
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-STATIC-014 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R3Test.java::FR_STATIC_014_AC4_unknownLength",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "GET with Range and HEAD, unknown length"
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-STATIC-013 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R3Test.java::FR_STATIC_013_AC4_fromAnotherThreadAndErrorHandler",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "ranges answered from another thread and from onError"
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-STATIC-013 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R3Test.java::FR_STATIC_013_AC4_fromAnotherThreadAndErrorHandler",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "ranges answered from another thread and from onError"
+    },
+    {
+      "id": "LP-10",
+      "cites": "IR-HTTP-016 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R3Test.java::FR_STATIC_013_refusedOpenAnswersAnError",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "open() throws FileNotFoundException or IOException, or returns null: 404/500 or the onError answer, no file header left"
+    },
+    {
+      "id": "LP-11",
+      "cites": "IR-HTTP-016 AC-3",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R3Test.java::FR_STATIC_013_refusedOpenAnswersAnError",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "open() throws FileNotFoundException or IOException, or returns null: 404/500 or the onError answer, no file header left"
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R3Test.java::FR_STATIC_014_AC6_visibleTagsRoundTrip",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "every visible ASCII tag character goes out unchanged and matches when returned"
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R3Test.java::FR_STATIC_014_AC6_visibleTagsRoundTrip",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "every visible ASCII tag character goes out unchanged and matches when returned"
+    },
+    {
+      "id": "LP-14",
+      "cites": "PRD-24",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R3Test.java::FR_STATIC_013_brokenSourcesNeverLookComplete",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "short, empty and failing sources, in the handler and from another thread"
+    },
+    {
+      "id": "LP-15",
+      "cites": "",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R3Test.java::PRE_streamFromAnotherThread",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "comparison for LP-1"
+    },
+    {
+      "id": "LP-16",
+      "cites": "FR-STATIC-014 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R3Test.java::FR_STATIC_014_AC1_abortedResponseLeavesSourceUntouched",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "after res.abort"
+    },
+    {
+      "id": "LP-17",
+      "cites": "FR-STATIC-013 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R3Test.java::FR_STATIC_013_AC5_answerOrAbortDuringOpenClosesTheStream",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "response aborted or answered while open() runs"
+    },
+    {
+      "id": "LP-18",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R3Test.java::FR_STATIC_014_AC6_hostileTags",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "17 malformed tags"
+    },
+    {
+      "id": "LP-19",
+      "cites": "IR-HTTP-016 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R3Test.java::IR_HTTP_016_AC4_dispositionAndTypeMatchTheFile",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "13 odd file names, 4 types"
+    },
+    {
+      "id": "LP-20",
+      "cites": "FR-STATIC-014 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R3Test.java::FR_STATIC_014_AC7_throwingMetadataKeepsNoHeaders",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "metadata methods that throw"
+    },
+    {
+      "id": "LP-21",
+      "cites": "FR-STATIC-014 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R3Test.java::FR_STATIC_014_AC1_anotherSourceAnswersDuringOpen",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "another thread answers with a second source during open()"
+    },
+    {
+      "id": "LP-22",
+      "cites": "FR-STATIC-013 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R3SnapTest.java::snapshot",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "2808 file, download and static answers dumped at 401c4c1 and at 9468907 (times 2023, 0 and -5000 ms): equal, apart from the length and text of error pages, which hold a stack trace"
+    }
+  ],
+  "summary": {
+    "tests_written": 22,
+    "kept": 1
+  }
+}

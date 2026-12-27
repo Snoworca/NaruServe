@@ -1,0 +1,137 @@
+{
+ "wave": "wave-7",
+ "round": 10,
+ "verifier": "loop-p-wave-7-r10",
+ "rows": [
+  {
+   "id": "LP-1",
+   "cites": "FR-STATIC-014 AC-10",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::J_stopWhileFilterFlushes",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "J: HTTP/1.1 200 OK|Transfer-Encoding: chunked||64|{\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Internal Server Error\",\"requestId\":\"491e5ae0ee4729a6\"}}|0||  LOG [GET /x 500 aborted 2076ms in=0 out=100 rid=81ed98961a68f862]",
+   "note": "Deterministic (red in both runs). Late res.file on a source of length -1 whose open fails; nobody answers; app.shutdown(200 ms) aborts; an onAbort listener runs 1.5 s; the filter calls res.flushBuffer() 1 s after chain.doFilter returned. ServletExchange.prepareRefusal checks res.isCommitted() before the abort listeners, but sendRefusal does not check it again, so the 500 body is written behind the 200 head and complete() ends it: a complete, chunk-terminated 200 with the 500 JSON, logged as 500. Expected: the cut used when the head was flushed earlier."
+  },
+  {
+   "id": "LP-2",
+   "cites": "FR-STATIC-014 AC-10",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::A2_filterFlushRace",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "AssertionError: bad=9 of 4000 (7 of 4000 in the first run): HTTP/1.1 200 OK|Connection: close|Content-Length: 100|",
+   "note": "Same area as LP-1 without a slow listener or a stop: a filter flushes 0-250 us after chain.doFilter returned while another thread calls res.abort(e) after open failed. The client gets a complete 200 that carries the Content-Length of the 500. The flush here overlaps ServletAdapter.reject, so repeating the isCommitted() check before it narrows the window but does not close it. Timing dependent; not tried with a sequential flush."
+  },
+  {
+   "id": "LP-3",
+   "cites": "C-005",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::C_wrapperStreamFails",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "C: HTTP/1.1 200 OK|Transfer-Encoding: chunked||8000|zzz... |0||  LOG [GET /in 200 aborted out=57344, GET /x 200 aborted out=57344]; the same route answered inside the handler was cut (complete=false)",
+   "note": "A filter wraps the response and its output stream throws IOException(\"quota\") on a write after 57344 bytes while the connection works. transportFailed() clears bodyOpen for every failed write, so a late answer of unknown length ends with the terminating chunk as a whole 200. Both servlet.md pages say the result of a late failure is the same as inside the handler (the request is dispatched back and the servlet throws). AC-10 speaks of a failing source, not a failing write, so this is cited to the documentation constraint, not to AC-10. From reading the diff, the base also completed late failures, so the runtime behaviour is probably not new; the documentation sentence is."
+  },
+  {
+   "id": "LP-4",
+   "cites": "FR-STATIC-014 AC-10",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::B1, B1direct, B2-B6",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "forwards by path and a direct request: context path with a space, %2F, %25, %3F%23%3B, encoded context path in the client URL, path parameters and query; every body cut"
+  },
+  {
+   "id": "LP-5",
+   "cites": "FR-STATIC-014 AC-10",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::D_timeoutWhileListenerSlow",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "setTimeout(500) set by a filter with a 1.5 s abort listener, for 1000 and 150000 bytes and a failing open: 500, cut, 500"
+  },
+  {
+   "id": "LP-6",
+   "cites": "FR-STATIC-014 AC-10",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::E_filterThrowsWhileWriting",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "filter throws after 50, 150 and 250 ms during a late body of 3000 and 200000 bytes: 500 or cut"
+  },
+  {
+   "id": "LP-7",
+   "cites": "FR-STATIC-014 AC-10",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::G_asyncFilterStartsAsync",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "filter mapped to REQUEST and ASYNC starts async itself, also with startAsync(req,res) and a wrapper with another URI; late and in-handler"
+  },
+  {
+   "id": "LP-8",
+   "cites": "IR-HTTP-009 AC-8",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::I_raceFuzz",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "3000 races of res.abort with send, end, stream and file and the handler's return: one response, one log line and at most one abort notice each. No assertion: outcomes were tabulated and read. When the abort lands before async processing starts, Jetty answers its own 500 and the line says 200 aborted, as for any abort inside the handler"
+  },
+  {
+   "id": "LP-9",
+   "cites": "IR-HTTP-009 AC-8",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::H_syncEndingsLog",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "log lines of early and late aborts for GET and HEAD, read by eye, no assertion; the adapter's 500 logs 500 with out=100, HEAD out=0"
+  },
+  {
+   "id": "LP-10",
+   "cites": "FR-SVL-006 AC-1",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::K_nonReadingClientStop",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "stop with a client that does not read: 534 ms for a 500 ms deadline, writer thread freed, one abort notice"
+  },
+  {
+   "id": "LP-11",
+   "cites": "FR-SVL-009 AC-4",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::L_disconnect",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "client reset during a late stream: one abort notice, source closed once, one log line, nothing left in flight"
+  },
+  {
+   "id": "LP-12",
+   "cites": "FR-STATIC-014 AC-10",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::M_flushedHeadThenHeadAndGetTimeout",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "head flushed before the chain, then a timeout, for GET, HEAD and POST: cut; read by eye, no assertion"
+  },
+  {
+   "id": "LP-13",
+   "cites": "FR-STATIC-014 AC-10",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10Test.java::A_filterFlushWhileAbortListenerRuns",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "res.abort with a slow onAbort listener: the 500 is sent before the listener runs, so the later flush is harmless"
+  },
+  {
+   "id": "LP-14",
+   "cites": "FR-STATIC-014 AC-6",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpR10ApiTest.java::FR_STATIC_014_AC6_hostileSourcesLeaveNoHeadersOfTheSource",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "sources with a null stream, a RuntimeException, FileNotFoundException, a tag list, length -2, more bytes than the length and a failing stream close; no source header is left on the error answer"
+  }
+ ],
+ "summary": {
+  "tests_written": 20,
+  "kept": 3
+ }
+}

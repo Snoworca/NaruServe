@@ -1,0 +1,129 @@
+{
+  "wave": "wave-7",
+  "round": 1,
+  "verifier": "loop-p-wave-7-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7TinyTest.java::tinyLatin1Tag",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "org.junit.ComparisonFailure: expected:<\"[é]\"> but was:<\"[Ã©]\"> (LpWave7TinyTest.java:112); stdout: ECHO 200 RAW 304",
+      "note": "Low severity; the wave's only red. The tag \"\\u00e9\" (obs-text, a complete RFC 9110 entity tag) passes the check, but over TinyHttpd the ETag header goes out as UTF-8 (C3 A9), so it is not sent unchanged. Effect: a client that echoes the received tag gets 200, never 304 (observed: echo 200, original single byte 304). By code reading, If-Range with the echoed tag cannot hold either, so a resumed download restarts with a full 200. No wrong bytes. The cause is in how TinyHttpd 3.1.1 writes any header (a plain res.header value changes the same way), already recorded as an adapter limit in SEC-PROXY-004 AC-9, and the engine is fixed by C-010; Jetty and the in-memory adapter send the tag unchanged. The criterion's own examples are ASCII and all pass. Options: refuse non-ASCII tags of a source, or state the adapter limit in the criterion and the ContentSource.etag() contract."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7Test.java::fuzzParity",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "12000 random GET/HEAD/POST/PUT requests with Range (one, several, repeated, overflow, malformed), If-Range, If-None-Match and If-Modified-Since on lengths 0, 1, 2 and 1000, file and download: File and source equal in memory."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7ServletTest.java::jettyParity",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "File and source equal on Jetty; also unknown length, a short source and a source that fails midway (never a complete response), and a Latin-1 tag with its 304."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7TinyTest.java::tinyParity",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The same comparison over TinyHttpd sockets. Its first run was red only at the Latin-1 tag assertion, which was moved to LP-1."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-STATIC-014 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7ServletTest.java::jettyHeadUnknown",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "HEAD of unknown length on Jetty has neither Content-Length nor Accept-Ranges."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-014 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7TinyTest.java::tinyHeadUnknown",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The same on TinyHttpd."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-STATIC-014 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7Test.java::unknownLengthDropsAppLength",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A Content-Length set by the app is dropped for a source of unknown length."
+    },
+    {
+      "id": "LP-8",
+      "cites": "PRD-24",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7Test.java::openFailuresAreErrorsWithoutFileHeaders",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "open() that throws IOException, FileNotFoundException or RuntimeException or returns null gives 500/404/500/500 with no validator, range or disposition header."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-STATIC-013 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7Test.java::wrongByteCounts",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Fewer bytes than declared abort the response, more are cut at the declared length, and a read failure midway aborts, also with unknown length."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7Test.java::everyEtagcIsAcceptedUnchanged",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Every char 0 to 0x17F except the double quote, strong and weak: exactly the RFC 9110 etagc set is accepted, sent unchanged in memory and matched by If-None-Match."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-STATIC-014 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7Test.java::invalidMetadataLeavesNoHeaderInErrorAnswer",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "An onError answer after refused metadata has no file or disposition header."
+    },
+    {
+      "id": "LP-12",
+      "cites": "PRD-28",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7Test.java::failedFileDownloadRuntime",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A failed download leaves no Content-Disposition in the onError answer, and a second download after the commit keeps the first header. Judgement: dropping it on a RuntimeException too is right; it matches the existing IOException rule and only acts before the commit."
+    },
+    {
+      "id": "LP-13",
+      "cites": "PRD-28",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7GoldenTest.java::golden",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "13500 res.file(File), res.download(File) and static-mount requests run at 401c4c1 and at 25ed2fd: status, headers and body length are identical; only the development stack trace text of 404/405 error pages (and its length) differs."
+    }
+  ],
+  "summary": {
+    "tests_written": 13,
+    "kept": 1
+  },
+  "notes": "Mutation check of the never-red criteria. The cited tests failed on wrong code for IR-HTTP-016 AC-1, AC-6, AC-7, FR-STATIC-013 AC-8, AC-9 and FR-STATIC-014 AC-1, AC-8. IR-HTTP-016 AC-9: animalsnifferMain fails on a java.util.function reference; with options.release = 11 the build stops at the Java/Kotlin target check before the bytecode test runs, so that test itself was not seen red. ContentSourceLongRunningTest and animalsnifferMain pass at 25ed2fd. The bodies of 416 answers were not compared between File and source by these tests."
+}

@@ -1,0 +1,265 @@
+{
+  "wave": "wave-4",
+  "round": 1,
+  "verifier": "loop-p-wave-4-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-ENGINE-015 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4Test.java::lp1_plainTextReachesNothing",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "plain GET, 404 path, h2 preface, WebSocket upgrade and leading CRLF on the TLS port reach no middleware, route or ws handler"
+    },
+    {
+      "id": "LP-2",
+      "cites": "C-012",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4Test.java::lp2_shutdownWithSilentHandshakeIdleAndWss",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "shutdown stays bounded with a client that never handshakes, an idle TLS connection and a WSS session (gets 1001)"
+    },
+    {
+      "id": "LP-3",
+      "cites": "PRD-10",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4Test.java::lp3_severalListensAndRestart",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TLS and plain apps side by side, one TlsConfig shared by two adapters, three stop/relisten rounds on the same port"
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-ENGINE-015 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4Test.java::lp4_failedListenLeavesNothing",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "occupied port and a TlsConfig with no supported protocol fail listen; app TERMINATED, no leftover threads"
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-ENGINE-015 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4Test.java::lp5_clientAuthAndProtocols",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "clientAuth NEED and the TLSv1.2-only list of the given TlsConfig are in force"
+    },
+    {
+      "id": "LP-6",
+      "cites": "PRD-7",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4Test.java::lp6_largeUploadAndFileDownload",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "8 MiB upload, file download, HEAD and a range on one TLS connection"
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-ENGINE-016 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4Test.java::lp7_wssOriginFollowsTheProxyRule",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "trusted X-Forwarded-Proto decides the same-origin scheme of a WSS upgrade both ways"
+    },
+    {
+      "id": "LP-8",
+      "cites": "SEC-FLOW-017 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4Test.java::lp8_everyCookiePathIsSecure",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "PROD and DEV with COOKIE and BOTH: login, failed refresh, logout; plain HTTP DEV cookies carry no Secure"
+    },
+    {
+      "id": "LP-9",
+      "cites": "SEC-FLOW-017 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4Test.java::lp9_plainBehindTrustedProxyIsRefusedEverywhere",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "login, refresh, logout and a protected path; proto http, HTTP and a list of mismatched length"
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-ENGINE-015 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4Test.java::lp10_limitsAnswerTheSame",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "header limit and Host allowlist give the same status and body over TLS and plain HTTP"
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-ENGINE-016 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4Test.java::lp11_sseClientDropIsSeen",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "server stream closes after the TLS client is gone; the 10 s in the run is the JDK client's own close(), measured"
+    },
+    {
+      "id": "LP-12",
+      "cites": "IR-HTTP-015 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave4ServletTest.java::lp12_servletAdapterKeepsTheDefault",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "the Servlet adapter keeps the default false"
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-ENGINE-015 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave4LimitsTest.java::lp13_connectionLimitsHoldOverTls",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "maxConnectionsPerAddress and the full worker pool on a TLS listener: the third connection is closed before the handshake and reaches no handler, onError or access log; the held two get 200; a freed slot works again"
+    }
+  ],
+  "summary": {
+    "tests_written": 13,
+    "kept": 0
+  },
+  "forced_tls_failures": [
+    {
+      "test": "ConnectionLimitsTest::sdsAc12_FR_ENGINE_004_AC3_fullWorkersAndZeroQueueAnswerThePlain503",
+      "cause": "c",
+      "reason": "SSLHandshakeException, peer closed: the test expects the plain-text 503 on the third connection. HttpServer.reject writes no 503 on a TLS listener and closes without a handshake, so the acceptor cannot block (TinyHttpd docs/next/p03-threading-lifecycle.md, p07-tls.md TLS-14). LP-13 checks over TLS that the limit holds, the held requests are served and a freed slot is usable."
+    },
+    {
+      "test": "ConnectionLimitsTest::sdsAc12_FR_ENGINE_004_AC4_aThirdConnectionFromOneAddressIsRefused",
+      "cause": "c",
+      "reason": "SSLHandshakeException, peer closed: the test expects the plain-text 503 on the third connection. HttpServer.reject writes no 503 on a TLS listener and closes without a handshake, so the acceptor cannot block (TinyHttpd docs/next/p03-threading-lifecycle.md, p07-tls.md TLS-14). LP-13 checks over TLS that the limit holds, the held requests are served and a freed slot is usable."
+    },
+    {
+      "test": "CrossAdapterTest::FR_ENGINE_008_AC4_proxyTrustGivesTheSameRemoteAddressAndIsSecureOnBoth",
+      "cause": "a",
+      "reason": "The expected table has isSecure() false for requests without a trusted X-Forwarded-Proto; over TLS it is true (FR-ENGINE-016 AC-4). Rerun with only those cells set to true for the socket run, and the final transcript comparison ignoring only the isSecure value: every row passes."
+    },
+    {
+      "test": "CrossAdapterTest::SEC_ENGINE_001_AC6_SEC_ENGINE_002_AC6_SEC_ENGINE_003_AC7_SEC_HTTP_001_AC4_hopAndCidrTrustMatchOnBoth",
+      "cause": "a",
+      "reason": "The expected table has isSecure() false for requests without a trusted X-Forwarded-Proto; over TLS it is true (FR-ENGINE-016 AC-4). Rerun with only those cells set to true for the socket run, and the final transcript comparison ignoring only the isSecure value: every row passes."
+    },
+    {
+      "test": "RawTargetSocketTest::FR_ENGINE_011_AC7_requestLineHeadersAndRemoteAddressReachTheCoreUnchanged",
+      "cause": "a",
+      "reason": "Asserts 'PATCH HTTP/1.1 127.0.0.1 false', where false is isSecure(). Rerun with true: passes, including the header order check after it."
+    },
+    {
+      "test": "TinyAbortNotificationTest::earlyLateAndConcurrentAbortListenersAreOnceUnlockedAndFailSoft",
+      "cause": "b",
+      "reason": "The test builds its own plain engine with TinyHttpdAdapter.configure(...), which carries no TLS, while the shared Http.send client had become a TLS client; no exchange arrived within 5 s (next(), line 47). Rerun with TLS on that engine and its raw sockets: all 11 tests of the class pass."
+    },
+    {
+      "test": "TinyAbortNotificationTest::normalFinishNeverNotifiesAbortIncludingLateRegistration",
+      "cause": "b",
+      "reason": "The test builds its own plain engine with TinyHttpdAdapter.configure(...), which carries no TLS, while the shared Http.send client had become a TLS client; no exchange arrived within 5 s (next(), line 47). Rerun with TLS on that engine and its raw sockets: all 11 tests of the class pass."
+    },
+    {
+      "test": "TinyAbortNotificationTest::commitIoFailureNotifiesAndReleasesOnce",
+      "cause": "b",
+      "reason": "The test builds its own plain engine with TinyHttpdAdapter.configure(...), which carries no TLS, while the shared Http.send client had become a TLS client; no exchange arrived within 5 s (next(), line 47). Rerun with TLS on that engine and its raw sockets: all 11 tests of the class pass."
+    },
+    {
+      "test": "TinyAbortNotificationTest::writeIoFailureNotifiesAndReleasesOnce",
+      "cause": "b",
+      "reason": "The test builds its own plain engine with TinyHttpdAdapter.configure(...), which carries no TLS, while the shared Http.send client had become a TLS client; no exchange arrived within 5 s (next(), line 47). Rerun with TLS on that engine and its raw sockets: all 11 tests of the class pass."
+    },
+    {
+      "test": "TinyAbortNotificationTest::flushIoFailureNotifiesAndReleasesOnce",
+      "cause": "b",
+      "reason": "The test builds its own plain engine with TinyHttpdAdapter.configure(...), which carries no TLS, while the shared Http.send client had become a TLS client; no exchange arrived within 5 s (next(), line 47). Rerun with TLS on that engine and its raw sockets: all 11 tests of the class pass."
+    },
+    {
+      "test": "TinyAbortNotificationTest::finishFlushIoFailureNotifiesAndReleasesOnce",
+      "cause": "b",
+      "reason": "The test builds its own plain engine with TinyHttpdAdapter.configure(...), which carries no TLS, while the shared Http.send client had become a TLS client; no exchange arrived within 5 s (next(), line 47). Rerun with TLS on that engine and its raw sockets: all 11 tests of the class pass."
+    },
+    {
+      "test": "TinyAbortNotificationTest::acceptedSseSetupIoAbortsAndCancelsBeforeAttachWithoutSlotLeak",
+      "cause": "b",
+      "reason": "The test builds its own plain engine with TinyHttpdAdapter.configure(...), which carries no TLS, while the shared Http.send client had become a TLS client; no exchange arrived within 5 s (next(), line 47). Rerun with TLS on that engine and its raw sockets: all 11 tests of the class pass."
+    },
+    {
+      "test": "TinyAbortNotificationTest::customDrainCatchingIoStillNotifiesAtOwnershipUnwind",
+      "cause": "b",
+      "reason": "The test builds its own plain engine with TinyHttpdAdapter.configure(...), which carries no TLS, while the shared Http.send client had become a TLS client; no exchange arrived within 5 s (next(), line 47). Rerun with TLS on that engine and its raw sockets: all 11 tests of the class pass."
+    },
+    {
+      "test": "TinyAbortNotificationTest::customDrainFinishingAfterCaughtIoCannotReportSuccess",
+      "cause": "b",
+      "reason": "The test builds its own plain engine with TinyHttpdAdapter.configure(...), which carries no TLS, while the shared Http.send client had become a TLS client; no exchange arrived within 5 s (next(), line 47). Rerun with TLS on that engine and its raw sockets: all 11 tests of the class pass."
+    },
+    {
+      "test": "TinyHttpdWebSocketTest::sdsAc1_FR_WS_002_AC6_handleRunsOnTheCallingWorkerAndTheFactoryRunsNoUserCode",
+      "cause": "b",
+      "reason": "SSLException 'Unsupported or unrecognized SSL message': serve() builds its own plain engine with TinyHttpdAdapter.configure(...) and the client spoke TLS to it. Rerun with TLS on that engine: all 12 tests of the class pass."
+    },
+    {
+      "test": "TinyHttpdWebSocketTest::sdsAc2_FR_WS_002_AC4_missingKeyBecomesNaruServe400",
+      "cause": "b",
+      "reason": "SSLException 'Unsupported or unrecognized SSL message': serve() builds its own plain engine with TinyHttpdAdapter.configure(...) and the client spoke TLS to it. Rerun with TLS on that engine: all 12 tests of the class pass."
+    },
+    {
+      "test": "TinyHttpdWebSocketTest::sdsAc2_FR_WS_002_AC4_version12BecomesNaruServe426WithTheVersionHeader",
+      "cause": "b",
+      "reason": "SSLException 'Unsupported or unrecognized SSL message': serve() builds its own plain engine with TinyHttpdAdapter.configure(...) and the client spoke TLS to it. Rerun with TLS on that engine: all 12 tests of the class pass."
+    },
+    {
+      "test": "TinyHttpdWebSocketTest::sdsAc2_sdsAc3_sdsAc4_FR_WS_002_AC4_AC5_AC8_upgrade413MapsDropsAcceptAndLeavesUnstarted",
+      "cause": "b",
+      "reason": "SSLException 'Unsupported or unrecognized SSL message': serve() builds its own plain engine with TinyHttpdAdapter.configure(...) and the client spoke TLS to it. Rerun with TLS on that engine: all 12 tests of the class pass."
+    },
+    {
+      "test": "TinyHttpdWebSocketTest::sdsAc2_sdsAc3_sdsAc4_FR_WS_002_AC4_AC5_AC8_upgrade503KeepsRetryAfterAndLeavesUnstarted",
+      "cause": "b",
+      "reason": "SSLException 'Unsupported or unrecognized SSL message': serve() builds its own plain engine with TinyHttpdAdapter.configure(...) and the client spoke TLS to it. Rerun with TLS on that engine: all 12 tests of the class pass."
+    },
+    {
+      "test": "TinyHttpdWebSocketTest::sdsAc4_FR_WS_002_AC8_onCommittedRunsOnceAfter101",
+      "cause": "b",
+      "reason": "SSLException 'Unsupported or unrecognized SSL message': serve() builds its own plain engine with TinyHttpdAdapter.configure(...) and the client spoke TLS to it. Rerun with TLS on that engine: all 12 tests of the class pass."
+    },
+    {
+      "test": "TinyHttpdWebSocketTest::sdsAc6_FR_WS_002_AC9_throwingEndpointIsCaughtAndTheChannelAborted",
+      "cause": "b",
+      "reason": "SSLException 'Unsupported or unrecognized SSL message': serve() builds its own plain engine with TinyHttpdAdapter.configure(...) and the client spoke TLS to it. Rerun with TLS on that engine: all 12 tests of the class pass."
+    },
+    {
+      "test": "TinyHttpdWebSocketTest::sdsAc6_FR_WS_002_AC9_throwingOnTextIsCaughtAndTheChannelAborted",
+      "cause": "b",
+      "reason": "SSLException 'Unsupported or unrecognized SSL message': serve() builds its own plain engine with TinyHttpdAdapter.configure(...) and the client spoke TLS to it. Rerun with TLS on that engine: all 12 tests of the class pass."
+    },
+    {
+      "test": "TlsAdapterTest::FR_ENGINE_015_AC5_AC7_theNoArgumentConstructorKeepsPlainHttp",
+      "cause": "b",
+      "reason": "Needs a plain adapter from the no-argument constructor to compare with; the experiment put TLS into that constructor. Passes in the unmodified checkout."
+    },
+    {
+      "test": "TlsAdapterTest::FR_ENGINE_015_AC4_theEngineConfigurationDiffersOnlyInTls",
+      "cause": "b",
+      "reason": "Needs a plain adapter from the no-argument constructor to compare with; the experiment put TLS into that constructor. Passes in the unmodified checkout."
+    },
+    {
+      "test": "TlsAdapterTest::FR_ENGINE_015_AC6_isSecureNeverChangesOverTheAdaptersLife",
+      "cause": "b",
+      "reason": "Needs a plain adapter from the no-argument constructor to compare with; the experiment put TLS into that constructor. Passes in the unmodified checkout."
+    },
+    {
+      "test": "TlsAdapterTest::FR_ENGINE_015_AC3_listenOpensOneTlsListenerThatServesNoPlainHttp",
+      "cause": "b",
+      "reason": "The adapter is the TLS one, but the test needs a plain client: the experiment turned Http.send into a TLS client, so its 'plain' request was a valid HTTPS request and got 200. Passes in the unmodified checkout; LP-1 also sends real plain text."
+    },
+    {
+      "test": "TlsAuthSocketTest::SEC_FLOW_017_AC4_aRemotePlainHttpLoginIsStillRefused",
+      "cause": "b",
+      "reason": "Needs the plain no-argument adapter; the experiment made it and the client TLS, so the login was HTTPS and got 200, as SEC-FLOW-017 AC-1 requires. Passes in the unmodified checkout."
+    }
+  ]
+}

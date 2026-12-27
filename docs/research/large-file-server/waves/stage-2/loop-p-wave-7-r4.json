@@ -1,0 +1,137 @@
+{
+  "wave": "wave-7",
+  "round": 4,
+  "verifier": "loop-p-wave-7-r4",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpLateCutTest.java::lateSourceFailsWhileTheWebApplicationStops",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: complete 200: HTTP/1.1 200 OK ... Transfer-Encoding: chunked ... 49F0\\r\\nxx..\\r\\n0\\r\\n\\r\\n<LAST-CHUNK>",
+      "note": "Jetty 9.4.58, HTTP/1.1 keep-alive request; ServletContextHandler inside a running Server, ShutdownListener with 10 s. res.file(source, length -1) runs on another thread after the handler returned and has sent 150000 bytes; ServletContextHandler.stop() (undeploy/reload) starts and its app.shutdown waits for the request; the source stream then throws IOException. completeIfReady() calls AsyncContext.dispatch(), but the context is already stopped, so Jetty never reaches NaruServeServlet.service, nothing throws, and Jetty completes the committed response with the terminating chunk. Seen also when the shutdown deadline cuts the body (exploratory run). Uncommitted (1000 bytes) gives a container 404, not a complete 200. Controls: LP-3 (same failure inside the handler is cut) and LP-4 are green; Server.stop() closes the connections first and is not affected."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpLateCutTest.java::lateSourceFailsBehindAForwardingServlet",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: complete 200: HTTP/1.1 200 OK ... Transfer-Encoding: chunked ... 4A01\\r\\nxx..link already used\\r\\n0\\r\\n\\r\\n<LAST-CHUNK>",
+      "note": "A servlet at /once forwards to /api/l, where a late source of length -1 fails after 150000 bytes. The no-argument AsyncContext.dispatch() goes to the original URI, so the forwarding servlet runs a second time (DispatcherType ASYNC) instead of NaruServeServlet. The test's one-time-link servlet does not forward the second time but writes a text, which is appended to the truncated body, and the response ends as a complete 200. It needs a front servlet that acts differently on its second run; one that always forwards is cut correctly but still runs twice, which docs/api/servlet.md states only for filters. Control: LP-5 (same servlet, failure inside the handler) is green."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpLateCutTest.java::inHandlerSourceFailsWhileTheWebApplicationStops",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "control for LP-1"
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-SVL-006 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpLateCutTest.java::lateWholeSourceWhileTheWebApplicationStops",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "control for LP-1: a whole late body completes during the stop"
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpLateCutTest.java::inHandlerSourceFailsBehindAForwardingServlet",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "control for LP-2"
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpLateCutTest.java::timeoutCutsAndReleasesOnce",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "async timeout during a late body: cut, one abort notification, in-flight 0"
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-SVL-009 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpLateCutTest.java::racesKeepOwnershipAndKeepAliveClean",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "1200 late whole/failing answers racing the handler's return, with a second request on the same connection: no complete-looking failure, no header leak, one abort each, in-flight 0"
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-SVL-006 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpLateCutTest.java::stopCutsANonReadingClientInTime",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "blocked writer at the deadline: stop in under 2 s, body cut, one abort"
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpLateCutTest.java::clientDisconnectReleasesOnce",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpLateCutTest.java::encodedPathBelowAPrefix",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "context path, /api/* mapping, encoded, semicolon and non-ASCII targets"
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpMatrixTest.java::sourceEqualsFile",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "File against source over Jetty: 4 sizes, GET/HEAD/POST, 16 Range and 15 condition values, file and download, inside the handler and late"
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpMatrixTest.java::brokenSources",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "short, failing, too long and RuntimeException streams, inside the handler and late"
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpTagTest.java::onlyRfc9110Tags",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "25 malformed and 8 valid tags"
+    },
+    {
+      "id": "LP-14",
+      "cites": "PRD-28",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpDumpTest.java::sourceEqualsFile",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "raw answers of res.file(File), res.download(File) and staticFiles dumped at 401c4c1 and 489669d: the only differences are stack-trace line numbers and servlet identity hashes in container error pages"
+    }
+  ],
+  "summary": {
+    "tests_written": 14,
+    "kept": 2
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "wave": "wave-7",
+  "round": 11,
+  "verifier": "loop-p-wave-7-r11",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S1_writerBackedStreamRefusesLate",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: 100000 HTTP/1.1 200 OK ... Transfer-Encoding: chunked ... 100000 of 150000 bytes, then the terminating chunk 0 CRLF CRLF; the connection stays open",
+      "note": "A filter's response wrapper writes the body through the container response's getWriter() and refuses writes beyond 100000 bytes while the connection works; the source of length -1 is sent after the handler returned. ServletExchange.connectionBroken() calls own.getOutputStream(), which throws IllegalStateException in writer mode; that RuntimeException is read as a broken connection, so bodyOpen is cleared and the cut body is completed as whole. Same case as FR_SVL_003_aLateBodyThatAFilterRefusesIsNotEndedAsWhole, but with a writer below the wrapper. The filter does not use the response concurrently, so none of the four excluded cases applies. Red in every run (2 of 2)."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S2_bufferingFilterUnanswered",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: HTTP/1.1 200 OK / Content-Length: 0; access log: INFO GET /none 500 aborted 414ms in=0 out=100",
+      "note": "A filter's response wrapper holds status, headers and body until flush()/flushBuffer(). Normal late answers arrive (201 'fine', control in the same test) because finish() calls res.flushBuffer(). sendRefusal() writes the 500 with adapter.reject() and never flushes the response before AsyncContext.complete(), so the 500 stays in the wrapper and a late source that cannot be opened ends, after the async timeout, as a complete empty 200, while the access log reports 500 with 100 bytes (also IR-HTTP-009 AC-8). A wrapper that holds back only the status and body, not the headers, did not produce a complete 200. Red in the one run with this wrapper."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S4_flushedHeadThenUnopenableInHandler",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: HTTP/1.1 200 OK / Transfer-Encoding: chunked / 130F <!DOCTYPE html>...<pre>HttpException... / terminating chunk",
+      "note": "A filter calls flushBuffer() before chain.doFilter (not concurrently); the handler calls res.file with a source of length -1 whose open fails. The core's 500 goes through ServletExchange.commit, which does not look at res.isCommitted(), so the error body is framed as a complete 200. The late variant is cut since b789447; the variant inside the handler is not. commit() was not changed in this respect by the wave, but AC-10 names 'inside the handler'. Red in 2 of 2 runs."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S5_flushedHeadAsyncUnsupported",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: HTTP/1.1 200 OK / Transfer-Encoding: chunked / {\"error\":{\"code\":\"INTERNAL_ERROR\",...}} / terminating chunk; access log: GET /x 500 aborted out=100",
+      "note": "Same flushed head, servlet registered with asyncSupported=false, the source fails to open on another thread and the handler returns unanswered. unsupportedAsync() commits its 500 without checking res.isCommitted() (prepareRefusal() does check), so an unanswered request whose head was committed by someone else ends as a complete 200 instead of being cut. Likely the same root cause and fix as S4. Red in 2 of 2 runs."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-STATIC-013 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11SourceTest.java::FR_STATIC_013_AC2_hostileSourcesNeverBreakTheFraming",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "/lying bodylen=4000 with Content-Length: 100; /late-lying: 4000 bytes, then the next response on the same connection",
+      "note": "Not kept: only the case of a stream whose read(byte[],int,int) returns more than the requested length fails, which breaks the java.io.InputStream contract; no criterion covers it. The copy loop in DefaultResponse.runTransfer trusts the returned count. All other sources (long, short, read returning -7, Error, failing close) are framed correctly or cut, in the handler and later."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-013 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR11SourceTest.java::FR_STATIC_013_AC2_hostileSourcesNeverBreakTheFraming",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "/neg and /late-neg: no answer within 8 s",
+      "note": "Not kept: only the case of a stream whose read returns -7 fails (no answer within the 8 s client timeout on TinyHttpd), which also breaks the InputStream contract; no criterion covers it. The other sources pass."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11SourceTest.java::FR_STATIC_013_AC1_socketParity",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty sockets: File and source compared over 22 Range forms x 20 conditions, GET/HEAD/POST/PUT, download with preset headers, empty content; a sample sent after the handler returned."
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11SourceTest.java::FR_STATIC_014_metadata",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: 20 invalid tags, lengths and times below -1, null stream, throwing length(), accepted edge tags, length Long.MAX_VALUE."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-STATIC-014 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11SourceTest.java::FR_STATIC_014_AC4_headOfUnknownLength",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: inside the handler and later, keep-alive and close."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-STATIC-014 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11SourceTest.java::FR_STATIC_014_AC1_readOnceAndOneOpen",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: late answers, length changing between calls."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR11SourceTest.java::FR_STATIC_013_AC1_socketParity",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd sockets: File and source compared over 22 Range forms x 20 conditions, GET/HEAD/POST/PUT, download with preset headers, empty content; a sample sent after the handler returned."
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR11SourceTest.java::FR_STATIC_014_metadata",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: 20 invalid tags, lengths and times below -1, null stream, throwing length(), accepted edge tags, length Long.MAX_VALUE."
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-STATIC-014 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR11SourceTest.java::FR_STATIC_014_AC4_headOfUnknownLength",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: inside the handler and later, keep-alive and close."
+    },
+    {
+      "id": "LP-14",
+      "cites": "FR-STATIC-014 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR11SourceTest.java::FR_STATIC_014_AC1_readOnceAndOneOpen",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: late answers, length changing between calls."
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-STATIC-013 AC-8",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR11DumpTest.java::FR_STATIC_013_AC8_dump",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "1344 requests on res.file(File), res.download(File) and staticFiles; transcripts of 401c4c1 and b789447 are equal apart from stack-trace text and its length in development error pages (compared outside the test)."
+    },
+    {
+      "id": "LP-16",
+      "cites": "IR-HTTP-016 AC-8",
+      "test": "NaruServe-tinyhttpd/src/test/kotlin/com/snoworca/naruserve/tinyhttpd/LpR11KotlinTest.kt::IR_HTTP_016_AC8_kotlinOverASocket",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Kotlin source with file and download, range over a socket."
+    },
+    {
+      "id": "LP-17",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S3_errorPageDispatch",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Late failed source behind a container error page (ERROR dispatch)."
+    },
+    {
+      "id": "LP-18",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S6_gzipHandler",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty GzipHandler in front, bodies of 10 to 3000000 bytes."
+    },
+    {
+      "id": "LP-19",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S7_exactlyOnce",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Timeout, stop, failure, disconnect, non-reading client: one abort notice, one log line, source closed once, quick shutdown."
+    },
+    {
+      "id": "LP-20",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S8_retainedAfterAnswer",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Pending Deferred after a whole answer; rejected Deferred gives 500."
+    },
+    {
+      "id": "LP-21",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S9_races",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "4000 requests racing the handler's return with abort or a late failure."
+    },
+    {
+      "id": "LP-22",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S10_knownLengthHeadPost",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Short known lengths with pipelined requests; HEAD, POST with unread body."
+    },
+    {
+      "id": "LP-23",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S11_forwards",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Nested forwards, forward from a filter, wrapped async start, context path with a space."
+    },
+    {
+      "id": "LP-24",
+      "cites": "FR-SVL-005 AC-5",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR11AbortTest.java::S12_sseStop",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "SSE close and stop still end with the terminating chunk, onClose once."
+    }
+  ],
+  "summary": {
+    "tests_written": 24,
+    "kept": 4
+  }
+}

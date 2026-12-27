@@ -1,0 +1,128 @@
+{
+  "wave": "wave-7",
+  "round": 9,
+  "verifier": "loop-p-wave-7-r9",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "IR-HTTP-009 AC-8",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9Test.java::headOfAnUnansweredAbortLogsTheBytesSent",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: no body byte was sent: [HEAD /h 500 aborted 746ms in=0 out=100 rid=...]",
+      "note": "A HEAD request nobody answers until the async timeout gets the adapter's 500 with no body on the wire, but the log says out=100. ServletAdapter.reject returns the rendered body length and ServletExchange.refuseUnanswered stores it as adapterResponseBytes for HEAD too; the criterion asks for the successfully written body bytes (0)."
+    },
+    {
+      "id": "LP-2",
+      "cites": "IR-HTTP-009 AC-8",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9Test.java::abortWhileAsyncStartsLogsTheStatusTheAdapterSent",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: client got the adapter's 500, log: [GET /r 200 aborted 5ms in=0 out=0 rid=...]. Without any widening, abortsRacingWithAnswersGiveOneResponse counted 13 of 337 adapter 500 answers logged as '200 aborted ... out=0'.",
+      "note": "An abort that arrives while afterHandler() runs ensureAsync() sees async == null, so abort() skips refuseUnanswered() before the listeners; the listeners write the log line with 200, then completeIfReady() sends the 500. The test widens the window with a request wrapper whose startAsync() waits for the abort."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9Test.java::filterThatFlushedTheHeadBeforeAnUnopenableSource",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: HTTP/1.1 200 OK / Transfer-Encoding: chunked / body '0\\r\\n\\r\\n' (complete empty 200); log GET /late 200 aborted out=0. Control: the same failure inside the handler is cut correctly.",
+      "note": "A filter in front called flushBuffer(); a late source cannot be opened and the async timeout ends the request. refuseUnanswered() returns because the response is committed, then AsyncContext.complete() ends it as whole. bodyOpen is false, so no cut dispatch happens. Not one of the three stated container cases."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9Test.java::filterFailsAfterTheChainWhileALateSourceIsRead",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: complete 200: [HTTP/1.1 200 OK, Content-Length: 1000, Connection: close, 1000 bytes]; log GET /f1000 200 aborted out=1000",
+      "note": "A filter throws after chain.doFilter returned while a late source of unknown length is being read; the source then fails. Jetty reports the filter's exception through AsyncListener.onError, transportFailed() takes it for a broken connection and clears bodyOpen, so the partial body is completed and Jetty even adds a matching Content-Length. The connection works, so the client sees a whole 200. The 150000-byte case was cut in the same run; the failure is with the body still in the container's buffer."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9Test.java::interruptedLateWriterThenFailure",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "interrupt flag set during late writes, 1000/150000/2000000 bytes"
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9Test.java::frontServletHandsOverWithAnAsyncDispatch",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "front servlet uses startAsync().dispatch(path)"
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-SVL-009 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9Test.java::abortsRacingWithAnswersGiveOneResponse",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "1500 races of abort, send and handler return: one response and one log line each, no mixed body; the status in the log is covered by LP-2"
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9Test.java::disconnectDuringALateBodyReadEndsOnce",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "one log line, one abort notice, prompt shutdown"
+    },
+    {
+      "id": "LP-9",
+      "cites": "IR-HTTP-016 AC-5",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9Test.java::brokenSourcesLeaveACleanError",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "missing, null and throwing sources give 404/500 without file headers"
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9bTest.java::timeoutWhileALateSourceStalls",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "async timeout during the body"
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9bTest.java::stopDeadlineWhileALateSourceStalls",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "stop deadline during the body"
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-SVL-006 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9bTest.java::blockedLateWriterIsFreedAtTheDeadline",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "client that stops reading"
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R9bTest.java::randomRequestsGiveFileAndSourceTheSameAnswer",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "4000 random Range/If-Range/condition mixes, File and ContentSource equal"
+    }
+  ],
+  "summary": {
+    "tests_written": 13,
+    "kept": 4
+  }
+}

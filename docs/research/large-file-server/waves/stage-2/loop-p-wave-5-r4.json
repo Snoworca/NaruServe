@@ -1,0 +1,147 @@
+{
+  "wave": "wave-5",
+  "round": 4,
+  "verifier": "loop-p-wave-5-r4",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java::lpw5r4_firstSkipUnderOneTib",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Narrowed alone, the default tests stay green (no new failure in NaruServe-api, -proxy and -tinyhttpd :test classes, auth/WebSocket/SSE/TLS/timeout/shutdown classes left out). With `(int) room == 0` in LimitedInputStream.skip the probe fails: bodyStream(1099511627776).skip(5) as the first call on an undeclared body gives BodyTooLargeException instead of 5, because the low 32 bits of 1 TiB are 0.",
+      "note": "internal/LimitedInputStream.java skip(): `room == 0`. Suggested check: skip first, before any read, under the limit 1 TiB."
+    },
+    {
+      "id": "LP-2",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java::lpw5r4_readAfterOverrunStillFails",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Narrowed alone, the default tests stay green (no new failure in NaruServe-api, -proxy and -tinyhttpd :test classes, auth/WebSocket/SSE/TLS/timeout/shutdown classes left out). With `(int) count > limit` in checkLimit(), or `count = (int) (count + 1)` in probe(), the probe fails: after the BodyTooLargeException at limit 4294967297 the next read hands out a byte instead of throwing again.",
+      "note": "internal/LimitedInputStream.java checkLimit() `count > limit` and probe() `count++` (two places, one check). Suggested check: read once more after the overrun at a limit beyond int."
+    },
+    {
+      "id": "LP-3",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java::lpw5r4_shortSourceBeyondIntAborts",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Narrowed alone, the default tests stay green (no new failure in NaruServe-api, -proxy and -tinyhttpd :test classes, auth/WebSocket/SSE/TLS/timeout/shutdown classes left out). With `(int) left > 0` in the end-of-source branch of DefaultResponse.runTransfer the probe fails: a source of declared length 3221225472 or 4294967296 that ends at once is finished as a complete response instead of aborted.",
+      "note": "internal/DefaultResponse.java runTransfer(): `if (left > 0) throw new IOException(\"the source ended ...\")`. Suggested check: a source that ends with 3221225472 and with 4294967296 bytes left."
+    },
+    {
+      "id": "LP-4",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java::lpw5r4_contentRangeOf416",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Narrowed alone, the default tests stay green (no new failure in NaruServe-api, -proxy and -tinyhttpd :test classes, auth/WebSocket/SSE/TLS/timeout/shutdown classes left out). With `(int) e.length` in the 416 Content-Range the probe fails: expected `bytes */5368709120`, got the low 32 bits. The default test asserts only status 416.",
+      "note": "internal/FileResponder.java answer(): `\"bytes */\" + e.length`, the first refused range start. Suggested check: Content-Range of the existing 416 case at 5 GiB."
+    },
+    {
+      "id": "LP-5",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java::lpw5r4_acceptRangesOfUnsignedMax",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Narrowed alone, the default tests stay green (no new failure in NaruServe-api, -proxy and -tinyhttpd :test classes, auth/WebSocket/SSE/TLS/timeout/shutdown classes left out). With `(int) e.length != UNKNOWN_LENGTH` the probe fails: a 4294967295-byte source loses Accept-Ranges, because its low 32 bits are -1.",
+      "note": "internal/FileResponder.java answer(): `e.length != UNKNOWN_LENGTH`. Suggested check: length 4294967295."
+    },
+    {
+      "id": "LP-6",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java::lpw5r4_rangeOfUnsignedMax",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Narrowed alone, the default tests stay green (no new failure in NaruServe-api, -proxy and -tinyhttpd :test classes, auth/WebSocket/SSE/TLS/timeout/shutdown classes left out). With `(int) length == UNKNOWN_LENGTH` the probe fails: `bytes=4294967294-` on a 4294967295-byte source is ignored instead of answered 206 with Content-Range `bytes 4294967294-4294967294/4294967295`.",
+      "note": "internal/FileResponder.java Evaluation.requestedRange(): `length == UNKNOWN_LENGTH`. Suggested check: length 4294967295."
+    },
+    {
+      "id": "LP-7",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java::lpw5r4_declaredUnsignedMax",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Narrowed alone, the default tests stay green (no new failure in NaruServe-api, -proxy and -tinyhttpd :test classes, auth/WebSocket/SSE/TLS/timeout/shutdown classes left out). With `(int) declaredFraming == CHUNKED_BODY` in bodyFraming(), or `(int) length == INVALID_LENGTH` in requestBodyLength(), the probe fails: Content-Length 4294967295 is relayed chunked, or answered 400, instead of forwarded as content-length: 4294967295.",
+      "note": "Proxy.java bodyFraming() and requestBodyLength(List, List) (two places, one check). Suggested check: declared 4294967295 reaches the backend with its value."
+    },
+    {
+      "id": "LP-8",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java::lpw5r4_declaredUnsignedMaxMinusOne",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Narrowed alone, the default tests stay green (no new failure in NaruServe-api, -proxy and -tinyhttpd :test classes, auth/WebSocket/SSE/TLS/timeout/shutdown classes left out). With `(int) declaredFraming == NO_FRAMING_HEADER` in bodyFraming() the probe fails: Content-Length 4294967294 (low 32 bits -2) is taken for a request without a framing header.",
+      "note": "Proxy.java bodyFraming(). Suggested check: declared 4294967294 reaches the backend with its value."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-HTTP-038 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java::lpw5r4_repeatedCallSameLimit",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The merged code passes. Not kept: no long-running test checks the repeated-call rule. Narrowing `rawLimit = limit` in DefaultRequest.rawStream is not noticed by the default tests."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-HTTP-038 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java::lpw5r4_repeatedCallOtherLimit",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The merged code passes. Not kept: as LP-9; narrowing both sides of `limit != rawLimit` is not noticed either."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-HTTP-038 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java::lpw5r4_disagreeingList",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The merged code passes. Not kept: no long-running test sends a Content-Length list. Narrowing `n != agreed` in DeclaredLength.of is not noticed (`4294967297, 1`)."
+    },
+    {
+      "id": "LP-12",
+      "cites": "IR-MULTIPART-003 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java::lpw5r4_declaredOverLimitedStream",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The merged code passes. Not kept: bodyStream refuses a declared length over the limit earlier, so only the form and multipart readers reach `declaredLength > limit` in LimitedInputStream.checkLimit, and no long-running test covers those yet. Narrowing it is not noticed; it comes into AC-4 with the multipart long-running test of FR-MULTIPART-007."
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-PROXY-023 AC-4",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java::lpw5r4_disagreeingList",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The merged code passes. Not kept: as LP-11, for `n != agreed` in FramingLists.contentLength."
+    },
+    {
+      "id": "LP-14",
+      "cites": "FR-PROXY-023 AC-4",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java::lpw5r4_fourGibIsNotBodyless",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The merged code passes. Not kept: this is the retry rule, which no long-running test covers. Narrowing `contentLength == 0` in BodyFraming.bodyless is not noticed."
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-PROXY-023 AC-4",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/RequestBodyCopierTest.java::con_BUILD_023_AC4_aDeclaredLengthBeyondIntIsCopiedInFull with length 5368709120",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The merged code passes. Not kept: every int narrowing of copyLength is noticed. Only an unsigned 32-bit mask on `left > 0` or `left -= n` passes at 4294967297; the length 5368709120 would notice it."
+    }
+  ],
+  "summary": {
+    "tests_written": 15,
+    "kept": 8
+  },
+  "method": "121 length sites of the raw body, content source and proxy upload paths, each narrowed to int by itself: 99 noticed, 22 not. Of the 22, 10 are the kept rows, 6 are rows 9 to 14, 3 have no observable effect (LimitedInputStream constructor `declaredLength <= limit`, DefaultResponse `left < 0`, Proxy bodyLimit guard behind bodyStream) and 3 lie on the WebSocket upgrade path of Dispatcher.handleLegacy. The production code itself is correct at every probe; the 10 long-running tests of -tinyhttpd and -proxy pass."
+}

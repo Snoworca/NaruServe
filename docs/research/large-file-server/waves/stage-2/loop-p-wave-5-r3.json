@@ -1,0 +1,101 @@
+{
+  "wave": "wave-5",
+  "round": 3,
+  "verifier": "loop-p-wave-5-r3",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "lp-wave-5 narrowing harness: apply the cast, run the default build's `test` tasks, expect a failure :: DefaultResponse body-copy length",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "All these casts applied together with the other survivors: `./gradlew -PtinyHttpdFromMaven=true test` -> BUILD SUCCESSFUL, exit 0 (no default test notices). Casts, each also survived alone: `pendingLimit = (int) length` (startBody), `left = (int) pendingLimit`, `Math.min(buf.length, (int) left)`, `left = (int) (left - n)` (runTransfer), `ex.commit(..., (int) c.length)` (startBody). Further casts on the same length: `(int) left != 0`, `(int) left > 0`, `(int) length >= 0` before the Content-Length header (a second run with these: the only failure was the unrelated FramingLists cast of LP-9). The rule is that of ContentSourceLongRunningTest FR_STATIC_013_AC7: the first three make it fail, so only real bytes notice them; the last two of the first group go unnoticed by it too.",
+      "note": "A probe with a source of 4294967298 and 5368709120 bytes and a counting output that discards (x_wholeSourceBeyondIntIsCopiedInFull) is green on the code and red on every cast of the first group (the min cast needs a test timeout, it loops); one of 3 GiB also catches the header cast. The code is correct; the default-build check is missing."
+    },
+    {
+      "id": "LP-2",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "lp-wave-5 narrowing harness: apply the cast, run the default build's `test` tasks, expect a failure :: FileResponder.Evaluation.count() of a range",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "All these casts applied together with the other survivors: `./gradlew -PtinyHttpdFromMaven=true test` -> BUILD SUCCESSFUL, exit 0 (no default test notices). Cast: `(int) (range[1] - range[0] + 1)`. ContentSourceLongRunningTest fails with it (206 for bytes=1- of 4294967298 bytes); ContentSourceRangeTest only asks for ranges of 100 bytes and 1 byte.",
+      "note": "Probe f06_rangeLongerThanInt (Range: bytes=1- of a 4294967298-byte source, counting output) is green on the code, red on the cast."
+    },
+    {
+      "id": "LP-3",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "lp-wave-5 narrowing harness: apply the cast, run the default build's `test` tasks, expect a failure :: LimitedInputStream declared length and DeclaredLength sign",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "All these casts applied together with the other survivors: `./gradlew -PtinyHttpdFromMaven=true test` -> BUILD SUCCESSFUL, exit 0 (no default test notices). Cast: `this.declaredLength = (int) declaredLength` (constructor). Also unnoticed in the second run: `(int) declaredLength >= 0` in probe() and `(int) n < 0` in DeclaredLength.of. With them a declared body of 2 to 4 GiB is read past its length or taken as undeclared (no 413 before reading).",
+      "note": "The default tests declare only lengths whose low 32 bits are positive (4294967297, 5368709120, 5368709121), the long-running ones too, so nothing covers 2147483648..4294967295. Probes l02_declaredBetweenTwoAndFourGib and z24_declaredThreeGibOverTheLimitIsRefusedBeforeAnyRead are green on the code and red on the casts."
+    },
+    {
+      "id": "LP-4",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "lp-wave-5 narrowing harness: apply the cast, run the default build's `test` tasks, expect a failure :: LimitedInputStream.read() at the cap",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "All these casts applied together with the other survivors: `./gradlew -PtinyHttpdFromMaven=true test` -> BUILD SUCCESSFUL, exit 0 (no default test notices). Cast: `if ((int) count == (int) cap)` in the single-byte read(): a body of declared length 4294967297 then ends after one byte when it is read byte by byte.",
+      "note": "The boundary test skips to end-2 before its single read, and the long-running tests read in bulk. Probe l16_singleReadsAtTheStart (five read() calls under a declared 4294967297) is green on the code, red on the cast. The bulk path's equivalent cast is noticed."
+    },
+    {
+      "id": "LP-5",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "lp-wave-5 narrowing harness: apply the cast, run the default build's `test` tasks, expect a failure :: places outside a rule that a *LongRunningTest checks",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Unnoticed by the default build, but no *LongRunningTest checks the rule, so AC-4 does not ask for them: LimitedInputStream probe `count = (int)(count + 1)` and `(int) count > limit` (a second read after an overrun of a limit beyond int); `(int) declaredLength > limit` (up-front refusal, used by form and multipart; bodyStream refuses earlier); DefaultRequest `rawLimit = (int) limit` (a repeated bodyStream call); out= of the access log (DefaultResponse.bytesWritten, AccessLog.write, Dispatcher.ResponseMetrics); `bytes */<length>` of a 416; Proxy.BodyFraming.bodyless() at exact multiples of 4 GiB (retry rule); in= in Dispatcher.handleLegacy (not the path of the long-running test)."
+    },
+    {
+      "id": "LP-6",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "lp-wave-5 narrowing harness: apply the cast, run the default build's `test` tasks, expect a failure :: all other places",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Of 109 casts tried, the default build notices all on the paths of limits, declared lengths, counts, in=, source offsets, Content-Range, proxy framing, header and copy loop that are not named in LP-1 to LP-5. Not counted as findings: 7 comparisons against 0 or -1/-2 (FileResponder suffix, LimitedInputStream cap compare, copy-loop buffer choice, four proxy sentinels) and the proxy's second 413 guard, which change nothing at tested lengths or repeat an earlier check."
+    },
+    {
+      "id": "LP-7",
+      "cites": "PRD-13",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave5R3Test.java::inMemoryReadersRefuseHugeDeclaredLengths, inMemoryReadersStayBoundedWithoutAUsableLength",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "JSON, form and multipart answer 413 without reading for declared lengths from 1048577 to Long.MAX_VALUE and an agreeing list, with rawBodyLimit at 1 TiB; malformed or overflowing Content-Length values keep the form reader within limit+1 bytes."
+    },
+    {
+      "id": "LP-8",
+      "cites": "IR-MULTIPART-003 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave5R3Test.java::multipartRequestLimitBeyondInt",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "maxRequestSize of 2 GiB, 4 GiB, 4 GiB+1 and 1 TiB: a declared length of the limit is parsed, one more is 413."
+    },
+    {
+      "id": "LP-9",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-proxy LpWave5R3ProxyTest::q02_declaredTwoToFourGib",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "FramingLists.contentLength is right for 2 GiB to 1 TiB; its `(int) n < 0` cast is noticed by FramingListsTest.sec_PROXY_003_AC5_longMaxIsAValidLength."
+    },
+    {
+      "id": "LP-10",
+      "cites": "CON-BUILD-023 AC-3",
+      "test": "default `test` tasks and `longRunningTest` on 7f578b0",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Default test run exit 0, slowest test case 16 s; longRunningTest on the unchanged head: exit 0 in 23 s."
+    }
+  ],
+  "summary": {
+    "tests_written": 10,
+    "kept": 4
+  }
+}

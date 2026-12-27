@@ -1,0 +1,155 @@
+{
+  "wave": "wave-7",
+  "round": 12,
+  "verifier": "loop-p-wave-7-r12",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpSourceTest.java::all",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "408 File/ContentSource pairs on Jetty (34 header sets x GET, HEAD, POST x file, download x in the handler, later): equal heads and bodies."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpSourceTest.java::all",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The same 408 pairs on TinyHttpd: equal."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-014 AC-7",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpSourceTest.java::broken",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Exploratory, output read by hand: 28 broken or extreme sources x GET, HEAD, two ranges x in the handler, later. Invalid lengths, times and tags give 500 before the commit; each value is read once; HEAD never opens; failures never end as a whole answer."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpSourceTest.java::broken",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Exploratory, output read by hand: the same sources on TinyHttpd. Observation, not a finding: a stream whose read(byte[],int,int) returns -2, against the InputStream contract, keeps the copy loop running without an answer; read from the shared copy loop, which this wave did not change."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpProbeTest.java::frontDispatchesAsync",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Front servlets that use AsyncContext.dispatch, forward and dispatch, two forwards, wrapped async requests: cut or 500."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpProbeTest.java::oddContextPaths",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Context paths with Hangul, a space, % and ;, direct and forwarded: cut or 500."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpProbeTest.java::gzipHandler",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty GzipHandler, GET and HEAD, small, large, unopenable and unanswered: no complete 200 for a failed GET."
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpProbeTest.java::gzipFilterFinishingOnComplete",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A gzip response wrapper that closes its stream in onComplete: no complete 200."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpProbeTest.java::errorPageToApp",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "The application as error page of another servlet. The three failed assertions come only from the probe's 4 s client limit on a request nobody answered (container timeout is longer), not from a wrong answer; every answered case was cut or 500. Not a defect.",
+      "note": "The application as error page of another servlet. The three failed assertions come only from the probe's 4 s client limit on a request nobody answered (container timeout is longer), not from a wrong answer; every answered case was cut or 500. Not a defect."
+    },
+    {
+      "id": "LP-10",
+      "cites": "",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpProbeTest.java::ownErrorPageAndKeepAlive",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Observation without a violated criterion: with a container error page for 500 mapped to the application itself, a failure in the handler gets that page, while a late failure before the commit gets a 500 with an empty body, because the cut attribute is still set in the ERROR dispatch. The status is 500 in both cases, so FR-STATIC-014 AC-10 holds."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpProbeTest.java::raceTimeoutAndAnswer",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "No assertion, counts read by hand: 6000 answers racing the async timeout, one log line each. 71 of 3000 large answers sent all bytes but no last chunk within 4 s. The adapter of 401c4c1 shows the same (77 of 3000), and a plain servlet without the adapter too (270 of 3000), so it is not caused by this wave."
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-SVL-009 AC-5",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpRaceTest.java::control",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "Control with a plain Jetty servlet, no NaruServe code; mode 0 gave the count above, then the test ran into its own time limit in mode 1. Not a defect.",
+      "note": "Control with a plain Jetty servlet, no NaruServe code; mode 0 gave the count above, then the test ran into its own time limit in mode 1. Not a defect."
+    },
+    {
+      "id": "LP-13",
+      "cites": "IR-HTTP-009 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpEndTest.java::endings",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Output read by hand: stalled, failed and unanswered requests, SSE, POST with a pipelined request, HTTP/1.0: one abort notice for each aborted request, none for SSE, one log line and one stream close each."
+    },
+    {
+      "id": "LP-14",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpEndTest.java::disconnect",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Output read by hand: 10 client resets each during a large source, in the handler and later: one abort, one close, one log line each."
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-SVL-006 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpEndTest.java::stopMany",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Output read by hand: stop with 80 open requests took 277 ms: 500 for unanswered, cut or 500 for started, whole end for SSE; one line each."
+    },
+    {
+      "id": "LP-16",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpEndTest.java::noAsync",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Output read by hand: without async support 500 with matching log lines; HEAD logs out=0."
+    }
+  ],
+  "summary": {
+    "tests_written": 16,
+    "kept": 0
+  }
+}
