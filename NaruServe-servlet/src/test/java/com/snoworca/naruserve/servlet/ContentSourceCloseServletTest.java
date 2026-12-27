@@ -170,4 +170,22 @@ public class ContentSourceCloseServletTest {
             }
         }
     }
+
+    @Test(timeout = 30000)
+    public void FR_STATIC_012_AC7_a412ClosesTheUnopenedSourceOnceOnJetty() throws Exception { // FR-STATIC-012 AC-7
+        for (String method : new String[] {"GET", "HEAD"}) {
+            ContainerRule web = new ContainerRule();
+            ClosingSource source = new ClosingSource(1000);
+            try {
+                SharedApp.onJetty(web, "/*", app -> routes(app, source, new CountDownLatch(1)));
+                SharedApp.Reply reply = SharedApp.http(web.port(), method, "/now", null, "If-Match", "\"other\"");
+                assertEquals(412, reply.status);
+                assertEquals(ClosingSource.TAG, reply.header("ETag"));
+                assertEquals(ClosingSource.LAST_MODIFIED, reply.header("Last-Modified"));
+            } finally {
+                web.after();
+            }
+            assertEquals(Collections.singletonList("source.close"), source.events());
+        }
+    }
 }
