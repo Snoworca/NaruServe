@@ -194,12 +194,13 @@ public interface RestApp extends HttpRoutes<RestApp> {
     RestApp formLimit(long bytes);
 
     /**
-     * The app-wide limit in bytes of {@link Request#bodyStream()}, {@code 1..1073741824}; default 1048576 (1 MiB),
-     * as the {@code limit} of Express {@code express.raw()}. A read past it throws {@link BodyTooLargeException};
+     * The app-wide limit in bytes of {@link Request#bodyStream()}, {@code 1..1099511627776} (1 TiB); default 1048576
+     * (1 MiB), as the {@code limit} of Express {@code express.raw()}. A read past it throws {@link BodyTooLargeException};
      * {@link Request#bodyStream(long)} sets the limit for one call instead. Out-of-range values throw
      * {@link IllegalArgumentException}.
      */
     // @req IR-APP-009
+    // @req IR-APP-010
     RestApp rawBodyLimit(long bytes);
 
     /**

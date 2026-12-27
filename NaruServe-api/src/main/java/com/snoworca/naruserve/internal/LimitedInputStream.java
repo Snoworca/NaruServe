@@ -15,6 +15,10 @@ import java.io.InputStream;
 // @req FR-JSON-001
 public final class LimitedInputStream extends FilterInputStream {
 
+    /** The largest limit of a streamed body, 1 TiB; a body held in memory has {@link JsonBodyReader#MAX_LIMIT}. */
+    // @req IR-APP-010
+    static final long MAX_STREAMED_LIMIT = 1099511627776L;
+
     private final long limit;
     private final long declaredLength;
     /** Bytes the body may hold: the declared length when known and within the limit, else the limit. */
@@ -81,14 +85,23 @@ public final class LimitedInputStream extends FilterInputStream {
         return s;
     }
 
-    /** {@code bytes} checked against 1..{@link JsonBodyReader#MAX_LIMIT}, the range of every body limit. */
+    /** {@code bytes} checked against 1..{@link JsonBodyReader#MAX_LIMIT}, the range of a body held in memory. */
     // @req IR-JSON-002
     // @req IR-MULTIPART-001
-    // @req IR-APP-009
-    // @req FR-HTTP-031
     static long byteLimit(String name, long bytes) {
-        if (bytes < 1 || bytes > JsonBodyReader.MAX_LIMIT) {
-            throw new IllegalArgumentException(name + " must be in 1.." + JsonBodyReader.MAX_LIMIT + " bytes: " + bytes);
+        return byteLimit(name, bytes, JsonBodyReader.MAX_LIMIT);
+    }
+
+    /** {@code bytes} checked against 1..{@link #MAX_STREAMED_LIMIT}, the range of a streamed body. */
+    // @req IR-APP-009
+    // @req IR-APP-010
+    static long streamedByteLimit(String name, long bytes) {
+        return byteLimit(name, bytes, MAX_STREAMED_LIMIT);
+    }
+
+    private static long byteLimit(String name, long bytes, long max) {
+        if (bytes < 1 || bytes > max) {
+            throw new IllegalArgumentException(name + " must be in 1.." + max + " bytes: " + bytes);
         }
         return bytes;
     }
