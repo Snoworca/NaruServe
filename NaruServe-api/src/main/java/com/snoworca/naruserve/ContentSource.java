@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
  */
 // @req IR-HTTP-016
 // @req FR-STATIC-014
+// @req REL-STATIC-001
 public interface ContentSource {
 
     /**
@@ -41,7 +42,11 @@ public interface ContentSource {
      */
     InputStream open(long offset) throws IOException;
 
-    /** Releases what the source itself holds, apart from an opened stream. The default does nothing. */
+    /**
+     * Releases what the source itself holds, apart from an opened stream. A response calls this exactly once, however it
+     * ends, after it closed the opened stream, also when the call was refused or nothing was opened; so one source serves
+     * one response. An exception thrown here is logged only. The default does nothing.
+     */
     default void close() throws IOException {
     }
 }
