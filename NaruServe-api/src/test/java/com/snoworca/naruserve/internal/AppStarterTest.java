@@ -542,7 +542,8 @@ public class AppStarterTest {
         String[][] forms = {{"127.0.0.1", "127.0.0.1"}, {"0.0.0.0", "localhost"}, {"::", "localhost"},
                 {"::0", "localhost"}, {"0:0:0:0:0:0:0:0", "localhost"}, {"192.168.0.7", "192.168.0.7"},
                 {"myphone.local", "myphone.local"}, {"::1", "[::1]"}, {"fe80::1%en0", "[fe80::1%25en0]"},
-                {"FE80::1%vEth0", "[fe80::1%25vEth0]"}, {"[fe80::1%vEth0]", "[fe80::1%25vEth0]"}};
+                {"FE80::1%vEth0", "[fe80::1%25vEth0]"}, {"FD00::A", "[fd00::a]"},
+                {"[fe80::1%vEth0]", "[fe80::1%25vEth0]"}};
         for (String[] form : forms) {
             String expected = scheme + form[1] + ":8080";
             ServerHandle listened = reportingApp(secure, form[0], new RecordingLogger()).listen(0);
