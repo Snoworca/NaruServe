@@ -62,9 +62,10 @@ def mainDependencies = [
     ':NaruServe-api'      : [:],
     ':NaruServe-servlet'  : [api: [':NaruServe-api']],
     // Pin the released API; the optional developer composite substitutes these exact coordinates locally.
-    ':NaruServe-tinyhttpd': [api: [':NaruServe-api'],
-                             implementation: ['com.snoworca:tinyhttpd-core:3.1.1',
-                                              'com.snoworca:tinyhttpd-websocket:3.1.1']],
+    // @req CON-BUILD-022 AC-1
+    // api tinyhttpd-core: a TLS app that declares this module compiles against the engine's TlsConfig.
+    ':NaruServe-tinyhttpd': [api: [':NaruServe-api', 'com.snoworca:tinyhttpd-core:3.1.1'],
+                             implementation: ['com.snoworca:tinyhttpd-websocket:3.1.1']],
     // api scope: GsonJsonCodec takes a caller-built Gson (CON-BUILD-021 AC-8).
     ':NaruServe-gson'     : [api: [':NaruServe-api', 'com.google.code.gson:gson:2.14.0']],
     // api NaruServe-gson: a NaruServe caller compiles against GsonJsonCodec and Gson; no Logcat, any JDK (CON-BUILD-021 AC-8).
@@ -106,8 +107,10 @@ def configureDependencies = { Project p ->
 // @req CON-BUILD-008
 // @req CON-BUILD-013
 // @req CON-BUILD-020
-// Constant-pool scan: CONSTANT_Class names and `L<name>;` descriptors whose internal name starts with a prefix, or,
-// for a Closure entry of `prefixes`, for which that predicate on the internal name answers true.
+// @req CON-BUILD-022 AC-6
+// Constant-pool scan: CONSTANT_Class names and the `L<name>;` or `L<name><...>` types of descriptors and signatures
+// whose internal name starts with a prefix, or, for a Closure entry of `prefixes`, for which that predicate on the
+// internal name answers true.
 def scanClassRefs = { FileCollection classesDirs, List prefixes ->
     def forbidden = { String name -> prefixes.any { it instanceof Closure ? it(name) : name.startsWith((String) it) } }
     def hits = new TreeSet<String>()
@@ -135,7 +138,7 @@ def scanClassRefs = { FileCollection classesDirs, List prefixes ->
             String self = utf8[classNames[input.readUnsignedShort()]]
             def refs = new TreeSet<String>()
             classNames.values().each { refs << utf8[it] }
-            utf8.values().each { String s -> (s =~ /L([^;<>()\[\]]+);/).each { refs << it[1] } }
+            utf8.values().each { String s -> (s =~ /L([^:;<>()\[\]]+)[;<]/).each { refs << it[1] } }
             refs.findAll(forbidden).each { hits << "${self} -> ${it}".toString() }
         }
     }
@@ -154,6 +157,11 @@ def classRefPrefixes = { String path ->
     }
     if (path == ':NaruServe-logcat') {
         prefixes += ['android/']
+    }
+    // @req CON-BUILD-022 AC-6
+    // tinyhttpd-core reaches other modules' compile classpaths through the adapter, but its types stay in the adapter.
+    if (path != ':NaruServe-tinyhttpd') {
+        prefixes += ['com/snoworca/tinyhttpd/']
     }
     // @req FR-ENGINE-009
     // The bootstrap creates the Logcat logger by name only, so it runs on any JDK without NaruServe-logcat.
@@ -181,6 +189,24 @@ def classRefPrefixes = { String path ->
         prefixes += [internalOrSpiPackage, 'android/', 'com/google/gson/', 'com/snoworca/tinyhttpd/', 'kotlin/']
     }
     prefixes
+}
+
+// @req CON-BUILD-022 AC-6
+def registerClassReferenceCheck = { Project p, FileCollection classesDirs ->
+    def prefixes = classRefPrefixes(p.path)
+    def checkClassReferences = p.tasks.register('checkClassReferences') {
+        description = 'Fails when main classes reference a package this module must not use.'
+        group = 'verification'
+        dependsOn classesDirs
+        doLast {
+            def hits = scanClassRefs(classesDirs, prefixes)
+            if (!hits.isEmpty()) {
+                throw new GradleException("checkClassReferences: ${p.path} main classes reference forbidden packages:\n  "
+                        + hits.join('\n  '))
+            }
+        }
+    }
+    p.tasks.named('check') { dependsOn checkClassReferences }
 }
 
 // @req FR-REL-005
@@ -263,6 +289,11 @@ def configurePublishing = { Project p ->
     }
 }
 
+// @req CON-BUILD-023 AC-1 AC-2
+// The classes of longRunningTest, with their nested ones: tests that need more than about a minute or several GiB of
+// disk. The class name alone selects the task, so a module gains such a test without a build change.
+def longRunningTestClasses = ['**/*LongRunningTest.class', '**/*LongRunningTest$*.class']
+
 configure(naruProjects) { p ->
     apply plugin: 'java-library'
     apply plugin: 'org.jetbrains.kotlin.jvm'
@@ -274,29 +305,25 @@ configure(naruProjects) { p ->
         useJUnit()
     }
 
+    // @req CON-BUILD-023 AC-1 AC-2 AC-3
+    // Not a dependency of check, so the default build never runs it; a release runs ./gradlew longRunningTest.
+    p.tasks.register('longRunningTest', Test) {
+        description = 'Runs the *LongRunningTest classes, which the default build leaves out.'
+        group = 'verification'
+        testClassesDirs = p.sourceSets.test.output.classesDirs
+        classpath = p.sourceSets.test.runtimeClasspath
+        useJUnit()
+        include longRunningTestClasses
+    }
+    p.tasks.withType(Test).matching { it.name != 'longRunningTest' }.configureEach { exclude longRunningTestClasses }
+
     // @req CON-BUILD-019
     // javadoc fails with "No public or protected classes found to document" on a module whose main sources are only
     // package-info.java (NaruServe-proxy before its first class); such a module publishes an empty javadoc jar.
     def mainJava = p.sourceSets.main.java
     p.tasks.named('javadoc') { onlyIf { mainJava.files.any { it.name != 'package-info.java' } } }
 
-    def prefixes = classRefPrefixes(p.path)
-    if (!prefixes.isEmpty()) {
-        def checkClassReferences = p.tasks.register('checkClassReferences') {
-            description = 'Fails when main classes reference a package this module must not use.'
-            group = 'verification'
-            def classesDirs = p.sourceSets.main.output.classesDirs
-            dependsOn p.tasks.named('classes')
-            doLast {
-                def hits = scanClassRefs(classesDirs, prefixes)
-                if (!hits.isEmpty()) {
-                    throw new GradleException("checkClassReferences: ${p.path} main classes reference forbidden packages:\n  "
-                            + hits.join('\n  '))
-                }
-            }
-        }
-        p.tasks.named('check') { dependsOn checkClassReferences }
-    }
+    registerClassReferenceCheck(p, p.sourceSets.main.output.classesDirs)
 }
 
 // Test fixtures source set for the in-memory HttpAdapter of a later wave (CON-BUILD-021 AC-7).
@@ -455,6 +482,9 @@ if (androidProject != null) {
             notations.each { n -> p.dependencies.add(configuration, p.project(n)) }
         }
         p.dependencies.add('compileOnly', 'org.jspecify:jspecify:1.0.0')
+        // No main sources today; the check covers the first class the module gains.
+        registerClassReferenceCheck(p,
+                p.files({ p.tasks.getByName('compileReleaseJavaWithJavac').destinationDirectory }))
         // AGP lint takes the module build file as an input, which CON-BUILD-017 forbids; there is no source to lint.
         p.tasks.matching { it.name.toLowerCase().contains('lint') }.configureEach { enabled = false }
         // FR-REL-005: published like the JAR modules; AGP creates the release component after evaluation.
@@ -488,6 +518,7 @@ configure(androidModules.collect { project(it) }) {
 // @req CON-BUILD-007
 // @req CON-BUILD-009
 // @req CON-BUILD-013
+// @req CON-BUILD-022 AC-3 AC-4 AC-5
 def dependencyReport = layout.buildDirectory.file('reports/naruserve/dependency-graphs.txt')
 ext.dependencyReport = dependencyReport // read by gradle/release.gradle
 def checkDependencyRules = tasks.register('checkDependencyRules') {
@@ -495,21 +526,43 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
     group = 'verification'
     def reportFile = dependencyReport.get().asFile
     // FR-BUILD-001: the AAR's release classpaths fall under the same rules as the JAR modules' main ones.
+    // Every compile and runtime classpath counts: main, test, test fixtures and the variants of the AAR.
     def modules = naruProjects + (androidProject != null ? [androidProject] : [])
+    def isCompileClasspath = { String cn -> cn.toLowerCase(Locale.ROOT).endsWith('compileclasspath') }
     def configurationsOf = { Project p ->
-        p == androidProject ? ['releaseCompileClasspath', 'releaseRuntimeClasspath']
-                : ['compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath']
+        p.configurations.names.findAll { isCompileClasspath(it) || it.toLowerCase(Locale.ROOT).endsWith('runtimeclasspath') }
+    }
+    // @req CON-BUILD-022 AC-5
+    // The annotation-processor classpaths fall under the router and session rule only: nothing on them ships, so they
+    // stay out of the report. On NaruServe-android only the variants' *AnnotationProcessorClasspath can be resolved.
+    def processorConfigurationsOf = { Project p ->
+        p.configurations.findAll { it.canBeResolved && it.name ==~ /(?i).*annotationProcessor(Classpath)?/ }
     }
     def mainConfigurations = ['compileClasspath', 'runtimeClasspath', 'releaseCompileClasspath', 'releaseRuntimeClasspath']
-    def compileConfigurations = ['compileClasspath', 'testCompileClasspath', 'releaseCompileClasspath']
     doLast {
         // TinyHttpd 3.0.0 publishes under group com.snoworca; the tinyhttpd- name prefix tells it from
         // NaruServe's own group com.snoworca.naruserve (a different group string, so == cannot confuse them).
         def isTinyHttpd = { mv -> mv.group == 'com.snoworca' && mv.name.startsWith('tinyhttpd-') }
+        def unusedTinyHttpd = ['tinyhttpd-router', 'tinyhttpd-session']
         def lines = []
         def violations = []
+        def refuseUnusedTinyHttpd = { mv, String cn, String path ->
+            if (isTinyHttpd(mv) && mv.name in unusedTinyHttpd) {
+                violations << "${mv.group}:${mv.name} on ${cn} of ${path} (router and session are not used)"
+            }
+        }
         modules.each { Project p ->
             def path = p.path
+            // Declarations as written: a configuration that feeds none of the classpaths below counts too.
+            p.configurations.each { c ->
+                c.dependencies.findAll { isTinyHttpd(it) }.each { d ->
+                    if (path != ':NaruServe-tinyhttpd') {
+                        violations << "${d.group}:${d.name} declared by ${path} (only :NaruServe-tinyhttpd may)"
+                    } else if (d.name in unusedTinyHttpd) {
+                        violations << "${d.group}:${d.name} declared by ${path} (router and session are not used)"
+                    }
+                }
+            }
             configurationsOf(p).each { String cn ->
                 def result = p.configurations.getByName(cn).incoming.resolutionResult
                 result.root.dependencies.each { dep ->
@@ -522,6 +575,11 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
                         }
                     }
                 }
+                boolean usesAdapter = result.root.dependencies.any { dep ->
+                    dep instanceof org.gradle.api.artifacts.result.ResolvedDependencyResult
+                            && dep.selected.id instanceof org.gradle.api.artifacts.component.ProjectComponentIdentifier
+                            && dep.selected.id.projectPath == ':NaruServe-tinyhttpd'
+                }
                 result.allComponents.each { c ->
                     def mv = c.moduleVersion
                     def coordinate = "${mv.group}:${mv.name}:${mv.version}"
@@ -533,12 +591,10 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
                     if (mv.group == 'com.google.code.gson' && mv.name == 'gson' && mv.version != '2.14.0') {
                         violations << "${coordinate} on ${cn} of ${path} (Gson must resolve to 2.14.0)"
                     }
-                    if (isTinyHttpd(mv) && mv.name in ['tinyhttpd-router', 'tinyhttpd-session']) {
-                        violations << "${mv.group}:${mv.name} on ${cn} of ${path} (router and session are not used)"
-                    }
-                    if (isTinyHttpd(mv) && path != ':NaruServe-tinyhttpd'
-                            && cn in compileConfigurations) {
-                        violations << "${mv.group}:${mv.name} on ${cn} of ${path} (TinyHttpd stays implementation-scope)"
+                    refuseUnusedTinyHttpd(mv, cn, path)
+                    if (isTinyHttpd(mv) && path != ':NaruServe-tinyhttpd' && isCompileClasspath(cn)
+                            && !(mv.name == 'tinyhttpd-core' && usesAdapter)) {
+                        violations << "${mv.group}:${mv.name} on ${cn} of ${path} (only core, through :NaruServe-tinyhttpd)"
                     }
                     // @req CON-SVL-001
                     boolean jetty = mv.group.startsWith('org.eclipse.jetty')
@@ -552,6 +608,9 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
                         violations << "${coordinate} on ${cn} of ${path} (no jakarta.servlet in v1)"
                     }
                 }
+            }
+            processorConfigurationsOf(p).each { c ->
+                c.incoming.resolutionResult.allComponents.each { refuseUnusedTinyHttpd(it.moduleVersion, c.name, path) }
             }
         }
         reportFile.parentFile.mkdirs()
