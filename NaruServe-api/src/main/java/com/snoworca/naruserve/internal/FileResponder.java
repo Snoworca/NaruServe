@@ -11,6 +11,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -25,6 +26,16 @@ final class FileResponder {
 
     private static final String IMF = "EEE, dd MMM yyyy HH:mm:ss zzz";
     private static final String[] DATE_FORMATS = {IMF, "EEEE, dd-MMM-yy HH:mm:ss zzz", "EEE MMM d HH:mm:ss yyyy"};
+
+    private static final String MONTH = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
+    private static final String DAY = "(Mon|Tue|Wed|Thu|Fri|Sat|Sun)";
+    private static final String LONG_DAY = "(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)";
+    private static final String TIME = "[0-9]{2}:[0-9]{2}:[0-9]{2}";
+    /** The RFC 9110 HTTP-date grammar: IMF-fixdate, RFC 850 or asctime, case-sensitive and in GMT only. */
+    private static final Pattern HTTP_DATE = Pattern.compile(
+            DAY + ", [0-9]{2} " + MONTH + " [0-9]{4} " + TIME + " GMT"
+            + "|" + LONG_DAY + ", [0-9]{2}-" + MONTH + "-[0-9]{2} " + TIME + " GMT"
+            + "|" + DAY + " " + MONTH + " ([0-9]{2}| [0-9]) " + TIME + " [0-9]{4}");
 
     private FileResponder() {
     }
@@ -239,6 +250,16 @@ final class FileResponder {
             }
         }
         return Long.MIN_VALUE;
+    }
+
+    /**
+     * {@link #parseDate} for a value in the HTTP-date grammar, else {@link Long#MIN_VALUE}: that parser alone also
+     * reads other zones, letter cases and name lengths.
+     */
+    // @req FR-HTTP-039 AC-8
+    static long parseHttpDate(@Nullable String value) {
+        boolean valid = value != null && HTTP_DATE.matcher(value.trim()).matches();
+        return valid ? parseDate(value) : Long.MIN_VALUE;
     }
 
     static String format(long millis) {

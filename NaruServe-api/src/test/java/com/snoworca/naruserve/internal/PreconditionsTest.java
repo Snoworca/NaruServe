@@ -20,11 +20,11 @@ import org.junit.Test;
 /** The engine-free evaluator of If-Match, If-Unmodified-Since and the If-None-Match list. */
 public class PreconditionsTest {
 
-    private static final long MODIFIED = 1700000000123L;
-    private static final String SAME_SECOND = "Tue, 14 Nov 2023 22:13:20 GMT";
-    private static final String SECOND_BEFORE = "Tue, 14 Nov 2023 22:13:19 GMT";
+    public static final long MODIFIED = 1700000000123L;
+    public static final String SAME_SECOND = "Tue, 14 Nov 2023 22:13:20 GMT";
+    public static final String SECOND_BEFORE = "Tue, 14 Nov 2023 22:13:19 GMT";
     /** Earlier than every time a wrongly evaluated unknown time or missing file could stand for. */
-    private static final String BEFORE_1970 = "Fri, 31 Dec 1965 23:59:59 GMT";
+    public static final String BEFORE_1970 = "Fri, 31 Dec 1965 23:59:59 GMT";
 
     private static List<String> lines(String... values) {
         return Arrays.asList(values);

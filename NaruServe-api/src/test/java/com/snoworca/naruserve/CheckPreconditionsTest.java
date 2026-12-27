@@ -1,5 +1,9 @@
 package com.snoworca.naruserve;
 
+import static com.snoworca.naruserve.internal.PreconditionsTest.BEFORE_1970;
+import static com.snoworca.naruserve.internal.PreconditionsTest.MODIFIED;
+import static com.snoworca.naruserve.internal.PreconditionsTest.SAME_SECOND;
+import static com.snoworca.naruserve.internal.PreconditionsTest.SECOND_BEFORE;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -31,11 +35,6 @@ import org.junit.rules.TemporaryFolder;
 /** {@code req.checkPreconditions}: a handler answers 412 before it writes. */
 public class CheckPreconditionsTest {
 
-    private static final long MODIFIED = 1700000000123L;
-    private static final String SAME_SECOND = "Tue, 14 Nov 2023 22:13:20 GMT";
-    private static final String SECOND_BEFORE = "Tue, 14 Nov 2023 22:13:19 GMT";
-    /** Earlier than every time a wrongly evaluated unknown time or missing file could stand for. */
-    private static final String BEFORE_1970 = "Fri, 31 Dec 1965 23:59:59 GMT";
     private static final String TAG = "\"a\"";
 
     @Rule
