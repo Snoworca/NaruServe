@@ -37,11 +37,19 @@ public final class ServerUrls {
         return bracketed(address);
     }
 
-    /** The address as a URL host: an IPv6 literal gets brackets, everything else is unchanged. */
+    /**
+     * The address as a URL host: an IPv6 literal gets brackets and lower case, its zone id {@code %25} and the case it
+     * was given in, because interface names are case-sensitive; everything else is unchanged.
+     */
+    // @req FR-DX-015
     static String bracketed(String address) {
         String a = unbracket(address);
-        return a.indexOf(':') >= 0 ? "[" + a.toLowerCase(Locale.ROOT).replace("%", "%25") + "]"
-                : address;
+        if (a.indexOf(':') < 0) {
+            return address;
+        }
+        int zone = a.indexOf('%');
+        return zone < 0 ? "[" + a.toLowerCase(Locale.ROOT) + "]"
+                : "[" + a.substring(0, zone).toLowerCase(Locale.ROOT) + "%25" + a.substring(zone + 1) + "]";
     }
 
     private static String unbracket(String address) {

@@ -273,6 +273,58 @@ public class AppStarterTest {
         app.shutdown(1, TimeUnit.SECONDS);
     }
 
+    /** Throws {@code t} without declaring it, as a Kotlin lambda may do with a checked exception. */
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> void sneak(Throwable t) throws T {
+        throw (T) t;
+    }
+
+    // FR-DX-016 AC-4; FR-DX-012 AC-6: an Error and an undeclared checked exception end the app too
+    @Test
+    public void FR_DX_016_AC4_anyThrowableOfTheLambdaTerminatesTheAppAndIsRethrown() {
+        for (Throwable failure : new Throwable[] {new AssertionError("error"), new IOException("checked")}) {
+            RestApp app = app();
+            try {
+                AppStarter.start(app, 0, a -> AppStarterTest.<RuntimeException>sneak(failure), JVM, hooks);
+                fail("lambda failure swallowed");
+            } catch (Throwable e) {
+                assertSame(failure, e);
+            }
+            assertEquals(AppState.TERMINATED, app.state());
+        }
+        assertEquals(Collections.emptyList(), events);
+    }
+
+    // FR-DX-016 AC-4: listen, then the start line, then the hook
+    @Test
+    public void FR_DX_016_AC4_theStartLineIsWrittenAfterBindAndBeforeTheHook() {
+        RecordingLogger ordered = new RecordingLogger() {
+            @Override
+            public void info(String message) {
+                events.add("line");
+            }
+        };
+        ServerHandle h = AppStarter.start(app().logger(ordered), 0, a -> { }, JVM, hooks);
+        assertEquals(Arrays.asList("bind", "line", "hook"), events);
+        h.shutdown(1, TimeUnit.SECONDS);
+    }
+
+    // FR-DX-016 AC-4; FR-DX-014 AC-5: the app ends after listen returned but before its hook is registered
+    @Test
+    public void FR_DX_016_AC4_anAppThatEndsBeforeItsHookIsRegisteredLeavesNoHook() {
+        RestApp app = app();
+        app.logger(new RecordingLogger() {
+            @Override
+            public void info(String message) {
+                app.shutdown(1, TimeUnit.SECONDS);
+            }
+        });
+        ServerHandle h = AppStarter.start(app, 0, a -> { }, JVM, hooks);
+        assertEquals(AppState.TERMINATED, h.state());
+        assertEquals(Arrays.asList("bind", "hook"), events);
+        assertEquals(Collections.emptyList(), hooks.registered);
+    }
+
     // FR-DX-014 AC-1
     @Test
     public void FR_DX_014_AC1_oneStartLineForLoopbackWithTheJvmHint() {
@@ -489,7 +541,8 @@ public class AppStarterTest {
     private void assertUrls(boolean secure, String scheme) {
         String[][] forms = {{"127.0.0.1", "127.0.0.1"}, {"0.0.0.0", "localhost"}, {"::", "localhost"},
                 {"::0", "localhost"}, {"0:0:0:0:0:0:0:0", "localhost"}, {"192.168.0.7", "192.168.0.7"},
-                {"myphone.local", "myphone.local"}, {"::1", "[::1]"}, {"fe80::1%en0", "[fe80::1%25en0]"}};
+                {"myphone.local", "myphone.local"}, {"::1", "[::1]"}, {"fe80::1%en0", "[fe80::1%25en0]"},
+                {"FE80::1%vEth0", "[fe80::1%25vEth0]"}, {"[fe80::1%vEth0]", "[fe80::1%25vEth0]"}};
         for (String[] form : forms) {
             String expected = scheme + form[1] + ":8080";
             ServerHandle listened = reportingApp(secure, form[0], new RecordingLogger()).listen(0);
@@ -529,11 +582,12 @@ public class AppStarterTest {
     }
 
     private void assertStartLines(boolean secure, String scheme) {
-        String[][] lines = {{"127.0.0.1", scheme + "127.0.0.1:8080 (this device only)"},
-                {"0.0.0.0", scheme + "0.0.0.0:8080 - open " + scheme + "localhost:8080 or " + scheme
-                        + "<this-device-ip>:8080"},
-                {"::", scheme + "[::]:8080 - open " + scheme + "localhost:8080 or " + scheme
-                        + "<this-device-ip>:8080"},
+        String open = ":8080 - open " + scheme + "localhost:8080 or " + scheme + "<this-device-ip>:8080";
+        String local = ":8080 (this device only)";
+        String[][] lines = {{"127.0.0.1", scheme + "127.0.0.1" + local}, {"127.0.0.2", scheme + "127.0.0.2" + local},
+                {"::1", scheme + "[::1]" + local}, {"localhost", scheme + "localhost" + local},
+                {"0.0.0.0", scheme + "0.0.0.0" + open}, {"::", scheme + "[::]" + open},
+                {"::0", scheme + "[::0]" + open}, {"0:0:0:0:0:0:0:0", scheme + "[0:0:0:0:0:0:0:0]" + open},
                 {"10.0.0.5", scheme + "10.0.0.5:8080"}};
         ClassLoader android = androidLike();
         for (String[] line : lines) {

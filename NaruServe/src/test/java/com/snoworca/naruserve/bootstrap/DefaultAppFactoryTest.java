@@ -240,13 +240,14 @@ public class DefaultAppFactoryTest {
         String jar = System.getProperty("naruserve.bootstrapJar");
         assertNotNull("naruserve.bootstrapJar is not set", jar);
         try (ZipFile zip = new ZipFile(new File(jar))) {
-            String rules = read(zip, "META-INF/proguard/naruserve-bootstrap.pro");
-            assertTrue(rules, rules.contains(
+            // Whole lines, so a rule that is commented out does not count.
+            List<String> rules = Arrays.asList(read(zip, "META-INF/proguard/naruserve-bootstrap.pro").split("\\R"));
+            assertTrue(rules.toString(), rules.contains(
                     "-keep class com.snoworca.naruserve.bootstrap.DefaultAppFactory { public <init>(); public com.snoworca.naruserve.RestApp create();"
                             + " public com.snoworca.naruserve.RestApp create(com.snoworca.naruserve.spi.HttpAdapter); }"));
-            assertTrue(rules, rules.contains("-keepnames class com.snoworca.naruserve.spi.AppFactory"));
+            assertTrue(rules.toString(), rules.contains("-keepnames class com.snoworca.naruserve.spi.AppFactory"));
             // FR-ENGINE-009 AC-4: both classes are created by name, so R8 sees no instantiation and must keep their methods.
-            assertTrue(rules, rules.contains(
+            assertTrue(rules.toString(), rules.contains(
                     "-keep class com.snoworca.naruserve.logcat.LogcatLogger { public <init>(); public <methods>; }"));
             assertEquals("com.snoworca.naruserve.bootstrap.DefaultAppFactory", read(zip, SERVICES).trim());
         }
