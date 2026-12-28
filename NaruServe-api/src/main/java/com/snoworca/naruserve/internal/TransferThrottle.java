@@ -6,9 +6,12 @@ package com.snoworca.naruserve.internal;
  * transfers; any thread may {@link #release}.
  */
 // @req FR-HTTP-040
+// @req PERF-HTTP-001
 final class TransferThrottle {
 
     private static final double NANOS_PER_SECOND = 1e9;
+    /** The largest {@link #lateness}, which every transfer starts from. */
+    private static final double MAX_LATENESS = 16;
 
     private final long rate;
     private final long burst;
@@ -17,6 +20,12 @@ final class TransferThrottle {
     private double credit;
     private long earnedUntil;
     private boolean released;
+    /**
+     * How many times longer than asked for waits may last, half as much again as the last one did. The system may
+     * group the timers of a background process, and a wait that ends more than 100 ms late would lose credit; so a
+     * wait is this much shorter and is repeated.
+     */
+    private double lateness = MAX_LATENESS;
 
     TransferThrottle(long bytesPerSecond, TransferTime time) {
         this.rate = bytesPerSecond;
@@ -38,12 +47,15 @@ final class TransferThrottle {
     synchronized void await(long bytes) {
         while (!released) {
             earn();
-            double missing = bytes - credit;
-            if (missing <= 0) {
+            double missing = (bytes - credit) * NANOS_PER_SECOND / rate;
+            if (missing < 0.5) { // less than the clock can tell
                 return;
             }
             try {
-                time.await(this, (long) Math.ceil(missing * NANOS_PER_SECOND / rate));
+                long asked = (long) Math.ceil(missing / lateness);
+                time.await(this, asked);
+                double late = (time.nanoTime() - earnedUntil) / (double) asked;
+                lateness = Math.max(1, Math.min(MAX_LATENESS, Math.max(1.5 * late, lateness / 2)));
             } catch (InterruptedException e) {
                 released = true;
                 Thread.currentThread().interrupt();
@@ -51,7 +63,9 @@ final class TransferThrottle {
         }
     }
 
+    /** {@code bytes} passed. The time that they took earns first, so that a pause in it counts for one burst only. */
     synchronized void spend(long bytes) {
+        earn();
         credit -= bytes;
     }
 
