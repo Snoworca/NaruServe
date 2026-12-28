@@ -49,6 +49,8 @@ Header values use ISO-8859-1, one byte per character. Names must be HTTP tokens:
 | `sse()` | text/event-stream | — | Return SseClient; see [SSE](sse.md) |
 | `abort(error)` | — | res.destroy | Abort connection; harmless after completion/abort |
 | `onAbort(listener)` | — | `res.on('close', ...)` with a `!res.writableFinished` check | Register a listener that runs once when the response ends abnormally; returns void; see [abort notification](#abort-notification) |
+| `throttle(bytesPerSecond)` | — | None; `pipe` through a transform stream | Limit the transfer rate of the body; returns Response; see [transfer rate and progress](#transfer-rate-and-progress) |
+| `onProgress(listener)` | — | None; `pipe` through a transform stream | Set the listener that hears the progress while the body is sent; returns Response; see [transfer rate and progress](#transfer-rate-and-progress) |
 
 Binary sends default to application/octet-stream as Express Buffer sends do. stream transfers input ownership; the caller must not close it before transmission.
 
@@ -448,4 +450,43 @@ public final class DocumentSource implements ContentSource {
         }
     }
 }
+```
+
+## Transfer rate and progress
+
+`res.throttle(bytesPerSecond)` limits how fast the response body is sent, and `res.onProgress(listener)` reports the progress while it is sent. Express has no methods for them; an Express app uses `pipe` through a transform stream. For the request body use [`req.throttle` and `req.onProgress`](request.md#upload-rate-and-progress).
+
+- **Range**: `bytesPerSecond` takes `1..1099511627776` (1 TiB per second); a value outside throws `IllegalArgumentException`.
+- **Defaults**: without a call there is neither a limit nor a listener. When you call a method again, the last call replaces the earlier one.
+- **When you may call them**: before the response is committed. A call after the commit throws `IllegalStateException`.
+- **Which bodies**: every response body, from `send`, `html`, `json`, `stream`, `relay`, `file` and `download` to static files. For static files, set them in a middleware in front, as in the example below. They do not apply to SSE and WebSocket.
+- **Accuracy**: when the source and the peer are faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
+- **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
+- **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (`res.stream`, or `res.relay` without a length).
+- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. It is not called after an abort, nor for a response without a body (`HEAD`, `204`, `304`).
+- **Which thread calls it**: the thread that copies the body, so a slow listener slows the transfer. An exception from the listener is written to the app logger once per transfer, and the transfer goes on.
+- **What `transferred` counts**: the bytes handed to the HTTP engine. The engine buffers, so this is not the number of bytes the client received.
+- **Disconnects**: a connection that breaks during a wait of the throttle may be noticed only at the next write.
+- **Worker thread**: a throttled transfer holds one worker (`maxWorkers`, 64 by default) until it ends.
+- **Shutdown**: when the app shuts down, the transfer continues without the throttle and has to end within the shutdown timeout.
+
+```java
+app.use("/downloads", (req, res, next) -> {
+    res.throttle(5L * 1024 * 1024)                                 // 5 MiB per second
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    next.run();
+});
+app.staticFiles("/downloads", new File("./public"));               // applies to the files of this mount
+```
+
+Kotlin:
+
+```kotlin
+app.use("/downloads") { _, res, next ->
+    res.throttle(5L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    next.run()
+}
+app.staticFiles("/downloads", File("./public"))
 ```

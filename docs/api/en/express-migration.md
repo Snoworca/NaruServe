@@ -52,6 +52,7 @@ The **common HTTP routing profile of 0.12.0** provides common Express 5 string p
 | `cookie`, `clearCookie` | Same names | Deletion must match original Path/Domain |
 | `sendFile`, `download`, stream pipe | `file`, `download`, `stream` | java.io.File/InputStream ownership/safety rules |
 | None; the app compares `req.headers['if-match']` itself | `req.checkPreconditions(etag, lastModified)` / `req.checkPreconditions(file)` | Express has no method of its own for it; a failed condition gives `412`. See [Checking preconditions before a change](request.md#checking-preconditions-before-a-change) |
+| None; the app uses `pipe` through a transform stream | `res.throttle`, `res.onProgress` / `req.throttle`, `req.onProgress` | Express has no methods of its own for them. See [responses](response.md#transfer-rate-and-progress) and [uploads](request.md#upload-rate-and-progress) |
 
 Request caches successful body reads for the same type. Different types, mixed JSON/form access and retries after parse failure throw `BodyAlreadyConsumedException`. Default UTF-8 JSON keeps its 1 MiB limit, depth 64 and strict syntax/trailing-data checks. See [Request](request.md), [JSON](json.md) and [response](response.md).
 

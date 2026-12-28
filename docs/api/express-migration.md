@@ -52,6 +52,7 @@
 | `cookie`, `clearCookie` | 같은 이름 | 삭제 시 기존 Path/Domain 일치 필요 |
 | `sendFile`, `download`, stream pipe | `file`, `download`, `stream` | java.io.File/InputStream 소유·안전 규칙 |
 | 없음. 앱이 `req.headers['if-match']`를 직접 비교 | `req.checkPreconditions(etag, lastModified)` / `req.checkPreconditions(file)` | Express에는 해당하는 메서드가 없음. 조건이 맞지 않으면 `412`. [바꾸기 전에 조건 확인](request.md#바꾸기-전에-조건-확인) |
+| 없음. 앱이 변환 스트림을 거쳐 `pipe` | `res.throttle`, `res.onProgress` / `req.throttle`, `req.onProgress` | Express에는 해당하는 메서드가 없음. [응답](response.md#전송-속도와-진행-상황), [업로드](request.md#업로드-속도와-진행-상황) |
 
 `Request`는 같은 타입의 성공한 본문 결과를 캐시합니다. 다른 타입·JSON/폼 혼용·실패 후 재시도는 `BodyAlreadyConsumedException`입니다. 기본 UTF-8 JSON 한도 1 MiB, 깊이 64와 엄격한 문법·trailing data 검사를 유지합니다. [Request](request.md), [JSON](json.md), [응답](response.md)
 

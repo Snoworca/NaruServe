@@ -636,6 +636,51 @@ app.delete("/note") { req, res ->
 }
 ```
 
+## 업로드 속도와 진행 상황
+
+`req.throttle(bytesPerSecond)`는 `req.bodyStream()`으로 본문을 읽는 속도를 제한하고, `req.onProgress(listener)`는 읽는 동안 진행 상황을 알려 줍니다. Express에는 해당하는 메서드가 없고, Express 앱은 변환 스트림을 거쳐 `pipe`합니다. 응답 본문에는 [`res.throttle`과 `res.onProgress`](response.md#전송-속도와-진행-상황)를 씁니다.
+
+- **범위**: `bytesPerSecond`는 `1..1099511627776`(초당 1 TiB)이고 밖이면 `IllegalArgumentException`입니다.
+- **기본값**: 부르지 않으면 속도 제한도 리스너도 없습니다. 다시 부르면 마지막 호출이 앞의 것을 대신합니다.
+- **부를 수 있는 때**: `bodyStream`을 부르기 전입니다. `bodyStream`을 부른 뒤에는 `IllegalStateException`입니다.
+- **적용되는 본문**: `bodyStream()`과 `bodyStream(maxBytes)`로 읽는 본문뿐이며, [프록시](proxy.md) 마운트가 백엔드로 넘기는 업로드도 여기에 듭니다. `body(...)`, `form(...)`, `parts()`에는 적용되지 않습니다.
+- **본문 한도**: `bodyStream`의 바이트 한도는 그대로 적용됩니다.
+- **정확도**: 클라이언트가 제한보다 빠르면, 5초 이상 걸리는 전송의 평균 속도는 정한 값의 10% 안에 듭니다. 한 번에 몰아 읽는 양은 많아야 100밀리초 분량입니다.
+- **시간 제한과의 관계**: 속도 제한 때문에 기다리는 시간은 `minBodyRate`나 `writeTimeout`에 걸리지 않습니다.
+- **리스너의 인자**: `ProgressListener`는 `(transferred, total)`을 받습니다. `total`은 본문의 전체 길이이고, 길이를 모르면 `-1`입니다(길이를 선언하지 않은 chunked 요청).
+- **부르는 때**: 많아야 200밀리초에 한 번, 그리고 정상으로 끝났을 때 한 번 더 부릅니다. 중단된 뒤에는 부르지 않습니다.
+- **부르는 스레드**: 본문을 복사하는 스레드에서 부르므로 느린 리스너는 전송을 늦춥니다. 리스너가 던진 예외는 전송마다 한 번만 앱 로거에 기록하고, 전송은 계속합니다.
+- **여러 스레드로 읽을 때**: 속도 제한이나 리스너가 있는 스트림 하나를 여러 스레드가 함께 읽으면 차례대로 읽습니다.
+
+```java
+app.put("/backup", (req, res) -> {
+    req.throttle(2L * 1024 * 1024)                                 // 초당 2 MiB
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    try (InputStream in = req.bodyStream(1024L * 1024 * 1024);     // 한도는 그대로 적용됩니다
+            OutputStream out = new FileOutputStream("backup.bin")) {
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            out.write(buf, 0, n);
+        }
+    }
+    res.sendStatus(204);
+});
+```
+
+Kotlin:
+
+```kotlin
+app.put("/backup") { req, res ->
+    req.throttle(2L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    req.bodyStream(1024L * 1024 * 1024).use { input ->
+        File("backup.bin").outputStream().use { input.copyTo(it) }
+    }
+    res.sendStatus(204)
+}
+```
+
 ## 0.12.0 호환성 메모
 
 0.12.0은 `BodyTooLargeException`에 관한 두 가지 동작을 바꿨습니다.

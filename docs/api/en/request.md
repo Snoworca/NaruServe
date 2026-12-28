@@ -617,6 +617,51 @@ app.delete("/note") { req, res ->
 }
 ```
 
+## Upload rate and progress
+
+`req.throttle(bytesPerSecond)` limits how fast the body is read through `req.bodyStream()`, and `req.onProgress(listener)` reports the progress while it is read. Express has no methods for them; an Express app uses `pipe` through a transform stream. For the response body use [`res.throttle` and `res.onProgress`](response.md#transfer-rate-and-progress).
+
+- **Range**: `bytesPerSecond` takes `1..1099511627776` (1 TiB per second); a value outside throws `IllegalArgumentException`.
+- **Defaults**: without a call there is neither a limit nor a listener. When you call a method again, the last call replaces the earlier one.
+- **When you may call them**: before `bodyStream`. A call after `bodyStream` throws `IllegalStateException`.
+- **Which bodies**: only a body read through `bodyStream()` or `bodyStream(maxBytes)`, which includes the upload a [proxy](proxy.md) mount passes to its backend. They do not apply to `body(...)`, `form(...)` and `parts()`.
+- **Body limit**: the byte limit of `bodyStream` still applies.
+- **Accuracy**: when the client is faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
+- **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
+- **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (a chunked request without a declared length).
+- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. It is not called after an abort.
+- **Which thread calls it**: the thread that copies the body, so a slow listener slows the transfer. An exception from the listener is written to the app logger once per transfer, and the transfer goes on.
+- **Several reading threads**: threads that read one stream with a throttle or a listener together take turns.
+
+```java
+app.put("/backup", (req, res) -> {
+    req.throttle(2L * 1024 * 1024)                                 // 2 MiB per second
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    try (InputStream in = req.bodyStream(1024L * 1024 * 1024);     // the limit still applies
+            OutputStream out = new FileOutputStream("backup.bin")) {
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            out.write(buf, 0, n);
+        }
+    }
+    res.sendStatus(204);
+});
+```
+
+Kotlin:
+
+```kotlin
+app.put("/backup") { req, res ->
+    req.throttle(2L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    req.bodyStream(1024L * 1024 * 1024).use { input ->
+        File("backup.bin").outputStream().use { input.copyTo(it) }
+    }
+    res.sendStatus(204)
+}
+```
+
 ## 0.12.0 compatibility notes
 
 0.12.0 makes two behaviour changes around `BodyTooLargeException`.
