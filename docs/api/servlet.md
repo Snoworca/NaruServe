@@ -196,6 +196,16 @@ Express에는 서블릿 컨테이너에 앱을 끼워 넣는 기능이 없고, �
 - 어댑터는 `getParts()`, `getPart()`, `getParameter*`를 부르지 않고 서블릿을 `MultipartConfig` 없이 등록합니다. 컨테이너가 본문을 먼저 읽거나 임시 파일을 만들지 않습니다.
 - `app.multipart`의 파일 크기·파트 수·전체 크기 한도, `formLimit`, `jsonLimit`을 넘으면 공통 오류 경로의 복구 가능한 `413`이며 기본은 HTML입니다. 요청 작업과 입력 소유권이 정리를 허용할 때 임시 파일을 지웁니다. 응답이 먼저 끝나도 미완료 생산자가 소유한 파일을 지우지 않습니다. 업로드 중 단절의 정리도 활성 요청 콜백의 소유권 해제 뒤 완료됩니다.
 
+## 큰 파일 전송
+
+Servlet 어댑터에서 실행하는 앱은 0.13.0이 더한 코어 기능을 모두 씁니다. `ContentSource`, 전제 조건이 실패했을 때의 `412`, `throttle`과 `onProgress`, 1 TiB까지의 본문 한도가 그것입니다. 예외는 `new TinyHttpdAdapter(tls)`로 하는 TLS 하나이며, 이것은 TinyHttpd 어댑터의 기능입니다.
+
+컨테이너의 본문 크기 한도, 제한 시간, TLS는 NaruServe 밖에 있습니다. 큰 파일을 주고받으려면 컨테이너에서 올리거나 설정하세요.
+
+- **본문 크기**: 컨테이너가 요청 본문에 거는 한도는 `rawBodyLimit`, `app.multipart`와 별도로 적용됩니다. 앱이 받을 가장 큰 본문에 맞춰 올리세요.
+- **제한 시간**: `bodyReadTimeout`, `writeTimeout`, `minBodyRate`는 이 어댑터에서 효과가 없습니다. 컨테이너의 유휴 제한 시간은 너무 오래 조용한 연결을 끊습니다. 컨테이너의 비동기 제한 시간은 핸들러가 돌아온 뒤에도 보내고 있는 응답을 끝내므로, 그런 전송 가운데 가장 긴 것보다 길게 잡으세요.
+- **TLS**: 인증서와 프로토콜은 컨테이너나 그 앞의 프록시에서 설정하세요.
+
 ## SSE
 
 - `res.sse()`는 `startAsync()`로 비동기 처리를 시작하고 `AsyncContext.setTimeout(0)`을 겁니다. 컨테이너 기본 비동기 제한 시간(Jetty 9.4는 30초)이 긴 스트림을 끊지 않습니다. 서블릿은 `asyncSupported=true`로 등록되며, 앞에 둔 필터도 `asyncSupported=true`여야 합니다.

@@ -196,6 +196,16 @@ Application code needs no `javax.servlet` types. `Cookie` is NaruServe's type, n
 - The adapter does not call `getParts()`, `getPart()` or `getParameter*` and registers without `MultipartConfig`. The container does not preconsume the body or create upload temp files.
 - Exceeding `app.multipart` file/part/request limits, `formLimit` or `jsonLimit` returns recoverable `413` through the common error path, HTML by default. Temp files are removed when request work and input ownership permit cleanup; a response ending early does not delete files still owned by a pending producer. Client-disconnect cleanup completes after active request callbacks release ownership.
 
+## Large transfers
+
+An app on the servlet adapter has every Core feature that 0.13.0 adds: `ContentSource`, the `412` of a failed precondition, `throttle` and `onProgress`, and body limits up to 1 TiB. The one exception is TLS through `new TinyHttpdAdapter(tls)`, which belongs to the TinyHttpd adapter.
+
+The body size limits, timeouts and TLS of the container are outside NaruServe. Raise or set them in the container for large transfers.
+
+- **Body size**: a limit of the container on the request body applies in addition to `rawBodyLimit` and `app.multipart`, so raise it to the largest body the app accepts.
+- **Timeouts**: `bodyReadTimeout`, `writeTimeout` and `minBodyRate` have no effect on this adapter. The idle timeout of the container ends a connection that is silent for too long. Its async timeout ends a response that is still being sent after the handler returned, so make it longer than the longest such transfer.
+- **TLS**: set up certificates and protocols in the container or in a proxy in front of it.
+
 ## SSE
 
 - `res.sse()` starts asynchronous processing with `startAsync()` and `AsyncContext.setTimeout(0)`, avoiding the container's default async timeout (30 seconds on Jetty 9.4). The servlet and any preceding filters must have `asyncSupported=true`.
