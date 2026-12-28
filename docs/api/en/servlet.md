@@ -2,7 +2,7 @@
 
 [한국어](../servlet.md) | [API index](README.md)
 
-> **Documentation version:** This page targets NaruServe 0.12.0. See [installation](README.md) for coordinates.
+> **Documentation version:** This page targets NaruServe 0.13.0. See [installation](README.md) for coordinates.
 
 `NaruServe-servlet` runs a NaruServe application inside a Servlet container such as Tomcat or Jetty. The container accepts connections instead of the embedded engine; route, middleware and `req`/`res` code remain the same.
 
@@ -13,12 +13,13 @@
 - Servlet **3.1 or later** using `javax.servlet`.
 - JVM only; not for Android.
 - v1 has no `jakarta.servlet` module and does not support Servlet 5+ containers using that namespace. A Jakarta adapter is a post-v1 item.
+- Configure TLS in the container. The `new TinyHttpdAdapter(tls)` constructor belongs to the TinyHttpd adapter, and a servlet app does not use it.
 
 ```groovy
 // Dependencies for a web application running in a Servlet container.
-implementation 'com.snoworca.naruserve:naruserve-servlet:0.12.0'
+implementation 'com.snoworca.naruserve:naruserve-servlet:0.13.0'
 // JSON codec; otherwise configure Builder.jsonCodec(...) yourself.
-implementation 'com.snoworca.naruserve:naruserve-gson:0.12.0'
+implementation 'com.snoworca.naruserve:naruserve-gson:0.13.0'
 // The container provides the Servlet API.
 compileOnly 'javax.servlet:javax.servlet-api:3.1.0'
 ```
@@ -185,7 +186,7 @@ If async is unavailable, an unstarted pending response receives the existing ada
 - Wire header order is container-dependent. Do not rely on order between names.
 - A container may buffer a small body and add its length. An unknown-length `res.stream` larger than that buffer is chunked. Jetty rewrites `Content-Type` by removing the space after `;`.
 - `HEAD` includes the GET body length without its body; `204` and `304` have no body.
-- The container controls disconnection. For an aborted non-SSE response, the servlet throws `IOException` after the handler returns. The container closes a committed response without a final chunk, or returns 500 before commit. Writes after `abort` fail with `IOException` before execution. `abort` waits up to 250 ms for an active write before completing `AsyncContext`, preventing completion from racing with an ordinary active write. A socket write blocked longer than that ends through completion or the container's write timeout.
+- The container controls disconnection. For an aborted non-SSE response, the servlet throws `IOException` after the handler returns. The container closes a committed response without a final chunk, or returns 500 before commit. The result is the same when a response sent from another thread fails after the handler returned: the adapter sends the request back to the servlet with `AsyncContext.dispatch()` and the servlet throws `IOException`, so a filter in front that is also mapped to `ASYNC` dispatches runs once more. When a filter has already sent the head with another status, an answer of the app of 400 or above cannot show its status any more, so the adapter cuts the response without its body. For a request with `Connection: close`, Jetty ends a body of unknown length by closing the connection instead of using chunks, so the client cannot see that the body was cut. While the container stops the web application but not the server, a response of unknown length that is sent after the handler returned and then fails may also end as if it were whole, because a stopped application gets no dispatch. The same can happen when another servlet called this application with `include` or `getNamedDispatcher(...)`, or forwarded to a context of another virtual host, because the failed request cannot come back to this application then. Hand requests over with a `forward` by path within one host. A servlet response object is not safe for use by several threads, so a filter in front must not write to the response or call `flushBuffer()` after `chain.doFilter` returned while the request is processed asynchronously. When that meets the answer of the app, the two may mix or a cut answer may end as if it were whole. A request that nobody answers until the async timeout or the stop deadline gets the standard `500` response. Writes after `abort` fail with `IOException` before execution. `abort` waits up to 250 ms for an active write before completing `AsyncContext`, preventing completion from racing with an ordinary active write. A socket write blocked longer than that ends through completion or the container's write timeout.
 
 Application code needs no `javax.servlet` types. `Cookie` is NaruServe's type, not `javax.servlet.http.Cookie`.
 
@@ -194,6 +195,16 @@ Application code needs no `javax.servlet` types. `Cookie` is NaruServe's type, n
 - Multipart, urlencoded and JSON bodies use the same NaruServe parsers over `getInputStream()`. `req.file`, `req.files`, `req.form` and `req.parts` match the embedded and in-memory adapters.
 - The adapter does not call `getParts()`, `getPart()` or `getParameter*` and registers without `MultipartConfig`. The container does not preconsume the body or create upload temp files.
 - Exceeding `app.multipart` file/part/request limits, `formLimit` or `jsonLimit` returns recoverable `413` through the common error path, HTML by default. Temp files are removed when request work and input ownership permit cleanup; a response ending early does not delete files still owned by a pending producer. Client-disconnect cleanup completes after active request callbacks release ownership.
+
+## Large transfers
+
+An app on the servlet adapter has every Core feature that 0.13.0 adds: `ContentSource`, the `412` of a failed precondition, `throttle` and `onProgress`, and body limits up to 1 TiB. The one exception is TLS through `new TinyHttpdAdapter(tls)`, which belongs to the TinyHttpd adapter.
+
+The body size limits, timeouts and TLS of the container are outside NaruServe. Raise or set them in the container for large transfers.
+
+- **Body size**: a limit of the container on the request body applies in addition to `rawBodyLimit` and `app.multipart`, so raise it to the largest body the app accepts.
+- **Timeouts**: `bodyReadTimeout`, `writeTimeout` and `minBodyRate` have no effect on this adapter. The idle timeout of the container ends a connection that is silent for too long. Its async timeout ends a response that is still being sent after the handler returned, so make it longer than the longest such transfer.
+- **TLS**: set up certificates and protocols in the container or in a proxy in front of it.
 
 ## SSE
 

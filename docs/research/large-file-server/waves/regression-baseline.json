@@ -1,0 +1,8 @@
+{
+ "command": "./gradlew -PtinyHttpdFromMaven=true build",
+ "head_sha": "bd89368cb265ec2c405c52ed0d4e0707dc381014",
+ "failing_tests": [],
+ "total_tests": 4851,
+ "captured_at": "2026-12-27",
+ "note": "P.4 pin of run 2026-12-27.NaruServe.large-file-server"
+}

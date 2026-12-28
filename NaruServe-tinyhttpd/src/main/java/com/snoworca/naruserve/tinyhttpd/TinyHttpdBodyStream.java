@@ -12,6 +12,12 @@ import java.net.SocketTimeoutException;
 // @req FR-ENGINE-005
 final class TinyHttpdBodyStream extends FilterInputStream {
 
+    /**
+     * The most bytes asked of the engine at once. TinyHttpd takes a read of at least its input buffer (8192 bytes or
+     * more) straight from the socket and does not count it for {@code minBodyRate}; half a buffer splits it evenly.
+     */
+    static final int MAX_ENGINE_READ = 4096;
+
     private final Runnable terminalAbort;
 
     TinyHttpdBodyStream(InputStream in) { this(in, () -> { }); }
@@ -62,10 +68,11 @@ final class TinyHttpdBodyStream extends FilterInputStream {
         }
     }
 
+    // @req FR-ENGINE-003 AC-5
     @Override
     public int read(byte[] b, int off, int len) throws IOException {
         try {
-            return super.read(b, off, len);
+            return super.read(b, off, Math.min(len, MAX_ENGINE_READ));
         } catch (IOException e) {
             throw mappedOrAbort(e);
         }

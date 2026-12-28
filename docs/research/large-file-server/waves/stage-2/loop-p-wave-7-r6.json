@@ -1,0 +1,245 @@
+{
+  "wave": "wave-7",
+  "round": 6,
+  "verifier": "loop-p-wave-7-r6",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::crossContextForwardFrontStartedAsync",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: cross-async: CHUNK-END | HTTP/1.1 200 | 150244 bytes | page=true runs=2 (the 150000 bytes of the failed source, then 'another page', then the terminating chunk)",
+      "note": "Context /a: servlet /once calls req.startAsync() and then getServletContext().getContext(\"/b\").getRequestDispatcher(\"/late\").forward(); /a also has a servlet at '/'. Context /b: NaruServeServlet at /*. ensureAsync reuses the AsyncContext of /a, and AsyncContext.dispatch(String) is relative to the context that started it, so the cut goes to /a/late and the '/' servlet of /a finishes the body. No servlet keeps state here. The same forward without startAsync in front is green. AsyncContext.dispatch(ServletContext, String) with the context of the app's servlet names the right target."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::namedForwardFrontAnswersSecondRun",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: named true: CHUNK-END | HTTP/1.1 200 | 150244 bytes | page=true runs=2",
+      "note": "NaruServeServlet registered as 'naru'; the front servlet at /once/* forwards its first run with getNamedDispatcher(\"naru\").forward() and answers a page on a later run (the same front as page() in ServletAbortConnectionTest). A named dispatch sets no FORWARD_REQUEST_URI attribute, so forwardedPath stays null, dispatch() without a path goes to /once/late and the front servlet runs again and finishes the cut body. A front that forwards by name on every run is green (namedForward), because the app's servlet then sees the cut attribute."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::include",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: include: CHUNK-END | HTTP/1.1 200 | 150244 bytes | page=true runs=2",
+      "note": "Same cause as the named forward, reached with RequestDispatcher.include(): NaruServeServlet at '/', front servlet at /once includes /late on its first run and answers a page on a later one. An include leaves the request URI of the client and sets no FORWARD attribute, so dispatch() runs the front servlet again. AC-10 names forwards explicitly and includes only through its general 'never receives a complete 200 on the Servlet adapter'."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::namedForward",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "front that forwards by name on every run"
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::crossContextForward",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "forward to another context, front not async"
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::sameContextForwardFrontStartedAsync",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "front started async, then forwarded in the same context"
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::frontAsyncDispatchThenForward",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "front reached the app with AsyncContext.dispatch(path); despite the name no forward runs"
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::severalForwardsThenAsyncDispatch",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "forward, async dispatch, forward"
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::forwardThenAsyncDispatchToApp",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::forwardPaths",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "12 forward targets: %2F, %3F%23%25, ;v=1, //, /./, /../, %2e, Hangul, space, reserved characters, under a context path with a space; two targets (/api, /api/) only reach a 404 of the app"
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::filterStartsAsyncLate",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::filterStartsAsyncSync",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::filterThrowsAfterChain",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "filter throws while the late body is open; the source fails afterwards"
+    },
+    {
+      "id": "LP-14",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::asyncTimeout",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "container timeout while the late body is open"
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::filterWithAsyncRunsAndLateDispatch",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "filter mapped to REQUEST and ASYNC runs twice, as the guide says"
+    },
+    {
+      "id": "LP-16",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::keepAliveAfterFailure",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "an uncommitted cut is a 500; Jetty may close the connection after it. An assertion of mine that the pipelined second request always runs was wrong and was removed"
+    },
+    {
+      "id": "LP-17",
+      "cites": "FR-SVL-009 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::abortRacesWithHandlerReturn",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "1200 requests, failure 0-120 us after the thread start: no hang, no complete 200, each stream closed once"
+    },
+    {
+      "id": "LP-18",
+      "cites": "FR-SVL-006 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::stopFreesABlockedLateWriter",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "client does not read"
+    },
+    {
+      "id": "LP-19",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::timeoutFreesABlockedLateWriter",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "client does not read"
+    },
+    {
+      "id": "LP-20",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::clientDisconnect",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-21",
+      "cites": "FR-SVL-006 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R6Test.java::stopCutsAStreamingLateAnswer",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-22",
+      "cites": "PRD-28",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R6FuzzTest.java::fileAnswersDigest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "6000 seeded requests to res.file, res.download and staticFiles, run at 401c4c1 and bd3c14d; the outputs differ only in 129 development 404 pages of a missing file, whose headers differ only in Content-Length; attributed to the stack trace in the page, not checked line by line"
+    },
+    {
+      "id": "LP-23",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R6SourceTest.java::failingOpenIsACleanError",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "open throws or returns null"
+    },
+    {
+      "id": "LP-24",
+      "cites": "FR-STATIC-013 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R6SourceTest.java::wrongSizedStreams",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-25",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R6SourceTest.java::tagForms",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-26",
+      "cites": "FR-STATIC-014 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R6SourceTest.java::zeroes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    }
+  ],
+  "summary": {
+    "tests_written": 26,
+    "kept": 3
+  }
+}

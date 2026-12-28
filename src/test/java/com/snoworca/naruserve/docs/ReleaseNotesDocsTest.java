@@ -4,10 +4,13 @@ import static com.snoworca.naruserve.docs.ReadmeDocsTest.read;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.snoworca.naruserve.RestApp;
+import com.snoworca.naruserve.proxy.Proxy;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -15,11 +18,15 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.Test;
 
-/** docs/release/release-notes.md: Android scope, recorded deviations, API 21 checks and the platform matrix. */
+/**
+ * docs/release/release-notes.md: Android scope, recorded deviations, API 21 checks and the platform matrix; and the
+ * 0.13.0 release notes with the servlet guide on large transfers.
+ */
 public final class ReleaseNotesDocsTest {
 
     static final String NOTES = "docs/release/release-notes.md";
@@ -367,5 +374,245 @@ public final class ReleaseNotesDocsTest {
         assertFalse("compile-time check unnamed", matrixRules(
                 head.replace("android-api-level-21", "") + "| JVM Java 8 | pending | n |\n" + rest).isEmpty());
         assertFalse("four rows", matrixRules(head + rest).isEmpty());
+    }
+
+    private static final long TIB = 1L << 40;
+    private static final String NOTES_013 = "docs/release/0.13.0-release-notes.md";
+    private static final String NOTES_013_KO = "docs/release/0.13.0-release-notes.ko.md";
+    private static final DocsStatements STATEMENTS_013 = new DocsStatements("release-0.13.0.txt");
+
+    /** {@code heading} of {@code doc} and what follows it, up to the next heading of its level or above. */
+    private static String part(String doc, String heading) {
+        int start = ("\n" + doc).indexOf("\n" + heading + "\n");
+        assertTrue("has '" + heading + "'", start >= 0);
+        Matcher next = Pattern.compile("(?m)^#{2," + heading.indexOf(' ') + "} ").matcher(doc);
+        return doc.substring(start, next.find(start + heading.length()) ? next.start() : doc.length());
+    }
+
+    /** Both notes hold exactly the lines of {@code criterion} below their heading, in this order. */
+    private static void assertNotes(String criterion, String english, String korean) throws IOException {
+        STATEMENTS_013.assertWhole(criterion, NOTES_013, part(read(NOTES_013), english));
+        STATEMENTS_013.assertWhole(criterion, NOTES_013_KO, part(read(NOTES_013_KO), korean));
+    }
+
+    /** The code spans of {@code text}. */
+    private static List<String> code(String text) {
+        List<String> code = new ArrayList<>();
+        Matcher m = Pattern.compile("`([^`\n]+)`").matcher(text);
+        while (m.find()) {
+            code.add(m.group(1));
+        }
+        return code;
+    }
+
+    /** One setting with a limit in bytes. */
+    private interface Limit {
+        void set(long bytes);
+    }
+
+    private static void assertMaximum(String name, Limit setting, long maximum) {
+        setting.set(maximum);
+        assertThrows(name, IllegalArgumentException.class, () -> setting.set(maximum + 1));
+    }
+
+    // OPS-REL-018 AC-1: the servlet test LargeFileFeaturesServletTest passes the maximum to req.bodyStream
+    @Test
+    public void OPS_REL_018_AC1_theHigherLimits() throws IOException {
+        assertNotes("OPS-REL-018 AC-1", "### Higher limits", "### 올라간 한도");
+        RestApp app = RestApp.create();
+        Map<String, Limit> settings = new LinkedHashMap<>();
+        settings.put("app.rawBodyLimit(bytes)", app::rawBodyLimit);
+        settings.put("Proxy.bodyLimit(bytes)", Proxy.to("http://127.0.0.1:1")::bodyLimit);
+        settings.put("maxFileSize(bytes)", bytes -> app.multipart(m -> m.maxRequestSize(TIB).maxFileSize(bytes)));
+        settings.put("maxRequestSize(bytes)", bytes -> app.multipart(m -> m.maxRequestSize(bytes)));
+        String limits = part(read(NOTES_013), "### Higher limits");
+        for (Map.Entry<String, Limit> setting : settings.entrySet()) {
+            Matcher row = Pattern.compile("(?m)^\\| `" + Pattern.quote(setting.getKey()) + "`.*\\| (\\d+) \\(1 TiB\\) \\|$")
+                    .matcher(limits);
+            assertTrue(setting.getKey(), row.find());
+            assertMaximum(setting.getKey(), setting.getValue(), Long.parseLong(row.group(1)));
+        }
+        assertMaximum("jsonLimit", app::jsonLimit, 1L << 30);
+        assertMaximum("formLimit", app::formLimit, 1L << 30);
+    }
+
+    // OPS-REL-018 AC-2: ReleaseReadinessTest runs classes without the new methods
+    @Test
+    public void OPS_REL_018_AC2_theNewDefaultMethods() throws IOException {
+        assertNotes("OPS-REL-018 AC-2", "### New default methods", "### 새 기본 메서드");
+        TreeSet<String> added = new TreeSet<>();
+        for (String part : PublicApi.addedSince012(ReadmeDocsTest.root())) {
+            if (part.matches("com/snoworca/naruserve/(Request|Response|spi/HttpAdapter|spi/AppFactory)\\..*")) {
+                added.add(PublicApi.written(part));
+            }
+        }
+        for (String page : new String[] {part(read(NOTES_013), "### New default methods"),
+            part(read(NOTES_013_KO), "### 새 기본 메서드")}) {
+            TreeSet<String> rows = new TreeSet<>();
+            for (String line : page.split("\n")) {
+                if (line.startsWith("| `")) {
+                    rows.add(code(line).get(0));
+                }
+            }
+            if (isInPreparation()) {
+                assertEquals(added, rows);
+            }
+            assertTrue(rows + " in " + added, added.containsAll(rows));
+        }
+    }
+
+    /** Whether the build still makes 0.13.0 or an earlier version, so that all that was added belongs to 0.13.0. */
+    private static boolean isInPreparation() throws IOException {
+        Matcher version = Pattern.compile("(?m)^ *version = '0\\.(\\d+)\\.\\d+'").matcher(read("build.gradle"));
+        return version.find() && Integer.parseInt(version.group(1)) <= 13;
+    }
+
+    // OPS-REL-018 AC-3: both notes name every added type and every member added to an older type
+    @Test
+    public void OPS_REL_018_AC3_theOtherAdditions() throws IOException {
+        assertNotes("OPS-REL-018 AC-3", "### Other additions", "### 그 밖의 추가");
+        TreeSet<String> added = PublicApi.addedSince012(ReadmeDocsTest.root());
+        TreeSet<String> names = new TreeSet<>();
+        for (String part : added) {
+            int dot = part.indexOf('.');
+            if (dot < 0 || !added.contains(part.substring(0, dot))) {
+                names.add(PublicApi.written(part));
+            }
+        }
+        for (String page : new String[] {part(read(NOTES_013), "## Upgrading from 0.12.0"),
+            part(read(NOTES_013_KO), "## 0.12.0에서 올리기")}) {
+            TreeSet<String> missing = new TreeSet<>(names);
+            missing.removeAll(code(page));
+            assertTrue("not in the notes: " + missing, missing.isEmpty() || !isInPreparation());
+        }
+    }
+
+    // OPS-REL-018 AC-4: PublishedPomTest checks the scopes of the generated POMs
+    @Test
+    public void OPS_REL_018_AC4_theDependencies() throws IOException {
+        assertNotes("OPS-REL-018 AC-4", "### Dependencies", "### 의존성");
+    }
+
+    // OPS-REL-018 AC-5
+    @Test
+    public void OPS_REL_018_AC5_theBehaviourChanges() throws IOException {
+        assertNotes("OPS-REL-018 AC-5", "### Behaviour changes", "### 동작 변경");
+    }
+
+    // OPS-REL-018 AC-6: the head of both notes, and no mention of a place where the version could be downloaded
+    @Test
+    public void OPS_REL_018_AC6_noNoteClaimsThatTheVersionIsPublished() throws IOException {
+        for (String page : new String[] {NOTES_013, NOTES_013_KO}) {
+            String notes = read(page);
+            STATEMENTS_013.assertWhole("OPS-REL-018 AC-6", page, notes.substring(0, notes.indexOf("\n## ")));
+            assertFalse(page, Pattern.compile("(?i)maven|github|sonatype").matcher(notes).find());
+        }
+    }
+
+    // OPS-REL-018 AC-7: LargeFileFeaturesServletTest runs the features
+    @Test
+    public void OPS_REL_018_AC7_theServletGuideOnLargeTransfers() throws IOException {
+        STATEMENTS_013.assertWhole("OPS-REL-018 AC-7", "servlet.md",
+                part(DocsStatements.page("servlet.md"), "## 큰 파일 전송"));
+        STATEMENTS_013.assertWhole("OPS-REL-018 AC-7", "en/servlet.md",
+                part(DocsStatements.page("en/servlet.md"), "## Large transfers"));
+    }
+
+    // IR-AUTH-006 AC-5: both notes list the method and say that 0.12.0 dropped the headers
+    @Test
+    public void IR_AUTH_006_AC5_theHeadersOfAuthErrors() throws IOException {
+        String english = read(NOTES_013);
+        String korean = read(NOTES_013_KO);
+        String method = "\n- `ResponseValues.errorHeaders(Response, Throwable)`";
+        assertTrue(part(english, "### Other additions").contains(method));
+        assertTrue(part(korean, "### 그 밖의 추가").contains(method));
+        assertTrue(Pattern.compile("\n- .*error answers of auth send the headers of the `HttpException`"
+                + ".* 0\\.12\\.0 dropped them\\.")
+                .matcher(english).find());
+        assertTrue(Pattern.compile("\n- .*auth의 JSON 오류 응답은 .*`HttpException`의 헤더도 보냅니다\\. "
+                + "0\\.12\\.0은 이 헤더를 빠뜨렸습니다\\.")
+                .matcher(korean).find());
+        assertTrue(Pattern.compile("\n- .*no JSON error answer of auth carries a `Content-Encoding` or `Content-Range`"
+                + ".*`AuthResponses`.*`Content-Type`").matcher(english).find());
+        assertTrue(Pattern.compile("\n- .*auth의 JSON 오류 응답은 .*`Content-Encoding`과 `Content-Range`를 보내지 않습니다"
+                + ".*`AuthResponses`.*`Content-Type`").matcher(korean).find());
+    }
+
+    // IR-AUTH-006 AC-6: a store failure behind the 503 of auth shows nothing of the exception
+    @Test
+    public void IR_AUTH_006_AC6_theDocsSayWhatAHiddenStoreFailureShows() throws IOException {
+        assertTrue(read("docs/api/en/auth.md").contains("with this 503 of its own, neither the message nor the headers of"
+                + " the exception are sent"));
+        assertTrue(read("docs/api/auth.md").contains("이 503으로 바꿔 답할 때는 예외의 메시지도 헤더도 보내지 않고"));
+        assertTrue(read("docs/release/0.13.0-release-notes.md").contains("A store failure that auth hides behind its own"
+                + " `503` still sends none of them."));
+        assertTrue(read("docs/release/0.13.0-release-notes.ko.md").contains("auth가 자기 `503`으로 바꿔 답하는 store 실패는"
+                + " 여전히 이 헤더를 보내지 않습니다."));
+    }
+
+    // IR-AUTH-006 AC-4: both pages show the method in Java and Kotlin and name the Express counterpart
+    @Test
+    public void IR_AUTH_006_AC4_theGuideShowsTheMethodInBothLanguages() throws IOException {
+        String[][] sections = {{"middleware.md", "### 직접 쓰는 오류 응답에 예외 헤더 붙이기"},
+            {"en/middleware.md", "### Exception headers in your own error answer"}};
+        for (String[] section : sections) {
+            String text = part(DocsStatements.page(section[0]), section[1]);
+            assertTrue(section[0], text.contains("Express") && text.contains("`res.set(err.headers)`"));
+            for (String language : new String[] {"java", "kotlin"}) {
+                assertTrue(section[0] + " " + language, Pattern.compile("```" + language
+                        + "\n[^`]*ResponseValues\\.errorHeaders\\(res, error\\)").matcher(text).find());
+            }
+            for (String dropped : new String[] {"Content-Type", "Content-Encoding", "Content-Range",
+                "Access-Control-*", "Vary"}) {
+                assertTrue(section[0] + " " + dropped, text.contains("`" + dropped + "`"));
+            }
+        }
+        for (String page : new String[] {"auth.md", "en/auth.md"}) {
+            assertTrue(page, Pattern.compile("(?m)`WWW-Authenticate`.*`app\\.cors`.*`Access-Control-\\*`.*`Vary`")
+                    .matcher(DocsStatements.page(page)).find());
+        }
+    }
+
+    // OPS-REL-018 AC-9: the pages link each other, have the same outline and name the same code and numbers
+    @Test
+    public void OPS_REL_018_AC9_bothLanguagesStateTheSame() throws IOException {
+        assertNotes("OPS-REL-018 AC-9", "## New", "## 새 기능");
+        String english = read(NOTES_013);
+        String korean = read(NOTES_013_KO);
+        assertTrue(english.contains("\nEnglish | [한국어](0.13.0-release-notes.ko.md)\n"));
+        assertTrue(korean.contains("\n[English](0.13.0-release-notes.md) | 한국어\n"));
+        assertMirrored(english, korean);
+        assertMirrored(part(DocsStatements.page("en/servlet.md"), "## Large transfers"),
+                part(DocsStatements.page("servlet.md"), "## 큰 파일 전송"));
+        assertLinks(NOTES_013);
+        assertLinks(NOTES_013_KO);
+    }
+
+    private static void assertMirrored(String english, String korean) {
+        String[] lines = english.trim().split("\n");
+        String[] mirror = korean.trim().split("\n");
+        assertEquals(lines.length, mirror.length);
+        for (int i = 0; i < lines.length; i++) {
+            Matcher kind = Pattern.compile("^(#+|-|\\||)").matcher(lines[i]);
+            Matcher mirrored = Pattern.compile("^(#+|-|\\||)").matcher(mirror[i]);
+            assertTrue(kind.find() && mirrored.find());
+            assertEquals(lines[i], kind.group(), mirrored.group());
+            assertEquals(lines[i], new TreeSet<>(code(lines[i])), new TreeSet<>(code(mirror[i])));
+        }
+    }
+
+    /** Every link of {@code page} leads to a file, and to a heading of it when it names one. */
+    private static void assertLinks(String page) throws IOException {
+        Matcher link = Pattern.compile("\\]\\(([^)#]*)(?:#([^)]*))?\\)").matcher(read(page));
+        while (link.find()) {
+            File target = link.group(1).isEmpty() ? new File(ReadmeDocsTest.root(), page)
+                    : new File(new File(ReadmeDocsTest.root(), page).getParentFile(), link.group(1));
+            assertTrue(link.group(), target.isFile());
+            if (link.group(2) != null) {
+                String path = ReadmeDocsTest.root().getCanonicalFile().toPath()
+                        .relativize(target.getCanonicalFile().toPath()).toString();
+                assertTrue(link.group(), AuthGuideDocsTest.anchors(read(path)).contains(link.group(2)));
+            }
+        }
     }
 }

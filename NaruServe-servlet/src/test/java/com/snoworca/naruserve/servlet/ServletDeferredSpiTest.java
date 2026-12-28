@@ -28,6 +28,7 @@ public class ServletDeferredSpiTest {
     private final AtomicInteger starts = new AtomicInteger(), completes = new AtomicInteger();
     private volatile long ordinaryTimeout;
     private final AtomicReference<Runnable> asyncStartHook = new AtomicReference<>();
+    private final AtomicReference<Runnable> afterFlush = new AtomicReference<>();
     private final AtomicReference<String> setupIoFailure = new AtomicReference<>();
     private final AtomicReference<IOException> streamWriteFailure = new AtomicReference<>();
     private final List<CountDownLatch> releases = new ArrayList<>();
@@ -57,6 +58,7 @@ public class ServletDeferredSpiTest {
                 @Override public void flushBuffer() throws IOException {
                     if(setupIoFailure.compareAndSet("flush",null))throw new IOException("injected SSE setup flush failure");
                     super.flushBuffer();
+                    Runnable hook=afterFlush.getAndSet(null);if(hook!=null)hook.run();
                 }
                 @Override public ServletOutputStream getOutputStream() throws IOException {
                     if(setupIoFailure.compareAndSet("output",null))throw new IOException("injected SSE setup output acquisition failure");
@@ -192,6 +194,13 @@ public class ServletDeferredSpiTest {
             go.countDown();finish.get(5,TimeUnit.SECONDS);abort.get(5,TimeUnit.SECONDS);reply.get(5,TimeUnit.SECONDS);closed(ex);idle();
         }
         completeOnce(12);
+    }
+    // FR-SVL-009 AC-2 AC-4: an abort that meets the flush of finish() finds an answer, neither a refusal nor a cut body.
+    @Test(timeout=20000) public void abortDuringTheFlushOfFinishKeepsTheEmptyAnswer() throws Exception {
+        start(exchanges::add);Future<SharedApp.Reply> reply=request("/flush");HttpExchange ex=next();returned();
+        afterFlush.set(ex::abort);
+        try {ex.finish();} catch(IOException aborted) { }
+        assertEquals(200,reply.get(5,TimeUnit.SECONDS).status);completeOnce(1);idle();closed(ex);
     }
     // FR-SVL-009 AC-3 AC-4: both late drain failure classes abort ownership, rather than only normal completion.
     @Test(timeout=20000) public void lateDrainFailuresAbortAndReleaseContextInflightAndSlotOnce() throws Exception {

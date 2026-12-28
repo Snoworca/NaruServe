@@ -2,8 +2,9 @@ package com.snoworca.naruserve.internal;
 
 import java.util.Locale;
 
-/** The {@code http://host:port} form of a bind address, for {@code ServerHandle.url()} and the start line. */
+/** The {@code scheme://host:port} form of a bind address, for {@code ServerHandle.url()} and the start line. */
 // @req FR-DX-013
+// @req FR-DX-015
 public final class ServerUrls {
 
     private ServerUrls() {
@@ -19,7 +20,13 @@ public final class ServerUrls {
     /** {@code http://<address>:<port>}: {@code localhost} for a wildcard, brackets around an IPv6 literal. */
     // @req FR-DX-013
     public static String of(String address, int port) {
-        return "http://" + host(address) + ":" + port;
+        return of(false, address, port);
+    }
+
+    /** {@link #of(String, int)} with {@code https://} when {@code secure}. */
+    // @req FR-DX-015
+    static String of(boolean secure, String address, int port) {
+        return (secure ? "https://" : "http://") + host(address) + ":" + port;
     }
 
     /** The host part: {@code localhost} for a wildcard, an IPv6 literal in brackets, else the address as it is. */
@@ -30,11 +37,19 @@ public final class ServerUrls {
         return bracketed(address);
     }
 
-    /** The address as a URL host: an IPv6 literal gets brackets, everything else is unchanged. */
+    /**
+     * The address as a URL host: an IPv6 literal gets brackets and lower case, its zone id {@code %25} and the case it
+     * was given in, because interface names are case-sensitive; everything else is unchanged.
+     */
+    // @req FR-DX-015
     static String bracketed(String address) {
         String a = unbracket(address);
-        return a.indexOf(':') >= 0 ? "[" + a.toLowerCase(Locale.ROOT).replace("%", "%25") + "]"
-                : address;
+        if (a.indexOf(':') < 0) {
+            return address;
+        }
+        int zone = a.indexOf('%');
+        return zone < 0 ? "[" + a.toLowerCase(Locale.ROOT) + "]"
+                : "[" + a.substring(0, zone).toLowerCase(Locale.ROOT) + "%25" + a.substring(zone + 1) + "]";
     }
 
     private static String unbracket(String address) {

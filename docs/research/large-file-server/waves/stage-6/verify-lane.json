@@ -1,0 +1,39 @@
+{
+ "lane-2026-12-27.NaruServe.large-file-server-wave-14": {
+  "head": "80781fddd40d9146b2ffd860048986f43c3f823d",
+  "commits": 9,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "how": "inline by the worker: kiwi-review-fix-loop and an independent reviewer were NOT run. One finding (accuracy sentence of the upload throttle) was fixed in the review commit."
+  },
+  "landed": [
+   "OPS-ENGINE-003",
+   "OPS-DX-012",
+   "OPS-DX-014",
+   "OPS-DX-015"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "src/test/java/com/snoworca/naruserve/docs/DocsStatements.java",
+   "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java",
+   "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java",
+   "src/test/java/com/snoworca/naruserve/docs/ApiMarkersDocsTest.java",
+   "src/test/java/com/snoworca/naruserve/docs/WaveFiveDocsTest.java",
+   "src/test/resources/docs-statements/large-file-server.txt",
+   "NaruServe/src/test/kotlin/com/snoworca/naruserve/bootstrap/TlsDocsKotlinTest.kt",
+   "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/LargeTransferProxyDocsKotlinTest.kt",
+   "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/LargeFileDocsKotlinTest.kt"
+  ],
+  "outside_reason": "docs tests, their statements file and the Kotlin example tests; no other lane runs",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": {
+   "command": "./gradlew -PtinyHttpdFromMaven=true build",
+   "tests": 5369,
+   "failures": 0,
+   "exit_code": 0
+  },
+  "verdict": "pass"
+ }
+}

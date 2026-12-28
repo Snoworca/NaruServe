@@ -1,0 +1,27 @@
+{
+ "lane-2026-12-27.NaruServe.large-file-server-wave-15": {
+  "head": "79a04007da771ca85d44f2dd9c979b71f5443dc4",
+  "commits": 5,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "how": "Inline by the worker. kiwi-pm, kiwi-coder and kiwi-review-fix-loop were not run because subagents were forbidden, so there was no independent review."
+  },
+  "landed": [
+   "OPS-REL-018",
+   "OPS-REL-019"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/StartKotlinTest.kt",
+   "src/test/java/com/snoworca/naruserve/docs/PublicApi.java",
+   "src/test/resources/docs-statements/release-0.13.0.txt",
+   "src/test/resources/release-readiness/public-api-0.12.0.txt"
+  ],
+  "outside_reason": "test-only files: a missing Kotlin use, the API reader, the statements file and the 0.12.0 API baseline; one lane in the stage, so no overlap",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "./gradlew -PtinyHttpdFromMaven=true build (5394 tests, 0 failures, exit 0)",
+  "verdict": "pass"
+ }
+}

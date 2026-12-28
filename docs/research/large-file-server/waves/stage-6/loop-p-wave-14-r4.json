@@ -1,0 +1,74 @@
+{
+  "wave": "wave-14",
+  "round": 4,
+  "verifier": "loop-p-wave-14-r4",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-DX-015 AC-4",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpTest.java::requestWithoutBodyContentLengthZero",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: expected:<[0/-1]> but was:<[0/0]> -- real TinyHttpd app, raw request `PUT /up` with `Content-Length: 0`; handler sets req.onProgress and reads bodyStream() to its end",
+      "note": "docs/api/request.md (부르는 때) and docs/api/en/request.md (When it is called) say that for a request without a body the listener is called once with (0, -1). That holds only when Content-Length is absent. A request sent without content but with `Content-Length: 0` (what RFC 9110 8.6 recommends for PUT and POST) gives (0, 0), because the declared length 0 is the total (DefaultRequest.rawStream, TransferMeter.sourceEnded). The pages do not state (0, 0) for this case. The statements file pins the sentence."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-DX-015 AC-4",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpTest.java::emptyStreamResponse, NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpTest.java::emptyRelayResponse",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "emptyStreamResponse: java.lang.AssertionError: expected:<[0/0]> but was:<[0/-1]>; emptyRelayResponse: java.lang.AssertionError: expected:<[0/0]> but was:<[0/-1]> -- real TinyHttpd app, res.stream(empty, type) and res.relay(empty, -1)",
+      "note": "docs/api/response.md and docs/api/en/response.md say that any other response with a body of 0 bytes calls the listener once with (0, 0). An empty res.stream, or res.relay without a length, has an unknown total and calls it with (0, -1), as the bullet before it implies. The sentence should be limited to bodies of a known length 0. The statements file pins the sentence."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-DX-015 AC-4",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpTest.java::requestWithoutBodyNoLength",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "No Content-Length: (0, -1), as the page says."
+    },
+    {
+      "id": "LP-4",
+      "cites": "OPS-DX-015 AC-4",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpTest.java::sourceOfUnknownLength",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A ContentSource with length() -1 also gives total -1. The parenthesis on the response pages names only res.stream and res.relay; not counted, as the general rule there is right."
+    },
+    {
+      "id": "LP-5",
+      "cites": "OPS-ENGINE-003 AC-2",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpTest.java::tlsPortPlainAndLimit",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "https:// URL, plain HTTP on the TLS port reaches no route, no 503 over maxConnectionsPerAddress, AdapterInUseException for a used adapter: all as the pages say."
+    },
+    {
+      "id": "LP-6",
+      "cites": "OPS-DX-012 AC-6",
+      "test": "com.snoworca.naruserve.docs.* with one shortened line in each of the 84 sections of large-file-server.txt",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Control: :test ran (337 tests, 42 failed); the LargeFileDocsTest method of every mutated criterion turned red. A comparison of all pages with both statements files found no unpinned line that carries a fact of a criterion on a page it names."
+    },
+    {
+      "id": "LP-7",
+      "cites": "OPS-DX-014 AC-5",
+      "test": "docs/api/express-migration.md with the Express and NaruServe column headings swapped in both tables",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Killed by noOtherPlaceSaysSomethingElse. The swap in the first table alone was not run; no criterion of this wave names a row of that table."
+    }
+  ],
+  "summary": {
+    "tests_written": 6,
+    "kept": 2
+  }
+}

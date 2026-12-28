@@ -1,0 +1,68 @@
+{
+ "run_id": "2026-12-27.NaruServe.large-file-server-wave-1",
+ "base_sha": "f67e9441d019cb0ae7f04b6b7eba391806e8dad2",
+ "sds_path": null,
+ "sds_sha256": null,
+ "target_slug": "0.13.0",
+ "req_ids": [
+  "CON-BUILD-022",
+  "CON-BUILD-023"
+ ],
+ "req_filter": [
+  "CON-BUILD-022",
+  "CON-BUILD-023"
+ ],
+ "write_set": [
+  "build.gradle",
+  "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+  "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+  "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java",
+  "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java"
+ ],
+ "started_at": "2026-12-27T01:51:01Z",
+ "last_updated_at": "2026-12-27T03:03:25Z",
+ "pm_version": "0.1",
+ "run": {
+  "status": "done",
+  "started_at": "2026-12-27T01:51:01Z",
+  "changed": true,
+  "commit_sha": "2f893acde084d3dccd9611aed98740f4b7789c36",
+  "commits": [
+   {
+    "req_id": "CON-BUILD-022",
+    "test_sha": "c762db4a6592cc3731f38cb1e11547f2d2999882",
+    "implementation_sha": "2bdfea93d02cb12ed112bde5b9955f2d366f45f7"
+   },
+   {
+    "req_id": "CON-BUILD-023",
+    "test_sha": "b6b940a883c1eb510616b89fd256761fd2e50d11",
+    "implementation_sha": "2f893acde084d3dccd9611aed98740f4b7789c36"
+   }
+  ],
+  "questions": [],
+  "attempts": 2,
+  "ended_at": "2026-12-27T03:03:25Z",
+  "coder_run_id": "2026-12-27.NaruServe.large-file-server-wave-1",
+  "result_summary": "CON-BUILD-022 is implemented with tests for AC-1 to AC-6. CON-BUILD-023: the longRunningTest task exists and AC-1, AC-2 and the failing-test clause of AC-3 are tested; AC-4 and the rest of AC-3 need the long-running classes of later waves, and AC-5 needs a run on the commit. The full build and composite mode were not run. Nothing was committed; the four phase patches are in patches/ and number 4 equals the working tree.",
+  "regression_baseline_path": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json"
+ },
+ "last_question": null,
+ "last_error": null,
+ "lifecycle_gate_state": {
+  "evaluated_at": "2026-12-27T01:51:01Z",
+  "blocked_req_ids": [],
+  "stability_snapshot": {
+   "CON-BUILD-022": "evolving",
+   "CON-BUILD-023": "evolving"
+  },
+  "status_snapshot": {
+   "CON-BUILD-022": "planned",
+   "CON-BUILD-023": "planned"
+  }
+ },
+ "req_coverage": {},
+ "final_mutations": [],
+ "pending_mutations": [],
+ "report_path": ".kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-1/lanes/w1s1l1/reports/pm-final.md",
+ "doculight_viewer_id": null
+}

@@ -33,7 +33,7 @@ public final class ApiMarkersDocsTest {
     static final List<String> KEPT_PREFIXES = Collections.unmodifiableList(
             Collections.<String>emptyList());
 
-    /** The two TLS reasons: epic #20 has no sub-issue for it; object.md §14.3 and §20.3 need separate tests. */
+    /** What the two former reasons for a post-v1 TLS cited; no page gives them any more (OPS-ENGINE-003 AC-5). */
     static final List<String> TLS_REASON_TOKENS = Collections.unmodifiableList(Arrays.asList("#20", "§14.3", "§20.3"));
 
     static final String UNDECIDED_HEADING = "## Express에 있지만 아직 정해지지 않은 기능";
@@ -44,7 +44,7 @@ public final class ApiMarkersDocsTest {
     static final String REDIRECT_SNIPPET = "`res.status(302).header(\"Location\", url).end()`";
 
     /** One key per post-v1 entry of release-notes.md; each entry holds its key and a reason ("because"). */
-    static final List<String> POST_V1_KEYS = Collections.unmodifiableList(Arrays.asList("`res.render`", "D-347", "TLS/WSS", "`suspend`",
+    static final List<String> POST_V1_KEYS = Collections.unmodifiableList(Arrays.asList("`res.render`", "D-347", "`suspend`",
             "`jakarta.servlet`", "WebSocket on the Servlet adapter"));
 
     private static File root() {
@@ -89,7 +89,7 @@ public final class ApiMarkersDocsTest {
         }
     }
 
-    // OPS-REL-008 AC-1 AC-2; OPS-REL-013 AC-2: both banners identify the current profile (0.12.0) and migration boundary.
+    // OPS-REL-008 AC-1 AC-2; OPS-REL-020 AC-2: both banners identify the current profile (0.13.0) and migration boundary.
     @Test
     public void sdsAc2_OPS_REL_002_AC2_apiReadmeBanner() throws IOException {
         String readme = doc("README.md");
@@ -97,11 +97,11 @@ public final class ApiMarkersDocsTest {
         assertFalse(readme, readme.contains("구현 목표 계약"));
         assertFalse(readme, readme.contains("으로 표시했습니다"));
         String banner = lineWith(readme, "> **문서 상태:**");
-        contains("README.md", banner, "0.12.0", "공통 HTTP", "Java Pattern", "(express-migration.md)");
+        contains("README.md", banner, "0.13.0", "공통 HTTP", "Java Pattern", "(express-migration.md)");
         assertFalse(banner, banner.contains(MARKER));
         String english = ReadmeDocsTest.read("docs/api/en/README.md");
         String englishBanner = lineWith(english, "> **Documentation status:**");
-        contains("en/README.md", englishBanner, "0.12.0", "common HTTP", "Java Pattern", "(express-migration.md)");
+        contains("en/README.md", englishBanner, "0.13.0", "common HTTP", "Java Pattern", "(express-migration.md)");
         assertFalse(englishBanner, englishBanner.contains(MARKER));
     }
 
@@ -138,7 +138,9 @@ public final class ApiMarkersDocsTest {
         List<String> entries = postV1Entries();
         assertEquals(entries.toString(), POST_V1_KEYS.size(), entries.size());
         for (int i = 0; i < POST_V1_KEYS.size(); i++) {
-            contains("release-notes.md post-v1 entry", entries.get(i), POST_V1_KEYS.get(i), "because");
+            contains("release-notes.md post-v1 entry", entries.get(i), POST_V1_KEYS.get(i));
+            assertTrue(entries.get(i), entries.get(i).contains(": post-v1 because ")
+                    || entries.get(i).contains(": excluded from v1 because "));
         }
     }
 
@@ -182,37 +184,26 @@ public final class ApiMarkersDocsTest {
         }
     }
 
-    // SDS-AC-7, SDS-AC-9; OPS-REL-006 AC-1, AC-3: the TLS line keeps TLS 리스너 and v1, gives both reasons, the
-    // reverse proxy and app.trustProxy(true), and cites neither Q-3 nor device runs
+    // OPS-ENGINE-003 AC-1 (in place of OPS-REL-006 AC-1): the TLS line names the TLS constructor and the reverse proxy,
+    // and keeps neither the old reasons, Q-3 nor device runs
     @Test
-    public void sdsAc7_OPS_REL_006_AC1_tlsLine() throws IOException {
+    public void OPS_ENGINE_003_AC1_tlsLine() throws IOException {
         String tls = lineWith(doc("defaults.md"), "- **TLS**");
-        contains("defaults.md", tls, "TLS 리스너", "v1", "v1 이후 항목", "리버스 프록시", "`app.trustProxy(true)`",
-                "API 21", "인증서");
-        for (String token : TLS_REASON_TOKENS) {
-            contains("defaults.md", tls, token);
-        }
+        contains("defaults.md", tls, "`new TinyHttpdAdapter(tls)`", "HTTPS", "WSS", "SSE", "평문 HTTP", "리버스 프록시",
+                "`app.trustProxyHops(1)`", "`app.trustProxyCidrs(...)`", "`app.trustProxy(true)`", "Android");
         assertFalse(tls, tls.contains("Q-3"));
         assertFalse(tls, tls.contains("기기마다"));
     }
 
-    // SDS-AC-8; OPS-REL-006 AC-2: both documents hold both TLS reasons and neither cites Q-3
+    // OPS-ENGINE-003 AC-5 (in place of OPS-REL-006 AC-2): neither document keeps a reason for TLS being post-v1 or Q-3
     @Test
-    public void tlsReasonsInBothDocuments() throws IOException {
-        String tlsEntry = null;
+    public void OPS_ENGINE_003_AC5_noPostV1TlsReasonIsLeft() throws IOException {
         for (String e : postV1Entries()) {
-            if (e.contains("TLS/WSS")) {
-                tlsEntry = e;
-            }
+            assertFalse(e, e.contains("TLS") || e.contains("WSS"));
         }
-        assertNotNull("release-notes.md has a TLS/WSS post-v1 entry", tlsEntry);
-        contains("release-notes.md", tlsEntry, "API 21", "certificate", "TinyHttpd");
-        String[][] docs = {{"defaults.md", lineWith(doc("defaults.md"), "- **TLS**")},
-            {"release-notes.md", tlsEntry}};
-        for (String[] d : docs) {
-            for (String token : TLS_REASON_TOKENS) {
-                contains(d[0], d[1], token);
-            }
+        String tls = lineWith(doc("defaults.md"), "- **TLS**");
+        for (String token : TLS_REASON_TOKENS) {
+            assertFalse("defaults.md still gives " + token, tls.contains(token));
         }
         assertFalse(doc("defaults.md").contains("Q-3"));
         assertFalse(releaseNotes().contains("Q-3"));

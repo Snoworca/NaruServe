@@ -1,0 +1,190 @@
+{
+  "scope": "final",
+  "round": 9,
+  "verifier": "loop-f-r9",
+  "head": "76923e1eca9ab5e5586923deaf918faed4b354b7",
+  "rows": [
+    {
+      "id": "LF-1",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t01_framingAndTypeAreThoseOfTheJson",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "framing and body headers from a middleware, the exception or a failing AuthResponses; default, custom and failing AuthResponses"
+    },
+    {
+      "id": "LF-2",
+      "cites": "IR-AUTH-006 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t02_oneChallengeOnABasicPath",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "one challenge of auth on a Basic path"
+    },
+    {
+      "id": "LF-3",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t03_rejectionRetryDelayWinsForEveryResponses",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "DEV and PROD, three kinds of AuthResponses"
+    },
+    {
+      "id": "LF-4",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t04_registerKeepsTheHeadersOfTheStoresDuplicate",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "POST /auth/register"
+    },
+    {
+      "id": "LF-5",
+      "cites": "IR-AUTH-006 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t05_aStoreFailureBehindBasicIsHidden",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "first run was red only for a WWW-Authenticate that the test's own failing AuthResponses set on the 503, which AC-1 keeps; that assertion was wrong and is now limited to the other two cases"
+    },
+    {
+      "id": "LF-6",
+      "cites": "IR-AUTH-006 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t06_aHiddenFailureWithCustomResponses",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "middleware, guard and login with custom and failing AuthResponses"
+    },
+    {
+      "id": "LF-7",
+      "cites": "INT-31",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t07_failedDownloadsBehindAuthCarryNothingOfTheFile",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "source that cannot be opened, 404 and 500"
+    },
+    {
+      "id": "LF-8",
+      "cites": "FR-STATIC-012 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t08_the412And416OfASourceBehindAuthAndCors",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "412 for GET and HEAD, 416, with app.cors"
+    },
+    {
+      "id": "LF-9",
+      "cites": "FR-HTTP-040 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t09_progressAndThrottleOnAnAuthError",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "throttle and onProgress of a middleware on a 401"
+    },
+    {
+      "id": "LF-10",
+      "cites": "INT-13",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t10_preconditionsOfExtensionMethodsBehindBasic",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "MOVE, PROPFIND and PUT with Basic, preconditions and Origin check"
+    },
+    {
+      "id": "LF-11",
+      "cites": "IR-AUTH-006 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t11_theMethodInAnErrorHandlerOfTheApp",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "ResponseValues.errorHeaders with and without app.cors"
+    },
+    {
+      "id": "LF-12",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t12_cookiesOfTheAppStayOnTheError",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "repeated Set-Cookie of a middleware"
+    },
+    {
+      "id": "LF-13",
+      "cites": "IR-AUTH-006 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t13_anAuthResponsesStartsWithoutAType",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "the behaviour the release note describes"
+    },
+    {
+      "id": "LF-14",
+      "cites": "FR-MULTIPART-007 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR9Test.java::t14_aTooLargePartBehindBasicLeavesNoFile",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "behind Basic in PROD"
+    },
+    {
+      "id": "LF-15",
+      "cites": "INT-37",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR9SocketTest.java::s1_throttledRangeOverTlsBehindBasic",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "206 over TLS, rate, progress and close"
+    },
+    {
+      "id": "LF-16",
+      "cites": "FR-STATIC-012 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR9SocketTest.java::s2_the412KeepsTheConnectionInSync",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "pipelined HEAD, GET and range on one connection"
+    },
+    {
+      "id": "LF-17",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR9SocketTest.java::s3_unknownLengthThatCannotBeOpenedBehindAuth",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "error status, no header of the failed response"
+    },
+    {
+      "id": "LF-18",
+      "cites": "IR-HTTP-017 AC-9",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR9SocketTest.java::s4_aRefusedUploadBehindBasicReadsNothing",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "412 while the body is still outstanding"
+    },
+    {
+      "id": "LF-19",
+      "cites": "FR-PROXY-023 AC-7",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/LoopFR9ProxyTest.java::p1_proxyErrorsBehindAuth",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "413 without a backend connection and 502, JSON of auth; the first run failed in the test's setup (no JSON codec)"
+    }
+  ],
+  "summary": {
+    "tests_written": 19,
+    "kept": 0,
+    "areas_examined": [
+      "the net change of the eight unreviewed commits (IR-AUTH-006): ResponseValues, DefaultResponse, Auth, AdminEndpoints, AccountEndpoints, AuthResponses javadoc, by reading",
+      "their existing tests in AuthErrorHeadersTest and JuniorFinalItemsTest, by reading",
+      "the changed passages of auth.md and middleware.md and the 0.13.0 release-note lines, by reading",
+      "auth errors with files and ContentSource, CORS, Basic, extension methods, throttle and progress, multipart, proxy and TLS sockets, by tests",
+      "not examined: the Servlet adapter, long-running tests, release runs of OPS-REL-019, and the other criteria beyond the rows above"
+    ]
+  }
+}

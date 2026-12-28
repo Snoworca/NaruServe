@@ -1,0 +1,137 @@
+{
+ "scope": "final",
+ "round": 2,
+ "verifier": "loop-f-r2",
+ "head": "7d6b7c6400ce71c02fe94b64c999d32b32da66db",
+ "rows": [
+  {
+   "id": "LF-1",
+   "cites": "IR-AUTH-006 AC-1",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound2AuthTest.java::IR_AUTH_006_AC1_theAppsVaryStaysWithCors",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "java.lang.AssertionError: /busy Vary: Origin",
+   "note": "PROD auth with app.cors; the route sets Vary: Accept-Language and throws HttpException(503) with Retry-After. The answer has only Vary: Origin, although 'other headers of the response stay'. The same route without a header on the exception (control /plain) keeps both. Cause: DefaultResponse.errorHeaders -> applyErrorHeaders -> restoreCorsHeaders replaces the whole Vary by the CORS dimensions; that is harmless in Core's own answer, which clears the headers anyway, but not here. By reading the code, auth kept this Vary before c437f47."
+  },
+  {
+   "id": "LF-2",
+   "cites": "IR-AUTH-006 AC-1",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound2AuthTest.java::IR_AUTH_006_AC1_theAppsExposeHeadersStaysWithCors",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "java.lang.AssertionError: /busy expected:<Retry-After> but was:<null>",
+   "note": "Same cause as LF-1. restoreCorsHeaders removes every Access-Control-* header that app.cors did not set. CorsOptions has no setting for exposed headers, so an app sets Access-Control-Expose-Headers itself; it is lost exactly when the exception carries a header, so a browser script cannot read that header. AC-2 ('the CORS headers stay as app.cors decided them') can be read as allowing this; the host decides, LF-1 does not depend on it."
+  },
+  {
+   "id": "LF-3",
+   "cites": "C-005",
+   "test": "src/test/java/com/snoworca/naruserve/docs/LoopFRound2DocsTest.java::C_005_errorHeadersHasAJavaAndAKotlinExample",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "java.lang.AssertionError: no example of ResponseValues.errorHeaders in [middleware.md java, middleware.md kotlin, en/middleware.md java, en/middleware.md kotlin]",
+   "note": "c437f47 adds the public method ResponseValues.errorHeaders and the release notes list it as new API, but docs/api names it in one sentence of prose only: no Java or Kotlin example. The section also names no Express counterpart (seen by reading, not asserted)."
+  },
+  {
+   "id": "LF-4",
+   "cites": "IR-AUTH-006 AC-1",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound2AuthTest.java::IR_AUTH_006_AC1_varyStaysWithoutCors",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Control of LF-1 without app.cors."
+  },
+  {
+   "id": "LF-5",
+   "cites": "IR-AUTH-006 AC-1",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFRound2ServletTest.java::IR_AUTH_006_AC1_theHeadersOfAuthErrorsOnJetty",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "412 of a source and a 503 whose exception carries Content-Type and Content-Length, on Jetty."
+  },
+  {
+   "id": "LF-6",
+   "cites": "INT-28",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound2AuthTest.java::INT_28_theChallengeOfAnAppRejectionOnABasicPath",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "One WWW-Authenticate with the Basic challenge; headers of an exception for PROPFIND are sent."
+  },
+  {
+   "id": "LF-7",
+   "cites": "INT-9",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound2AuthTest.java::INT_9_theFailedPreconditionOfADownloadBehindBasicAndCors",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "GET and HEAD, source closed once, no Content-Disposition or Content-Range."
+  },
+  {
+   "id": "LF-8",
+   "cites": "INT-21",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFRound2SocketTest.java::INT_21_aDriveSessionOnOneTlsConnection",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "412, throttled upload, 206 and 412 in turn on one kept-alive TLS connection with Basic in PROD."
+  },
+  {
+   "id": "LF-9",
+   "cites": "FR-HTTP-040 AC-10",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFRound2SocketTest.java::FR_HTTP_040_AC10_aThrottledChunkedUploadOverTheLimitBehindAuth",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "JSON 413 behind PROD auth over TLS."
+  },
+  {
+   "id": "LF-10",
+   "cites": "REL-HTTP-001 AC-4",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFRound2SocketTest.java::REL_HTTP_001_AC4_aSlowThrottledUploadBehindAuth",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "JSON 408 behind PROD auth over TLS, then the connection ends."
+  },
+  {
+   "id": "LF-11",
+   "cites": "FR-STATIC-014 AC-10",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFRound2SocketTest.java::FR_STATIC_014_AC10_aBrokenSourceUnderAThrottleOverTls",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "No terminating chunk; stream and source closed once each."
+  },
+  {
+   "id": "LF-12",
+   "cites": "REL-HTTP-001 AC-9",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFRound2SocketTest.java::REL_HTTP_001_AC9_shutdownReleasesAThrottledTlsDownload",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "A download that needs a minute at its rate is whole within the shutdown timeout, over TLS."
+  },
+  {
+   "id": "LF-13",
+   "cites": "REL-HTTP-001 AC-9",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFRound2SocketTest.java::REL_HTTP_001_AC9_shutdownReleasesAThrottledPlainDownload",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "The same over plain HTTP."
+  }
+ ],
+ "summary": {
+  "tests_written": 13,
+  "kept": 3,
+  "areas_examined": [
+   "c437f47: ResponseValues.errorHeaders and every place where auth answers an exception (middleware, anonymous entry, login, router error layer, app error layer, PROD final layer), with CORS, Basic challenge, HEAD, Servlet, docs and release notes",
+   "file and ContentSource answers, preconditions, checkPreconditions",
+   "throttle, progress, shutdown, minBodyRate, body limits behind PROD auth over TLS",
+   "Basic paths, challenges and Origin rule",
+   "code read, no new test: multipart save and limits, AppStarter and adapter binding, ServletExchange cut answers, Proxy.bodyLimit",
+   "existing suites run at the head: utils.auth.*, CorsTest, ErrorHeadersKotlinTest, StaticPreconditionTest, HttpExceptionTest and the whole NaruServe-servlet suite; no failure besides LF-1 and LF-2"
+  ]
+ }
+}

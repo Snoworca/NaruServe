@@ -6,8 +6,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.snoworca.naruserve.testing.TestSupport;
 import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -150,14 +150,6 @@ public class BuildLayoutTest {
                 read(new File(ROOT, "build.gradle")).contains("group = 'com.snoworca.naruserve'"));
     }
 
-    private static int majorVersion(File classFile) throws IOException {
-        try (DataInputStream in = new DataInputStream(new FileInputStream(classFile))) {
-            assertEquals(classFile + " is a class file", 0xCAFEBABE, in.readInt());
-            in.readUnsignedShort();
-            return in.readUnsignedShort();
-        }
-    }
-
     // SDS-AC-6; CON-BUILD-004 AC-1, CON-BUILD-004 AC-2
     @Test
     public void sdsAc6_CON_BUILD_004_AC1_AC2_allMainAndTestClassesAreMajor52() throws IOException {
@@ -171,7 +163,8 @@ public class BuildLayoutTest {
             for (File language : languages) {
                 for (String sourceSet : new String[] {"main", "test"}) {
                     for (File classFile : walk(new File(language, sourceSet), ".class")) {
-                        assertEquals(classFile.getPath(), 52, majorVersion(classFile));
+                        assertEquals(classFile.getPath(), 52,
+                                TestSupport.classFileMajorVersion(classFile.getPath(), new FileInputStream(classFile)));
                         seenOutputs.add(module + "/" + language.getName() + "/" + sourceSet);
                         checked++;
                     }
@@ -271,27 +264,47 @@ public class BuildLayoutTest {
         assertEquals(set(api), components("NaruServe-logcat", "runtimeClasspath"));
     }
 
-    // CON-BUILD-006 AC-5, CON-BUILD-006 AC-9, CON-BUILD-009 AC-4
+    // CON-BUILD-006 AC-5, CON-BUILD-006 AC-9, CON-BUILD-022 AC-3, CON-BUILD-022 AC-4 (supersedes CON-BUILD-016 AC-1)
     @Test
     public void con_BUILD_006_AC5_AC9_compileOnlyServletApisAndGsonExposedToBootstrap() throws IOException {
         Set<String> servletCompile = components("NaruServe-servlet", "compileClasspath");
         assertTrue(servletCompile.toString(), servletCompile.containsAll(set(
                 "javax.servlet:javax.servlet-api:3.1.0", "javax.websocket:javax.websocket-api:1.1")));
         // AC-9: NaruServe exposes NaruServe-gson as api, so a caller of NaruServe (here NaruServe-kotlin) compiles
-        // against GsonJsonCodec and Gson, while TinyHttpd stays out of every compile classpath but its own.
+        // against GsonJsonCodec and Gson. tinyhttpd-core reaches NaruServe through its adapter dependency only, and
+        // stops there: a caller of NaruServe compiles without any TinyHttpd artifact.
         for (String module : new String[] {"NaruServe", "NaruServe-kotlin"}) {
             Set<String> compile = components(module, "compileClasspath");
             assertTrue(module + " " + compile, compile.contains("com.google.code.gson:gson:2.14.0"));
             assertTrue(module + " " + compile, compile.contains("com.snoworca.naruserve:NaruServe-gson"));
             assertFalse(module + " " + compile, compile.contains("com.snoworca.naruserve:NaruServe-logcat"));
-            for (String c : compile) {
-                assertFalse(module + ": TinyHttpd is implementation-scope: " + c, c.startsWith("com.snoworca:tinyhttpd-"));
-            }
+            assertEquals(module, module.equals("NaruServe") ? set("com.snoworca:tinyhttpd-core:3.1.1") : set(),
+                    tinyHttpdArtifacts(compile));
         }
         // The bootstrap compiles against its adapter module; a caller of NaruServe does not.
         Set<String> kotlinCompile = components("NaruServe-kotlin", "compileClasspath");
         assertTrue(kotlinCompile.toString(), kotlinCompile.contains("com.snoworca.naruserve:NaruServe"));
         assertFalse(kotlinCompile.toString(), kotlinCompile.contains("com.snoworca.naruserve:NaruServe-tinyhttpd"));
+    }
+
+    private static Set<String> tinyHttpdArtifacts(Set<String> components) {
+        Set<String> found = new TreeSet<>();
+        for (String c : components) {
+            if (c.startsWith("com.snoworca:tinyhttpd-")) {
+                found.add(c);
+            }
+        }
+        return found;
+    }
+
+    // CON-BUILD-022 AC-3: NaruServe-android's callers compile without any TinyHttpd artifact or the adapter module
+    @Test
+    public void con_BUILD_022_AC3_androidReleaseCompileClasspathHoldsNoTinyHttpd() throws IOException {
+        org.junit.Assume.assumeTrue("no Android SDK resolved, NaruServe-android is not built", androidIncluded());
+        Set<String> compile = components(ANDROID_MODULE, "releaseCompileClasspath");
+        assertTrue(compile.toString(), compile.contains("com.snoworca.naruserve:NaruServe"));
+        assertEquals(set(), tinyHttpdArtifacts(compile));
+        assertFalse(compile.toString(), compile.contains("com.snoworca.naruserve:NaruServe-tinyhttpd"));
     }
 
     // FR-BUILD-001 AC-4, CON-BUILD-006 AC-1, CON-BUILD-006 AC-7: NaruServe-android adds the Logcat logger to NaruServe
@@ -384,7 +397,7 @@ public class BuildLayoutTest {
     // CON-BUILD-006 AC-8; OPS-REL-013 AC-1: the jar carries the release version
     @Test
     public void con_BUILD_006_AC8_apiHasTestFixtures() {
-        assertTrue(new File(ROOT, "NaruServe-api/build/libs/NaruServe-api-0.12.0-test-fixtures.jar").isFile());
+        assertTrue(new File(ROOT, "NaruServe-api/build/libs/NaruServe-api-0.13.0-test-fixtures.jar").isFile());
     }
 
     // CON-BUILD-007 AC-1, CON-BUILD-007 AC-2
@@ -832,14 +845,14 @@ public class BuildLayoutTest {
         }
     }
 
-    // CON-BUILD-019 AC-3, CON-BUILD-019 AC-5: the main dependencies of every module, NaruServe-proxy on NaruServe-api only
+    // CON-BUILD-019 AC-3, CON-BUILD-019 AC-5, CON-BUILD-022 AC-1, CON-BUILD-022 AC-3: the main dependencies of every module, NaruServe-proxy on NaruServe-api only
     @Test
     public void con_BUILD_019_AC3_AC5_mainDependenciesOfEveryModuleWithTheProxyOnTheApiOnly() throws IOException {
         Map<String, String> expected = new LinkedHashMap<>();
         expected.put(":NaruServe-api", "[:]");
         expected.put(":NaruServe-servlet", "[api:[':NaruServe-api']]");
-        expected.put(":NaruServe-tinyhttpd", "[api:[':NaruServe-api'],implementation:['com.snoworca:tinyhttpd-core:3.1.1',"
-                + "'com.snoworca:tinyhttpd-websocket:3.1.1']]");
+        expected.put(":NaruServe-tinyhttpd", "[api:[':NaruServe-api','com.snoworca:tinyhttpd-core:3.1.1'],"
+                + "implementation:['com.snoworca:tinyhttpd-websocket:3.1.1']]");
         expected.put(":NaruServe-gson", "[api:[':NaruServe-api','com.google.code.gson:gson:2.14.0']]");
         expected.put(":NaruServe", "[api:[':NaruServe-api',':NaruServe-gson'],implementation:[':NaruServe-tinyhttpd']]");
         expected.put(":NaruServe-kotlin", "[api:[':NaruServe',\"org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}\"]]");
@@ -913,7 +926,8 @@ public class BuildLayoutTest {
         assertFalse("NaruServe-proxy main output holds class files (a package annotation such as @NullMarked on "
                 + "package-info.java, or a class)", classes.isEmpty());
         for (File classFile : classes) {
-            assertEquals(classFile.getPath(), 52, majorVersion(classFile));
+            assertEquals(classFile.getPath(), 52,
+                    TestSupport.classFileMajorVersion(classFile.getPath(), new FileInputStream(classFile)));
         }
     }
 

@@ -1,0 +1,183 @@
+{
+  "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-14",
+  "wave": "wave-14",
+  "status": "complete",
+  "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-14",
+  "base_sha": "de04e071f5e21e7708daf0f5d24ccb2185d3444d",
+  "head_sha": "80781fddd40d9146b2ffd860048986f43c3f823d",
+  "commits": [
+    {
+      "sha": "033843f055442b5bbf831f3a20871910e5b72d8a",
+      "subject": "test(docs): TLS on the TinyHttpd adapter in the guides, READMEs and migration notes",
+      "req": "OPS-ENGINE-003",
+      "kind": "test"
+    },
+    {
+      "sha": "49e09b46c4383ab6fd40e7cf0107911bbdb4ea44",
+      "subject": "docs(api): describe TLS on the TinyHttpd adapter",
+      "req": "OPS-ENGINE-003",
+      "kind": "implementation"
+    },
+    {
+      "sha": "b46dda140b7b1c8d2565236cfad25104eec44a5b",
+      "subject": "test(docs): the 1 TiB raw body limits, large proxy mounts and the reset after a 413",
+      "req": "OPS-DX-012",
+      "kind": "test"
+    },
+    {
+      "sha": "4ddff0ac35fb6729fd73e184cfd60e9d26626661",
+      "subject": "docs(api): state the 1 TiB raw body limits and how a proxy mount carries large files",
+      "req": "OPS-DX-012",
+      "kind": "implementation"
+    },
+    {
+      "sha": "b895ede72d16e376647d09b502e2364fb9d95bf7",
+      "subject": "test(docs): the evaluation order, the 412 and checkPreconditions with the app's lock",
+      "req": "OPS-DX-014",
+      "kind": "test"
+    },
+    {
+      "sha": "154446b7e0ed9b9c044ff5ffafab2387460c8d97",
+      "subject": "docs(api): describe preconditions of file answers and req.checkPreconditions",
+      "req": "OPS-DX-014",
+      "kind": "implementation"
+    },
+    {
+      "sha": "febd9df9737c936fd2c24e37d0329281e5ed9bfd",
+      "subject": "test(docs): the throttle and progress methods of request and response",
+      "req": "OPS-DX-015",
+      "kind": "test"
+    },
+    {
+      "sha": "35f32746fee0b05ec2a5dd75b86163abd0e65dfa",
+      "subject": "docs(api): describe throttle and onProgress of request and response",
+      "req": "OPS-DX-015",
+      "kind": "implementation"
+    },
+    {
+      "sha": "80781fddd40d9146b2ffd860048986f43c3f823d",
+      "subject": "docs(api): name both sides the accuracy of an upload throttle depends on",
+      "req": "OPS-DX-015",
+      "kind": "review"
+    }
+  ],
+  "requirements": {
+    "landed": [
+      "OPS-ENGINE-003",
+      "OPS-DX-012",
+      "OPS-DX-014",
+      "OPS-DX-015"
+    ],
+    "failed": null,
+    "held": []
+  },
+  "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-14/.kiwi/deferred-srs-mutations.jsonl",
+  "reports": [],
+  "red_evidence": [
+    {
+      "req": "OPS-ENGINE-003",
+      "test": "docs tests with the new tests on the old pages",
+      "red_output": "13 failures: the pages lack the TLS statements and examples"
+    },
+    {
+      "req": "OPS-DX-012",
+      "test": "docs tests with the new tests on the old pages",
+      "red_output": "11 failures: the pages lack the 1 TiB limits, the proxy mount and the 413 text"
+    },
+    {
+      "req": "OPS-DX-014",
+      "test": "LargeFileDocsTest OPS_DX_014_AC1..AC5, two marker tests",
+      "red_output": "510 tests, 7 failures, e.g. \"request.md lacks: ## 바꾸기 전에 조건 확인\", \"request.md#9: stale marker\""
+    },
+    {
+      "req": "OPS-DX-015",
+      "test": "LargeFileDocsTest OPS_DX_015_AC1..AC7, four marker tests",
+      "red_output": "519 tests, 11 failures, e.g. \"response.md lacks: ## 전송 속도와 진행 상황\", \"response.md#9: stale marker\""
+    }
+  ],
+  "green_from_start": {
+    "note": "The mirror test of the statements file (OPS_DX_014_AC6) and the new Kotlin run tests check finished product code or the test resource, so they passed before the page edits."
+  },
+  "mutations": {
+    "run": 82,
+    "killed": null,
+    "note": "Two batches (Korean, English), each with one changed word or number in all 41 statement sections at once. LargeFileDocsTest had 23 failing tests in each batch. A test stops at its first missing line, so the kills were not proven one by one. A separate comparison found every added page line in the statements file as a whole line, except code fences and the \"Kotlin:\" label."
+  },
+  "review_outcome": {
+    "status": "TASK_DONE",
+    "kept_findings": 0,
+    "how": "inline by the worker: kiwi-review-fix-loop and an independent reviewer were NOT run. One finding (accuracy sentence of the upload throttle) was fixed in the review commit."
+  },
+  "deviations": [
+    "kiwi-pm, kiwi-coder and the self-review were done inline, no subagent, so no independent review took place",
+    "the review commit changes pages and the statements file together",
+    "the full build passed the 180 s foreground limit of the shell and continued in the background; it was waited for and ended with exit code 0",
+    "the full build ran on HEAD with the untracked .kiwi queue written while it ran"
+  ],
+  "repointed_tests": [
+    "ApiMarkersDocsTest: POST_V1_KEYS without TLS/WSS; sdsAc7_OPS_REL_006_AC1_tlsLine is now OPS_ENGINE_003_AC1_tlsLine; tlsReasonsInBothDocuments is now OPS_ENGINE_003_AC5_noPostV1TlsReasonIsLeft",
+    "WaveFiveDocsTest#defaultsStatesNoUnlimitedBindProxyRejectionsAndTls: TLS facts of 0.13.0",
+    "RawRequestDocsKotlinTest: raw body range 1 GiB to 1 TiB, 5 places",
+    "ProxyDocsKotlinTest: bodyLimit option row"
+  ],
+  "intentionally_empty": null,
+  "design_refuted": [],
+  "srs_deltas": [],
+  "open_points": [
+    "TinyHttpd 3.1.1 applies minBodyRate only to body reads below its 8192-byte buffer (found in wave 13). The pages do not describe this.",
+    "express-migration.md line 61 (ko and en) still says there is no separate public raw/text parser for express.raw(). req.bodyStream() reads raw bytes, so the sentence may mislead; it is outside the four requirements and was not changed.",
+    "Pages and READMEs still name NaruServe 0.12.0 while they describe 0.13.0 features; version numbers were not to be changed.",
+    "speckiwi CLI is 5.12.6, the block in CLAUDE.md was written by 5.7.0."
+  ],
+  "out_of_lease_paths": [
+    {
+      "path": "src/test/java/com/snoworca/naruserve/docs/DocsStatements.java",
+      "reason": "new: the shared statements reader, moved out of AuthTlsAndBasicDocsTest"
+    },
+    {
+      "path": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java",
+      "reason": "uses the shared reader instead of its own copy"
+    },
+    {
+      "path": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java",
+      "reason": "new: test class of the four requirements"
+    },
+    {
+      "path": "src/test/java/com/snoworca/naruserve/docs/ApiMarkersDocsTest.java",
+      "reason": "pinned the old \"no TLS\" text; re-pointed"
+    },
+    {
+      "path": "src/test/java/com/snoworca/naruserve/docs/WaveFiveDocsTest.java",
+      "reason": "pinned the old TLS text; re-pointed"
+    },
+    {
+      "path": "src/test/resources/docs-statements/large-file-server.txt",
+      "reason": "new: the statements of all criteria"
+    },
+    {
+      "path": "NaruServe/src/test/kotlin/com/snoworca/naruserve/bootstrap/TlsDocsKotlinTest.kt",
+      "reason": "new: runs the Kotlin TLS example, needs the bootstrap module"
+    },
+    {
+      "path": "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/LargeTransferProxyDocsKotlinTest.kt",
+      "reason": "new: runs the Kotlin proxy example"
+    },
+    {
+      "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/LargeFileDocsKotlinTest.kt",
+      "reason": "new: runs the Kotlin precondition, throttle and progress examples"
+    }
+  ],
+  "test_sufficiency": {
+    "gaps": 0,
+    "detail": "speckiwi coverage --tests --ids: passed, 26 of 26 criteria cited"
+  },
+  "regression": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true build --max-workers=2",
+    "tests": 5366,
+    "failures": 0,
+    "skipped": 0,
+    "exit_code": 0
+  },
+  "java8": "LargeFileDocsTest, AuthTlsAndBasicDocsTest, DocsExamplesCompileTest, LargeFileDocsKotlinTest, TlsDocsKotlinTest, LargeTransferProxyDocsKotlinTest: 74 tests, 0 failures on Java 8",
+  "bootstrap": "not-applicable"
+}

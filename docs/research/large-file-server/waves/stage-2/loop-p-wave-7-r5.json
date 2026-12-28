@@ -1,0 +1,155 @@
+{
+  "wave": "wave-7",
+  "round": 5,
+  "verifier": "loop-p-wave-7-r5",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::homePageServletBesideSlashStar",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: /late complete 200, tail: ...home page\\r\\n0\\r\\n\\r\\n (HTTP/1.1 keep-alive request, Jetty 9.4.58)",
+      "note": "Cause: ServletExchange.completeIfReady calls ac.dispatch(cutPath) with cutPath = prefix + '/'. That path is not certain to reach the own servlet: a more specific mapping of another servlet takes it. That servlet does not know the cut attribute, appends its page to the cut body and the container ends the chunked body normally. Setup: NaruServe at /*, another servlet at the empty pattern (context root)."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::homePageServletBesideDefault",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: /late complete 200, tail: ...home page\\r\\n0\\r\\n\\r\\n (HTTP/1.1 keep-alive request, Jetty 9.4.58)",
+      "note": "Same cause as LP-1. Setup: NaruServe at /, another servlet at the empty pattern."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::exactServletAtPrefixSlash",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: /app/api/late complete 200, tail: ...home page\\r\\n0\\r\\n\\r\\n (HTTP/1.1 keep-alive request, Jetty 9.4.58)",
+      "note": "Same cause as LP-1. Setup: context path /app, NaruServe at /api/*, another servlet at the exact pattern /api/."
+    },
+    {
+      "id": "LP-4",
+      "cites": "C-005",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::filterOnThePathRunsOnceMoreAsDocumented",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: runs of the filter expected:<2> but was:<1>",
+      "note": "Low severity, documentation. docs/api/servlet.md and docs/api/en/servlet.md (line 188) say that a filter in front that is also mapped to ASYNC runs once more. A filter mapped to the path of the request (/late, REQUEST and ASYNC) does not, because the dispatch goes to prefix + '/', not to the request path; only filters that match that path run."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::contextPathsWithoutOtherServlets",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Contexts / and /app with /*, / and /api/*; failure before and after the first bytes, and right at handler return."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::forwardFromAnotherContext",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Cross-context forward."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::raceWithHandlerReturn",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "1500 failures racing with the return of the handler, 8 clients; then a fast shutdown."
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::securityConstraintOnTheStartPage",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "BASIC constraint on the context root only (root answers 401)."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::keepAliveAfterFailure",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Pipelined request after a failure before and after the commit, also with a request body."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::asyncTimeoutInTheBodyIsCutAndReleased",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Async timeout in the middle of a body; a /* filter mapped to ASYNC ran twice."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-SVL-009 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::disconnectReleases",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Five client disconnects in a late body, then a fast shutdown."
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-SVL-006 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R5ServletTest.java::deadlineCutsAStreamingLateSource",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "app.shutdown(1 s) with a late body in progress."
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R5CoreTest.java::randomHeadersGiveEqualAnswers",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "File and source compared for all combinations of 19 Range, 9 If-Range, 9 If-None-Match and 5 If-Modified-Since values, 4 methods, lengths 0, 1 and 1000."
+    },
+    {
+      "id": "LP-14",
+      "cites": "IR-HTTP-016 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R5CoreTest.java::failedOpenLeavesNoFileHeaders",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "open() that throws IOException, RuntimeException or FileNotFoundException, or returns null."
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R5CoreTest.java::refusedTags",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "21 refused and 7 accepted tags."
+    },
+    {
+      "id": "LP-16",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R5CoreTest.java::moreBytesThanTheLengthAreCut",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A source that delivers more bytes than length()."
+    }
+  ],
+  "summary": {
+    "tests_written": 16,
+    "kept": 4
+  }
+}

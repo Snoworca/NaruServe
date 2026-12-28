@@ -2,7 +2,7 @@
 
 [한국어](../middleware.md) | [API index](README.md)
 
-This is the common HTTP stack of 0.12.0. Callbacks, responses and errors work on Java 8/API 21 without a mandatory Promise or coroutine library.
+This is the common HTTP stack of 0.13.0. Callbacks, responses and errors work on Java 8/API 21 without a mandatory Promise or coroutine library.
 
 ## Middleware
 
@@ -242,6 +242,30 @@ app.get("/api/busy") { req, res ->
 ```
 
 Common HTTP final handling applies exception headers and removes Content-Encoding, Content-Language and Content-Range to suit the generated body. Explicit CORS retains its privacy rules above. Invalid headers, including CR/LF, throw `IllegalArgumentException`; the response writer controls framing headers. Duplicate names can be appended, so create a new exception for each request.
+
+### Exception headers in your own error answer
+
+An error handler that writes its own body does not send the headers of the `HttpException` by itself. Call `ResponseValues.errorHeaders(res, error)` before writing the body. For every error, it first removes the `Content-Type`, `Content-Encoding` and `Content-Range` that a handler or a middleware set on the response before, because they do not describe your body. Then it adds the headers of an `HttpException`, each in place of those of the same name; the other headers of the response stay. The `Content-Type` of the exception is left out, because it does not describe your body. Once `app.cors` has run for the request, the exception's `Access-Control-*` and `Vary` headers are left out too. Register the handler after the routes. In Express, the counterpart is `res.set(err.headers)` in the error handler.
+
+```java
+import com.snoworca.naruserve.common.ResponseValues;
+
+app.onError((error, req, res) -> {
+    ResponseValues.errorHeaders(res, error);
+    int status = error instanceof HttpException ? ((HttpException) error).status() : 500;
+    res.status(status).json(Collections.singletonMap("status", status));
+});
+```
+
+```kotlin
+import com.snoworca.naruserve.common.ResponseValues
+
+app.onError { error, req, res ->
+    ResponseValues.errorHeaders(res, error)
+    val status = (error as? HttpException)?.status() ?: 500
+    res.status(status).json(mapOf("status" to status))
+}
+```
 
 ### Standard error format
 

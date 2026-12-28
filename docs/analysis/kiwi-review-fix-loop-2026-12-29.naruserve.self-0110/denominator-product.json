@@ -1,0 +1,198 @@
+[
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/AdapterInUseException.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/ContentSource.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/MultipartOptions.java",
+"hunks_total": 2
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/ProgressListener.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+"hunks_total": 6
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+"hunks_total": 3
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/RestApp.java",
+"hunks_total": 5
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/ServerHandle.java",
+"hunks_total": 3
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/UploadFile.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppFactoryLoader.java",
+"hunks_total": 6
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppStarter.java",
+"hunks_total": 6
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/BoundServerHandle.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+"hunks_total": 23
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+"hunks_total": 41
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+"hunks_total": 10
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultUploadFile.java",
+"hunks_total": 5
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Dispatcher.java",
+"hunks_total": 5
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+"hunks_total": 26
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/HttpExecution.java",
+"hunks_total": 2
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java",
+"hunks_total": 5
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartParser.java",
+"hunks_total": 2
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java",
+"hunks_total": 4
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SafeLogger.java",
+"hunks_total": 3
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ServerUrls.java",
+"hunks_total": 5
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolRegistry.java",
+"hunks_total": 5
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java",
+"hunks_total": 2
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ThrottleWaits.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferMeter.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferProgress.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferSettings.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferThrottle.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferTime.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/AppFactory.java",
+"hunks_total": 2
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/HttpAdapter.java",
+"hunks_total": 2
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ApiKeyCredentials.java",
+"hunks_total": 12
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+"hunks_total": 51
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicCredentials.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicPaths.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/Origins.java",
+"hunks_total": 4
+},
+{
+"file": "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/Proxy.java",
+"hunks_total": 3
+},
+{
+"file": "NaruServe-servlet/src/main/java/com/snoworca/naruserve/servlet/NaruServeServlet.java",
+"hunks_total": 7
+},
+{
+"file": "NaruServe-servlet/src/main/java/com/snoworca/naruserve/servlet/ServletAdapter.java",
+"hunks_total": 5
+},
+{
+"file": "NaruServe-servlet/src/main/java/com/snoworca/naruserve/servlet/ServletExchange.java",
+"hunks_total": 20
+},
+{
+"file": "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/TinyHttpdAdapter.java",
+"hunks_total": 12
+},
+{
+"file": "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/TinyHttpdBodyStream.java",
+"hunks_total": 3
+},
+{
+"file": "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/package-info.java",
+"hunks_total": 2
+},
+{
+"file": "NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/DefaultAppFactory.java",
+"hunks_total": 4
+},
+{
+"file": "build.gradle",
+"hunks_total": 25
+}
+]

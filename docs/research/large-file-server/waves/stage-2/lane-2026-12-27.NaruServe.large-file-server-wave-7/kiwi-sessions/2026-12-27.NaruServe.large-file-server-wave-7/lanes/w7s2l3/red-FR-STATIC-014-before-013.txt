@@ -1,0 +1,31 @@
+> Task :NaruServe-api:test FAILED
+
+ContentSourceMetadataTest > FR_STATIC_014_AC8_aWeakTagSatisfiesIfNoneMatchOnly FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:193
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC3_nullTagHasNoEtagAndMatchesOnlyTheStar FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:121
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC5_unknownLengthIgnoresRangesButNotConditions FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:152
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC6_onlyACompleteEntityTagIsAccepted FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:161
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC4_unknownLengthSendsTheWholeBodyUnframed FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:142
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC7_valuesBelowMinusOneAreRefusedAndZeroIsValid FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:174
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC2_unknownTimeHasNoLastModifiedAndNoDateCondition FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:107
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC1_eachValueIsReadOnceBeforeTheCommit FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:94
+--
+8 tests completed, 8 failed
+
+--
+BUILD FAILED in 1s
+9 actionable tasks: 4 executed, 5 up-to-date

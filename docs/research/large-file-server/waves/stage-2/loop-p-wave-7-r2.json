@@ -1,0 +1,191 @@
+{
+  "wave": "wave-7",
+  "round": 2,
+  "verifier": "loop-p-wave-7-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-STATIC-013 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R2Test.java::openAtMostOncePerResponseWhenAnsweredTwice",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "LpWave7R2Test.java:33 java.lang.AssertionError: expected:<[open(0)]> but was:<[open(0), open(0)]>",
+      "note": "res.file(source, type) called twice in one handler: the second call throws IllegalStateException as it should, but only after it opened the source again. FileResponder.respond(ContentSource) reads metadata and calls open before the first res.header notices the response has left NEW. Breaks 'open is called at most once per response' and the ContentSource.open javadoc ('at most once, and never when it sends no body of the source'). The client still gets the right answer and the second stream is closed. A check that the response is NEW before the source is touched fixes it; res.download already refuses first through Content-Disposition."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-STATIC-014 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R2Test.java::noMetadataReadAfterCommit",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "LpWave7R2Test.java:45 java.lang.AssertionError: expected:<[]> but was:<[length, lastModified, etag, open(0)]>",
+      "note": "Same cause as LP-1: after res.send committed the response, res.file(source, type) reads all metadata and opens the source before it throws. AC-1 wants every read before the commit."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R2Test.java::downloadsAreEqualForEveryOutcome",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "download(File) against download(source), 12 requests with defaultCache."
+    },
+    {
+      "id": "LP-4",
+      "cites": "IR-HTTP-016 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R2Test.java::oddNames",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "11 unusual file names, controls and lone surrogates included."
+    },
+    {
+      "id": "LP-5",
+      "cites": "PRD-24",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R2Test.java::openFailures",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "open throws or returns null: 404 or 500 with no file header left. First run was red only because the test wrongly expected a JSON 404 page; expectation corrected."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-014 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave7R2Test.java::metadataThatThrows",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R2SocketTest.java::sourceEqualsFileOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "12 requests, HTTP/1.1 and 1.0, whole raw response compared."
+    },
+    {
+      "id": "LP-8",
+      "cites": "PRD-24",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R2SocketTest.java::brokenSources",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Shorter, throwing, empty and longer sources, range included. An earlier run used a refused Host header (421); fixed."
+    },
+    {
+      "id": "LP-9",
+      "cites": "PRD-24",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R2SocketTest.java::readCountAboveRequest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-10",
+      "cites": "PRD-24",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R2SocketTest.java::overLarge",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd never sends more than Content-Length."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R2SocketTest.java::tagRoundTrips",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Every etagc of US-ASCII goes out unchanged and gives 304."
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-STATIC-014 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R2SocketTest.java::unknownLengthBrokenLateHttp11",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "No terminating chunk."
+    },
+    {
+      "id": "LP-13",
+      "cites": "none",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R2SocketTest.java::unknownLengthBrokenLateHttp10",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "clean end after 294434",
+      "note": "Not kept: no criterion requires it (AC-4 leaves the framing to the adapter) and it predates the wave. A source of unknown length that fails after 300000 bytes ends an HTTP/1.0 response with a normal close, so the client cannot see the truncation."
+    },
+    {
+      "id": "LP-14",
+      "cites": "none",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave7R2SocketTest.java::baselineStreamHttp10",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "clean end after 294401",
+      "note": "Baseline for the row above: res.stream, which the wave did not change, does the same."
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R2ServletTest.java::sourceEqualsFile",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "10 requests on Jetty, whole raw response compared."
+    },
+    {
+      "id": "LP-16",
+      "cites": "FR-STATIC-013 AC-6",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R2ServletTest.java::headBeyondInt",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-17",
+      "cites": "FR-STATIC-014 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R2ServletTest.java::headOfUnknownLength",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LP-18",
+      "cites": "PRD-24",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R2ServletTest.java::brokenSources",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Small bodies become a container 500 or a broken connection."
+    },
+    {
+      "id": "LP-19",
+      "cites": "none",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R2ServletTest.java::over",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "java.lang.AssertionError: 16384",
+      "note": "Not kept: no criterion covers it and it predates the wave. A stream that breaks the InputStream contract (read returns more than the requested length) makes DefaultResponse.runTransfer write 16384 bytes after Content-Length: 10000 on Jetty. runTransfer is unchanged in the diff."
+    },
+    {
+      "id": "LP-20",
+      "cites": "none",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave7R2ServletTest.java::baselineRelayOver",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "java.lang.AssertionError: relay 16384",
+      "note": "Baseline for the row above: res.relay does the same."
+    }
+  ],
+  "summary": {
+    "tests_written": 20,
+    "kept": 2
+  }
+}

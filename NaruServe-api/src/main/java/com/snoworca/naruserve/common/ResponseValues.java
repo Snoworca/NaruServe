@@ -1,9 +1,11 @@
 package com.snoworca.naruserve.common;
 
+import com.snoworca.naruserve.Response;
 import com.snoworca.naruserve.internal.DefaultMimeTypes;
 import com.snoworca.naruserve.internal.DefaultResponse;
 import java.util.Locale;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** Shared value validation for response convenience methods. */
 // @req FR-DX-004
@@ -27,6 +29,20 @@ public final class ResponseValues {
         }
         DefaultResponse.checkHeader("Location", url);
         return url;
+    }
+
+    /**
+     * Prepares the headers of {@code res} for an error handler that writes the body itself. Removes the Content-Type,
+     * Content-Encoding and Content-Range that were set before, for the body that failed. Then adds the
+     * headers of a {@link com.snoworca.naruserve.HttpException}, each in place of those of the same name, except its
+     * Content-Type and, once {@code app.cors} ran for the request, its {@code Access-Control-*} and {@code Vary}
+     * headers. The other headers of {@code res} stay. Does nothing to a {@link Response} that is not Core's.
+     */
+    // @req IR-AUTH-006
+    public static void errorHeaders(Response res, @Nullable Throwable error) {
+        if (res instanceof DefaultResponse) {
+            ((DefaultResponse) res).errorHeaders(error);
+        }
     }
 
     public static String contentType(String value) {

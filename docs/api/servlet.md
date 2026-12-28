@@ -2,7 +2,7 @@
 
 [English](en/servlet.md) | [문서 목록](README.md)
 
-> **문서 버전:** NaruServe 0.12.0 기준입니다. 좌표는 [설치 안내](README.md)를 참고하세요.
+> **문서 버전:** NaruServe 0.13.0 기준입니다. 좌표는 [설치 안내](README.md)를 참고하세요.
 
 `NaruServe-servlet`은 NaruServe 앱을 Tomcat, Jetty 같은 Servlet 컨테이너(WAS) 위에서 실행하는 어댑터입니다. 내장 HTTP 엔진 대신 컨테이너가 연결을 받고, 라우트·미들웨어·`req`/`res` 코드는 **그대로** 씁니다.
 
@@ -13,12 +13,13 @@
 - Servlet **3.1 이상** (`javax.servlet`)
 - JVM 전용. Android에서는 쓰지 않습니다.
 - v1에는 `jakarta.servlet` 모듈이 없으며, Servlet 5 이상(`jakarta.servlet`) 컨테이너는 지원하지 않습니다. `jakarta.servlet`용 모듈은 v1 이후 항목입니다.
+- TLS는 컨테이너에서 설정합니다. `new TinyHttpdAdapter(tls)` 생성자는 TinyHttpd 어댑터의 것이며, 서블릿 앱에는 쓰지 않습니다.
 
 ```groovy
 // Dependencies for a web application running in a Servlet container.
-implementation 'com.snoworca.naruserve:naruserve-servlet:0.12.0'
+implementation 'com.snoworca.naruserve:naruserve-servlet:0.13.0'
 // JSON codec; otherwise configure Builder.jsonCodec(...) yourself.
-implementation 'com.snoworca.naruserve:naruserve-gson:0.12.0'
+implementation 'com.snoworca.naruserve:naruserve-gson:0.13.0'
 // The container provides the Servlet API.
 compileOnly 'javax.servlet:javax.servlet-api:3.1.0'
 ```
@@ -185,7 +186,7 @@ Express에는 서블릿 컨테이너에 앱을 끼워 넣는 기능이 없고, �
 - 응답 헤더가 전송되는 순서는 컨테이너가 정합니다. 이름 사이의 순서에 기대는 코드를 쓰지 마세요.
 - 컨테이너는 작은 본문을 버퍼에 모아 길이를 붙여 보낼 수 있습니다. 길이를 모르는 `res.stream` 본문이 버퍼보다 크면 chunked로 갑니다. Jetty는 `Content-Type`의 `;` 뒤 공백을 지워 다시 씁니다.
 - `HEAD`는 `GET` 본문의 `Content-Length`만 보내고, `204`와 `304`는 본문이 없습니다.
-- 연결을 끊는 일은 컨테이너 몫입니다. 이벤트 스트림이 아닌 응답이 비정상 종료(`abort`)되면 핸들러가 돌아온 뒤 서블릿이 `IOException`을 던지므로, 컨테이너는 이미 커밋된 응답을 끝 청크 없이 끊고 커밋 전이면 500으로 답합니다. 비정상 종료(`abort`) 뒤의 쓰기는 `IOException`으로 실행되기 전에 실패하고, `abort`는 이미 실행 중인 쓰기가 끝나기를 최대 250ms 기다린 뒤 `AsyncContext`를 완료하므로 완료가 쓰기와 겹치지 않습니다. 그보다 오래 소켓에 막힌 쓰기는 완료로 끊기거나 컨테이너의 쓰기 제한 시간이 지나야 끝납니다.
+- 연결을 끊는 일은 컨테이너 몫입니다. 이벤트 스트림이 아닌 응답이 비정상 종료(`abort`)되면 핸들러가 돌아온 뒤 서블릿이 `IOException`을 던지므로, 컨테이너는 이미 커밋된 응답을 끝 청크 없이 끊고 커밋 전이면 500으로 답합니다. 핸들러가 돌아온 뒤 다른 스레드에서 보내던 응답이 실패해도 결과는 같습니다. 이때 어댑터는 `AsyncContext.dispatch()`로 요청을 서블릿에 되돌려 `IOException`을 던지므로, 앞에 둔 필터가 `ASYNC` 디스패치에도 매핑돼 있으면 그 필터가 한 번 더 실행됩니다. 필터가 다른 상태 코드의 헤더를 이미 보냈다면 앱의 400 이상인 답은 상태 코드를 알릴 수 없으므로, 어댑터가 본문 없이 응답을 끊습니다. 요청에 `Connection: close`가 있으면 Jetty는 길이를 모르는 본문을 청크 없이 연결 종료로 끝내므로, 클라이언트는 본문이 잘린 것을 알 수 없습니다. 서버는 그대로 두고 웹 애플리케이션만 내리는 중에도, 핸들러가 돌아온 뒤 보내던 길이를 모르는 응답이 실패하면 잘린 본문이 완전한 응답처럼 끝날 수 있습니다. 내려간 애플리케이션에는 디스패치가 오지 않기 때문입니다. 다른 서블릿이 `include`나 `getNamedDispatcher(...)`로 이 애플리케이션을 불렀거나 다른 가상 호스트의 컨텍스트로 넘겼다면, 실패한 요청이 이 애플리케이션으로 되돌아오지 못해 같은 일이 생길 수 있습니다. 요청을 넘길 때는 같은 호스트 안에서 경로로 `forward`하세요. 서블릿의 응답 객체는 여러 스레드가 함께 쓸 수 없으므로, 앞의 필터는 `chain.doFilter`가 반환된 뒤 비동기로 처리 중인 요청의 응답에 쓰거나 `flushBuffer()`를 부르지 마세요. 앱의 답과 겹치면 응답이 섞이거나 잘린 답이 완전한 것처럼 끝날 수 있습니다. 비동기 제한 시간이나 종료 시한까지 아무도 답하지 않은 요청은 표준 `500` 응답을 받습니다. 비정상 종료(`abort`) 뒤의 쓰기는 `IOException`으로 실행되기 전에 실패하고, `abort`는 이미 실행 중인 쓰기가 끝나기를 최대 250ms 기다린 뒤 `AsyncContext`를 완료하므로 완료가 쓰기와 겹치지 않습니다. 그보다 오래 소켓에 막힌 쓰기는 완료로 끊기거나 컨테이너의 쓰기 제한 시간이 지나야 끝납니다.
 
 앱 코드는 `javax.servlet` 타입을 보지 않습니다. `Cookie`도 NaruServe `Cookie`이고 `javax.servlet.http.Cookie`가 아닙니다.
 
@@ -194,6 +195,16 @@ Express에는 서블릿 컨테이너에 앱을 끼워 넣는 기능이 없고, �
 - multipart, urlencoded, JSON 본문은 모두 내장 엔진과 같은 NaruServe 파서가 `getInputStream()`에서 읽습니다. `req.file`, `req.files`, `req.form`, `req.parts` 값은 내장 엔진·인메모리 어댑터와 같습니다.
 - 어댑터는 `getParts()`, `getPart()`, `getParameter*`를 부르지 않고 서블릿을 `MultipartConfig` 없이 등록합니다. 컨테이너가 본문을 먼저 읽거나 임시 파일을 만들지 않습니다.
 - `app.multipart`의 파일 크기·파트 수·전체 크기 한도, `formLimit`, `jsonLimit`을 넘으면 공통 오류 경로의 복구 가능한 `413`이며 기본은 HTML입니다. 요청 작업과 입력 소유권이 정리를 허용할 때 임시 파일을 지웁니다. 응답이 먼저 끝나도 미완료 생산자가 소유한 파일을 지우지 않습니다. 업로드 중 단절의 정리도 활성 요청 콜백의 소유권 해제 뒤 완료됩니다.
+
+## 큰 파일 전송
+
+Servlet 어댑터에서 실행하는 앱은 0.13.0이 더한 코어 기능을 모두 씁니다. `ContentSource`, 전제 조건이 실패했을 때의 `412`, `throttle`과 `onProgress`, 1 TiB까지의 본문 한도가 그것입니다. 예외는 `new TinyHttpdAdapter(tls)`로 하는 TLS 하나이며, 이것은 TinyHttpd 어댑터의 기능입니다.
+
+컨테이너의 본문 크기 한도, 제한 시간, TLS는 NaruServe 밖에 있습니다. 큰 파일을 주고받으려면 컨테이너에서 올리거나 설정하세요.
+
+- **본문 크기**: 컨테이너가 요청 본문에 거는 한도는 `rawBodyLimit`, `app.multipart`와 별도로 적용됩니다. 앱이 받을 가장 큰 본문에 맞춰 올리세요.
+- **제한 시간**: `bodyReadTimeout`, `writeTimeout`, `minBodyRate`는 이 어댑터에서 효과가 없습니다. 컨테이너의 유휴 제한 시간은 너무 오래 조용한 연결을 끊습니다. 컨테이너의 비동기 제한 시간은 핸들러가 돌아온 뒤에도 보내고 있는 응답을 끝내므로, 그런 전송 가운데 가장 긴 것보다 길게 잡으세요.
+- **TLS**: 인증서와 프로토콜은 컨테이너나 그 앞의 프록시에서 설정하세요.
 
 ## SSE
 

@@ -238,4 +238,64 @@ public class LimitedInputStreamTest {
         assertEquals(-1, small.read(buf, 0, 8));
         assertEquals(5, under.taken);
     }
+
+    // CON-BUILD-023 AC-4, FR-HTTP-038 AC-3: a bulk read of an undeclared body under a limit beyond int still hands out
+    // its bytes and then the end
+    @Test
+    public void con_BUILD_023_AC4_bulkReadsUnderALimitBeyondIntReachTheEnd() throws IOException {
+        for (long limit : new long[] {2147483648L, 4294967296L, LimitedInputStream.MAX_STREAMED_LIMIT}) {
+            InputStream in = new LimitedInputStream(new CountingSource(10), limit, -1);
+            byte[] buf = new byte[8];
+            assertEquals(8, in.read(buf, 0, 8));
+            assertEquals(2, in.read(buf, 0, 8));
+            assertEquals(-1, in.read(buf, 0, 8));
+        }
+    }
+
+    // CON-BUILD-023 AC-4, FR-HTTP-038 AC-3: a skip may come before any read, also under a limit whose low 32 bits are 0
+    @Test
+    public void con_BUILD_023_AC4_aFirstSkipUnderALimitBeyondIntSkips() throws IOException {
+        for (long limit : new long[] {4294967296L, LimitedInputStream.MAX_STREAMED_LIMIT}) {
+            assertEquals(5, new LimitedInputStream(new CountingSource(10), limit, -1).skip(5));
+        }
+    }
+
+    // CON-BUILD-023 AC-4, FR-HTTP-038 AC-3: the first refused byte of a limit beyond int is refused again on every
+    // later read
+    @Test
+    public void con_BUILD_023_AC4_anOverrunBeyondIntIsRefusedAgain() throws IOException {
+        long limit = 4294967297L;
+        LimitedInputStream in = new LimitedInputStream(new InputStream() {
+            @Override
+            public int read() {
+                return 0;
+            }
+
+            @Override
+            public long skip(long n) {
+                return n;
+            }
+        }, limit, -1);
+        assertEquals(limit, in.skip(limit));
+        for (int i = 0; i < 3; i++) {
+            try {
+                in.read();
+                fail("read " + i + " after the limit returned a byte");
+            } catch (BodyTooLargeException e) {
+                assertEquals(limit, e.limit());
+            }
+        }
+    }
+
+    // CON-BUILD-023 AC-4: a declared length beyond int over the limit fails before the source is touched
+    @Test
+    public void con_BUILD_023_AC4_aDeclaredLengthBeyondIntOverTheLimitReadsNothing() throws IOException {
+        CountingSource source = new CountingSource(10);
+        try {
+            new LimitedInputStream(source, 1024, 4294967297L).read();
+            fail("expected BodyTooLargeException");
+        } catch (BodyTooLargeException expected) {
+            assertEquals(0, source.taken);
+        }
+    }
 }

@@ -1,0 +1,6 @@
+{"event": "run_start", "at": "2026-12-27T01:54:24Z", "req_ids": ["CON-BUILD-022", "CON-BUILD-023"]}
+{"event":"test_green","req":"CON-BUILD-022","exit_code":0,"tests":178}
+{"event":"prickly_review_aborted","reason":"reviewer hung 20 min without output; replaced"}
+{"event": "test_green", "req": "CON-BUILD-023", "exit_code": 0, "tests": 182, "at": "2026-12-27T03:02:32Z"}
+{"event": "prickly_review_done", "iter": 2, "finding_summary": {"kept": 0}, "at": "2026-12-27T03:02:32Z"}
+{"event": "run_done", "at": "2026-12-27T03:02:32Z", "regression": "impacted-only; full build is run by the parent"}

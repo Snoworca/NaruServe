@@ -7,11 +7,13 @@ import com.snoworca.naruserve.BodyAlreadyConsumedException;
 import com.snoworca.naruserve.Cookie;
 import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.Method;
+import com.snoworca.naruserve.ProgressListener;
 import com.snoworca.naruserve.Request;
 import com.snoworca.naruserve.TypeRef;
 import com.snoworca.naruserve.UploadFile;
 import com.snoworca.naruserve.spi.HttpExchange;
 import com.snoworca.naruserve.spi.JsonCodec;
+import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Type;
 import java.util.AbstractMap;
@@ -52,6 +54,15 @@ public final class DefaultRequest implements Request {
     // Guarded by rawLock: the one stream bodyStream handed out and the limit of the call that created it.
     private @Nullable RawBodyStream raw;
     private long rawLimit;
+    // Guarded by rawLock: what throttle and onProgress set, fixed once bodyStream was called.
+    private @Nullable TransferSettings transfer;
+    private boolean rawCalled;
+    private volatile TransferTime transferTime = TransferTime.SYSTEM;
+    /** The meter of {@link #raw}; read without rawLock, so that an abort waits for nobody. */
+    private volatile @Nullable TransferMeter transferMeter;
+    private volatile boolean transferAborted;
+    private volatile @Nullable ThrottleWaits throttleWaits;
+    private volatile @Nullable SafeLogger listenerLogger;
     /** Set first by {@link #closeBody()}; a handed-out body stream reads no more after it. */
     private volatile boolean released;
     private final Object jsonLock = new Object();
@@ -201,6 +212,7 @@ public final class DefaultRequest implements Request {
     // @req FR-HTTP-030
     void closeBody() throws java.io.IOException {
         released = true; // closes a bodyStream the handler left open; the input below is the one close of the source
+        abortTransfer();
         body.close();
         InputStream input;
         boolean acquire;
@@ -266,28 +278,103 @@ public final class DefaultRequest implements Request {
 
     /**
      * As {@link #bodyStream()} with {@code maxBytes} as the limit of this call only. {@code maxBytes} outside
-     * {@code 1..1073741824} throws {@link IllegalArgumentException} before the body is taken.
+     * {@code 1..1099511627776} throws {@link IllegalArgumentException} before the body is taken.
      */
     // @req IR-HTTP-013
     // @req FR-HTTP-030
     // @req FR-HTTP-031
+    // @req FR-HTTP-038
     @Override
     public InputStream bodyStream(long maxBytes) {
-        return rawStream(LimitedInputStream.byteLimit("maxBytes", maxBytes));
+        return rawStream(maxBytes);
+    }
+
+    // @req IR-HTTP-018
+    @Override
+    public Request throttle(long bytesPerSecond) {
+        TransferSettings.checkRate(bytesPerSecond);
+        synchronized (rawLock) {
+            requireRawUncalled();
+            transfer = TransferSettings.withRate(transfer, bytesPerSecond);
+        }
+        return this;
+    }
+
+    // @req IR-HTTP-018
+    @Override
+    public Request onProgress(ProgressListener listener) {
+        Objects.requireNonNull(listener, "listener");
+        synchronized (rawLock) {
+            requireRawUncalled();
+            transfer = TransferSettings.withListener(transfer, listener);
+        }
+        return this;
+    }
+
+    private void requireRawUncalled() {
+        if (rawCalled) {
+            throw new IllegalStateException("bodyStream was already called");
+        }
+    }
+
+    /** The app logger for a failing progress listener; unset means a console logger. */
+    // @req FR-HTTP-040
+    void listenerLogger(SafeLogger logger) {
+        this.listenerLogger = logger;
+    }
+
+    /** The app's waits, which its shutdown ends; the Dispatcher sets them before any middleware runs. */
+    // @req REL-HTTP-001
+    void throttleWaits(ThrottleWaits waits) {
+        this.throttleWaits = waits;
+    }
+
+    /** The exchange was aborted or ended, on any thread: {@code bodyStream} reports and waits no more. */
+    // @req FR-HTTP-041
+    // @req REL-HTTP-001
+    void abortTransfer() {
+        transferAborted = true; // before the read below, as rawStream writes the meter before it reads this
+        TransferMeter meter = transferMeter;
+        if (meter != null) {
+            meter.abort();
+        }
+    }
+
+    /** The meter of the body stream that {@link #rawStream} makes, null without a setting; the caller holds rawLock. */
+    private @Nullable TransferMeter newTransferMeter(long declared) {
+        TransferSettings settings = transfer;
+        if (settings == null) {
+            return null;
+        }
+        TransferMeter meter = settings.meter(declared, transferTime, SafeLogger.orConsole(listenerLogger),
+                throttleWaits);
+        transferMeter = meter;
+        if (transferAborted) {
+            meter.abort();
+        }
+        return meter;
+    }
+
+    /** The test hook for the clock and the waits of a body with settings. */
+    // @req FR-HTTP-040
+    void transferTime(TransferTime time) {
+        this.transferTime = time;
     }
 
     /**
      * Takes the body for the RAW reader on the first call and returns one {@link RawBodyStream} over the counted
-     * exchange input, limited to {@code limit} bytes by a {@link LimitedInputStream}. A declared Content-Length over
-     * {@code limit} throws {@link HttpException} 413 from this call, before the exchange input is touched, and leaves
+     * exchange input, limited to {@code maxBytes} by a {@link LimitedInputStream}. A declared Content-Length over
+     * {@code maxBytes} throws {@link HttpException} 413 from this call, before the exchange input is touched, and leaves
      * the body consumed as the JSON reader does. A repeated call returns that same stream while none of its bytes was
-     * consumed and {@code limit} is equal; after consumption it throws {@link BodyAlreadyConsumedException}, with
+     * consumed and {@code maxBytes} is equal; after consumption it throws {@link BodyAlreadyConsumedException}, with
      * another limit {@link IllegalStateException}.
      */
     // @req FR-HTTP-030
     // @req FR-HTTP-031
-    private InputStream rawStream(long limit) {
+    private InputStream rawStream(long maxBytes) {
         synchronized (rawLock) {
+            rawCalled = true; // also when the call fails below (IR-HTTP-018 AC-8)
+            long limit = LimitedInputStream.streamedByteLimit("maxBytes", maxBytes);
             RawBodyStream s = raw;
             if (s != null) {
                 if (s.consumed || released) {
@@ -305,25 +392,91 @@ public final class DefaultRequest implements Request {
                 body.complete();
                 throw new HttpException(413);
             }
-            s = new RawBodyStream(new LimitedInputStream(exchangeInput(), limit, declared));
+            InputStream limited = new LimitedInputStream(exchangeInput(), limit, declared);
+            s = new RawBodyStream(limited, newTransferMeter(declared));
             raw = s;
             rawLimit = limit;
             return s;
         }
     }
 
+    /** One read or skip of at most {@code allowed} bytes. */
+    private interface Taking {
+        long take(long allowed) throws java.io.IOException;
+    }
+
     /**
      * The stream {@code bodyStream} hands out. A read that returns a byte, a skip that advances and close mark it
      * consumed; available does not. Its close and the request cleanup only close this view: the exchange input is
-     * closed once, by {@link #closeBody()}.
+     * closed once, by {@link #closeBody()}. With a meter each read and skip first waits for the rate and takes no
+     * more than it allows, and the listener hears what was taken.
      */
     // @req FR-HTTP-030
+    // @req FR-HTTP-040
     private final class RawBodyStream extends java.io.FilterInputStream {
         volatile boolean consumed;
         private volatile boolean closed;
+        private final @Nullable TransferMeter meter;
 
-        RawBodyStream(InputStream source) {
+        RawBodyStream(InputStream source, @Nullable TransferMeter meter) {
             super(source);
+            this.meter = meter;
+        }
+
+        /** How many of {@code wanted} bytes may be taken now, after the wait for them. */
+        // @req FR-HTTP-040
+        private long pace(TransferMeter m, long wanted) throws java.io.IOException {
+            if (wanted <= 0) {
+                return wanted;
+            }
+            long allowed = m.awaitSome(wanted);
+            ensureOpen(); // the request may have ended during the wait
+            if (allowed == 0) {
+                throw new java.io.IOException("request aborted");
+            }
+            return allowed;
+        }
+
+        /** Notes what a read or skip did: it took {@code n} bytes, or met the end when that is negative. */
+        // @req FR-HTTP-030
+        // @req FR-HTTP-040
+        private void took(long n) {
+            TransferMeter m = meter;
+            if (n > 0) {
+                consumed = true;
+                if (m != null) {
+                    m.passed(n);
+                    if (m.complete()) {
+                        m.finish();
+                    }
+                }
+            } else if (n < 0 && m != null) {
+                m.sourceEnded();
+            }
+        }
+
+        /**
+         * Takes some of {@code wanted} bytes, as many as pass now; after a failure the listener hears no more. With a
+         * meter, threads that read this stream together take turns, as they share its rate and its listener.
+         */
+        // @req FR-HTTP-041
+        // @req PERF-HTTP-001
+        private long take(long wanted, Taking taking) throws java.io.IOException {
+            TransferMeter m = meter;
+            if (m == null) {
+                ensureOpen();
+                return taking.take(wanted);
+            }
+            synchronized (m) { // only readers take this lock: an abort, a close and the shutdown wait for no read
+                ensureOpen();
+                long allowed = pace(m, wanted);
+                try {
+                    return taking.take(allowed);
+                } catch (java.io.IOException | RuntimeException | Error e) {
+                    m.broke();
+                    throw e;
+                }
+            }
         }
 
         // @req FR-HTTP-030
@@ -336,34 +489,31 @@ public final class DefaultRequest implements Request {
         // @req FR-HTTP-030
         @Override
         public int read() throws java.io.IOException {
-            ensureOpen();
-            int b = in.read();
-            if (b >= 0) {
-                consumed = true;
-            }
-            return b;
+            return (int) take(1, allowed -> {
+                int b = in.read();
+                took(b < 0 ? -1 : 1);
+                return b;
+            });
         }
 
         // @req FR-HTTP-030
         @Override
         public int read(byte[] b, int off, int len) throws java.io.IOException {
-            ensureOpen();
-            int n = in.read(b, off, len);
-            if (n > 0) {
-                consumed = true;
-            }
-            return n;
+            return (int) take(len, allowed -> {
+                int n = in.read(b, off, (int) allowed);
+                took(n);
+                return n;
+            });
         }
 
         // @req FR-HTTP-030
         @Override
         public long skip(long n) throws java.io.IOException {
-            ensureOpen();
-            long s = in.skip(n);
-            if (s > 0) {
-                consumed = true;
-            }
-            return s;
+            return take(n, allowed -> {
+                long s = in.skip(allowed);
+                took(Math.max(0, s));
+                return s;
+            });
         }
 
         // @req FR-HTTP-030
@@ -377,6 +527,10 @@ public final class DefaultRequest implements Request {
         public void close() {
             consumed = true;
             closed = true;
+            TransferMeter m = meter;
+            if (m != null) {
+                m.abort(); // nothing after a normal end
+            }
         }
 
         @Override
@@ -503,6 +657,18 @@ public final class DefaultRequest implements Request {
     @Override
     public boolean isFromTrustedProxy() {
         return proxyTrust.trustsPeer(ex.remoteAddress());
+    }
+
+    // @req IR-HTTP-017 AC-1 AC-2
+    @Override
+    public void checkPreconditions(@Nullable String etag, long lastModified) {
+        Preconditions.check(this, etag, lastModified);
+    }
+
+    // @req IR-HTTP-017 AC-1 AC-7
+    @Override
+    public void checkPreconditions(File file) {
+        Preconditions.check(this, Objects.requireNonNull(file, "file"));
     }
 
     // @req FR-JSON-001

@@ -2,7 +2,7 @@
 
 [English](en/static.md) | [문서 목록](README.md)
 
-> **버전 범위:** NaruServe 0.12.0 기준입니다. 0.12.0은 Maven Central에 공개되어 있습니다([설치 안내](README.md)).
+> **버전 범위:** NaruServe 0.13.0 기준입니다. 0.13.0은 아직 릴리스되지 않았고, Maven Central의 최신 릴리스는 0.12.0입니다([설치 안내](README.md)).
 
 ## staticFiles
 
@@ -25,7 +25,7 @@ app.staticFiles("/", new File("./www"));
 
 ### 라우트와 메서드
 
-- 0.12.0 공통 HTTP 스택에서 `staticFiles`는 **등록한 위치**에 서비스를 추가합니다. 앞선 라우트·미들웨어가 응답하면 그것이 이기고, 앞선 정적 서비스가 파일을 보내면 뒤의 라우트·미들웨어는 실행하지 않습니다. 정적 등록 앞에 인증을 두세요. 모든 명시 라우트 뒤에 정적 파일을 따로 찾는 전역 단계는 없습니다.
+- 0.13.0 공통 HTTP 스택에서 `staticFiles`는 **등록한 위치**에 서비스를 추가합니다. 앞선 라우트·미들웨어가 응답하면 그것이 이기고, 앞선 정적 서비스가 파일을 보내면 뒤의 라우트·미들웨어는 실행하지 않습니다. 정적 등록 앞에 인증을 두세요. 모든 명시 라우트 뒤에 정적 파일을 따로 찾는 전역 단계는 없습니다.
 - 파일이 없으면 요청 뷰를 유지한 채 다음 등록 계층으로 넘어갑니다. 메서드가 다른 라우트는 일반 HTTP 경로를 독점하지 않습니다. `GET`/`HEAD`는 뒤의 정적 서비스에 도달할 수 있고, 끝까지 응답하지 않은 메서드·경로는 그 라우트의 전역 `405`가 아닌 공통 HTML `404`입니다.
 - 실제로 유지되는 WebSocket 전용 경로는 정적 등록 순서와 무관하게 예약됩니다. 파일이나 SPA fallback이 `426`·기존 OPTIONS·메서드 동작을 대신하지 않습니다. 같은 경로의 공통 HTTP 라우트는 공통 스택 순서를 따릅니다. [WebSocket](websocket.md)을 참고하세요.
 - 도달한 정적 서비스는 실제 파일·폴더 index·폴더 목록·슬래시 리다이렉트에 `GET`/`HEAD`로 답합니다. `OPTIONS`·`TRACE`·`CONNECT`·`COPY`를 포함한 다른 토큰은 실제 파일 시스템 리소스가 있으면 `405`와 `Allow: GET, HEAD`, 없으면 뒤 계층으로 넘어갑니다. 공통 HTTP에는 앞선 알 수 없는 메서드/TRACE/CONNECT `501` 가드가 없습니다. 별도 WS/엄격 프로필의 가드는 유지됩니다.
@@ -182,8 +182,12 @@ app.defaultCache(CachePolicy.noStore());   // no-store for responses without an 
 
 `staticFiles`, `res.file`, `res.download`는 다음을 처리합니다. 큰 영상·파일의 이어받기와 탐색에 필요합니다.
 
+조건부 헤더는 표의 순서대로 평가합니다: `If-Match`, 없으면 `If-Unmodified-Since`, 그다음 `If-None-Match`, 없으면 `If-Modified-Since`, 그다음 `Range`와 `If-Range`.
+
 | 요청 | 응답 |
 |---|---|
+| `If-Match`에 현재 `ETag`가 없음 | `412`. 강한 비교를 하므로 약한 ETag(`W/"..."`)는 맞지 않고, `*`는 파일이 있으면 맞습니다. `If-Match`가 있으면 `If-Unmodified-Since`는 무시 |
+| `If-Unmodified-Since` 뒤에 바뀜 (`If-Match` 없음) | `412` |
 | `If-None-Match`가 현재 `ETag`와 같음 | `304` (본문 없음). `If-Modified-Since`보다 우선 |
 | `If-Modified-Since` 이후 바뀌지 않음 | `304` |
 | `Range: bytes=0-1023` (올바른 범위 하나) | `206` + `Content-Range` |

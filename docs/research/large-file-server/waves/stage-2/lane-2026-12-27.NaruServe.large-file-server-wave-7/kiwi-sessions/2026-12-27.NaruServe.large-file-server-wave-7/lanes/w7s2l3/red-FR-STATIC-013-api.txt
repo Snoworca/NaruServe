@@ -1,0 +1,25 @@
+> Task :NaruServe-api:test FAILED
+
+ContentSourceRangeTest > FR_STATIC_013_AC5_openIsNeverCalledForABodylessAnswer FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:189
+--
+ContentSourceRangeTest > FR_STATIC_013_AC3_matchingConditionsGive304 FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:160
+--
+ContentSourceRangeTest > FR_STATIC_013_AC6_offsetsBeyondTwoGibAreExact FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:198
+--
+ContentSourceRangeTest > FR_STATIC_013_AC4_theSourceIsOpenedAtTheFirstRequestedByte FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:175
+--
+ContentSourceRangeTest > FR_STATIC_013_AC2_rangesOfASource FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:135
+--
+ContentSourceRangeTest > FR_STATIC_013_AC1_sourceAndFileGiveTheSameAnswers FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:118
+--
+9 tests completed, 6 failed
+
+--
+BUILD FAILED in 1s
+9 actionable tasks: 3 executed, 6 up-to-date

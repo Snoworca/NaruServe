@@ -1,0 +1,57 @@
+{
+  "wave": "wave-10",
+  "round": 5,
+  "verifier": "loop-p-wave-10-r5",
+  "head": "ffe9da1288a35f2374f9071de4013e30c6a443ed",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-STATIC-012 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::policyOfAMountIsNotOnThe412",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Test gap. HEAD itself is correct (this test is green on it). Mutation in FileResponder.respond (file/static form): the HttpException of `new Evaluation(...)` gets `.withHeader(\"Cache-Control\", policy.getHeaderValue())` when the mount has a cache policy, as the 304 and 416 of the mount do. With it the full :NaruServe-api:test, :NaruServe-tinyhttpd:test and :NaruServe-servlet:test really ran and stayed green (BUILD SUCCESSFUL in 5m 3s), while this test fails: java.lang.AssertionError at LpProbeTest.java:26, assertNull(r.header(\"Cache-Control\")) for a 412 of a static file whose mount has cache(\"**/*.bin\", publicFor(365 days).immutable()).",
+      "note": "The 412 then is not the error response the app gives for any other HttpException, and an error page is marked cacheable for a year. FR_STATIC_012_AC4_the412IsAnHttpExceptionForTheApp compares Cache-Control, but its /static mount has no cache policy, so the comparison is vacuous there. Fix: a mount with a cache pattern in that test."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-STATIC-012 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::indexAndSpaGive412",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "index file and SPA fallback answers"
+    },
+    {
+      "id": "LP-3",
+      "cites": "REL-STATIC-001 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::appSetFileHeadersGo",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "all five headers set by the app, onError answers; mutants removing Last-Modified, Accept-Ranges or Content-Range from dropFileHeaders are caught by FileResourceResolverTest"
+    },
+    {
+      "id": "LP-4",
+      "cites": "REL-STATIC-001 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::abortRacingTheStartOfTheAnswerClosesOnce",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "30000 aborts racing the start of the answer; the mutant without the closed flag of OwnedStream is caught by ContentSourceCloseTest too"
+    },
+    {
+      "id": "LP-5",
+      "cites": "REL-STATIC-001 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ContentSourceCloseServletTest.java::lpNowStop",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "forced shutdown during a body sent for a handler that answered itself, on Jetty"
+    }
+  ],
+  "summary": {
+    "tests_written": 5,
+    "kept": 1
+  }
+}

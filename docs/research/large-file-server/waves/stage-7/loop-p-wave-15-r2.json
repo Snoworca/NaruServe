@@ -1,0 +1,65 @@
+{
+  "wave": "wave-15",
+  "round": 2,
+  "verifier": "loop-p-wave-15-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-REL-018 AC-5",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeTest.java::slowJson, slowForm, slowMultipart",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Behaviour of 0.12.0 asserted: a POST that declares 100000 bytes and drips 10 B/s is still open after 9 s. At bd89368: slowJson, slowForm, slowMultipart pass. At da4f441 all three: org.junit.ComparisonFailure: expected:<[open]> but was:<[HTTP/1.1 408 Request Timeout]>",
+      "note": "The minBodyRate item of both notes speaks only of 'a body that the app reads in pieces of 8192 bytes or more' / '앱이 8192바이트 이상씩 읽는 본문'. The change also hits req.body(Type), req.form and req.file, where the framework reads (InputStreamReader 8192, MultipartParser.BUFFER 8192), as soon as 8192 or more bytes are left. An app that never reads a body itself concludes that it is not affected, but its slow JSON, form and multipart clients now get 408. By reading the code (not run), RequestBodyCopier.BUFFER_SIZE 8192 puts uploads through a Proxy mount in the same case. Suggested: name every request body, whoever reads it."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-REL-018 AC-5",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpServletProbeTest.java::stopped503, prefixMiss404",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "A filter calls res.flushBuffer() before chain.doFilter. After app.shutdown: HTTP/1.1 200 OK, Transfer-Encoding: chunked, body {\"error\":{\"code\":\"SERVICE_UNAVAILABLE\",...}} and the final chunk 0\\r\\n\\r\\n. Pattern /api/*, GET /%61pi/x: the same 200 with {\"error\":{\"code\":\"NOT_FOUND\",...}} and the final chunk. The control (404 of the app itself, same filter) is cut and passes.",
+      "note": "The last servlet item of both notes, and the sentence in docs/api/servlet.md and docs/api/en/servlet.md, say that an answer of 400 or above is cut without its body behind a head of another status. The check is only in ServletExchange.commit; the adapter's own 503 (not started or stopped) and 404 (prefix miss) go through ServletAdapter.reject, which writes the body, so they still look like a whole success. Either reject cuts as well or the text excludes these two."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-REL-018 AC-5",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeTest.java::starInsideAForeignTag",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "GET of res.file with If-None-Match: \"a,*,b\" : passes at bd89368 (304); at da4f441 ComparisonFailure: expected:<HTTP/1.1 [304 Not Modified]> but was:<HTTP/1.1 [200 OK]>",
+      "note": "Marginal: 0.12.0 split If-None-Match at every comma and took a * inside a quoted tag for the wildcard; 0.13.0 reads the tag as one. Correct now, not named in the notes, and only a client with a foreign tag that holds ',*,' sees it."
+    },
+    {
+      "id": "LP-4",
+      "cites": "OPS-REL-018 AC-6",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java::OPS_ENGINE_003_AC7_migrationNotes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Mutation: '0.13.0은 메이븐 센트럴에서 받을 수 있습니다.' appended to a line of the TLS section of the Korean notes. The existing test turned red, so the mutation is caught."
+    },
+    {
+      "id": "LP-5",
+      "cites": "OPS-REL-018 AC-5",
+      "test": "NaruServe-api CookieCsrfMethodsTest, BasicOriginTest, BasicCombinationTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Mutation: TRACE and PROPFIND added to Auth.isSafeMethod. Eight existing tests turned red, so the mutation is caught."
+    },
+    {
+      "id": "LP-6",
+      "cites": "OPS-REL-019 AC-11",
+      "test": "ReleaseNotesDocsTest, ReleaseReadinessTest",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Later state: version 0.13.0 in build.gradle and every implemented requirement of target 0.13.0 except OPS-REL-019 set to verified. Both classes pass, as they do unchanged (17 and 8 tests)."
+    }
+  ],
+  "summary": {
+    "tests_written": 7,
+    "kept": 3
+  }
+}

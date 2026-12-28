@@ -1,0 +1,119 @@
+{
+  "wave": "wave-7",
+  "round": 7,
+  "verifier": "loop-p-wave-7-r7",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpFinalTest.java::FR_STATIC_014_AC10_openFailsBeforeTheAsyncTimeout",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: a complete 200 for a failed source: HTTP/1.1 200 OK | Content-Length: 0 | Server: Jetty(9.4.58.v20250814)",
+      "note": "res.file(source of length -1) on another thread after the handler returned; open(0) throws IOException, res.file throws HttpException(500) to that thread and the application answers nothing. When the container async timeout passes (300 ms in the test, 30 s by default on Jetty) the client gets a complete, empty 200. AC-10 asks for a 500 or no response when the response did not start. Cause: ServletExchange.abort sets cutBody only when bodyOpen, so completeIfReady calls AsyncContext.complete() on a response that never started. The code path is the same at the diff base; AC-10 is new. Test sources: /private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-7-r7-tests/"
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpFinalTest.java::FR_STATIC_014_AC10_openFailsAfterTheAsyncTimeout",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: a complete 200 for a failed source: HTTP/1.1 200 OK | Content-Length: 0 | Server: Jetty(9.4.58.v20250814)",
+      "note": "Same cause: open(0) is still running when the async timeout passes and throws afterwards (a remote store with a long connect timeout). The application code has no chance to answer."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpFinalTest.java::FR_STATIC_014_AC10_openFailsAfterTheShutdownDeadline",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: a complete 200 for a failed source: HTTP/1.1 200 OK | Content-Length: 0 | Server: Jetty(9.4.58.v20250814)",
+      "note": "Same cause through ServletAdapter.stop: at the deadline stopAfterReturn aborts the unstarted exchange and the client gets the complete, empty 200. The web application itself is not stopped, so the second container case of AC-10 does not cover it."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpFinalTest.java::FR_STATIC_014_AC10_forwardToAContextOfAnotherVirtualHost",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: a complete 200 for a failed source: HTTP/1.1 200 OK | X-Content-Type-Options: nosniff | Content-Type: text/plain | Transfer-Encoding: chunked | 8000 ... (all 150000 bytes, then the terminating chunk)",
+      "note": "The front context has no virtual host and forwards by path through getContext(\"/app\") to a context limited to virtual host \"y\"; the client sends Host: x. The forward reaches the application, but the ASYNC dispatch does not reach the servlet (probably Jetty checks the virtual host again; not traced), so the container ends the cut body as whole. The same forward with the failure inside the handler is cut (control_theVirtualHostForwardWorksInsideTheHandler). An unusual deployment, separate from the cause above."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpFinalTest.java::control_theVirtualHostForwardWorksInsideTheHandler",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Control: in-handler failure with and without the virtual host, and late failure without it, are cut."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpFinalTest.java::FR_STATIC_014_AC10_readStallsPastTimeoutThenFails",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "read stalls past the async timeout after 0, 1000 and 150000 bytes."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpFinalTest.java::FR_STATIC_014_AC10_failureInsideTheHandlerAfterFrontStartedAsync",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Front servlet or filter started async, then forward, async dispatch or chain."
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-SVL-009 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpFinalTest.java::FR_SVL_009_AC2_racesKeepNoRequestAndNoShortBodyLooksWhole",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "1200 requests with completion, failure and timeout racing: no started short body looked whole, opened streams closed once each, stop did not wait. Empty unstarted 200s were not counted here."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-SVL-005 AC-5",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpFinalTest.java::FR_SVL_005_AC5_forwardedStreamEndsWhole",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "SSE direct, forwarded and async-dispatched, ended by close and by stop."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-STATIC-013 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpSourceTest.java::FR_STATIC_013_AC1_randomRequests",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "18000 random requests, file and download, source against File."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-STATIC-014 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpSourceTest.java::FR_STATIC_014_AC6_oddTags",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Ten more invalid tags."
+    },
+    {
+      "id": "LP-12",
+      "cites": "PRD-20",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpSourceTest.java::PRD_20_brokenSourcesAnswerAnError",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "open returns null or throws: 500 or 404, no header of the source left; HEAD and 304 never open."
+    }
+  ],
+  "summary": {
+    "tests_written": 12,
+    "kept": 4
+  }
+}

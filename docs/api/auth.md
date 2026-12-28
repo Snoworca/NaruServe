@@ -22,6 +22,7 @@
 | 테스트 쓰기 | [테스트 킷](#테스트-킷-authtesting), [HTTP 테스트 레시피](#http-테스트-레시피) |
 | 관리 API 쓰기 | [관리 엔드포인트](#관리-엔드포인트-authadminroutes) |
 | API 키 발급하고 쓰기 | [API 키 발급](#api-키-발급-authapikeys), [API 키 인증](#api-키-인증) |
+| 사용자 이름과 비밀번호만 아는 클라이언트 받기 | [이름 붙인 경로의 Basic](#이름-붙인-경로의-basic-basicauth) |
 | 예제 더 보기(각 절이 코드 없이 설명한 API) | [더 많은 예제](#더-많은-예제) |
 | 낯선 용어 찾기 | [용어](#용어) |
 
@@ -148,12 +149,13 @@ curl -X POST http://localhost:8080/posts -H "Authorization: Bearer eyJ..."   # 2
 | `.cookies(Configurer<CookieOptions>)` | auth가 심는 쿠키의 공통 속성(예: `c -> c.domain("example.com")`)([auth 쿠키](#auth-쿠키)) | `res.cookie` 옵션 |
 | `.mountPath(path)` | 계정 엔드포인트 마운트. 기본 `/auth`. 관리 엔드포인트는 그 아래 `/admin`(기본 `/auth/admin`)으로 따라갑니다 | `app.use("/auth", router)` |
 | `.apiKeyScheme(name)` | API 키 스킴 이름. 기본 `ApiKey`. `Bearer`·`Basic`·`Digest`·`DPoP`·`Negotiate`(대소문자 무시)와 토큰 문자가 아닌 이름은 거부 | — |
+| `.basicAuth(prefix...)` | `Authorization: Basic`(사용자 이름과 API 키)을 받는 경로 접두사. 그 경로와 아래 전부이고, 여러 번 부르면 더해집니다. 부르지 않으면 꺼짐. `.apiKeys(store)`가 있어야 하고, auth 마운트와 모든 upgrade는 `"/"`를 써도 Basic을 받지 않습니다. 잘못된 접두사와 모든 경로가 공개인 접두사는 `build()`가 거부. [이름 붙인 경로의 Basic](#이름-붙인-경로의-basic-basicauth) | `app.use("/dav", basicAuth({...}))` (`express-basic-auth`) |
 | `.maxKeysPerUser(int)`, `.maxApiKeyDays(int)`, `.allowAdminScopesOnApiKeys(boolean)`, `.apiKeyFailureLimit(int max, long windowMillis)` | 사용자당 살아 있는 키 수(기본 20) / 키 엔드포인트로 발급하는 키의 최대 수명 일수(기본 365, `auth.apiKeys().issue`는 제한 없음) / 키에 관리 스코프 `auth-*` 허용(기본 false) / IP당 키 인증 실패 한도(기본 15분 900000 ms에 100회). [API 키 인증](#api-키-인증) | — |
 | `.register(boolean)` | `POST /auth/register` 자가 가입. 기본 false(라우트 없음). [계정 엔드포인트](#계정-엔드포인트-authroutes) | 가입 라우트 |
 | `.allowedAttributes(String... names)` | 사용자가 `PATCH /auth/me`로 스스로 바꿀 수 있는 속성 이름(예: `"displayName"`). 부르지 않으면 없음(모든 속성이 400). 여러 번 부르면 더해지고, 보안 필드 이름(`passwordHash`, `ver`, `enabled`, `roles`)은 `IllegalArgumentException` ([예제](#allowedattributes와-patch-authme)) | `req.body`의 허용 목록(`_.pick`과 비슷하지만 목록에 없는 이름은 버리지 않고 400으로 거부) |
 | `.passwordPolicy(PasswordPolicy)`, `.breachedPasswordChecker(BreachedPasswordChecker)` | 새 비밀번호 규칙(기본 `PasswordPolicy.of(profile)`) / 유출 비밀번호 검사(기본 없음). [새 비밀번호 정책](#새-비밀번호-정책-passwordpolicy와-breachedpasswordchecker) | `express-validator` 길이 검사 |
 | `.authenticator(Authenticator)` | 로그인의 비밀번호 확인을 바꿉니다(예: 디렉터리). [비밀번호 인증기](#비밀번호-인증기-spiauthenticator) | passport `LocalStrategy` verify |
-| `.trustedOrigins(origin...)` | 요청 자신의 출처 말고 auth 쿠키를 받고 쓸 수 있는 출처. [Origin 검사](#origin-검사와-trustedorigins) | `cors({origin})`와 다름 |
+| `.trustedOrigins(origin...)` | 요청 자신의 출처 말고 auth 쿠키를 받고 쓸 수 있는 출처. 모든 전달 모드에서 Basic 쓰기가 받아들이는 출처이기도 합니다. [Origin 검사](#origin-검사와-trustedorigins) | `cors({origin})`와 다름 |
 | `.recoveryFromEnv()` | 환경 변수 `NARU_AUTH_RECOVERY`가 `1`이나 `true`면 `.recovery(true)`. 앱이 부를 때만 환경을 읽습니다 | — |
 | `.statelessAccess(true)` | 가드 없는 라우트는 store를 읽지 않은 최소 주체(`getId()`만, `getUsername()`은 빈 문자열)를 봅니다. 앱은 `getId()`만 씁니다 | — |
 | `.userCacheTtl(ms)` | 읽어 온 주체(사용자, 역할, 스코프)를 다시 쓰는 시간. 기본 5000 ms, 0이면 요청마다 store를 읽습니다. [주체 캐시](#주체-캐시-usercachettl) | `deserializeUser` 앞의 `lru-cache` |
@@ -168,7 +170,7 @@ curl -X POST http://localhost:8080/posts -H "Authorization: Bearer eyJ..."   # 2
 | `.hashCost(HashCost)`, `.hashConcurrency(int)`, `.passwordHasher(PasswordHasher)` | 새 해시의 PBKDF2 비용(기본 `HashCost.defaults()`, 500 ms로 보정) / 동시에 도는 해시 수(기본 `max(1, 코어/2)`) / 해시기(기본 그 비용의 `Pbkdf2PasswordHasher`). [비밀번호 해시](#비밀번호-해시-passwordhasher-hashcost) | `bcrypt.hash(pw, rounds)` |
 | `.user(name, @Nullable password, roles...)`, `.recovery(boolean)` | 기동할 때 없으면 만드는 계정 / 비밀번호 없는 관리자 `.user`의 일회용 setup 토큰을 엽니다(기본 false). [첫 계정](#첫-계정-user) | 시드 스크립트 |
 | `.allowPreAuthMiddleware(path...)` | install 앞에 등록해도 되는 경로 미들웨어의 정확한 경로 | — |
-| `.allowInsecureTransport(reason)` | PROD의 보안 연결 검사를 끕니다(TLS 어댑터가 아직 없는 기기 서버). 이유는 기동할 때마다 doctor WARN에 적힙니다. 가능하면 TLS를 쓰세요 | — |
+| `.allowInsecureTransport(reason)` | PROD의 보안 연결 검사를 끕니다(TLS가 없는 LAN·기기 서버). 이유는 기동할 때마다 doctor WARN에 적힙니다. 가능하면 TLS를 쓰세요 | — |
 | `build()` | 규칙을 모두 검사하고 위반을 **한꺼번에** `AuthConfigException`으로 던집니다. 부를 때마다 독립된 새 인스턴스 | — |
 
 `AuthConfigException`(unchecked): `getViolations()`(위반마다 한 항목, 수정 불가)와 모든 항목을 담은 `getMessage()`. 메시지에 비밀값은 들어가지 않습니다. `build()`가 거부하는 것:
@@ -278,9 +280,9 @@ PROD에서 auth 미들웨어는 토큰을 읽기 **전에** 연결을 봅니다.
 
 Express 대응: `app.set('trust proxy', 1)` 뒤에 `req.secure`가 거짓이면 거절하는 미들웨어.
 
-**LAN이나 기기에서 부를 때:** 기본 TinyHttpd 엔진에는 HTTPS가 없어서, PROD 서버를 같은 네트워크의 다른 기기(휴대폰, 다른 PC)에서 평문으로 부르면 로그인과 보호 경로가 403 `insecure_transport`입니다. 그 첫 거절에 auth가 WARN을 한 번 남깁니다: `auth: POST /auth/login was refused with 403 insecure_transport: PROD serves protected paths and credential endpoints only over HTTPS or to local requests. Serve HTTPS through a TLS reverse proxy and set app.trustProxyHops(1) or app.trustProxyCidrs(...); for a LAN or device server without TLS, build with .allowInsecureTransport("reason"); for local testing, build with .mode(AuthMode.DEV). Logged once`. 방법은 셋입니다. ① TLS를 끝내는 리버스 프록시(nginx 등)를 앞에 두고 `app.trustProxyHops(1)`(또는 `app.trustProxyCidrs(...)`)을 켭니다(권장). ② TLS가 없는 LAN·기기 서버라면 빌더에 `.allowInsecureTransport("사내 LAN 데모, TLS 없음")`을 줍니다. 토큰이 평문으로 오가고 수명이 고정됩니다(access 5분, refresh 24시간). ③ 내 PC에서만 시험한다면 `.mode(AuthMode.DEV)`.
+**LAN이나 기기에서 부를 때:** TinyHttpd 엔진은 `TlsConfig`를 주지 않으면 평문 HTTP로 서비스하므로, 그런 PROD 서버를 같은 네트워크의 다른 기기(휴대폰, 다른 PC)에서 평문으로 부르면 로그인과 보호 경로가 403 `insecure_transport`입니다. 그 첫 거절에 auth가 WARN을 한 번 남깁니다: `auth: POST /auth/login was refused with 403 insecure_transport: PROD serves protected paths and credential endpoints only over HTTPS or to local requests. Serve HTTPS on the adapter itself with new TinyHttpdAdapter(TlsConfig), or through a TLS reverse proxy and set app.trustProxyHops(1) or app.trustProxyCidrs(...); for a LAN or device server without TLS, build with .allowInsecureTransport("reason"); for local testing, build with .mode(AuthMode.DEV). Logged once`. 방법은 넷입니다. ① 어댑터 자체에서 HTTPS로 서비스합니다: `new TinyHttpdAdapter(TlsConfig)`([예제](#어댑터-자체-tls로-prod-auth)). 인증서는 앱이 준비하고, 클라이언트가 그 인증서를 신뢰해야 합니다. ② TLS를 끝내는 리버스 프록시(nginx 등)를 앞에 두고 `app.trustProxyHops(1)`(또는 `app.trustProxyCidrs(...)`)을 켭니다. ③ TLS가 없는 LAN·기기 서버라면 빌더에 `.allowInsecureTransport("사내 LAN 데모, TLS 없음")`을 줍니다. 토큰이 평문으로 오가고 수명이 고정됩니다(access 5분, refresh 24시간). ④ 내 PC에서만 시험한다면 `.mode(AuthMode.DEV)`. 비밀번호와 토큰을 암호화해 보내는 것은 ①과 ②뿐이므로 둘 가운데 하나를 권장합니다.
 
-**Core의 LAN 경고:** 바인딩 주소가 루프백이 아니면(예: `app.server(o -> o.bindAddress("0.0.0.0"))`) `listen()`이 Core WARN `listening on <address>, reachable beyond this device: the app must add its own authentication`을 남깁니다(`<address>`는 바인딩 주소). Core는 auth가 있는지 보지 않으므로 auth를 설치해도 이 WARN은 나옵니다. 이 줄을 보면 두 가지를 확인합니다. ① 라우트보다 먼저 `app.use(auth)`로 auth를 설치했는지(`auth.describe()`의 `protected: ...` 줄로 보호 범위를 봅니다). ② PROD라면 위 보안 연결 규칙이 적용된다는 것: 다른 기기에서 온 평문 요청은 403 `insecure_transport`이므로 TLS 프록시나 `.allowInsecureTransport(...)` 가운데 하나를 고릅니다. 둘 다 맞으면 이 WARN은 그대로 두어도 됩니다.
+**Core의 LAN 경고:** 바인딩 주소가 루프백이 아니면(예: `app.server(o -> o.bindAddress("0.0.0.0"))`) `listen()`이 Core WARN `listening on <address>, reachable beyond this device: the app must add its own authentication`을 남깁니다(`<address>`는 바인딩 주소). Core는 auth가 있는지 보지 않으므로 auth를 설치해도 이 WARN은 나옵니다. 이 줄을 보면 두 가지를 확인합니다. ① 라우트보다 먼저 `app.use(auth)`로 auth를 설치했는지(`auth.describe()`의 `protected: ...` 줄로 보호 범위를 봅니다). ② PROD라면 위 보안 연결 규칙이 적용된다는 것: 다른 기기에서 온 평문 요청은 403 `insecure_transport`이므로 HTTPS로 서비스하거나(어댑터 자체 또는 TLS 프록시) `.allowInsecureTransport(...)`를 고릅니다. 둘 다 맞으면 이 WARN은 그대로 두어도 됩니다.
 
 **리버스 프록시 설정은 필수 배포 단계입니다.** 프록시가 `X-Forwarded-For`와 `X-Forwarded-Proto`를 붙이고, 앱은 `app.trustProxyHops(1)` 또는 `app.trustProxyCidrs("10.0.0.0/8")`로 프록시를 신뢰합니다. nginx 예:
 
@@ -295,15 +297,15 @@ Core는 `Forwarded` 헤더를 읽지 않습니다. 그래서 `Forwarded`만 보�
 
 ## 오류 응답과 AuthResponses
 
-auth 미들웨어, 가드, auth 라우터가 내는 응답은 모두 JSON이고, PROD에서는 기동 전에 등록한 앱 라우트가 던진 예외의 응답도 모두 JSON입니다(아래 참고. auth 마운트 밖에서 어떤 라우트도 받지 않는 경로는 인증을 통과한 뒤 여전히 Core의 404입니다). 기본 본문은 Core 모양 `{"error":{"code":…,"message":…,"requestId":…}}`이고 `requestId`는 그 요청의 `req.requestId()`입니다. 본문에는 스택 트레이스와 예외 클래스 이름이 들어가지 않습니다. 메시지는 4xx `HttpException`(`AuthRejection` 포함)의 것만 보이고, 그 밖의 예외 메시지는 넣지 않습니다. 미들웨어나 가드의 store 실패는 503 `SERVICE_UNAVAILABLE`입니다.
+auth 미들웨어, 가드, auth 라우터가 내는 응답은 모두 JSON이고, PROD에서는 기동 전에 등록한 앱 라우트가 던진 예외의 응답도 모두 JSON입니다(아래 참고. auth 마운트 밖에서 어떤 라우트도 받지 않는 경로는 인증을 통과한 뒤 여전히 Core의 404입니다). 기본 본문은 Core 모양 `{"error":{"code":…,"message":…,"requestId":…}}`이고 `requestId`는 그 요청의 `req.requestId()`입니다. 본문에는 스택 트레이스와 예외 클래스 이름이 들어가지 않습니다. 메시지는 4xx `HttpException`(`AuthRejection` 포함)의 것만 보이고, 그 밖의 예외 메시지는 넣지 않습니다. 미들웨어나 가드의 store 실패는 503 `SERVICE_UNAVAILABLE`입니다. store의 실패를 auth가 이 503으로 바꿔 답할 때는 예외의 메시지도 헤더도 보내지 않고 로그에만 남깁니다.
 
-auth는 오류 레이어를 빠뜨려도 자기 예외를 JSON으로 답합니다. 기동할 때 라우트 뒤에 `auth.errors()`나 `auth.errorMiddleware()`가 없으면 auth가 라우트 뒤에 `auth.errorMiddleware()`를 덧붙입니다(doctor가 `errors placement` WARN을 냅니다). 그래서 Java 스택 트레이스가 든 Core의 HTML 오류 페이지는 `auth.errorMiddleware()` 없이 기동 뒤에 더한 핸들러에서만 나옵니다. PROD에서는 기동할 때 그때까지 등록된 모든 층 뒤에(앱의 오류 층이 먼저 답합니다) 나머지 모든 예외를 받는 마지막 오류 층도 덧붙입니다. Core `HttpException`은 그 상태와, 500 미만이면 그 메시지를 유지하고(예: `?page=abc`에 `req.queryInt("page", 1)`은 400 `page must be a 32-bit integer`), 앱의 `IllegalStateException` 같은 나머지는 메시지·예외 클래스·스택 트레이스 없이 500 `INTERNAL_ERROR`입니다(500은 Core가 로그에 남깁니다). DEV는 이 층을 붙이지 않아 개발 중에는 스택 페이지를 그대로 볼 수 있습니다. 토큰 없이 auth 엔드포인트를 다른 메서드로 부르면 기본 거부가 라우팅보다 먼저 돌아 401 `unauthenticated`이고, 메시지가 메서드를 알려 줍니다. 예를 들어 `GET /auth/logout`은 `authentication is required; this endpoint takes POST /auth/logout`입니다. 토큰이 있으면 라우팅까지 가고, auth 마운트 아래에서 어떤 라우트도 받지 않은 요청은 auth가 기동할 때 덧붙이는 마지막 층이 JSON으로 답합니다. 그 경로의 라우트가 다른 메서드를 받으면 405 `METHOD_NOT_ALLOWED`와 `Allow` 헤더이고(`GET /auth/logout`은 `this endpoint takes POST /auth/logout`, `PUT /auth/admin/users/1`은 `this endpoint takes GET, PATCH, DELETE /auth/admin/users/:id`), 아니면 404 `NOT_FOUND` `no auth endpoint serves <method> <path>`입니다. `.apiKeys(...)` 없이 키 경로를 부르면 `API keys are off: build auth with .apiKeys(store)`가, `/auth/admin/groups/:id/roles`에는 `grantRole`이 붙습니다(0.11.0에서 그룹 역할은 코드로 줍니다). 기동 뒤에 앱이 auth 마운트 아래에 더한 라우트는 그 층 뒤에 놓여 닿지 않습니다. `.register(true)` 없이 부른 `POST /auth/register`는 앱이 그 경로를 직접 받지 않는 한 auth JSON의 404 `NOT_FOUND`이고 메시지는 `sign-up is off: POST /auth/register is served only when auth is built with .register(true)`입니다. 토큰 없는 refresh는 401 `invalid_refresh_token`과 `no refresh token: send it as the "refreshToken" field of a JSON body`(COOKIE는 `no refresh token: COOKIE mode reads it from the naru_rt cookie set at login`)이고, auth 라우터에서 해석되지 않거나 JSON 배열·문자열인 본문은 400 `BAD_REQUEST`와 `the request body must be a JSON object`입니다. 본문 없는 `POST /auth/login`은 415와 `auth endpoints accept only application/json bodies`입니다. 빈 배열 `[]`은 Gson 코덱이 빈 객체로 읽으므로 그 엔드포인트의 필드 누락 응답(예: `username must be a JSON string`)을 받습니다.
+auth는 오류 레이어를 빠뜨려도 자기 예외를 JSON으로 답합니다. 기동할 때 라우트 뒤에 `auth.errors()`나 `auth.errorMiddleware()`가 없으면 auth가 라우트 뒤에 `auth.errorMiddleware()`를 덧붙입니다(doctor가 `errors placement` WARN을 냅니다). 그래서 Java 스택 트레이스가 든 Core의 HTML 오류 페이지는 `auth.errorMiddleware()` 없이 기동 뒤에 더한 핸들러에서만 나옵니다. PROD에서는 기동할 때 그때까지 등록된 모든 층 뒤에(앱의 오류 층이 먼저 답합니다) 나머지 모든 예외를 받는 마지막 오류 층도 덧붙입니다. Core `HttpException`은 그 상태와, 500 미만이면 그 메시지를 유지합니다(예: `?page=abc`에 `req.queryInt("page", 1)`은 400 `page must be a 32-bit integer`). 예외의 헤더(예: `Retry-After`, `res.file`이 답하는 412의 `ETag`와 `Last-Modified`)도 함께 보냅니다. 다만 `Content-Type`과 `Content-Length`는 JSON 본문의 것이고, 401의 `WWW-Authenticate`는 auth의 것입니다. 그 요청에서 `app.cors`가 이미 실행됐으면 예외의 `Access-Control-*`와 `Vary` 헤더는 붙이지 않습니다. 앱의 `IllegalStateException` 같은 나머지는 메시지·예외 클래스·스택 트레이스 없이 500 `INTERNAL_ERROR`입니다(500은 Core가 로그에 남깁니다). DEV는 이 층을 붙이지 않아 개발 중에는 스택 페이지를 그대로 볼 수 있습니다. 토큰 없이 auth 엔드포인트를 다른 메서드로 부르면 기본 거부가 라우팅보다 먼저 돌아 401 `unauthenticated`이고, 메시지가 메서드를 알려 줍니다. 예를 들어 `GET /auth/logout`은 `authentication is required; this endpoint takes POST /auth/logout`입니다. 토큰이 있으면 라우팅까지 가고, auth 마운트 아래에서 어떤 라우트도 받지 않은 요청은 auth가 기동할 때 덧붙이는 마지막 층이 JSON으로 답합니다. 그 경로의 라우트가 다른 메서드를 받으면 405 `METHOD_NOT_ALLOWED`와 `Allow` 헤더이고(`GET /auth/logout`은 `this endpoint takes POST /auth/logout`, `PUT /auth/admin/users/1`은 `this endpoint takes GET, PATCH, DELETE /auth/admin/users/:id`), 아니면 404 `NOT_FOUND` `no auth endpoint serves <method> <path>`입니다. `.apiKeys(...)` 없이 키 경로를 부르면 `API keys are off: build auth with .apiKeys(store)`가, `/auth/admin/groups/:id/roles`에는 `grantRole`이 붙습니다(0.11.0에서 그룹 역할은 코드로 줍니다). 기동 뒤에 앱이 auth 마운트 아래에 더한 라우트는 그 층 뒤에 놓여 닿지 않습니다. `.register(true)` 없이 부른 `POST /auth/register`는 앱이 그 경로를 직접 받지 않는 한 auth JSON의 404 `NOT_FOUND`이고 메시지는 `sign-up is off: POST /auth/register is served only when auth is built with .register(true)`입니다. 토큰 없는 refresh는 401 `invalid_refresh_token`과 `no refresh token: send it as the "refreshToken" field of a JSON body`(COOKIE는 `no refresh token: COOKIE mode reads it from the naru_rt cookie set at login`)이고, auth 라우터에서 해석되지 않거나 JSON 배열·문자열인 본문은 400 `BAD_REQUEST`와 `the request body must be a JSON object`입니다. 본문 없는 `POST /auth/login`은 415와 `auth endpoints accept only application/json bodies`입니다. 빈 배열 `[]`은 Gson 코덱이 빈 객체로 읽으므로 그 엔드포인트의 필드 누락 응답(예: `username must be a JSON string`)을 받습니다.
 
 앱 핸들러가 던진 auth 예외는 라우트 뒤에 둔 `auth.errors()`·`auth.errorMiddleware()`가 같은 JSON으로 바꿉니다([auth 오류 레이어](#auth-오류-레이어-autherrors-autherrormiddleware)). 401 응답에는 늘 `WWW-Authenticate: Bearer`가 붙고, 읽은 토큰이 검증되지 않은 401(`invalid_token`)이면 `Bearer error="invalid_token"`입니다.
 
 auth 라우터의 오류 미들웨어: 잘못된 JSON 400 `BAD_REQUEST`, 너무 큰 본문 413 `PAYLOAD_TOO_LARGE`, JSON이 아닌 본문 415 `UNSUPPORTED_MEDIA_TYPE`(Core `HttpException` 상태), `AuthRejection`은 그 상태·코드(+ `Retry-After`), `DuplicateUserException` 409 `duplicate_user`, `AuthUnavailableException` 503과 그 코드, 그 밖의 store 예외(`SQLException`, `IOException`) 503 `SERVICE_UNAVAILABLE`, 나머지 500 `INTERNAL_ERROR`. 503과 500은 로그를 남기고, 4xx(`AuthRejection`, `DuplicateUserException`, Core `HttpException`)는 남기지 않습니다.
 
-`spi.AuthResponses`(`@FunctionalInterface`, `void error(Request req, Response res, int status, String code, String message) throws Exception`)를 `.responses(...)`로 주면 본문 모양만 바뀌고 상태는 그대로입니다(상태와 `Retry-After`는 auth가 먼저 정합니다). 구현이 던지면 로그를 남기고 기본 JSON 본문으로 답합니다. Express 대응: 마지막에 두는 오류 핸들러 `(err, req, res, next) => res.status(...).json(...)`.
+`spi.AuthResponses`(`@FunctionalInterface`, `void error(Request req, Response res, int status, String code, String message) throws Exception`)를 `.responses(...)`로 주면 본문 모양만 바뀌고 상태는 그대로입니다(상태와 `Retry-After`는 auth가 먼저 정합니다). 앞서 응답에 정한 `Content-Type`, `Content-Encoding`, `Content-Range`는 지워지므로 자기 형식은 여기서 정합니다. 구현이 던지면 로그를 남기고 기본 JSON 본문으로 답합니다. Express 대응: 마지막에 두는 오류 핸들러 `(err, req, res, next) => res.status(...).json(...)`.
 
 ```java
 Auth auth = Auth.builder(System.getenv("JWT_SECRET"))
@@ -410,7 +412,7 @@ auth가 만드는 오류 응답은 모두 Core와 같은 JSON 모양입니다: `
 | `insufficient_scope` | 403 | 스코프 부족. `auth.requireRole`의 거부, 거짓인 `auth.check` 규칙, 자기 자신에 대한 부여 규칙 거부도 이 코드입니다 |
 | `api_key_not_allowed` | 403 | API 키로 부를 수 없는 엔드포인트 |
 | `insecure_transport` | 403 | PROD에서 평문·비로컬 요청 |
-| `csrf_failed` | 403 | 쿠키 모드의 CSRF 토큰·Origin 실패 |
+| `csrf_failed` | 403 | 쿠키 모드의 CSRF 토큰·Origin 실패와, 모든 전달 모드에서 Basic 쓰기의 Origin 실패 |
 | `setup_not_local` | 403 | 로컬이 아닌 setup 요청 |
 | `api_key_limit` | 409 | 사용자당 API 키 한도 |
 | `duplicate_user` | 409 | 생성·이름 변경의 중복 이름 |
@@ -1502,7 +1504,7 @@ val auth = Auth.builder(System.getenv("JWT_SECRET"))
 
 ## CSRF: 쿠키 모드의 쓰기
 
-`COOKIE`·`BOTH` 모드에서 `naru_at` 쿠키로 인증한 POST·PUT·PATCH·DELETE(보호 경로와 `POST /auth/password`, `POST /auth/me/apikeys`, `POST /auth/admin/apikeys`)는 `X-CSRF-Token` 헤더가 `naru_csrf` 쿠키 값과 상수 시간으로 같고 그 값의 HMAC이 제시한 access 토큰의 `sub`·`fam`과 맞을 때만 통과합니다. 아니면 403 `csrf_failed`입니다. 공개 경로(`.permitPrefix`, `.protectOnly` 범위 밖)에서는 CSRF 토큰이나 Origin이 맞지 않는 쿠키 쓰기를 익명 요청으로 다루므로, 그 경로의 가드(`auth.authenticated()`, `auth.require(...)` 등)는 401 `unauthenticated`로 답하고 가드 없는 핸들러에서는 `auth.userOrNull(req)`가 `null`입니다. 토큰은 `base64url(random16) + "." + base64url(HMAC(csrf 키, sub + "." + fam + "." + random16))`이고 키는 키 세트의 비밀에서 `"naru-csrf"`로 파생합니다(회전 중인 옛 kid로 만든 값도 통과). 계열에 묶이므로 다른 경로·도메인에서 심은 옛 계열 값은 통과하지 못하고, `naru_csrf`가 둘 이상이면 헤더와 같으면서 이 요청의 계열과 맞는 값이 하나라도 있으면 통과합니다. GET·HEAD·OPTIONS, Bearer 요청, API 키 요청은 검사하지 않습니다. 쿠키로 토큰을 주는 응답은 언제나 새 쌍의 `sub`·`fam`으로 새 `naru_csrf`를 심고 본문에는 `csrfToken`만 둡니다. 브라우저 앱은 그 값을(또는 `naru_csrf` 쿠키를 읽어) 쓰기 요청의 `X-CSRF-Token`에 넣습니다. Express 대응: `csrf-csrf`의 signed double-submit 쿠키.
+`COOKIE`·`BOTH` 모드에서 `naru_at` 쿠키로 인증한 GET·HEAD·OPTIONS가 아닌 모든 메서드의 요청(보호 경로와 `POST /auth/password`, `POST /auth/me/apikeys`, `POST /auth/admin/apikeys`)는 `X-CSRF-Token` 헤더가 `naru_csrf` 쿠키 값과 상수 시간으로 같고 그 값의 HMAC이 제시한 access 토큰의 `sub`·`fam`과 맞을 때만 통과합니다. 아니면 403 `csrf_failed`입니다. 공개 경로(`.permitPrefix`, `.protectOnly` 범위 밖)에서는 CSRF 토큰이나 Origin이 맞지 않는 쿠키 쓰기를 익명 요청으로 다루므로, 그 경로의 가드(`auth.authenticated()`, `auth.require(...)` 등)는 401 `unauthenticated`로 답하고 가드 없는 핸들러에서는 `auth.userOrNull(req)`가 `null`입니다. 토큰은 `base64url(random16) + "." + base64url(HMAC(csrf 키, sub + "." + fam + "." + random16))`이고 키는 키 세트의 비밀에서 `"naru-csrf"`로 파생합니다(회전 중인 옛 kid로 만든 값도 통과). 계열에 묶이므로 다른 경로·도메인에서 심은 옛 계열 값은 통과하지 못하고, `naru_csrf`가 둘 이상이면 헤더와 같으면서 이 요청의 계열과 맞는 값이 하나라도 있으면 통과합니다. GET·HEAD·OPTIONS, Bearer 요청, API 키 요청, Basic 요청은 검사하지 않습니다(Basic 쓰기에는 따로 [Origin 규칙](#이름-붙인-경로의-basic-basicauth)이 있습니다). 쿠키로 토큰을 주는 응답은 언제나 새 쌍의 `sub`·`fam`으로 새 `naru_csrf`를 심고 본문에는 `csrfToken`만 둡니다. 브라우저 앱은 그 값을(또는 `naru_csrf` 쿠키를 읽어) 쓰기 요청의 `X-CSRF-Token`에 넣습니다. Express 대응: `csrf-csrf`의 signed double-submit 쿠키.
 
 ```java
 // 브라우저 쪽(개념): fetch("/api/posts", {method: "POST", credentials: "include",
@@ -1561,7 +1563,7 @@ val auth = Auth.builder(System.getenv("JWT_SECRET")).deviceTrust(LoggingTrust())
 |---|---|
 | `Authorization` | Bearer access 토큰을 보낼 때, 그리고 API 키를 키 스킴(기본 `ApiKey`, `.apiKeyScheme(..)`)으로 보낼 때 |
 | `Content-Type` | JSON 본문(`application/json`)을 보낼 때(로그인, refresh, 모든 auth 본문) |
-| `X-CSRF-Token` | 쿠키 전달을 받은 클라이언트가 쿠키로 인증한 쓰기(POST·PUT·PATCH·DELETE)와 쿠키 refresh를 보낼 때 |
+| `X-CSRF-Token` | 쿠키 전달을 받은 클라이언트가 쿠키로 인증한 쓰기(GET·HEAD·OPTIONS가 아닌 모든 메서드)와 쿠키 refresh를 보낼 때 |
 | `Naru-Device` | 기기 토큰을 헤더로 보낼 때(HEADER 모드, 또는 BOTH에서 본문으로 받은 기기 토큰) |
 
 `allowedHeaders`에 없는 헤더(예: `Naru-Device`)를 실은 교차 출처 요청은 preflight에서 막혀 **서버에 닿지 않습니다**. 그래서 auth 로그에도 아무것도 남지 않습니다. `app.cors(...)`는 반드시 `auth.install(app)`보다 먼저 등록합니다(나중에 등록하면 doctor가 기동을 FAIL로 멈춥니다). BOTH 모드에서 본문 전달을 받을 출처(다른 사이트의 SPA, Capacitor 앱)는 `allowedOrigins`에만 넣고 `trustedOrigins`(빌더 `.trustedOrigins(...)`, [Origin 검사](#origin-검사와-trustedorigins))에는 넣지 마세요. `trustedOrigins`에 넣으면 그 출처는 쿠키 전달로 바뀌는데, SameSite=Strict 쿠키는 교차 사이트 요청에 실리지 않으므로 그 클라이언트는 쿠키를 다시 보내지 못합니다. `allowedOrigins`는 응답을 읽게 해 줄 뿐이고, 쿠키 전달 여부는 `trustedOrigins`가 정합니다.
@@ -1801,19 +1803,19 @@ class PostsApiTest {
 
 ## 평문 전송 허용: allowInsecureTransport
 
-`.allowInsecureTransport(reason)`은 PROD의 보안 연결 검사를 끄는 유일한 스위치입니다(DEV는 이것 없이도 끕니다). 대신 토큰 수명을 고정합니다. access 토큰 5분, refresh 토큰 24시간이며 `.accessTtl`·`.refreshTtl`·프로필 값을 덮어씁니다. 기동할 때마다 이유 문자열을 담은 WARN을 한 줄 남기고, 쿠키 전달이 평문으로 나가 auth 쿠키에 Secure가 빠지면 그 사실을 WARN으로 남깁니다. 이유가 비었으면 `build()`가 거부합니다. TLS 어댑터가 생기면 지우세요.
+`.allowInsecureTransport(reason)`은 PROD의 보안 연결 검사를 끄는 유일한 스위치입니다(DEV는 이것 없이도 끕니다). 대신 토큰 수명을 고정합니다. access 토큰 5분, refresh 토큰 24시간이며 `.accessTtl`·`.refreshTtl`·프로필 값을 덮어씁니다. 기동할 때마다 이유 문자열을 담은 WARN을 한 줄 남기고, 쿠키 전달이 평문으로 나가 auth 쿠키에 Secure가 빠지면 그 사실을 WARN으로 남깁니다. 이유가 비었으면 `build()`가 거부합니다. 가능하면 HTTPS로 서비스하고(`new TinyHttpdAdapter(TlsConfig)`로 어댑터 자체에서, 또는 TLS 리버스 프록시로. [보안 연결 규칙](#보안-연결-규칙)) 이 호출은 지우세요.
 
 Express 대응: `https` 없이 `http.createServer(app)`로 띄운 사내 기기 서버. Express는 평문을 막지 않으므로 이런 스위치가 따로 없습니다.
 
 ```java
 Auth auth = Auth.builder(System.getenv("JWT_SECRET"))
-    .allowInsecureTransport("LAN device server; TLS adapter pending")   // access 5분, refresh 24시간
+    .allowInsecureTransport("LAN device server without TLS")   // access 5분, refresh 24시간
     .build();
 ```
 
 ```kotlin
 val auth = Auth.builder(System.getenv("JWT_SECRET"))
-    .allowInsecureTransport("LAN device server; TLS adapter pending")
+    .allowInsecureTransport("LAN device server without TLS")
     .build()
 println(auth.tokens().accessTtl)
 ```
@@ -1880,7 +1882,7 @@ auth.install(app)
 
 ## Origin 검사와 trustedOrigins
 
-`COOKIE`·`BOTH` 모드에서 auth 쿠키를 심는 응답과 쿠키로 온 토큰을 쓰는 요청(쿠키로 인증한 보호 경로 쓰기, 로그아웃의 ②·③)은 요청의 `Origin`(없으면 `Referer`의 출처)이 요청 자신의 출처(`req.isSecure()`와 `Host`)이거나 `.trustedOrigins(...)`에 있어야 합니다. `Origin: null`과 둘 다 없는 요청은 통과하지 못합니다. 로그인·가입·setup은 Origin만 보고 CSRF 토큰은 보지 않습니다. 실패는 COOKIE 모드에서 403 `csrf_failed`이고, BOTH 모드의 로그인·가입·setup은 403 대신 본문 전달을 고릅니다. 출처는 `scheme://host[:port]`(소문자, 기본 포트 생략)로 비교하며, `.trustedOrigins`에 경로가 붙은 값은 `build()`가 거부합니다. Express 대응: `csurf`와 함께 쓰던 Origin 검사 미들웨어.
+`COOKIE`·`BOTH` 모드에서 auth 쿠키를 심는 응답과 쿠키로 온 토큰을 쓰는 요청(쿠키로 인증한 보호 경로 쓰기, 로그아웃의 ②·③)은 요청의 `Origin`(없으면 `Referer`의 출처)이 요청 자신의 출처(`req.isSecure()`와 `Host`)이거나 `.trustedOrigins(...)`에 있어야 합니다. `Origin: null`과 둘 다 없는 요청은 통과하지 못합니다. 로그인·가입·setup은 Origin만 보고 CSRF 토큰은 보지 않습니다. 실패는 COOKIE 모드에서 403 `csrf_failed`이고, BOTH 모드의 로그인·가입·setup은 403 대신 본문 전달을 고릅니다. 출처는 `scheme://host[:port]`(소문자, 기본 포트 생략)로 비교하며, `.trustedOrigins`에 경로가 붙은 값은 `build()`가 거부합니다. `.trustedOrigins(...)`는 모든 전달 모드(HEADER 포함)에서 Basic 쓰기에도 쓰입니다. 그 규칙은 더 느슨합니다. `Origin`이 없는 요청은 통과하고, `Referer`는 읽지 않으며, 다른 출처의 `Origin`은 403 `csrf_failed`입니다([이름 붙인 경로의 Basic](#이름-붙인-경로의-basic-basicauth)). Express 대응: `csurf`와 함께 쓰던 Origin 검사 미들웨어.
 
 ```java
 Auth auth = Auth.builder(System.getenv("JWT_SECRET")).transport(TokenTransport.COOKIE)
@@ -1896,7 +1898,7 @@ val auth = Auth.builder(System.getenv("JWT_SECRET")).transport(TokenTransport.BO
 
 `.apiKeys(store)`로 켭니다. 켜면 `/auth/me/apikeys`(`GET` 내 키 목록, 각 키의 `status`는 `active`·`expired`·`stale` 문자열, `POST` 비밀번호를 다시 확인하는 PAT 발급, `DELETE /:id` 내 키 삭제)와 `/auth/admin/apikeys` 세 라우트가 등록됩니다([API 키 발급 엔드포인트](#api-키-발급-엔드포인트-pat와-관리-발급)). 끄면(기본) 키 라우트가 없고 `Authorization: ApiKey ...`는 자격 증명이 아닙니다(401 `unauthenticated`).
 
-키는 `Authorization: <스킴> nk_<prefix8>_<secret32>`로만 받습니다. 스킴은 `.apiKeyScheme(..)`(기본 `ApiKey`, 대소문자 무시)이고 값은 RFC 9110 `token68` 하나여야 합니다(`ApiKey a=b`는 401 `invalid_api_key`). 키와 JWT는 값 모양이 아니라 **스킴**으로 가르므로 `Bearer nk_...`는 잘못된 JWT(401 `invalid_token`)입니다. 쿼리 문자열이나 쿠키의 키는 읽지 않습니다. COOKIE·BOTH에서 키와 `naru_at`을 함께 보내면 보호 경로는 400 `invalid_request`, 공개 경로는 익명입니다(`naru_rt`는 자격 증명으로 세지 않음). `Authorization` 헤더가 둘이면 보호 경로와 자격 증명 엔드포인트는 400, 다른 공개 경로는 읽지 않고 익명입니다. 프록시가 둘을 한 줄로 합친 값은 첫 스킴으로 판정하는 잘못된 자격 증명 하나입니다.
+키는 `Authorization: <스킴> nk_<prefix8>_<secret32>`로만 받고, `.basicAuth(prefix...)`의 경로에서는 [Basic](#이름-붙인-경로의-basic-basicauth)의 비밀번호로도 받습니다. 스킴은 `.apiKeyScheme(..)`(기본 `ApiKey`, 대소문자 무시)이고 값은 RFC 9110 `token68` 하나여야 합니다(`ApiKey a=b`는 401 `invalid_api_key`). 키와 JWT는 값 모양이 아니라 **스킴**으로 가르므로 `Bearer nk_...`는 잘못된 JWT(401 `invalid_token`)입니다. 쿼리 문자열이나 쿠키의 키는 읽지 않습니다. COOKIE·BOTH에서 키와 `naru_at`을 함께 보내면 보호 경로는 400 `invalid_request`, 공개 경로는 익명입니다(`naru_rt`는 자격 증명으로 세지 않음). `Authorization` 헤더가 둘이면 보호 경로와 자격 증명 엔드포인트는 400, 다른 공개 경로는 읽지 않고 익명입니다. 프록시가 둘을 한 줄로 합친 값은 첫 스킴으로 판정하는 잘못된 자격 증명 하나입니다.
 
 검증은 이 순서이고, 조건이 겹치면 가장 앞 단계가 답합니다: 보안 전송 검사, 다중 자격 증명(400), 스킴, 키 전용 IP 제한(429), 파싱, prefix 조회(없으면 더미 해시와 비교, 대소문자를 무시하는 DB 정렬이 다른 키를 돌려줄 수 없도록 prefix를 바이트로 다시 비교), 비밀의 SHA-256 상수 시간 비교 한 번, 만료(`now >= expiresAt`, 유예 없음, `expiresAt`이 null이면 만료 없음), 아래의 보류 표시, 주체 캐시를 거친 소유자 읽기, 소유자의 `enabled`와 `ver`, 엔드포인트 제한(403 `api_key_not_allowed`), 스코프 가드(403 `insufficient_scope`). 소유자는 비밀이 맞은 뒤에만 읽습니다. 실패는 모두 401 `invalid_api_key`이고, store 오류는 보호 경로면 503, 공개 경로면 익명입니다(로그는 1분에 한 번). 해시 슬롯과 실패 응답 하한은 쓰지 않습니다. 키 행은 요청마다 저장소에서 읽고 캐시하지 않으므로 삭제·폐기·만료된 키는 다음 요청부터 모든 노드에서 멈춥니다. 소유자의 `enabled`·`ver`·스코프는 주체 캐시를 거치므로 다른 노드에는 `userCacheTtl`(5초) 안에 닿습니다.
 
@@ -1908,7 +1910,7 @@ val auth = Auth.builder(System.getenv("JWT_SECRET")).transport(TokenTransport.BO
 
 **키의 관리 스코프**: 키는 `auth-*` 스코프를 그 이름(또는 `resource:*`)으로만 덮고, `.allowAdminScopesOnApiKeys(true)` 여부와 상관없이 `*`로는 덮지 않습니다. 어떤 키도 주거나 가진 `*`를 덮지 않습니다(키는 `admin`을 주지 못하고, `*` 보유자를 건드리지 못하고, `*` 그룹에 사람을 넣지 못함). 옵트인이 꺼져 있으면 키에 남은 `auth-*` 스코프는 지우지 않고 무시합니다. 옵트인이 켜져 있으면 doctor가 기동마다 WARN을 냅니다(키가 한 역할 부여와 재활성화는 키를 지워도 남으니 apiKeyId로 감사 이벤트를 검토). 꺼져 있으면 아직 `auth-*` 스코프를 가진 키의 수를 WARN으로 알리고, 저장소가 셀 수 없으면(`countKeysWithAdminScopes()`가 -1) 요청 때 키 id와 함께 1분에 한 번 WARN합니다. `MULTI_INSTANCE`에서 `supportsAtomicLimitInsert()`가 false인 `ApiKeyStore`는 doctor FAIL입니다(앱이 시작하지 않음).
 
-**401·403 챌린지**: auth의 401은 모두 `WWW-Authenticate` 헤더 하나를 답니다. `Bearer`이고, 읽은 JWT가 무효나 만료일 때만 `Bearer error="invalid_token"`이며, 키를 켜면 뒤에 속성 없는 키 스킴이 붙습니다(`Bearer, ApiKey`, `.apiKeyScheme("ak")`면 `Bearer error="invalid_token", ak`). JWT 요청의 403 `insufficient_scope`는 `Bearer error="insufficient_scope"`를 달고, 키 요청의 403(`insufficient_scope`, `api_key_not_allowed`)에는 `WWW-Authenticate`가 없습니다. `invalid_api_key`는 본문 코드로만 알립니다.
+**401·403 챌린지**: auth의 401은 모두 `WWW-Authenticate` 헤더 하나를 답니다. `Bearer`이고, 읽은 JWT가 무효나 만료일 때만 `Bearer error="invalid_token"`이며, 키를 켜면 뒤에 속성 없는 키 스킴이 붙습니다(`Bearer, ApiKey`, `.apiKeyScheme("ak")`면 `Bearer error="invalid_token", ak`). `.basicAuth(prefix...)`의 경로에서는 그 앞에 Basic 챌린지가 옵니다. JWT 요청의 403 `insufficient_scope`는 `Bearer error="insufficient_scope"`를 달고, 키 요청의 403(`insufficient_scope`, `api_key_not_allowed`)에는 `WWW-Authenticate`가 없습니다. `invalid_api_key`는 본문 코드로만 알립니다.
 
 Express 대응: `passport-headerapikey`의 `HeaderAPIKeyStrategy`(`Authorization: ApiKey ...` 헤더).
 
@@ -1925,6 +1927,24 @@ val auth = Auth.builder(System.getenv("JWT_SECRET")).apiKeys(InMemoryApiKeyStore
 auth.install(app)
 app.get("/reports", auth.require("reports:read")) { req, res -> res.send(auth.user(req).id) }
 ```
+
+### 이름 붙인 경로의 Basic: basicAuth
+
+`.basicAuth(prefix...)`는 각 접두사와 그 아래 전부에서 `Authorization: Basic`을 받습니다. 사용자 이름과 비밀번호만 아는 클라이언트(WebDAV 클라이언트, 파일 관리자)를 위한 것입니다. 기본은 꺼짐이고, `.apiKeys(store)`가 있어야 합니다. 사용자 이름은 키 소유자의 이름이고 비밀번호는 API 키입니다. 계정 비밀번호는 받지 않습니다(401 `invalid_api_key`). 그 뒤로 키는 키 스킴과 똑같이 동작합니다. 만료, 스코프, IP 제한이 같습니다([API 키 인증](#api-키-인증)).
+
+**받는 곳:** `build()`가 거부하는 접두사: `/`로 시작하지 않는 값, ASCII가 아닌 문자나 공백이 든 값, `?`, `#`, `%`가 든 값, `.`·`..` 세그먼트가 든 값, auth 마운트(기본 `/auth`) 안의 경로, 모든 경로가 공개인 접두사(`.permitPrefix` 안이거나 `.protectOnly` 범위 밖). auth 마운트의 엔드포인트, 관리 엔드포인트, WebSocket upgrade는 접두사가 `"/"`여도 Basic을 받지 않습니다. 그 밖의 경로에서 Basic 헤더는 자격 증명이 아닙니다.
+
+**`naru_at` 쿠키와 함께:** COOKIE·BOTH 모드에서 Basic과 `naru_at` 쿠키를 함께 보내면 400 `invalid_request`입니다. HEADER 모드는 쿠키를 읽지 않으므로 Basic만으로 판정합니다. (공개 경로에서는 400 대신 익명 요청이 됩니다.) 클라이언트마다 둘 가운데 하나만 보내므로, 한 앱이 쿠키 웹 페이지와 Basic 경로를 함께 서비스할 수 있습니다.
+
+**챌린지:** 이름 붙인 경로의 401에만 `WWW-Authenticate`의 다른 스킴 앞에 `Basic realm="NaruServe", charset="UTF-8"`이 붙습니다. 다른 경로의 401에는 붙지 않으므로 앱의 웹 페이지에서 브라우저의 비밀번호 창이 뜨지 않습니다.
+
+**보안 연결:** PROD에서 로컬이 아닌 평문 요청은 403 `insecure_transport`이고, 자격 증명을 읽지 않습니다. 챌린지도 없습니다. HTTPS로 서비스하세요([보안 연결 규칙](#보안-연결-규칙)).
+
+**Origin:** 브라우저는 Basic을 스스로 다시 보내므로, 쓰기는 모든 전달 모드에서 출처를 검사합니다. CSRF 토큰은 필요 없습니다. GET·HEAD·OPTIONS가 아닌 요청에 `Origin`이 있으면 요청 자신의 출처이거나 `.trustedOrigins(...)`에 있어야 하고, 아니면(`null` 포함) 403 `csrf_failed`입니다. `Origin`이 없는 요청은 통과합니다.
+
+**콜론이 든 사용자 이름:** 자격 증명을 첫 콜론에서 나누므로(RFC 7617) 이름에 `:`이 있는 소유자는 Basic을 쓸 수 없습니다. 이런 소유자는 키를 API 키 스킴으로 보냅니다: `Authorization: ApiKey <키>`.
+
+Express 대응: `express-basic-auth`의 `app.use("/dav", basicAuth({authorizer, challenge: true}))`. 예제: [쿠키 웹 페이지와 Basic 경로](#쿠키-웹-페이지와-basic-경로).
 
 ## API 키 발급: auth.apiKeys()
 
@@ -2135,7 +2155,7 @@ app.get("/me") { req, res ->
 
 ## 더 많은 예제
 
-위 절들이 코드 없이 설명한 API의 짧은 예제입니다. 각 절에서 이곳으로 링크합니다. 예제는 `com.snoworca.naruserve.utils.auth`(`Auth`, `AuthPrincipal`)와 그 하위 패키지 `.user`(`AuthUser`, `DuplicateUserException`), `.password`(`HashCost`), `.rbac`(`RoleStore`, `RolePolicy`), `.apikey`(`InMemoryApiKeyStore`), `.testing`(`AuthTesting`)의 import를 가정합니다.
+위 절들이 코드 없이 설명한 API의 짧은 예제입니다. 각 절에서 이곳으로 링크합니다. 예제는 `com.snoworca.naruserve.utils.auth`(`Auth`, `AuthPrincipal`, `TokenTransport`)와 그 하위 패키지 `.user`(`AuthUser`, `DuplicateUserException`), `.password`(`HashCost`), `.rbac`(`RoleStore`, `RolePolicy`), `.apikey`(`InMemoryApiKeyStore`), `.testing`(`AuthTesting`)의 import를 가정합니다.
 
 ### auth.authenticated()
 
@@ -2358,4 +2378,64 @@ val auth = Auth.builder(System.getenv("JWT_SECRET")).hashCost(cost).build()
 val ann = auth.users().create("ann", "ann-password-1".toCharArray())
 val stored = auth.userStore().findById(ann.id!!)?.passwordHash
 println("fixed=${cost.isFixed} iterations=${cost.iterations} " + stored?.startsWith("pbkdf2-sha256\$600000\$"))
+```
+
+### 어댑터 자체 TLS로 PROD auth
+
+직접 HTTPS로 서비스하는 PROD auth 앱이라 프록시도 `.allowInsecureTransport(...)`도 필요 없습니다([보안 연결 규칙](#보안-연결-규칙)). Express 대응: `https.createServer({key, cert}, app).listen(8443)`.
+
+```java
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.security.KeyStore;
+
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+KeyStore keys = KeyStore.getInstance("PKCS12");
+try (InputStream in = new FileInputStream("server.p12")) {   // 인증서와 그 개인 키
+    keys.load(in, password);
+}
+TlsConfig tls = TlsConfig.builder().keyStore(keys, password).build();
+RestApp app = RestApp.create(new TinyHttpdAdapter(tls));
+app.server(o -> o.bindAddress("0.0.0.0"));   // 다른 기기에서 접속 가능
+Auth auth = Auth.builder(System.getenv("JWT_SECRET")).build();   // PROD(기본 모드)
+app.use(auth);
+app.listen(8443);
+```
+
+### 쿠키 웹 페이지와 Basic 경로
+
+웹 페이지는 auth 쿠키를 쓰고 `/dav`는 사용자 이름과 API 키를 받는 앱 하나입니다([이름 붙인 경로의 Basic](#이름-붙인-경로의-basic-basicauth)). Express 대응: 페이지는 `express-session`, `/dav`는 `express-basic-auth`.
+
+```java
+Auth auth = Auth.builder(System.getenv("JWT_SECRET"))
+        .roles(RolePolicy.builder().role("member", "files:read", "files:write").build())
+        .transport(TokenTransport.COOKIE)   // 웹 페이지: auth 쿠키
+        .apiKeys(new InMemoryApiKeyStore())
+        .basicAuth("/dav")                  // 클라이언트: 사용자 이름과 API 키
+        .build();
+app.use(auth);
+app.get("/api/files", (req, res) -> res.send("page of " + auth.user(req).getUsername()));
+app.get("/dav/*path", auth.require("files:read"),
+        (req, res) -> res.send("drive of " + auth.user(req).getUsername()));
+app.put("/dav/*path", auth.require("files:write"), (req, res) -> res.status(201).send("stored"));
+String kim = auth.users().create("kim", "kim-password-1".toCharArray(), "member").getId();
+String key = auth.apiKeys().issue(kim, "drive", null, "files:read", "files:write").getPlainKey();   // 한 번만 보여 줍니다
+// curl -u "kim:$NARU_KEY" https://files.example.com/dav/report.txt
+```
+
+```kotlin
+val auth = Auth.builder(System.getenv("JWT_SECRET"))
+    .roles(RolePolicy.builder().role("member", "files:read", "files:write").build())
+    .transport(TokenTransport.COOKIE)
+    .apiKeys(InMemoryApiKeyStore())
+    .basicAuth("/dav")
+    .build()
+app.use(auth)
+app.get("/api/files") { req, res -> res.send("page of ${auth.user(req).username}") }
+app.get("/dav/*path", auth.require("files:read")) { req, res -> res.send("drive of ${auth.user(req).username}") }
+app.put("/dav/*path", auth.require("files:write")) { _, res -> res.status(201).send("stored") }
+val kim = auth.users().create("kim", "kim-password-1".toCharArray(), "member")
+val key = auth.apiKeys().issue(kim.id!!, "drive", null, "files:read", "files:write").plainKey
 ```

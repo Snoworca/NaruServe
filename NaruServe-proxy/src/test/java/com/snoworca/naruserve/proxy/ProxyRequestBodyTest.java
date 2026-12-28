@@ -2,6 +2,7 @@ package com.snoworca.naruserve.proxy;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import com.snoworca.naruserve.RestApp;
@@ -35,6 +36,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,10 +47,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.UnaryOperator;
 import java.util.zip.CRC32;
 import org.jspecify.annotations.Nullable;
 import org.junit.After;
@@ -64,7 +68,7 @@ import org.junit.Test;
 public class ProxyRequestBodyTest {
 
     private static final byte[] HELLO = "hello".getBytes(StandardCharsets.ISO_8859_1);
-    /** The largest mount body limit, 1 GiB. */
+    /** The body size and limit of FR-PROXY-007 AC-7, 1 GiB. */
     private static final long GIB = 1073741824L;
 
     private final InMemoryHttpAdapter adapter = new InMemoryHttpAdapter();
@@ -470,22 +474,27 @@ public class ProxyRequestBodyTest {
     // .bodyLimit(1073741824) without an OutOfMemoryError, every byte arriving at the backend
     @Test(timeout = 600000)
     public void fr_PROXY_007_AC7_oneGibChunkedBodyThroughA64MiBHeap() throws Exception {
-        assertHugeBodyForwarded("chunked");
+        assertForwarded(GIB, forwardHugeBody("chunked", GIB, "mount", GIB));
     }
 
     // FR-PROXY-007 AC-7: the same 1 GiB body sent with Content-Length passes a -Xmx64m proxy JVM with
     // .bodyLimit(1073741824) without an OutOfMemoryError
     @Test(timeout = 600000)
     public void fr_PROXY_007_AC7_oneGibContentLengthBodyThroughA64MiBHeap() throws Exception {
-        assertHugeBodyForwarded("length");
+        assertForwarded(GIB, forwardHugeBody("length", GIB, "mount", GIB));
     }
 
-    /** Runs {@link HugeBodyMain} in a child JVM with -Xmx64m and asserts it reports the whole body forwarded. */
-    private static void assertHugeBodyForwarded(String framing) throws Exception {
+    /** Asserts that the {@link HugeBodyMain} output {@code text} reports all {@code total} bytes forwarded. */
+    static void assertForwarded(long total, String text) {
+        assertTrue(text, text.contains("FORWARDED " + total + " "));
+    }
+
+    /** Runs {@link HugeBodyMain} with these arguments in a child JVM with -Xmx64m and returns its output. */
+    static String forwardHugeBody(String framing, long total, String limitedBy, long limit) throws Exception {
         String classPath = System.getProperty("java.class.path");
         String java = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
         ProcessBuilder pb = new ProcessBuilder(java, "-Xmx64m", "-XX:+ExitOnOutOfMemoryError", "-cp", classPath,
-                HugeBodyMain.class.getName(), framing, Long.toString(GIB));
+                HugeBodyMain.class.getName(), framing, Long.toString(total), limitedBy, Long.toString(limit));
         pb.redirectErrorStream(true);
         Process p = pb.start();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -516,7 +525,137 @@ public class ProxyRequestBodyTest {
         }
         assertTrue("the child JVM ended in time: " + text, ended);
         assertEquals("child exit code; output: " + text, 0, p.exitValue());
-        assertTrue(text, text.contains("FORWARDED " + GIB + " "));
+        return text;
+    }
+
+    // ---- FR-PROXY-023 ----
+
+    // FR-PROXY-023 AC-7: a declared Content-Length of 5368709121 on a mount with .bodyLimit(5368709120) answers 413 and
+    // no backend connection is opened
+    @Test(timeout = 30000)
+    public void fr_PROXY_023_AC7_declaredLengthOverARaisedLimitAnswers413WithoutConnecting() throws IOException {
+        assertRefusedWithoutConnecting(p -> p.bodyLimit(5368709120L), "5368709121");
+    }
+
+    // FR-PROXY-023 AC-7, FR-PROXY-023 AC-4, CON-BUILD-023 AC-4: a declared length of exactly the raised limit is let
+    // through to the backend with its value, so the limit in force is the raised one and not a lower one that gives the
+    // same 413. The body itself stops far earlier, so what the client is answered is not the point here
+    @Test(timeout = 30000)
+    public void fr_PROXY_023_AC7_declaredLengthOfExactlyARaisedLimitReachesTheBackend() throws IOException {
+        Attempt a = attempt(p -> p.bodyLimit(5368709120L), "5368709120");
+        assertNotEquals("status", 413, a.status);
+        assertEquals("backend connections", 1, a.backendConnections);
+        assertTrue(a.backendHead, a.backendHead.contains("\r\ncontent-length: 5368709120\r\n"));
+    }
+
+    // CON-BUILD-023 AC-4, FR-PROXY-023 AC-4: declared lengths whose low 32 bits are -1 and -2 as an int are lengths, not
+    // the proxy's marks for a chunked, an invalid or an undeclared body
+    @Test(timeout = 30000)
+    public void con_BUILD_023_AC4_aLengthOneBelowFourGibibytesReachesTheBackend() throws IOException {
+        assertForwardedLength("4294967295");
+    }
+
+    // CON-BUILD-023 AC-4, FR-PROXY-023 AC-4: see above, two below
+    @Test(timeout = 30000)
+    public void con_BUILD_023_AC4_aLengthTwoBelowFourGibibytesReachesTheBackend() throws IOException {
+        assertForwardedLength("4294967294");
+    }
+
+    private void assertForwardedLength(String length) throws IOException {
+        Attempt a = attempt(p -> p.bodyLimit(5368709120L), length);
+        assertTrue(a.backendHead, a.backendHead.contains("\r\ncontent-length: " + length + "\r\n"));
+    }
+
+    // CON-BUILD-023 AC-4, FR-PROXY-023 AC-4: the whole declared length is copied, not its low 32 bits, which are 1 here:
+    // the backend gets every byte the client sends before it stops
+    @Test(timeout = 30000)
+    public void con_BUILD_023_AC4_aDeclaredLengthBeyondIntIsNotCutShort() throws Exception {
+        try (ServerSocket server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))) {
+            FutureTask<Integer> received = new FutureTask<>(() -> {
+                try (Socket s = server.accept()) {
+                    s.setSoTimeout(3000);
+                    InputStream in = new BufferedInputStream(s.getInputStream());
+                    readHead(in);
+                    int count = 0;
+                    try {
+                        while (in.read() >= 0) {
+                            count++;
+                        }
+                    } catch (SocketTimeoutException e) {
+                        // the proxy stopped early and waits for the response
+                    }
+                    return count;
+                }
+            });
+            Thread backend = new Thread(received, "counting-backend");
+            backend.setDaemon(true);
+            backend.start();
+            mount(Proxy.to("http://127.0.0.1:" + server.getLocalPort()).bodyLimit(5368709120L));
+
+            adapter.send(request("POST", "Content-Length", "4294967297").body(randomBytes(32768, 31)));
+
+            assertEquals(32768, (int) received.get(10, TimeUnit.SECONDS));
+        }
+    }
+
+    // FR-PROXY-023 AC-3: a mount without bodyLimit is under the app's rawBodyLimit, 1048576 bytes by default: that
+    // length is forwarded and one byte more is answered 413 before the backend is connected
+    @Test(timeout = 30000)
+    public void fr_PROXY_023_AC3_anUnsetBodyLimitUsesTheDefaultRawBodyLimit() throws IOException {
+        byte[] body = randomBytes(1048576, 23);
+        assertArrayEquals(body, forward(request("POST", "Content-Length", "1048576").body(body)).body);
+    }
+
+    // FR-PROXY-023 AC-3: see above, one byte over the default
+    @Test(timeout = 30000)
+    public void fr_PROXY_023_AC3_oneByteOverTheDefaultRawBodyLimitAnswers413() throws IOException {
+        assertRefusedWithoutConnecting(p -> p, "1048577");
+    }
+
+    /** A POST declaring {@code contentLength} gets 413 and the backend sees no connection. */
+    private void assertRefusedWithoutConnecting(UnaryOperator<Proxy> option, String contentLength)
+            throws IOException {
+        Attempt a = attempt(option, contentLength);
+        assertEquals("status", 413, a.status);
+        assertEquals("backend connections", 0, a.backendConnections);
+    }
+
+    /** What the client was answered, how often the proxy connected to its backend and the request head it sent. */
+    private static final class Attempt {
+        final int status;
+        final int backendConnections;
+        final String backendHead;
+
+        Attempt(int status, int backendConnections, String backendHead) {
+            this.status = status;
+            this.backendConnections = backendConnections;
+            this.backendHead = backendHead;
+        }
+    }
+
+    /**
+     * Sends a POST that declares {@code contentLength} through a mount with {@code option}. Its body is only longer
+     * than the proxy's output buffer, so that a request head written before it reaches the backend.
+     */
+    private Attempt attempt(UnaryOperator<Proxy> option, String contentLength) throws IOException {
+        List<String> steps = Collections.synchronizedList(new ArrayList<>());
+        int status;
+        String firstHead;
+        try (AcceptRecordingBackend backend = new AcceptRecordingBackend(steps)) {
+            mount(option.apply(Proxy.to(backend.url())));
+
+            status = adapter.send(request("POST", "Content-Length", contentLength)
+                    .body(randomBytes(32768, 29))).status();
+
+            // connections are served in order, so once this one was answered an earlier one would be recorded too
+            try (Socket sentinel = new Socket("127.0.0.1", URI.create(backend.url()).getPort())) {
+                sentinel.setSoTimeout(10000);
+                sentinel.getOutputStream().write("GET / HTTP/1.1\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1));
+                readToEnd(sentinel.getInputStream());
+            }
+            firstHead = backend.heads.get(0);
+        }
+        return new Attempt(status, steps.size() - 1, firstHead); // without the sentinel
     }
 
     // ---- AC-8 ----
@@ -731,6 +870,8 @@ public class ProxyRequestBodyTest {
      * a chunked or Content-Length body (or none) and answers 200 ok.
      */
     private static final class AcceptRecordingBackend implements Closeable {
+        /** The request heads in lower case, one per connection. */
+        final List<String> heads = Collections.synchronizedList(new ArrayList<>());
         private final ServerSocket server;
         private final Thread acceptor;
 
@@ -743,6 +884,7 @@ public class ProxyRequestBodyTest {
                         s.setSoTimeout(10000);
                         InputStream in = s.getInputStream();
                         String head = readHead(in).toLowerCase(Locale.ROOT);
+                        heads.add(head);
                         if (head.contains("\r\ntransfer-encoding: chunked")) {
                             while (true) {
                                 int size = Integer.parseInt(readLine(in).trim(), 16);
@@ -941,10 +1083,12 @@ public class ProxyRequestBodyTest {
     }
 
     /**
-     * The child JVM of the 1 GiB test: a TinyHttpd app with the proxy at /api and {@code .bodyLimit(1 GiB)}, a sink
-     * backend that decodes and checksums the body without keeping it, and a client that generates the body on the
-     * fly. Prints {@code FORWARDED <bytes> <crc>} and exits 0 when the backend saw every byte the client sent.
-     * Arguments: {@code chunked} or {@code length}, then the body size in bytes.
+     * The child JVM of the large-body tests: a TinyHttpd app with the proxy at /api, a sink backend that decodes and
+     * checksums the body without keeping it, and a client that generates the body on the fly. Prints the framing line
+     * the backend received after {@code BACKEND }, then {@code FORWARDED <bytes> <crc>} and exits 0 when the backend
+     * saw every byte the client sent. Arguments: {@code chunked} or {@code length}; the body size in bytes; {@code
+     * mount} for a limit set with {@code .bodyLimit(n)}, {@code mount-1h} for the same with a total timeout of an hour,
+     * or {@code app} for one set with {@code app.rawBodyLimit(n)} on a mount without options; the limit n.
      */
     public static final class HugeBodyMain {
 
@@ -953,13 +1097,29 @@ public class ProxyRequestBodyTest {
         public static void main(String[] args) throws Exception {
             boolean chunked = args[0].equals("chunked");
             long total = Long.parseLong(args[1]);
+            String limitedBy = args[2];
+            long limit = Long.parseLong(args[3]);
             ServerSocket sinkServer = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
             Thread sink = new Thread(() -> sinkOne(sinkServer), "sink-backend");
             sink.setDaemon(true);
             sink.start();
             RestApp g = RestApp.builder().httpAdapter(new TinyHttpdAdapter()).jsonCodec(new StubJsonCodec())
                     .logger(new RecordingLogger()).build();
-            g.use("/api", Proxy.to("http://127.0.0.1:" + sinkServer.getLocalPort()).bodyLimit(GIB));
+            Proxy proxy = Proxy.to("http://127.0.0.1:" + sinkServer.getLocalPort());
+            switch (limitedBy) {
+                case "app":
+                    g.rawBodyLimit(limit);
+                    break;
+                case "mount":
+                    proxy = proxy.bodyLimit(limit);
+                    break;
+                case "mount-1h":
+                    proxy = proxy.bodyLimit(limit).totalTimeout(1, TimeUnit.HOURS);
+                    break;
+                default:
+                    throw new IllegalArgumentException(limitedBy);
+            }
+            g.use("/api", proxy);
             int port = g.listen(0).port();
             CRC32 sent = new CRC32();
             String response;
@@ -1016,6 +1176,11 @@ public class ProxyRequestBodyTest {
                 s.setSoTimeout(120000);
                 InputStream in = new BufferedInputStream(s.getInputStream(), 65536);
                 String head = readHead(in).toLowerCase(Locale.ROOT);
+                for (String line : head.split("\r\n")) {
+                    if (line.startsWith("content-length:") || line.startsWith("transfer-encoding:")) {
+                        System.out.println("BACKEND " + line);
+                    }
+                }
                 CRC32 crc = new CRC32();
                 long count = 0;
                 byte[] b = new byte[65536];

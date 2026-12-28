@@ -1,0 +1,66 @@
+{
+  "wave": "wave-10",
+  "round": 4,
+  "verifier": "loop-p-wave-10-r4",
+  "head": "7db43930341f867807dcf8fc99310d992725fcf4",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "REL-STATIC-001 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave10R4Test.java::lateReadFailureClosesOnce",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Test gap. Mutant: remove the `if (!closed.compareAndSet(false, true)) return;` guard from FileResponder.OwnedSource.OwnedStream.close(). A read that throws an Error in an answer started after the handler returned is then closed by runTransfer and again by the finally of FileResponder.send, so stream and source close twice. Scratch test expects [open(0), read, stream.close, source.close] and is red under the mutant. With mutants LP-1 and LP-2 applied together, all 3346 other tests of :NaruServe-api:test passed (3348 completed, 2 failed: only the two scratch tests), as did the selected ContentSource, Precondition, Response, Stream and Static tests of NaruServe-tinyhttpd and the selected ContentSource, adapter, async and stream tests of NaruServe-servlet.",
+      "note": "The code at HEAD is correct (scratch test green). REL_STATIC_001_AC3_aFailingReadAbortsAndClosesOnce runs only the copy after an in-handler call, where the Error does not pass through send. Missing case: the same failures, at least the Error, for res.file called from another thread after the handler returned."
+    },
+    {
+      "id": "LP-2",
+      "cites": "PRD-26",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave10R4Test.java::failingCommitClosesOnce",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Test gap. Mutant: remove the two abort(e) calls in the catch blocks around ex.commit in DefaultResponse.startBody. An exchange whose commit throws a RuntimeException then leaves the response COMMITTED and neither the opened stream nor the source is closed. Scratch test expects one exchange abort and [open(0), stream.close, source.close] and is red under the mutant. With mutants LP-1 and LP-2 applied together, all 3346 other tests of :NaruServe-api:test passed (3348 completed, 2 failed: only the two scratch tests), as did the selected ContentSource, Precondition, Response, Stream and Static tests of NaruServe-tinyhttpd and the selected ContentSource, adapter, async and stream tests of NaruServe-servlet.",
+      "note": "The code at HEAD is correct (scratch test green, in the handler and late, RuntimeException and Error). No numbered criterion names a failing commit; it falls under 'every outcome' of the REL-STATIC-001 requirement text and the error case of PRD-26. In TinyHttpd a commit failure after its claim also aborts the exchange itself, so the gap concerns the core contract."
+    },
+    {
+      "id": "LP-3",
+      "cites": "REL-STATIC-001 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave10R4Test.java::allFileHeadersOfTheAppGo",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "All five headers set by the app are gone from the 500, with and without an answering onError. Mutants keeping Last-Modified, Accept-Ranges or Content-Range are caught by FileResourceResolverTest."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-STATIC-012 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave10R4Test.java::indexAndSpaAnswer412",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Directory index and SPA fallback answer 412 with the ETag of the 200, GET and HEAD."
+    },
+    {
+      "id": "LP-5",
+      "cites": "REL-STATIC-001 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave10R4Test.java::refusedAfterAnotherSourceClosesOnlyTheSecond",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A second source on a streaming response is refused and closed; the first is sent whole and closed once."
+    },
+    {
+      "id": "LP-6",
+      "cites": "REL-STATIC-001 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave10R4Test.java::lateAnswerAfterHandlerFailureOrBodyless",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "HEAD answered after the handler returned."
+    }
+  ],
+  "summary": {
+    "tests_written": 6,
+    "kept": 2
+  }
+}

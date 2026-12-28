@@ -1,0 +1,92 @@
+{
+  "wave": "wave-5",
+  "round": 1,
+  "verifier": "loop-p-wave-5-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/LpWave5MutationTest.java::defaultBuildNoticesAnIntNarrowing",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: all 97 default-build tests pass although the length is narrowed to int",
+      "note": "Test gap, not a defect of the shipped code. ProxyLargeBodyLongRunningTest checks with real bytes that an upload of 4294967297 declared bytes arrives with the same Content-Length and all bytes; no default-build test checks that arithmetic. Mutants applied together: RequestBodyCopier.copyLength 'for (int left = (int) length; ...)' and Proxy.bodyFraming 'Integer.toString((int) declaredFraming)'. The whole :NaruServe-proxy:test task was also BUILD SUCCESSFUL with both. fr_PROXY_023_AC7_declaredLengthOfExactlyARaisedLimitReachesTheBackend only counts the connection. A cheap check exists: copyLength with a source and sink that only count (LP-3 test, under 1 s, red on the mutant), plus an assertion on the Content-Length line the backend receives."
+    },
+    {
+      "id": "LP-2",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave5MutationTest.java::defaultBuildNoticesAnIntNarrowing",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: all 43 default-build tests pass although the length is narrowed to int",
+      "note": "Test gap, not a defect of the shipped code. LargeBodyLongRunningTest reads undeclared bodies under bodyStream(1099511627776) with read(byte[]); the default-build boundary tests (nextReadAfter) use only skip() and the single-byte read(), and the bulk reads at 1 TiB declare Content-Length 4096. Mutant: LimitedInputStream.read(byte[],int,int) 'Math.min(len, (int) room)', which makes a bulk read of an undeclared body under a 1 TiB limit return 0 for ever. With it, the :NaruServe-api:test classes (run in two parts) and :NaruServe-tinyhttpd:test were BUILD SUCCESSFUL. LP-4 is red on the mutant."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-PROXY-023 AC-4",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/LpWave5Test.java::copyLengthBeyondInt",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "copyLength moves exactly 2^31, 2^32, 2^32+1 and 5 GiB, counted and discarded."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-HTTP-038 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave5Test.java::bulkReadsAtEveryBoundary",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Bulk reads, exact limit, limit+1 and declared, around Integer.MAX_VALUE, 4 GiB and 1 TiB."
+    },
+    {
+      "id": "LP-5",
+      "cites": "IR-APP-010 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave5Test.java::inMemoryReadersStayBounded",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "With raw and multipart limits at 1 TiB, JSON, form and multipart text bodies over 1 MiB still answer 413 and UploadFile.bytes() refuses 9 MiB. First run was red through a fault of the test (its stub codec cannot decode); corrected, then green."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-HTTP-038 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave5Test.java::declaredLengths",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "1 TiB accepted, 1 TiB+1 and Long.MAX_VALUE 413, for bodyStream; 1 TiB and 1 TiB+1 for multipart; negative, overflowing and malformed values stay under the byte limit."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-HTTP-038 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave5Test.java::socketLengths",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Raw socket: 1 TiB 200, 1 TiB+1 413, negative, 19-digit and conflicting lengths 400, absurd chunk sizes 400."
+    },
+    {
+      "id": "LP-8",
+      "cites": "PRD-17",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave5Test.java::bigBodiesOnJetty",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: 4294967297 bytes declared and chunked read to the end; limit 4294967297 enforced; 5 GiB+1 declared answers 413."
+    },
+    {
+      "id": "LP-9",
+      "cites": "PRD-17",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/LpWave5Test.java::responsesBeyondFourGib",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Backend responses of 4294967297 bytes, declared and in one chunk, relayed completely."
+    }
+  ],
+  "summary": {
+    "tests_written": 9,
+    "kept": 2
+  }
+}

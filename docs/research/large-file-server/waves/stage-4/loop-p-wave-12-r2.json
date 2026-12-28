@@ -1,0 +1,48 @@
+{
+  "wave": "wave-12",
+  "round": 2,
+  "verifier": "loop-p-wave-12-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-HTTP-040 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::sendThenThrow",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION DefaultResponse.deliver: `if (startStreaming(out)) {` -> `if (startStreaming(out) && handlerDone) {` (a paced or reported send waits for the handler to return, as stream does). Ran with this change, all executed (not UP-TO-DATE), all green, BUILD SUCCESSFUL: :NaruServe-api:test *Transfer*, HttpApiSurfaceTest, HttpApiKotlinTest, CallbackMatrixKotlinTest; :NaruServe-tinyhttpd:test TransferSocketTest; :NaruServe-proxy:test ProxyTransferTest; :NaruServe-servlet:test TransferServletTest. No other test sets throttle or onProgress, so no other test reaches the changed behaviour. With the change the probe is red: LpProbeTest > sendThenThrow FAILED, AssertionError at line 35 (body size with settings is not the 20000 bytes sent without them).",
+      "note": "Kind (b): missing test; the product is green on the probe. A handler that calls res.throttle(..).onProgress(..).send(20000 bytes) and then throws must still give the whole answer with one finish and no abort, as without settings. No existing test looks at the body before the handler returns or lets a handler fail after a paced send."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-HTTP-040 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::longerSource, rangeWithOnlyAListener",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION DefaultResponse.runTransfer: `(int) meter.chunk(wanted)` -> `(int) meter.chunk(buf.length)`. Ran with this change, all executed (not UP-TO-DATE), all green, BUILD SUCCESSFUL: :NaruServe-api:test *Transfer*, HttpApiSurfaceTest, HttpApiKotlinTest, CallbackMatrixKotlinTest; :NaruServe-tinyhttpd:test TransferSocketTest; :NaruServe-proxy:test ProxyTransferTest; :NaruServe-servlet:test TransferServletTest. No other test sets throttle or onProgress, so no other test reaches the changed behaviour. With the change the probes are red: LpProbeTest > longerSource FAILED (AssertionError line 51) and rangeWithOnlyAListener FAILED (AssertionError line 62): more than the 1000 bytes of the committed length are written.",
+      "note": "Kind (b): missing test; the product is green on the probes. With only a listener TransferMeter.chunk does not cap at the length, so relay(20000 byte source, 1000) and Range: bytes=100-1099 on a ContentSource send bytes past the length. Existing range and length tests set a rate as well, and the listener-only test uses a source of unknown length. A listener alone must not change the body bytes (Requirement: neither shall change the bytes)."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-HTTP-040 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::emptyReadOfAChunkedBody",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION DefaultRequest.RawBodyStream.read(byte[],int,int): `} else if (n < 0) {` before ended() -> `} else {`. Ran with this change, all executed (not UP-TO-DATE), all green, BUILD SUCCESSFUL: :NaruServe-api:test *Transfer*, HttpApiSurfaceTest, HttpApiKotlinTest, CallbackMatrixKotlinTest; :NaruServe-tinyhttpd:test TransferSocketTest; :NaruServe-proxy:test ProxyTransferTest; :NaruServe-servlet:test TransferServletTest. No other test sets throttle or onProgress, so no other test reaches the changed behaviour. With the change the probe is red: LpProbeTest > emptyReadOfAChunkedBody FAILED, AssertionError at line 79 (the 300 ms wait is missing).",
+      "note": "Kind (b): missing test; the product is green on the probe. On a chunked body a read of length 0 returns 0, which then counts as the end: the listener gets its last call at 0/-1 and the rest of the body is neither limited nor reported. The existing zero-length read test uses a declared length only."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-HTTP-040 AC-10",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpProbeTest.java::bodyExactlyAtLimitChunked",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A paced chunked body of exactly the limit is read whole and reported 7000/-1."
+    }
+  ],
+  "summary": {
+    "tests_written": 5,
+    "kept": 3,
+    "mutants_not_counted": "About 80 mutants were run on the transfer tests. Other survivors were not counted: equivalent (startStreaming result ignored in deliver, chunk after the end, onProgress null check that TransferSettings repeats, SYSTEM wait replaced by a busy loop); killed by another class (startStreaming without its state check: ContentSourceCloseTest); outside the criteria of this wave or contrived (last call on an early close of a chunked body, settings dropped for framework error answers of the retained path or by status, released not checked after a wait)."
+  }
+}

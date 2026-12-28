@@ -1,8 +1,11 @@
 package com.snoworca.naruserve
 
 import com.snoworca.naruserve.routing.RouterPolicy
+import com.snoworca.naruserve.testing.InMemoryHttpAdapter
+import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest
 import com.snoworca.naruserve.testing.TestApp
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.lang.reflect.Proxy
@@ -251,5 +254,81 @@ class HttpApiKotlinTest {
         }
         assertTrue(t.send("GET", "/abort").abnormallyClosed())
         assertEquals(1, runs.get())
+    }
+
+    // IR-HTTP-017 AC-11: null is accepted only for etag, whose position HttpApiSurfaceTest pins as the one @Nullable
+    // parameter of the two overloads
+    @Test
+    fun `IR-HTTP-017 AC-11 Kotlin route lambdas call both checkPreconditions overloads`() {
+        val file = File.createTempFile("preconditions", ".txt")
+        try {
+            val t = TestApp.create()
+            t.app().put("/new") { req, res ->
+                req.checkPreconditions(null, -1L)
+                res.send("created")
+            }
+            t.app().put("/tag") { req, res ->
+                req.checkPreconditions("\"a\"", 0L)
+                res.send("updated")
+            }
+            t.app().put("/file") { req, res ->
+                req.checkPreconditions(file)
+                res.send("replaced")
+            }
+            assertEquals("created", t.send("PUT", "/new", "If-None-Match", "*").text())
+            assertEquals(412, t.send("PUT", "/new", "If-Match", "*").status())
+            assertEquals("updated", t.send("PUT", "/tag", "If-Match", "\"a\"").text())
+            assertEquals(412, t.send("PUT", "/tag", "If-Match", "\"b\"").status())
+            assertEquals("replaced", t.send("PUT", "/file", "If-Match", "*").text())
+            assertEquals(412, t.send("PUT", "/file", "If-None-Match", "*").status())
+        } finally {
+            file.delete()
+        }
+    }
+
+    // close() is not overridden; the typed values and the String? of etag() show no platform type
+    @Test
+    fun `IR-HTTP-016 AC-8 Kotlin implements ContentSource and sends it from route lambdas`() {
+        class TextSource(private val text: ByteArray) : ContentSource {
+            override fun length(): Long = text.size.toLong()
+            override fun lastModified(): Long = 1700000000123L
+            override fun etag(): String? = "\"k\""
+            override fun open(offset: Long): InputStream =
+                ByteArrayInputStream(text, offset.toInt(), text.size - offset.toInt())
+        }
+        val source: ContentSource = TextSource("hello".toByteArray())
+        source.close()
+        val t = TestApp.create()
+        t.app().get("/file") { _, res -> res.file(source, "text/plain") }
+        t.app().get("/download") { _, res -> res.download(source, "a.txt") }
+        val file = t.send("GET", "/file")
+        assertEquals(200, file.status())
+        assertEquals("hello", file.text())
+        assertEquals("text/plain", file.header("Content-Type"))
+        val download = t.send("GET", "/download")
+        assertEquals("hello", download.text())
+        assertEquals("attachment; filename=\"a.txt\"", download.header("Content-Disposition"))
+    }
+
+    // the typed receivers show that the calls chain without a platform type, a DSL or `!!`
+    @Test
+    fun `IR-HTTP-018 AC-11 Kotlin route lambdas set throttle and onProgress on req and res`() {
+        val adapter = InMemoryHttpAdapter()
+        val t = TestApp.create(adapter)
+        var last = 0L
+        t.app().get("/down") { _, res ->
+            val paced: Response = res.throttle(1048576L).onProgress { transferred, total -> last = transferred }
+            paced.send("hello")
+        }
+        var taken = 0L
+        t.app().post("/up") { req, res ->
+            val paced: Request = req.throttle(1048576L).onProgress { transferred, total -> taken = transferred }
+            res.send(paced.bodyStream().readBytes())
+        }
+        assertEquals("hello", t.send("GET", "/down").text())
+        assertEquals(5L, last) // FR-HTTP-040 AC-1
+        val up = ClientRequest.of("POST", "/up").header("Content-Length", "6").body("upload".toByteArray())
+        assertEquals("upload", adapter.send(up).text())
+        assertEquals(6L, taken)
     }
 }

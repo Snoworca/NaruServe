@@ -1,0 +1,148 @@
+{
+ "kept": [],
+ "dropped": [
+  {
+   "axis": "2 round 1 fixes",
+   "note": "Resolved, no finding. Unchanged code: OK (24 tests). Mutant 1 (unknown-time check removed) now fails IR_HTTP_017_AC4 and FR_HTTP_039_AC8; mutant 2 (If-Unmodified-Since evaluated for a missing file) now fails IR_HTTP_017_AC8_missingFileIsNoResource. The Request Javadoc now says 'a symbolic link to an existing file', which matches the behaviour observed in round 1."
+  },
+  {
+   "axis": "4 File handling",
+   "note": "Carried over from round 1, unchanged: A file whose modification time is exactly -1 ms is treated as having an unknown time, so If-Unmodified-Since is ignored (observed 204). Practically irrelevant."
+  },
+  {
+   "axis": "4 errors",
+   "note": "Carried over from round 1, unchanged: A path with a NUL character gives 500 (IOException from getCanonicalPath), the same as res.file. The IOException -> 500 branch has no test (a mutant to 412 survives); no criterion covers it."
+  },
+  {
+   "axis": "4 races",
+   "note": "Carried over from round 1, unchanged: By reading only: a file deleted between the check and length()/lastModified() in stat() yields tag \"0-0\" for an existing resource instead of a missing one. Not reproduced."
+  },
+  {
+   "axis": "3 entity-tag list",
+   "note": "Carried over from round 1, unchanged: By reading only: after a malformed member, reading resumes after the next comma even inside broken quotes, so `\"x y, *, z\"` acts as `*`. Documented in the class comment, and the client could send * itself."
+  },
+  {
+   "axis": "3 entity-tag list",
+   "note": "Carried over from round 1, unchanged: No test separates resuming after the comma from the member start from resuming after its end (`\"x,\"a\"` without a space): the mutant survives. No criterion fixes this malformed case."
+  },
+  {
+   "axis": "3 changed file answers",
+   "note": "Carried over from round 1, unchanged: 3,000,000 random If-None-Match values against HEAD's noneMatch: 20 differences; those printed (all 20) have * between commas inside a quoted tag, old 304 and new 200, which AC-9 requires. The note 'AC-9 changes no File answer' in the SRS is thus not literally true for such values."
+  },
+  {
+   "axis": "3 running time",
+   "note": "Carried over from round 1, unchanged: No finding: hostile lists of 100k, 200k and 400k characters in nine shapes stay under 2 ms and grow about linearly."
+  },
+  {
+   "axis": "2 test strength",
+   "note": "Carried over from round 1, unchanged: No test covers If-Unmodified-Since for a directory or link (mutants on file.lastModified() survive); no criterion covers it."
+  }
+ ],
+ "ac_coverage": [
+  {
+   "ac": "FR-HTTP-039 AC-1",
+   "verdict": "ok",
+   "note": "strong comparison; weak mutants killed"
+  },
+  {
+   "ac": "FR-HTTP-039 AC-2",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "FR-HTTP-039 AC-3",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "FR-HTTP-039 AC-4",
+   "verdict": "ok",
+   "note": "first-line-only mutant killed"
+  },
+  {
+   "ac": "FR-HTTP-039 AC-5",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "FR-HTTP-039 AC-6",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "FR-HTTP-039 AC-7",
+   "verdict": "ok",
+   "note": "> and millisecond mutants killed"
+  },
+  {
+   "ac": "FR-HTTP-039 AC-8",
+   "verdict": "ok",
+   "note": "unknown time proved with a 1965 date; mutant 1 killed"
+  },
+  {
+   "ac": "FR-HTTP-039 AC-9",
+   "verdict": "ok",
+   "note": "checked through FileResponder too"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-1",
+   "verdict": "ok",
+   "note": "MinimalRequest is unchanged"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-2",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "IR-HTTP-017 AC-3",
+   "verdict": "ok",
+   "note": "If-Unmodified-Since asserted with a 1965 date"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-4",
+   "verdict": "ok",
+   "note": "mutant 1 killed"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-5",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "IR-HTTP-017 AC-6",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "IR-HTTP-017 AC-7",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "IR-HTTP-017 AC-8",
+   "verdict": "ok",
+   "note": "mutant 2 killed"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-9",
+   "verdict": "ok",
+   "note": ""
+  },
+  {
+   "ac": "IR-HTTP-017 AC-10",
+   "verdict": "ok",
+   "note": "method() mutant killed"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-11",
+   "verdict": "ok",
+   "note": "Kotlin calls run; @Nullable position pinned"
+  },
+  {
+   "ac": "IR-HTTP-017 AC-12",
+   "verdict": "ok",
+   "note": "validation-after-headers mutant killed for lastModified"
+  }
+ ]
+}

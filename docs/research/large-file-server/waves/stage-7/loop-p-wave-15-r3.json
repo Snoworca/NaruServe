@@ -1,0 +1,96 @@
+{
+ "wave": "wave-15",
+ "round": 3,
+ "verifier": "loop-p-wave-15-r3",
+ "rows": [
+  {
+   "id": "LP-1",
+   "cites": "OPS-REL-018 AC-5",
+   "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/LpR3SlowTest.java::OPS_REL_018_AC5_slowBodiesGet408",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Scratch test. JSON, form, multipart, raw (read and skip) and proxied bodies, with Content-Length and chunked, trickled at about 25 B/s: all 12 get 408 at da6938b. At bd89368 the same test is red: all stay open except the two read with skip. The minBodyRate note is right."
+  },
+  {
+   "id": "LP-2",
+   "cites": "OPS-REL-018 AC-5",
+   "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/LpR3SlowTest.java::OPS_REL_018_AC5_otherChanges",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Scratch test. If-Match and If-Unmodified-Since 412, If-None-Match \"a,*,b\" 200, res.file and res.download of a missing file on a started response IllegalStateException, second app AdapterInUseException with the first still answering, PROPFIND behind auth 401. At bd89368: 200, 200, 304, HttpException for file and IllegalStateException for download, IllegalStateException with the first app refusing connections, 500. The notes describe both versions correctly."
+  },
+  {
+   "id": "LP-3",
+   "cites": "OPS-REL-018 AC-5",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR3ServletTest.java::OPS_REL_018_AC5_servletChanges",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Scratch test over Jetty. App 404 behind a flushed 200 head is cut without body (inside and after the handler), an unanswered request that times out gets 500, a late response that fails is cut, and a container async timeout of 1 s ends a late response still being sent (the Timeouts bullet of servlet.md, AC-7). At bd89368 these end as whole 200 responses, the unanswered one as an empty 200."
+  },
+  {
+   "id": "LP-4",
+   "cites": "OPS-REL-019 AC-9",
+   "test": "src/test/java/com/snoworca/naruserve/docs/ReleaseReadinessTest.java::OPS_REL_019_AC9_everyAddedMethodIsADefaultMethod",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "public-api-0.12.0.txt recomputed with PublicApi from the classes built at bd89368: 1555 entries, no difference either way. The additions at da6938b are all named in the notes."
+  },
+  {
+   "id": "LP-5",
+   "cites": "OPS-REL-019 AC-12",
+   "test": "src/test/java/com/snoworca/naruserve/docs/ReleaseReadinessTest.java",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Category (c). Java 8 runtime, version 0.13.0, OPS-REL-018 and 019 verified with eight run rows, and two added publication requirements (one verified, one planned): ReleaseNotesDocsTest 17, ReleaseReadinessTest 8, LargeFileFeaturesServletTest 6, StartKotlinTest 5, 0 failures. LargeFileFeaturesServletTest and ReleaseReadinessTest also passed 6 forced reruns, two at a time."
+  },
+  {
+   "id": "LP-6",
+   "cites": "OPS-REL-018 AC-4",
+   "test": "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Mutation: slf4j-api added as implementation dependency of NaruServe-servlet. Caught, 3 tests red."
+  },
+  {
+   "id": "LP-7",
+   "cites": "OPS-REL-018 AC-5",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartFailureCleanupTest.java",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Mutations, all caught: UploadFile.save keeps a non-empty partial destination (5 tests red); MAX_ENGINE_READ 8192 (ThrottleSocketTest red); no cut of a 4xx/500 behind a flushed head (ServletAbortConnectionTest red)."
+  },
+  {
+   "id": "LP-8",
+   "cites": "OPS-REL-018 AC-5",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/CookieCsrfMethodsTest.java",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Mutation that survived this class (6 tests ran, 0 failed): Auth.isSafeMethod also exempts TRACE. Not counted: browsers cannot send TRACE from a page, so no real client shows it. The other auth test classes were not run with this mutation."
+  },
+  {
+   "id": "LP-9",
+   "cites": "OPS-REL-018 AC-5",
+   "test": "review only, no test written",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Not counted. Read in the diff, not run: the 401 message hints at API keys only when the Authorization value starts with nk_ after its scheme, where 0.12.0 hinted for any value that contained nk_ (e64fa3e). Message text of a request that is refused in both versions."
+  }
+ ],
+ "summary": {
+  "tests_written": 3,
+  "kept": 0
+ },
+ "notes": [
+  "All runs used -PtinyHttpdFromMaven=true, as the brief asks; the composite build with the TinyHttpd checkout was not run.",
+  "Private information: no key, password or mail address found in the added lines. The orchestration files under docs/research/large-file-server/waves/stage-7 hold absolute local paths with the OS user name; files of the repository already did so at bd89368."
+ ]
+}

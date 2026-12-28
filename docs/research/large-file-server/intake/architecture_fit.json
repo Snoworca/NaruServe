@@ -1,0 +1,327 @@
+{
+ "rules": [
+  {
+   "rule": "TinyHttpd types stay inside NaruServe-tinyhttpd. TlsConfig in one public constructor is the only exception #67 needs; it goes nowhere else.",
+   "source": "docs/spec/06.engine-adapter.srs.md:1266",
+   "issues": [
+    67
+   ]
+  },
+  {
+   "rule": "TinyHttpd is declared only by NaruServe-tinyhttpd and reaches no other module's compile classpath. If tinyhttpd-core becomes api, NaruServe (implementation :NaruServe-tinyhttpd) receives it at compile time, so the rule and checkDependencyRules must change together.",
+   "source": "docs/spec/02.build.srs.md:664",
+   "issues": [
+    67
+   ]
+  },
+  {
+   "rule": "Core has no TLS configuration API (user exclusion PRD-3); it may only learn the scheme from the adapter.",
+   "source": "docs/prd/2026-12-27.large-file-server.prd.md:67",
+   "issues": [
+    67
+   ]
+  },
+  {
+   "rule": "The HttpAdapter SPI grows only by new types and default methods; HttpAdapterSpiTest pins the list.",
+   "source": "docs/spec/04.http-core.srs.md:3842",
+   "issues": [
+    67,
+    69,
+    73
+   ]
+  },
+  {
+   "rule": "SPI signatures use only java.*, com.snoworca.naruserve and org.jspecify types.",
+   "source": "docs/spec/04.http-core.srs.md:378",
+   "issues": [
+    67,
+    69,
+    73
+   ]
+  },
+  {
+   "rule": "TinyHttpd checkout is read-only and pinned at 3.1.1 (e73cd5d); gaps become deferred issues.",
+   "source": "docs/spec/02.build.srs.md:739",
+   "issues": [
+    67,
+    68,
+    73
+   ]
+  },
+  {
+   "rule": "NaruServe-api main classes reference no android.*, servlet, Gson, TinyHttpd or kotlin type.",
+   "source": "docs/spec/02.build.srs.md:1220",
+   "issues": [
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73
+   ]
+  },
+  {
+   "rule": "Public Core types use no Optional, java.util.function, java.util.stream or java.nio.file. CompletableFuture and java.net.http are also banned (CLAUDE.md:11).",
+   "source": "docs/spec/04.http-core.srs.md:2501",
+   "issues": [
+    68,
+    69,
+    72,
+    73
+   ]
+  },
+  {
+   "rule": "API 21 animal-sniffer runs on every Android-bound module; Java 8 bytecode.",
+   "source": "docs/spec/02.build.srs.md:941",
+   "issues": [
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73
+   ]
+  },
+  {
+   "rule": "Module direction: adapters and add-ons depend on NaruServe-api; NaruServe-api depends on nothing; NaruServe-proxy depends on NaruServe-api only.",
+   "source": "docs/spec/02.build.srs.md:1556",
+   "issues": [
+    67,
+    68
+   ]
+  },
+  {
+   "rule": "NaruServe-proxy references no internal or spi package, so it cannot share the raw-limit constant through internal.",
+   "source": "docs/spec/02.build.srs.md:1640",
+   "issues": [
+    68
+   ]
+  },
+  {
+   "rule": "Nullability annotations are compileOnly jspecify; packages are @NullMarked; no @NonNull in the public API.",
+   "source": "docs/spec/02.build.srs.md:877",
+   "issues": [
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73
+   ]
+  },
+  {
+   "rule": "No Kotlin hard keyword as a public method name (in, is, object, fun, when, val, var).",
+   "source": "docs/spec/13.kotlin-compatibility.srs.md:161",
+   "issues": [
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73
+   ]
+  },
+  {
+   "rule": "Every callback is a @FunctionalInterface with one abstract method that takes a Kotlin lambda.",
+   "source": "docs/spec/13.kotlin-compatibility.srs.md:259",
+   "issues": [
+    69,
+    73
+   ]
+  },
+  {
+   "rule": "New Request and Response methods are default methods that throw UnsupportedOperationException, overridden by the Default classes; exact method sets and nullable positions are pinned.",
+   "source": "docs/spec/04.http-core.srs.md:5044",
+   "issues": [
+    69,
+    72,
+    73
+   ]
+  },
+  {
+   "rule": "Kotlin compile-and-run test for every public API change (T11).",
+   "source": "CLAUDE.md:40",
+   "issues": [
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73
+   ]
+  },
+  {
+   "rule": "Auth ships no database store or JDBC driver; persistence is SPI-only. Basic adds no store.",
+   "source": "docs/spec/20.auth-identity-and-grants.srs.md:2593",
+   "issues": [
+    71
+   ]
+  },
+  {
+   "rule": "utils.auth uses only Core public API and the JDK, never com.snoworca.naruserve.internal.",
+   "source": "docs/spec/17.auth.srs.md:136",
+   "issues": [
+    71
+   ]
+  },
+  {
+   "rule": "User-implemented auth interfaces gain only default methods; Forwarding classes override each.",
+   "source": "docs/spec/17.auth.srs.md:488",
+   "issues": [
+    71
+   ]
+  },
+  {
+   "rule": "Every network I/O, upload and stream needs a size, time and connection bound; DoS defence comes before convenience. Unlimited sizes stay refused.",
+   "source": "object.md:35",
+   "issues": [
+    68,
+    70,
+    73
+   ]
+  },
+  {
+   "rule": "TLS/WSS is considered per adapter. Android 5 TLS provider and certificate problems are tested separately; plain-text servers are not called safe.",
+   "source": "object.md:863",
+   "issues": [
+    67
+   ]
+  },
+  {
+   "rule": "Real API 21 TLS/WSS certificates, cipher suites and browser interoperability are listed as undecided (§20.3).",
+   "source": "object.md:1199",
+   "issues": [
+    67
+   ]
+  },
+  {
+   "rule": "ResourceResolver (open, length, etag, modified) is the planned SPI for SAF and content:// sources.",
+   "source": "object.md:522",
+   "issues": [
+    69
+   ]
+  },
+  {
+   "rule": "Several ranges are ignored with a full 200, never a false 416.",
+   "source": "object.md:517",
+   "issues": [
+    69,
+    72
+   ]
+  },
+  {
+   "rule": "A weak ETag is never used as proof of strong equality; matches the strong comparison of If-Match.",
+   "source": "object.md:518",
+   "issues": [
+    69,
+    72
+   ]
+  },
+  {
+   "rule": "Upload defaults stay conservative; larger values are explicit settings.",
+   "source": "object.md:364",
+   "issues": [
+    70
+   ]
+  },
+  {
+   "rule": "Cookie-based APIs need a CSRF policy from middleware; Basic resent by a browser has the same exposure.",
+   "source": "object.md:861",
+   "issues": [
+    71
+   ]
+  },
+  {
+   "rule": "Tokens and passwords never reach logs.",
+   "source": "object.md:864",
+   "issues": [
+    71
+   ]
+  },
+  {
+   "rule": "The root build.gradle is the only build file for modules.",
+   "source": "CLAUDE.md:21",
+   "issues": [
+    67
+   ]
+  },
+  {
+   "rule": "docs/api changes with the API: Korean and English pages, Express counterpart, Java and Kotlin examples that compile.",
+   "source": "CLAUDE.md:27",
+   "issues": [
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73
+   ]
+  }
+ ],
+ "scope_per_issue": {
+  "67": [
+   "ENGINE",
+   "BUILD",
+   "DX",
+   "HTTP",
+   "AUTH",
+   "REL"
+  ],
+  "68": [
+   "HTTP",
+   "APP",
+   "PROXY",
+   "DX"
+  ],
+  "69": [
+   "STATIC",
+   "HTTP"
+  ],
+  "70": [
+   "MULTIPART"
+  ],
+  "71": [
+   "FLOW",
+   "APIKEY",
+   "AUTH"
+  ],
+  "72": [
+   "STATIC",
+   "HTTP"
+  ],
+  "73": [
+   "HTTP",
+   "ENGINE"
+  ]
+ },
+ "scope_notes": {
+  "67": "TLS constructor, isSecure, WSS and SSE over TLS: ENGINE. Dependency scope: BUILD. URL and start line: DX. Scheme default method on the SPI: HTTP. Refusal text: AUTH. Post-v1 wording: REL.",
+  "68": "Raw maximum: HTTP and APP. bodyLimit: PROXY. Guides: DX.",
+  "69": "Source type and response behaviour: STATIC. Response surface pin: HTTP.",
+  "70": "MULTIPART only.",
+  "71": "Basic path option, reading and CSRF: FLOW. Key presentation and owner check: APIKEY. Builder validation, describe, docs: AUTH.",
+  "72": "Precondition evaluation and helper behaviour: STATIC. Request/Response surface pin, if any: HTTP.",
+  "73": "Rate limit and progress: HTTP. Socket conformance with minBodyRate, write timeout and stop: ENGINE."
+ },
+ "new_scope_needed": false,
+ "risks": [
+  "#67: RestApp.start() is the only path that logs a start line and it cannot take an adapter. The https start-log criterion needs a decision (FR-DX-012 AC-1 or FR-DX-014 AC-2 changes).",
+  "#67: the naruserve artifact has naruserve-tinyhttpd in runtime scope, so TLS users must add naruserve-tinyhttpd as a compile dependency.",
+  "#67: no API 21 device run exists. State TLS on Android 5 as untested rather than supported.",
+  "#68: LimitedInputStream.byteLimit and JsonBodyReader.MAX_LIMIT serve JSON, form and raw limits. Raising the shared constant would raise jsonLimit and formLimit.",
+  "#68: the issue cites FR-PROXY-008 for the bodyLimit maximum; FR-PROXY-002 owns it.",
+  "#68/#70: PRD asks to align the multipart maximum with the raw maximum; both must be decided before either requirement is written.",
+  "#69: a new source type beside ResourceResolver would leave two overlapping public abstractions. ResourceResolver opens by path only and has no open-at-position.",
+  "#69/#72: both edit FileResponder and share requirements FR-STATIC-009 and FR-STATIC-010; run them in sequence.",
+  "#69/#72/#73: all three may add Response methods and edit the same HttpApiSurfaceTest set.",
+  "#71: CSRF for Basic, the Basic+cookie rule, the challenge form, WebSocket upgrades and paths covering the auth mount are undecided and each touches a security requirement.",
+  "#73: a throttled transfer holds a worker (64 by default), so slow transfers can exhaust the pool.",
+  "#73: write timeout covers one socket write, so waits must sit between writes; the servlet container's own timeouts are outside NaruServe control."
+ ]
+}

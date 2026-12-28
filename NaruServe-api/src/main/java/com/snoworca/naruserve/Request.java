@@ -1,5 +1,6 @@
 package com.snoworca.naruserve;
 
+import java.io.File;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 // @req FR-COOKIE-002
 // @req IR-MULTIPART-002
 // @req IR-HTTP-013
+// @req IR-HTTP-018
 public interface Request {
 
     /** Legacy enum representation; extended wire tokens use methodToken() and throw here rather than inventing a Method. */
@@ -166,12 +168,39 @@ public interface Request {
     }
 
     /**
-     * As {@link #bodyStream()} with {@code maxBytes} as the limit for this call instead of the app's raw body limit.
-     * The default throws {@link UnsupportedOperationException} so request fakes still compile.
+     * As {@link #bodyStream()} with {@code maxBytes} as the limit for this call instead of the app's raw body limit,
+     * {@code 1..1099511627776} (1 TiB); a value outside throws {@link IllegalArgumentException}. The default
+     * throws {@link UnsupportedOperationException} so request fakes still compile.
      */
     // @req IR-HTTP-013
+    // @req FR-HTTP-038
     default InputStream bodyStream(long maxBytes) {
         throw new UnsupportedOperationException(getClass().getName() + " has no body stream");
+    }
+
+    /**
+     * Limits the reads of {@link #bodyStream()} and {@link #bodyStream(long)} to {@code bytesPerSecond}, 1 to
+     * 1099511627776 (1 TiB); returns this request. Without a call there is no limit, and a repeated call replaces the
+     * earlier rate. A {@code Proxy} mount reads its upload through {@code bodyStream}; the JSON, form and multipart
+     * readers are never limited. A rate outside the range throws {@link IllegalArgumentException}, and a call after
+     * {@code bodyStream} throws {@link IllegalStateException}. The default throws
+     * {@link UnsupportedOperationException} so request fakes still compile.
+     */
+    // @req IR-HTTP-018
+    default Request throttle(long bytesPerSecond) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no transfer throttle");
+    }
+
+    /**
+     * Reports the bytes that {@link #bodyStream()} or {@link #bodyStream(long)} delivers to {@code listener}, and once
+     * more when the body was read to its end; returns this request. It covers what {@link #throttle} covers, and a
+     * repeated call replaces the earlier listener. A null listener throws {@link NullPointerException}, and a call
+     * after {@code bodyStream} throws {@link IllegalStateException}. The default throws
+     * {@link UnsupportedOperationException} so request fakes still compile.
+     */
+    // @req IR-HTTP-018
+    default Request onProgress(ProgressListener listener) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no progress listener");
     }
 
     /**
@@ -202,6 +231,35 @@ public interface Request {
     // @req IR-HTTP-013
     default boolean isFromTrustedProxy() {
         throw new UnsupportedOperationException(getClass().getName() + " has no proxy trust setting");
+    }
+
+    /**
+     * Refuses a lost update: evaluates {@code If-Match}, or without it {@code If-Unmodified-Since}, and for a method
+     * other than GET and HEAD then {@code If-None-Match}, against the current validators of the resource. Returns
+     * normally when they hold or are absent and throws {@link HttpException} 412 when they fail; call it before the
+     * body is read or anything is written. It checks this moment only, so the app holds its own lock around the call
+     * and the write.
+     *
+     * <p>{@code etag} is the quoted entity tag ({@code "\"v1\""}, or {@code W/"..."}), null when unknown;
+     * {@code lastModified} is in epoch milliseconds, -1 when unknown. {@code checkPreconditions(null, -1)} means that
+     * the resource does not exist. Another {@code etag} or a smaller {@code lastModified} throws
+     * {@link IllegalArgumentException}. The default throws {@link UnsupportedOperationException} so request fakes
+     * still compile.
+     */
+    // @req IR-HTTP-017 AC-1
+    default void checkPreconditions(@Nullable String etag, long lastModified) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no precondition check");
+    }
+
+    /**
+     * As {@link #checkPreconditions(String, long)} with the {@code ETag} and modification time that
+     * {@code res.file(file)} sends; a missing file is a resource that does not exist. Something that exists but that
+     * {@code res.file} refuses, such as a directory or a symbolic link to an existing file, is a resource without a
+     * known entity tag. The default throws {@link UnsupportedOperationException} so request fakes still compile.
+     */
+    // @req IR-HTTP-017 AC-1
+    default void checkPreconditions(File file) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no precondition check");
     }
 
     /** The service registered under {@code type}: {@code application().get(type)}. */

@@ -1,0 +1,83 @@
+{
+  "wave": "wave-13",
+  "round": 7,
+  "verifier": "loop-p-wave-13-r7",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "PERF-HTTP-001 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpProbeTest.java::twoReadersKeepTheBound",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: asked of the exchange input [1, 999] (limit at 1 byte per second: 1). Red in 2 of 2 runs.",
+      "note": "Precondition: two threads read the same bodyStream at once, which no criterion excludes but which the class comment of TransferThrottle ('One thread transfers') does not foresee. While thread A waits (monitor released in the timed wait), thread B enters TransferThrottle.await; ThrottleWaits.enter returns `!ended && waiting.add(throttle)`, and add is false because A's throttle is already in the set. await takes that false for a shutdown and sets released = true, so the limit is gone for the rest of the transfer: B asked the exchange input for 999 bytes at 1 byte per second. Suggested fix: let enter answer false only when ended; leave of the first thread must then not drop the throttle while the second still waits. Test: hold=true, POST of 1000 bytes, handler does req.throttle(1).bodyStream(), read(byte[100]) twice; once held, another thread calls read(byte[1000]) on the same stream; assert max(source.asked.sizes) <= 1."
+    },
+    {
+      "id": "LP-2",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpProbeTest.java::shutdownTwice",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "two concurrent shutdown calls during a wait; the body is delivered whole"
+    },
+    {
+      "id": "LP-3",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpProbeTest.java::race",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "3000 rounds of 4 throttles starting and waiting on the real clock while ThrottleWaits.end runs; no lost wake-up"
+    },
+    {
+      "id": "LP-4",
+      "cites": "PERF-HTTP-001 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeSocketTest.java::buffers",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "six parallel real-socket uploads of 5.5 MiB at 1 MiB/s, read() and buffers 1, 7, 1460, 8192, 1 MiB: 1.016 to 1.018 of the rate, exact last count and total, calls at least 200 ms apart"
+    },
+    {
+      "id": "LP-5",
+      "cites": "PERF-HTTP-001 AC-3",
+      "test": "mutations of TransferThrottle; TransferThrottleTest + TransferProgressTest (46 tests ran)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "survivors: lateness factor 2, no decay of lateness, initial lateness 1, notify for notifyAll",
+      "note": "not counted: they only change how often a wait is repeated, or are equivalent with one waiting thread; no criterion forbids them"
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-HTTP-041 AC-8",
+      "test": "mutations of TransferMeter, TransferProgress, DefaultResponse, DefaultRequest; TransferThrottleTest + TransferProgressTest (46 tests ran), then the *Transfer*/BodyStream classes (127 tests ran)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "survivors: `completed &&` dropped before pace.finish(); ensureOpen() after the wait dropped; broke() moved behind release() in abort(); chunk() without left(); running = copying ? meter : null; !handlerDone dropped in startBody",
+      "note": "not counted: equivalent (the silent and aborted flags do the same, or the caller already bounds the length) or differing only while abort() still runs; !handlerDone is not a line of this wave. The last three were run against the 46 unit tests only, except !handlerDone (also the 127)"
+    },
+    {
+      "id": "LP-7",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "mutations of ThrottleWaits, TransferSettings, DefaultRestApp, Dispatcher, HttpExecution; TransferThrottleTest + TransferProgressTest (46 tests ran)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "every behaviour-changing mutation of the wave's lines turned a test red or hung the run"
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-ENGINE-003 AC-5",
+      "test": "MAX_ENGINE_READ 4096 -> 8192; ThrottleSocketTest + LimitsSocketTest (23 tests ran)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "killed by FR_ENGINE_003_AC5_aLargeReadBufferDoesNotSwitchTheRateGuardOff and REL_HTTP_001_AC4_aDripFedUploadIsStillAnswered408; unmutated baseline green"
+    }
+  ],
+  "summary": {
+    "tests_written": 4,
+    "kept": 1
+  }
+}

@@ -15,6 +15,7 @@ import com.snoworca.naruserve.spi.ServerSettings;
 import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.testing.SettingsCapturingAdapter;
 import com.snoworca.naruserve.testing.StubJsonCodec;
+import com.snoworca.naruserve.testing.TestSupport;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -33,6 +34,7 @@ public class AppStarterTest {
     /** Records the order of binds and hook registrations. */
     static final class Adapter extends SettingsCapturingAdapter {
         final List<String> events;
+        volatile long stopMillis = -1;
 
         Adapter(List<String> events) {
             this.events = events;
@@ -42,6 +44,11 @@ public class AppStarterTest {
         public void bind(ServerSettings s, ExchangeHandler h) {
             events.add("bind");
             super.bind(s, h);
+        }
+
+        @Override
+        public void stop(long timeout, TimeUnit unit) {
+            stopMillis = unit.toMillis(timeout);
         }
     }
 
@@ -273,6 +280,52 @@ public class AppStarterTest {
         app.shutdown(1, TimeUnit.SECONDS);
     }
 
+    // FR-DX-016 AC-4; FR-DX-012 AC-6: an Error and an undeclared checked exception end the app too
+    @Test
+    public void FR_DX_016_AC4_anyThrowableOfTheLambdaTerminatesTheAppAndIsRethrown() {
+        for (Throwable failure : new Throwable[] {new AssertionError("error"), new IOException("checked")}) {
+            RestApp app = app();
+            try {
+                AppStarter.start(app, 0, a -> TestSupport.<RuntimeException>raise(failure), JVM, hooks);
+                fail("lambda failure swallowed");
+            } catch (Throwable e) {
+                assertSame(failure, e);
+            }
+            assertEquals(AppState.TERMINATED, app.state());
+        }
+        assertEquals(Collections.emptyList(), events);
+    }
+
+    // FR-DX-016 AC-4: listen, then the start line, then the hook
+    @Test
+    public void FR_DX_016_AC4_theStartLineIsWrittenAfterBindAndBeforeTheHook() {
+        RecordingLogger ordered = new RecordingLogger() {
+            @Override
+            public void info(String message) {
+                events.add("line");
+            }
+        };
+        ServerHandle h = AppStarter.start(app().logger(ordered), 0, a -> { }, JVM, hooks);
+        assertEquals(Arrays.asList("bind", "line", "hook"), events);
+        h.shutdown(1, TimeUnit.SECONDS);
+    }
+
+    // FR-DX-016 AC-4; FR-DX-014 AC-5: the app ends after listen returned but before its hook is registered
+    @Test
+    public void FR_DX_016_AC4_anAppThatEndsBeforeItsHookIsRegisteredLeavesNoHook() {
+        RestApp app = app();
+        app.logger(new RecordingLogger() {
+            @Override
+            public void info(String message) {
+                app.shutdown(1, TimeUnit.SECONDS);
+            }
+        });
+        ServerHandle h = AppStarter.start(app, 0, a -> { }, JVM, hooks);
+        assertEquals(AppState.TERMINATED, h.state());
+        assertEquals(Arrays.asList("bind", "hook"), events);
+        assertEquals(Collections.emptyList(), hooks.registered);
+    }
+
     // FR-DX-014 AC-1
     @Test
     public void FR_DX_014_AC1_oneStartLineForLoopbackWithTheJvmHint() {
@@ -353,7 +406,83 @@ public class AppStarterTest {
             }
         }
         assertEquals(Arrays.asList("Stopping (grace 5s)"), stopping);
+        long grace = adapter.stopMillis;
+        assertTrue("the adapter gets the 5 s grace: " + grace, grace > 3000 && grace <= 5000);
         assertEquals("the hook removed itself", 0, hooks.registered.size());
+    }
+
+    // FR-DX-012 AC-3: the server runs, so a logger that fails on the start line does not fail the start
+    @Test
+    public void FR_DX_012_AC3_aLoggerThatThrowsOnTheStartLineDoesNotFailTheStart() {
+        RecordingLogger failing = new RecordingLogger() {
+            @Override
+            public void info(String message) {
+                throw new IllegalStateException("disk full");
+            }
+        };
+        ServerHandle h = AppStarter.start(app().logger(failing), 0, a -> { }, JVM, hooks);
+        assertEquals(AppState.RUNNING, h.state());
+        assertEquals(1, hooks.registered.size());
+        h.shutdown(1, TimeUnit.SECONDS);
+    }
+
+    // FR-DX-014 AC-3: a logger that fails on the stopping line does not keep the hook from stopping the app
+    @Test
+    public void FR_DX_014_AC3_aLoggerThatThrowsOnTheStoppingLineDoesNotKeepTheAppRunning() {
+        RecordingLogger failing = new RecordingLogger() {
+            @Override
+            public void info(String message) {
+                if (message.startsWith("Stopping")) {
+                    throw new IllegalStateException("disk full");
+                }
+            }
+        };
+        ServerHandle h = AppStarter.start(app().logger(failing), 0, a -> { }, JVM, hooks);
+        hooks.registered.get(0).run();
+        assertEquals(AppState.TERMINATED, h.state());
+    }
+
+    /** {@code app} whose method {@code name} answers with {@code answer} instead. */
+    private static RestApp overriding(RestApp app, String name, java.util.concurrent.Callable<Object> answer) {
+        return (RestApp) java.lang.reflect.Proxy.newProxyInstance(JVM, new Class<?>[] {RestApp.class}, (p, m, args) -> {
+            if (m.getName().equals(name)) {
+                return answer.call();
+            }
+            try {
+                return m.invoke(app, args);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                throw e.getCause();
+            }
+        });
+    }
+
+    // FR-DX-014 AC-5: an app already stopping when its hook is registered may have run its onStop, so the hook goes too
+    @Test
+    public void FR_DX_014_AC5_anAppThatIsStoppingWhenItsHookIsRegisteredLeavesNoHook() {
+        RestApp app = app();
+        AppStarter.start(overriding(app, "state", () -> AppState.STOPPING), 0, a -> { }, JVM, hooks);
+        assertEquals(Arrays.asList("bind", "hook"), events);
+        assertEquals(Collections.emptyList(), hooks.registered);
+        app.shutdown(1, TimeUnit.SECONDS);
+    }
+
+    // FR-DX-012 AC-6: the caller gets the failure of the lambda, not the one of the clean-up after it
+    @Test
+    public void FR_DX_012_AC6_aFailingShutdownDoesNotHideTheFailureOfTheLambda() {
+        IllegalStateException failure = new IllegalStateException("lambda");
+        IllegalStateException cleanUp = new IllegalStateException("clean-up");
+        RestApp app = overriding(app(), "shutdown", () -> {
+            throw cleanUp;
+        });
+        try {
+            AppStarter.start(app, 0, a -> {
+                throw failure;
+            }, JVM, hooks);
+            fail("lambda failure swallowed");
+        } catch (IllegalStateException e) {
+            assertSame(failure, e);
+            assertEquals(Arrays.asList(cleanUp), Arrays.asList(e.getSuppressed()));
+        }
     }
 
     // FR-DX-014 AC-6
@@ -468,5 +597,116 @@ public class AppStarterTest {
             }
         }
         assertEquals(0, hooks.registered.size());
+    }
+
+    /** An adapter that reports {@code secure}, as a TLS or a plain engine does; port 0 is bound as 8080. */
+    private static SettingsCapturingAdapter reporting(boolean secure) {
+        return new SettingsCapturingAdapter() {
+            @Override
+            public boolean isSecure() {
+                return secure;
+            }
+        };
+    }
+
+    private static RestApp reportingApp(boolean secure, String bindAddress, RecordingLogger logger) {
+        return RestApp.builder().httpAdapter(reporting(secure)).jsonCodec(new StubJsonCodec()).logger(logger).build()
+                .server(o -> o.bindAddress(bindAddress));
+    }
+
+    /** The url() of the handles of listen(0) and of start(0) for each bind address, with {@code scheme}. */
+    private void assertUrls(boolean secure, String scheme) {
+        String[][] forms = {{"127.0.0.1", "127.0.0.1"}, {"0.0.0.0", "localhost"}, {"::", "localhost"},
+                {"::0", "localhost"}, {"0:0:0:0:0:0:0:0", "localhost"}, {"192.168.0.7", "192.168.0.7"},
+                {"myphone.local", "myphone.local"}, {"::1", "[::1]"}, {"fe80::1%en0", "[fe80::1%25en0]"},
+                {"FE80::1%vEth0", "[fe80::1%25vEth0]"}, {"FD00::A", "[fd00::a]"}, {"MyPhone.local", "MyPhone.local"},
+                {"[fe80::1%vEth0]", "[fe80::1%25vEth0]"}};
+        for (String[] form : forms) {
+            String expected = scheme + form[1] + ":8080";
+            ServerHandle listened = reportingApp(secure, form[0], new RecordingLogger()).listen(0);
+            assertEquals("listen on " + form[0], expected, listened.url());
+            listened.shutdown(1, TimeUnit.SECONDS);
+            ServerHandle started = AppStarter.start(reportingApp(secure, form[0], new RecordingLogger()), 0, a -> { },
+                    JVM, hooks);
+            assertEquals("start on " + form[0], expected, started.url());
+            started.shutdown(1, TimeUnit.SECONDS);
+        }
+        RestApp untouched = RestApp.builder().httpAdapter(reporting(secure)).jsonCodec(new StubJsonCodec())
+                .logger(new RecordingLogger()).build();
+        assertEquals("the default bind", scheme + "127.0.0.1:8080", untouched.listen(0).url());
+        untouched.shutdown(1, TimeUnit.SECONDS);
+    }
+
+    // FR-DX-015 AC-1
+    @Test
+    public void FR_DX_015_AC1_aSecureAdapterGivesHttpsUrlsForEveryBindForm() {
+        assertUrls(true, "https://");
+    }
+
+    // FR-DX-015 AC-2
+    @Test
+    public void FR_DX_015_AC2_aPlainAdapterKeepsHttpUrlsForEveryBindForm() {
+        assertUrls(false, "http://");
+    }
+
+    /** The start line of an app on {@code bindAddress}, asserted to be the only INFO line. */
+    private String startLine(boolean secure, String bindAddress, ClassLoader detect) {
+        RecordingLogger logger = new RecordingLogger();
+        ServerHandle h = AppStarter.start(reportingApp(secure, bindAddress, logger), 0, a -> { }, detect, hooks);
+        List<String> info = logger.info();
+        h.shutdown(1, TimeUnit.SECONDS);
+        assertEquals(info.toString(), 1, info.size());
+        return info.get(0);
+    }
+
+    private void assertStartLines(boolean secure, String scheme) {
+        String open = ":8080 - open " + scheme + "localhost:8080 or " + scheme + "<this-device-ip>:8080";
+        String local = ":8080 (this device only)";
+        String[][] lines = {{"127.0.0.1", scheme + "127.0.0.1" + local}, {"127.0.0.2", scheme + "127.0.0.2" + local},
+                {"::1", scheme + "[::1]" + local}, {"localhost", scheme + "localhost" + local},
+                {"[::1]", scheme + "[::1]" + local}, {"LOCALHOST", scheme + "LOCALHOST" + local},
+                {"0:0:0:0:0:0:0:1", scheme + "[0:0:0:0:0:0:0:1]" + local},
+                {"0.0.0.0", scheme + "0.0.0.0" + open}, {"::", scheme + "[::]" + open},
+                {"::0", scheme + "[::0]" + open}, {"0:0:0:0:0:0:0:0", scheme + "[0:0:0:0:0:0:0:0]" + open},
+                {"10.0.0.5", scheme + "10.0.0.5:8080"}};
+        ClassLoader android = androidLike();
+        for (String[] line : lines) {
+            String expected = "Listening on " + line[1];
+            assertEquals(expected + ". Press Ctrl+C to stop.", startLine(secure, line[0], JVM));
+            assertEquals(expected, startLine(secure, line[0], android));
+        }
+    }
+
+    // FR-DX-015 AC-4
+    @Test
+    public void FR_DX_015_AC4_theStartLineOfASecureAdapterNamesOnlyHttpsUrls() {
+        assertStartLines(true, "https://");
+        assertFalse(startLine(true, "0.0.0.0", JVM).contains("http://"));
+    }
+
+    // FR-DX-015 AC-5
+    @Test
+    public void FR_DX_015_AC5_theStartLineOfAPlainAdapterKeepsItsHttpUrls() {
+        assertStartLines(false, "http://");
+    }
+
+    // FR-DX-015 AC-1: an adapter that fails to answer isSecure() ends the start like any other start failure
+    @Test
+    public void FR_DX_015_AC1_aFailingIsSecureEndsTheAppInsteadOfLeavingItBound() {
+        IllegalStateException boom = new IllegalStateException("no answer");
+        SettingsCapturingAdapter failing = new SettingsCapturingAdapter() {
+            @Override
+            public boolean isSecure() {
+                throw boom;
+            }
+        };
+        RestApp app = RestApp.builder().httpAdapter(failing).jsonCodec(new StubJsonCodec()).logger(log).build();
+        try {
+            app.listen(0);
+            fail("the failure was swallowed");
+        } catch (IllegalStateException e) {
+            assertSame(boom, e);
+        }
+        assertEquals(AppState.TERMINATED, app.state());
     }
 }

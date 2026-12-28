@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "2026-12-27.NaruServe.large-file-server",
+  "run_contract": "docs/research/large-file-server/00.run-contract.md@sha256:d999920b7055943574541a98477f5a824fd471ca409b90b47bab58d0b5e69a43",
+  "position": {
+    "wave": 15,
+    "stage": 7,
+    "phase": "final-verify"
+  },
+  "next_action": {
+    "verb": "final-verify",
+    "args": {
+      "base": "bd89368cb265ec2c405c52ed0d4e0707dc381014"
+    },
+    "preconditions": [
+      "P-DESIGN-FROZEN",
+      "P-WAVE-ISSUES-CLOSED"
+    ]
+  },
+  "frozen": {
+    "engine": "kiwi-orchestrator",
+    "work_root": "docs/research/large-file-server/",
+    "journal": "kiwi/waves.jsonl",
+    "run_root": {
+      "git_toplevel": "/Users/beom/work/git/NaruServe",
+      "mcp_workspace_root": "/Users/beom/work/git/NaruServe"
+    },
+    "isolation_profile": "worktree-parallel",
+    "proof_strength": "strong",
+    "base_branch": "main",
+    "integration_branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/integration",
+    "integration_base_sha": "bd89368cb265ec2c405c52ed0d4e0707dc381014",
+    "lane_lock": {},
+    "regression_baseline": {
+      "command": "./gradlew -PtinyHttpdFromMaven=true build",
+      "head_sha": "bd89368cb265ec2c405c52ed0d4e0707dc381014",
+      "failing_tests": []
+    },
+    "route": {
+      "rung": "R-ORCH",
+      "lock": "docs/research/large-file-server/routing/route.lock.json@sha256:27040ec7144e9137de80442fcacaa84c8d081e1b256cacbb94cb78440f380e33",
+      "probe_digest": "sha256:57210e1e82bcfd321d9998912cc41cd428678069d4930e627c20e18601d21a9f"
+    }
+  },
+  "done": [
+    {
+      "key": "preflight-isolation",
+      "proof": {
+        "kind": "digest",
+        "ref": "docs/research/large-file-server/isolation.json@sha256:38ff22c33f2d0358d85bd84fcad284161381921295ab65e69613b76b6c7f5a20"
+      }
+    },
+    {
+      "key": "integration-created",
+      "proof": {
+        "kind": "git-ref",
+        "ref": "kiwi/orch/2026-12-27.NaruServe.large-file-server/integration@bd89368cb265ec2c405c52ed0d4e0707dc381014"
+      }
+    },
+    {
+      "key": "stage-1-closed",
+      "proof": {
+        "kind": "git-trailer",
+        "ref": "e7fea8f776d0004fc0db170edfaf676c3ee69f69 Orch-Run=2026-12-27.NaruServe.large-file-server Orch-Verb=promote-requirements"
+      }
+    },
+    {
+      "key": "stage-2-closed",
+      "proof": {
+        "kind": "git-trailer",
+        "ref": "3c1cedc Orch-Run=2026-12-27.NaruServe.large-file-server Orch-Verb=promote-requirements"
+      }
+    },
+    {
+      "key": "stage-3-closed",
+      "proof": {
+        "kind": "git-trailer",
+        "ref": "10255919750eaf9d435c9c701c288faacc6e3553 Orch-Run=2026-12-27.NaruServe.large-file-server Orch-Verb=promote-requirements"
+      }
+    },
+    {
+      "key": "stage-4-closed",
+      "proof": {
+        "kind": "git-trailer",
+        "ref": "7d3dee0b9509d2dd5f0f86610be6458e5e29bb45 Orch-Run=2026-12-27.NaruServe.large-file-server Orch-Verb=promote-requirements"
+      }
+    },
+    {
+      "key": "stage-5-closed",
+      "proof": {
+        "kind": "git-trailer",
+        "ref": "795204a5439ae5f1afb933ef81fdc27a232e6a97 Orch-Run=2026-12-27.NaruServe.large-file-server Orch-Verb=promote-requirements"
+      }
+    },
+    {
+      "key": "stage-6-closed",
+      "proof": {
+        "kind": "git-trailer",
+        "ref": "e3a8d41af49f972a6ccc606d6e7110a9031cd320 Orch-Run=2026-12-27.NaruServe.large-file-server Orch-Verb=promote-requirements"
+      }
+    },
+    {
+      "key": "stage-7-closed",
+      "proof": {
+        "kind": "git-trailer",
+        "ref": "ad9e4056d23b48c5e840fe3fea9d96c35bb29011 Orch-Run=2026-12-27.NaruServe.large-file-server Orch-Verb=promote-requirements"
+      }
+    }
+  ],
+  "open": [],
+  "blocked_on": null,
+  "invariant_digest": "sha256:3b46bd3f070ffd0c8ac622568150a6fabb7ce3d3a96920a14281e5c6a26f5e73",
+  "written_at": "2026-12-28T15:53:38.805Z"
+}

@@ -1,0 +1,14 @@
+== original
+BUILD SUCCESSFUL in 9s
+== mutant unknown-time
+> Task :NaruServe-api:test FAILED
+CheckPreconditionsTest > IR_HTTP_017_AC4_oneMissingValidatorStillMeansAnExistingResource FAILED
+PreconditionsTest > FR_HTTP_039_AC8_onlyAReadableDateAndAKnownTimeAreCompared FAILED
+BUILD FAILED in 1s
+== mutant missing-file
+> Task :NaruServe-api:test FAILED
+CheckPreconditionsTest > IR_HTTP_017_AC8_missingFileIsNoResource FAILED
+BUILD FAILED in 1s
+restored
+== restored
+BUILD SUCCESSFUL in 1s

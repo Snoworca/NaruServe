@@ -1,5 +1,6 @@
 package com.snoworca.naruserve.tinyhttpd;
 
+import com.snoworca.naruserve.AdapterInUseException;
 import com.snoworca.naruserve.ConsoleLogger;
 import com.snoworca.naruserve.Logger;
 import com.snoworca.naruserve.spi.ExchangeHandler;
@@ -7,23 +8,27 @@ import com.snoworca.naruserve.spi.HttpAdapter;
 import com.snoworca.naruserve.spi.ServerSettings;
 import com.snoworca.tinyhttpd.ServerConfig;
 import com.snoworca.tinyhttpd.TinyHttpd;
+import com.snoworca.tinyhttpd.TlsConfig;
 import com.snoworca.tinyhttpd.RequestTargetPolicy;
 import com.snoworca.tinyhttpd.http.Handler;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The TinyHttpd {@link HttpAdapter}. Its core maps every TinyHttpd builder limit from the frozen
  * {@link ServerSettings}; exchanges and the file-transfer, event-stream and upgrade paths live in separate classes.
- * Binds {@code 127.0.0.1} unless configured otherwise and never configures TLS. TinyHttpd's errors after parsing
- * get the standard error JSON, its log goes to the app logger, and a non-daemon keeper thread holds the JVM from a
- * successful bind until the stop.
+ * Binds {@code 127.0.0.1} unless configured otherwise, on one port that serves plain HTTP or, with a
+ * {@link TlsConfig}, only TLS. TinyHttpd's errors after parsing get the standard error JSON, its log goes to the app
+ * logger, and a non-daemon keeper thread holds the JVM from a successful bind until the stop.
  */
 // @req FR-ENGINE-011
+// @req FR-ENGINE-015
+// @req FR-ENGINE-016
 // @req FR-ENGINE-002
 // @req FR-ENGINE-003
 // @req FR-ENGINE-004
@@ -33,6 +38,9 @@ public final class TinyHttpdAdapter implements HttpAdapter {
 
     /** How long {@link #release()} waits for TinyHttpd's threads to end. */
     private static final long RELEASE_MARGIN_MS = 1000;
+
+    /** The TLS configuration of the one listener; null serves plain HTTP. */
+    private final @Nullable TlsConfig tls;
 
     // All guarded by this; set together by a successful bind.
     private @Nullable TinyHttpd server;
@@ -51,7 +59,26 @@ public final class TinyHttpdAdapter implements HttpAdapter {
 
     void retire(TinyHttpdExchange exchange) { exchanges.remove(exchange); }
 
+    /** An adapter that serves plain HTTP. */
     public TinyHttpdAdapter() {
+        this.tls = null;
+    }
+
+    /**
+     * An adapter that serves HTTPS, WSS and SSE over TLS with {@code tls} on the port given to {@code listen(port)};
+     * plain HTTP on that port reaches no route. The app supplies the certificate and renews it.
+     */
+    // @req FR-ENGINE-015
+    public TinyHttpdAdapter(TlsConfig tls) {
+        this.tls = Objects.requireNonNull(tls, "tls");
+    }
+
+    /** True for an adapter built with a {@link TlsConfig}, also before bind and after stop. */
+    // @req FR-ENGINE-015
+    // @req IR-HTTP-015
+    @Override
+    public boolean isSecure() {
+        return tls != null;
     }
 
     /** Binds with the default settings and {@code host}/{@code port}; the core calls the settings overload. */
@@ -69,17 +96,18 @@ public final class TinyHttpdAdapter implements HttpAdapter {
      */
     // @req FR-ENGINE-002
     // @req FR-ENGINE-006
+    // @req FR-ENGINE-015
     // @req FR-SSE-003
     @Override
     public synchronized void bind(ServerSettings settings, ExchangeHandler handler) throws IOException {
         if (server != null) {
-            throw new IllegalStateException("this adapter is already bound");
+            throw new AdapterInUseException("this TinyHttpdAdapter is already bound; one adapter serves one app");
         }
         WorkerThreadFactory f = new WorkerThreadFactory(settings.logger());
         // The NaruServe SSE counter; TinyHttpd's own maxEventStreams counts only startEventStream, never called.
         TinyHttpdEventStream.Slots slots = new TinyHttpdEventStream.Slots(settings.maxSseStreams());
         TinyHttpd s = configure(settings, (req, res) -> TinyHttpdExchange.run(req, res, handler, slots, this))
-                .threadFactory(f).build();
+                .tls(tls).threadFactory(f).build();
         f.server(s);
         KeeperThread k = new KeeperThread();
         try {
@@ -97,7 +125,7 @@ public final class TinyHttpdAdapter implements HttpAdapter {
 
     /**
      * The TinyHttpd builder for {@code s}: port, explicit bind address, every limit, the Host allowlist, the JSON
-     * error handler and the log bridge.
+     * error handler and the log bridge. TLS is not part of it: {@code bind} adds it, so both kinds share one mapping.
      */
     // @req FR-ENGINE-002
     // @req FR-ENGINE-003

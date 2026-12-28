@@ -1,0 +1,245 @@
+{
+  "wave": "wave-9",
+  "round": 2,
+  "verifier": "loop-p-wave-9-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-MULTIPART-007 AC-11",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave9R2Test.java::danglingLinkAfterACanonicalPathCheck",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Java 1.8.0_504 (Zulu), org.junit.runner.JUnitCore: 'danglingLinkAfterACanonicalPathCheck java.lang.AssertionError: partial copy left at the target'. Stand-alone run on 1.8.0_504: without a previous getCanonicalPath() 'target exists=false link stays=true'; with one 'target exists=true link stays=false'. Same red result on Java 17.0.20.1 with -Dsun.io.useCanonCaches=true; green on Java 17 with its defaults.",
+      "note": "Product defect. DefaultUploadFile.deleteCreated resolves the link with getCanonicalFile(). Java 8 (the minimum JVM of the library) caches canonical paths for about 30 s. When the app called dest.getCanonicalPath()/getCanonicalFile() before save (the usual path traversal check), the cache still maps the dangling link to itself, so the link is deleted and the partial copy stays at its target. Test: create link -> missing target, call link.getCanonicalPath(), save(link) with a stream whose write writes one byte then throws; assert the target is absent and the link is still a symbolic link."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-MULTIPART-002 AC-1",
+      "test": "mutation: delete the line \"void transferTo(OutputStream target) throws IOException;\" from the UploadFile block of docs/api/multipart.md and docs/api/en/multipart.md; ./gradlew -PtinyHttpdFromMaven=true --continue :test",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "BUILD SUCCESSFUL in 49s for the complete root :test task with the mutation in place: no test notices it. Removing 'throws IOException' from bytes() in both blocks is also green (docs test classes).",
+      "note": "The criterion says the UploadFile code block matches IR-MULTIPART-002 AC-2. MultipartDocsTest checks that the two blocks are equal and holds five of the declarations; transferTo, bytes, inputStream, name and the throws clauses are not compared with the interface. The present blocks are correct; this is a test gap."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-MULTIPART-007 AC-11",
+      "test": "LpWave9R2Test::chainOfRelativeLinks",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Green on Java 8 and 17."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-MULTIPART-007 AC-7",
+      "test": "LpWave9R2Test::newFileThroughALinkedDirectory",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Green on Java 8 and 17."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-MULTIPART-007 AC-1",
+      "test": "MultipartLongRunningTest at 8e0c980, plus 7 length mutations",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Long-running test: 1 test, 0 failures, 27 s. Caught in the default build: spool size as int, addWithin as int, addWithin >=, bytes() size as int, LimitedInputStream count/declared length/room as int."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-MULTIPART-007 AC-2",
+      "test": "MultipartLongRunningTest at 8e0c980",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Heap assertion holds; checked by run, no mutation."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-MULTIPART-007 AC-3",
+      "test": "mutation: parts not released after a failure",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught by MultipartFailureCleanupTest."
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-MULTIPART-007 AC-4",
+      "test": "mutations: parts not released, discard without close",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught by MultipartFailureCleanupTest."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-MULTIPART-007 AC-5",
+      "test": "mutation: Content-Length not passed to the limit",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught by MultipartFailureCleanupTest and MultipartLimitsTest."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-MULTIPART-007 AC-6",
+      "test": "mutations: file recorded after open, stream recorded after flush, close failure loses the buffer, no close",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "All caught by MultipartFailureCleanupTest."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-MULTIPART-007 AC-7",
+      "test": "mutations: close failure swallowed, only non-empty files deleted, rename instead of copy",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "All caught. Clean-up only for IOException (not RuntimeException) is unnoticed, but the criterion names only IOException."
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-MULTIPART-007 AC-8",
+      "test": "mutations: existing destination deleted, isFile() instead of exists()",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught, the empty-directory destination included."
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-MULTIPART-007 AC-9",
+      "test": "mutations: content released on a failed save, release skipped while streams are open",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught."
+    },
+    {
+      "id": "LP-14",
+      "cites": "FR-MULTIPART-007 AC-10",
+      "test": "MultipartFailureCleanupTest::FR_MULTIPART_007_AC10_changedClassesAreJava8Bytecode",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Class version 52; the classes also ran on Java 8. The animal-sniffer task was not run separately; the sources use only java.io/java.util API."
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-MULTIPART-007 AC-11",
+      "test": "mutations: delete the given path instead of its target, no guard after a failed open",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught on Java 17."
+    },
+    {
+      "id": "LP-16",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "mutation: running count of copyPart masked with 0xffffffffL",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Unnoticed by the full api, tinyhttpd, proxy and servlet tests, but not a mistake a maintainer would plausibly make; the int form is caught and addWithin is tested around 4 GiB."
+    },
+    {
+      "id": "LP-17",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "mutations for the other three *LongRunningTest classes: LimitedInputStream count and declared length, DefaultResponse left and block size, RequestBodyCopier block size, all as int",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "All caught in the default build by RequestBodyStreamLimitsTest, ContentSourceRangeTest and ProxyRequestBodyTest."
+    },
+    {
+      "id": "LP-18",
+      "cites": "CON-BUILD-023 AC-3",
+      "test": "times of 4536 default-build tests (api, tinyhttpd, proxy, servlet)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Slowest 16.7 s; the only test that stores more than 4 GiB is MultipartLongRunningTest. Root and other modules were not timed."
+    },
+    {
+      "id": "LP-19",
+      "cites": "OPS-MULTIPART-002 AC-1",
+      "test": "mutation: English formLimit text says each field instead of the total of one request",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Unnoticed by the docs test classes. Wording is also verified by inspection and the present text is right. Same for removing \"inclusive\" from the range text."
+    },
+    {
+      "id": "LP-20",
+      "cites": "OPS-MULTIPART-002 AC-2",
+      "test": "inspection of defaults.md rows in both languages",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Rows state 1 TiB with 32 MiB and 64 MiB; pinned by MultipartDocsTest."
+    },
+    {
+      "id": "LP-21",
+      "cites": "OPS-MULTIPART-002 AC-3",
+      "test": "inspection, and mutation of the English copy sentence",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Text agrees with the code. A vaguer wording of the English copy sentence is unnoticed; inspection covers it."
+    },
+    {
+      "id": "LP-22",
+      "cites": "OPS-MULTIPART-002 AC-4",
+      "test": "mutation: no room for the overhead in the example",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught by MultipartDocsTest."
+    },
+    {
+      "id": "LP-23",
+      "cites": "OPS-MULTIPART-002 AC-5",
+      "test": "inspection of the bodyStream paragraph and its links",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Links and statement are right."
+    },
+    {
+      "id": "LP-24",
+      "cites": "OPS-MULTIPART-002 AC-6",
+      "test": "mutation: an existing dest is deleted too",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught by MultipartDocsTest."
+    },
+    {
+      "id": "LP-25",
+      "cites": "OPS-MULTIPART-002 AC-7",
+      "test": "mutation: Kotlin example with a property assignment",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught by MultipartDocsTest."
+    },
+    {
+      "id": "LP-26",
+      "cites": "OPS-MULTIPART-002 AC-1",
+      "test": "mutation: temp files kept when the client disconnects",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Caught by ServletMultipartDisconnectTest; shutdown mutations caught by SpoolCleanupTest."
+    }
+  ],
+  "summary": {
+    "tests_written": 3,
+    "kept": 2
+  }
+}

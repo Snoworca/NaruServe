@@ -1,0 +1,74 @@
+{
+  "wave": "wave-13",
+  "round": 2,
+  "verifier": "loop-p-wave-13-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "PERF-HTTP-001 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ThrottleSocketTest.java::PERF_HTTP_001_AC3_aRateBelowOneBufferPerSecondIsKeptToo (JVM under 'taskpolicy -b'); deterministic: NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave13R2Test.java::PERF_HTTP_001_AC3_measuredBackgroundTimer",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Kind (a). Unchanged code at 8edec13, real socket, macOS background process: 4 of 6 runs red: 874.0, 856.1, 881.0 and 877.2 of 1000.0. With the timedWait averages measured there (<=1 ms -> 26 ms, 3 -> 83, 12 -> 96, 25 -> 103, longer +85) the harness gives: response 0.820 of the rate at 100, 1000, 50000 and 81920 B/s and 0.853 at 100000 B/s, 0.889 at 5 B/s; the upload keeps 0.985-0.998 from 100 B/s on.",
+      "note": "A response chunk at up to 81920 B/s is the whole burst, so it waits until credit stands at its cap and the lateness of the wait is lost; 8edec13 repaired this for uploads only. The same TransferThrottle in chunks of half a burst kept 991-1002 of 1000 in the same background process, whole bursts 864-916. In a foreground process the test is green (964-981). TransferThrottle's lateness comment names background timers as handled."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-HTTP-041 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave13R2Test.java::FR_HTTP_041_AC2_theIntervalSurvivesAWrapOfTheClock",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Kind (b). Mutation TransferProgress.advanced: 'time.nanoTime() - calledAt >= INTERVAL_NANOS' -> 'time.nanoTime() >= calledAt + INTERVAL_NANOS'. New test (clock starts 300 ms before Long.MAX_VALUE) with it: expected [15000, 25000, 35000, 45000, 55000] but was [15000, 20000, 30000, 40000, 50000, 55000], calls 100 ms apart. Existing tests ran with it and stayed green: Gradle :NaruServe-api:test executed (18 classes, 230 tests, 0 failures; LP-2..LP-5 applied together), and each mutation alone TransferThrottleTest+TransferProgressTest+TransferCoverageTest+TransferApiTest+SseShutdownTest 'OK (73 tests)' and ThrottleSocketTest 'OK (13 tests)'.",
+      "note": "Green without the mutation. Low practical weight: needs a nanoTime near its overflow, which its contract allows."
+    },
+    {
+      "id": "LP-3",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave13R2Test.java::REL_HTTP_001_AC9_anUploadGoesOnWithoutTheLimitAfterTheShutdown",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Kind (b). Mutation TransferThrottle.awaitSome: 'return released ? wanted : Math.max(least, Math.min(wanted, (long) credit));' -> 'return Math.max(least, Math.min(wanted, (long) credit));'. New test with it: read sizes after the shutdown expected [1, 1, 998] but was 1000 times 1: the upload keeps the chunk limit of its throttle. Existing tests ran with it and stayed green: Gradle :NaruServe-api:test executed (18 classes, 230 tests, 0 failures; LP-2..LP-5 applied together), and each mutation alone TransferThrottleTest+TransferProgressTest+TransferCoverageTest+TransferApiTest+SseShutdownTest 'OK (73 tests)' and ThrottleSocketTest 'OK (13 tests)'. ThrottleServletTest 'OK (3 tests)'.",
+      "note": "Green without the mutation. For a response the existing test asserts whole chunks after the release; for an upload none does."
+    },
+    {
+      "id": "LP-4",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave13R2Test.java::REL_HTTP_001_AC9_aTransferThatDidNotWaitAtTheShutdownLosesItsLimitToo",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Kind (b). Mutation TransferThrottle.await: drop 'released = true;' in 'if (!waits.enter(this)) { released = true; return; }'. New test (shutdown ends the waits during a write) with it: write sizes expected [1, 1, 998] but was 1000 times 1. Existing tests ran with it and stayed green: Gradle :NaruServe-api:test executed (18 classes, 230 tests, 0 failures; LP-2..LP-5 applied together), and each mutation alone TransferThrottleTest+TransferProgressTest+TransferCoverageTest+TransferApiTest+SseShutdownTest 'OK (73 tests)' and ThrottleSocketTest 'OK (13 tests)'. ThrottleServletTest 'OK (3 tests)'.",
+      "note": "Green without the mutation. aThrottleMadeDuringTheShutdownDoesNotWait checks only the byte count and the waits."
+    },
+    {
+      "id": "LP-5",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave13R2Test.java::REL_HTTP_001_AC9_aShutdownAndAnEndingWaitDoNotBlockEachOther",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Kind (b). Mutation ThrottleWaits.end: the release loop moved inside 'synchronized (this) { ... }'. New test (the shutdown comes while a waiting thread holds its throttle and is about to leave) with it: 'deadlock: BLOCKED BLOCKED' - transfer and shutdown never end. Existing tests ran with it and stayed green: Gradle :NaruServe-api:test executed (18 classes, 230 tests, 0 failures; LP-2..LP-5 applied together), and each mutation alone TransferThrottleTest+TransferProgressTest+TransferCoverageTest+TransferApiTest+SseShutdownTest 'OK (73 tests)' and ThrottleSocketTest 'OK (13 tests)'. ThrottleServletTest 'OK (3 tests)'.",
+      "note": "Green without the mutation. The class comment states the lock order; no test guards it."
+    },
+    {
+      "id": "LP-6",
+      "cites": "PERF-HTTP-001 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave13R2Test.java::PERF_HTTP_001_AC3_timerPlus5ms, _timerPlus10ms, _timerTick, _measuredForegroundTimer",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Timers 5 ms, 10 ms late, 15.6 ms ticks and measured foreground timers: worst rate 0.914."
+    },
+    {
+      "id": "LP-7",
+      "cites": "REL-HTTP-001 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave13R2Test.java::REL_HTTP_001_AC6_anAbortNeverLetsAByteThrough",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "3000 aborts of a waiting read: never a further byte. Setting 'aborted' after the release in TransferMeter.abort also stayed green, so that order is a race that no test showed."
+    }
+  ],
+  "summary": {
+    "tests_written": 10,
+    "kept": 5
+  }
+}

@@ -2,7 +2,7 @@
 
 [English](en/express-migration.md) | [문서 목록](README.md)
 
-**0.12.0의 일반 HTTP 라우팅 프로필**은 Express 5의 흔한 문자열 경로·등록 순서·Router·param·next·오류 흐름을 Java API로 제공합니다. Express 전체, Node 런타임, 모든 미들웨어, JavaScript 정규식 호환을 주장하지 않습니다. NaruServe의 타입 지정 본문·text/plain 문자열 응답·기존 WS/SSE/파일·보안 확장은 유지합니다. 설치는 [설치 안내](README.md)를 보세요.
+**0.13.0의 일반 HTTP 라우팅 프로필**은 Express 5의 흔한 문자열 경로·등록 순서·Router·param·next·오류 흐름을 Java API로 제공합니다. Express 전체, Node 런타임, 모든 미들웨어, JavaScript 정규식 호환을 주장하지 않습니다. NaruServe의 타입 지정 본문·text/plain 문자열 응답·기존 WS/SSE/파일·보안 확장은 유지합니다. 설치는 [설치 안내](README.md)를 보세요.
 
 ## API 대응
 
@@ -12,7 +12,9 @@
 |---|---|---|
 | `express()` | `RestApp.create()` | 기본 TinyHttpd 3.1.1 RAW + Gson 2.14.0 + 콘솔 로거 |
 | `app.listen(port, callback)` | `app.listen(port)` / `RestApp.start(port, routes)` | 바인딩 완료 후 반환, 실패는 예외. 기본 127.0.0.1 |
+| `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | 앱 하나는 평문 HTTP와 TLS 중 하나로만 서비스. [TLS로 서비스하기](app.md#tls로-서비스하기) |
 | `passport`·`express-jwt`·`express-session` 로그인 | `Auth.builder(secret)...build()` 뒤 `app.use(auth)` | 내장 로그인·refresh·역할·API 키. 경로 없이 붙입니다. [auth](auth.md) |
+| `express-basic-auth`의 `app.use("/dav", basicAuth({authorizer}))` | `Auth.builder(secret).apiKeys(store).basicAuth("/dav")` | 기본은 꺼짐. 비밀번호는 계정 비밀번호가 아니라 API 키. [이름 붙인 경로의 Basic](auth.md#이름-붙인-경로의-basic-basicauth) |
 | `server.close()` | `app.shutdown(timeout, unit)` | 활성 작업·리소스 정리와 deadline |
 | `app.get/post/...` | 같은 이름의 두 인자 handler 또는 세 인자 Middleware 콜백 | 가변 콜백·Kotlin 고정 인자 오버로드 |
 | `app.route(path)` | `app.route(path)` | 호출 시점에 하나의 Route 식별자·위치 생성 |
@@ -49,12 +51,14 @@
 | `sendStatus`, `redirect`, `type`, `location` | 같은 편의 메서드 | redirect 기본 `302`, 원하는 status 명시 가능 |
 | `cookie`, `clearCookie` | 같은 이름 | 삭제 시 기존 Path/Domain 일치 필요 |
 | `sendFile`, `download`, stream pipe | `file`, `download`, `stream` | java.io.File/InputStream 소유·안전 규칙 |
+| 없음. 앱이 `req.headers['if-match']`를 직접 비교 | `req.checkPreconditions(etag, lastModified)` / `req.checkPreconditions(file)` | Express에는 해당하는 메서드가 없음. 조건이 맞지 않으면 `412`. [바꾸기 전에 조건 확인](request.md#바꾸기-전에-조건-확인) |
+| 없음. 앱이 변환 스트림을 거쳐 `pipe` | `res.throttle`, `res.onProgress` / `req.throttle`, `req.onProgress` | Express에는 해당하는 메서드가 없음. [응답](response.md#전송-속도와-진행-상황), [업로드](request.md#업로드-속도와-진행-상황) |
 
 `Request`는 같은 타입의 성공한 본문 결과를 캐시합니다. 다른 타입·JSON/폼 혼용·실패 후 재시도는 `BodyAlreadyConsumedException`입니다. 기본 UTF-8 JSON 한도 1 MiB, 깊이 64와 엄격한 문법·trailing data 검사를 유지합니다. [Request](request.md), [JSON](json.md), [응답](response.md)
 
 ### 내장 확장과 보안
 
-- `express.json()`/`urlencoded()` 미들웨어 설치 대신 `body(...)`/`form(...)`이 필요할 때 읽습니다. `jsonLimit`, `formLimit`, `multipart`로 제한합니다. `express.raw()`/`text()`에 해당하는 별도 공개 raw/text 본문 파서는 없습니다. JSON 문자열은 `body(String.class)`로 읽을 수 있습니다.
+- `express.json()`/`urlencoded()` 미들웨어 설치 대신 `body(...)`/`form(...)`이 필요할 때 읽습니다. `jsonLimit`, `formLimit`, `multipart`로 제한합니다. `express.raw()`/`text()`에 해당하는 별도 공개 raw/text 본문 파서는 없습니다. 받은 본문 그대로는 [`req.bodyStream()`](request.md#원시-본문-스트림)이 `InputStream`으로 줍니다. JSON 문자열은 `body(String.class)`로 읽을 수 있습니다.
 - `cors()` 대신 명시 `app.cors(...)`를 사용합니다. preflight `204`와 일반 OPTIONS `200`을 구분하고 WS Origin은 별도로 설정합니다. CORS 오류는 추적한 grant/Vary만 남기고 앱 헤더를 지우는 개인정보 보호 확장을 유지합니다.
 - `express.static`은 `staticFiles`입니다. 이제 일반 HTTP 등록 순서에 참여합니다. 정적 파일 canonical containment·symlink 거부·Range/조건부 응답은 유지합니다. cache(pattern, policy)는 먼저 맞는 정책을 씁니다.
 - multipart 기본 한도는 파일 32 MiB·요청 64 MiB·파트 20개·메모리 임계 64 KiB이며 무제한 설정을 추가하지 않습니다. `file.save(...)`로 보존하지 않은 임시 파일은 보유 중인 요청 작업이 끝난 뒤 정리합니다.

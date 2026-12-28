@@ -1,0 +1,36 @@
+{
+ "lane-2026-12-27.NaruServe.large-file-server-wave-13": {
+  "head": "1851759a620f521cbb30e8d1fe17bb7a032de86d",
+  "commits": 12,
+  "review": {
+   "status": "TASK_DONE",
+   "kept_findings": 0,
+   "how": "inline by the worker: kiwi-review-fix-loop and an independent reviewer were NOT run"
+  },
+  "landed": [
+   "PERF-HTTP-001",
+   "FR-HTTP-041",
+   "REL-HTTP-001"
+  ],
+  "failed": null,
+  "base_ancestor": true,
+  "outside_write_set": [
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Dispatcher.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/HttpExecution.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ThrottleWaits.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferMeter.java",
+   "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferSettings.java",
+   "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/SseShutdownTest.java",
+   "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferHarness.java",
+   "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/internal/FakeTransferTime.java",
+   "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/ExchangeTap.java",
+   "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/RecordingExchange.java",
+   "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/ThrottleCases.java",
+   "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ThrottleServletTest.java"
+  ],
+  "outside_reason": "registry and abort wiring next to the leased classes, shared fixtures, one exact participant count; single lane, no overlap",
+  "spec_or_sds_changed": [],
+  "host_verification_cmd": "./gradlew -PtinyHttpdFromMaven=true build: 5317 tests, 0 failures at 1851759",
+  "verdict": "pass"
+ }
+}

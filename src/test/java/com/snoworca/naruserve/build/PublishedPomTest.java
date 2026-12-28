@@ -28,7 +28,7 @@ public class PublishedPomTest {
 
     // OPS-REL-013 AC-1 (was OPS-REL-010 AC-1 for 0.11.0, OPS-REL-009 AC-1 for 0.10.0): assert the new publication,
     // including every generated internal edge.
-    private static final String VERSION = "0.12.0";
+    private static final String VERSION = "0.13.0";
     /** The version of the included TinyHttpd build (group com.snoworca since TinyHttpd 3.0.0). */
     private static final String TINYHTTPD_VERSION = "3.1.1";
 
@@ -114,7 +114,7 @@ public class PublishedPomTest {
         }
     }
 
-    // CON-BUILD-018 AC-1 AC-2; SDS-AC-6; FR-REL-005 AC-2
+    // CON-BUILD-018 AC-1 AC-2; SDS-AC-6; FR-REL-005 AC-2; CON-BUILD-022 AC-2, CON-BUILD-022 AC-3
     @Test
     public void fr_REL_005_AC2_dependenciesCarryResolvedVersionsAndScopes() throws Exception {
         Map<String, Element> poms = poms();
@@ -123,8 +123,9 @@ public class PublishedPomTest {
             Dep d = tiny.get("com.snoworca:" + t);
             assertNotNull(t + " in " + tiny, d);
             assertEquals(t, TINYHTTPD_VERSION, d.version);
-            assertEquals(t+" remains implementation-scope", "runtime", d.scope);
         }
+        assertEquals("tinyhttpd-core is api", "compile", tiny.get("com.snoworca:tinyhttpd-core").scope);
+        assertEquals("tinyhttpd-websocket is implementation", "runtime", tiny.get("com.snoworca:tinyhttpd-websocket").scope);
         Dep gson = deps(poms.get("naruserve-gson")).get("com.google.code.gson:gson");
         assertNotNull(gson);
         assertEquals("2.14.0", gson.version);

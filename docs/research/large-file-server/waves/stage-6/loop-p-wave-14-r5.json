@@ -1,0 +1,110 @@
+{
+ "wave": "wave-14",
+ "round": 5,
+ "verifier": "loop-p-wave-14-r5",
+ "rows": [
+  {
+   "id": "LP-1",
+   "cites": "OPS-DX-012 AC-1",
+   "test": "mutation::request_md_rawBodyAsReceived_repeated",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "All eight page changes of LP-1..LP-4 were applied together in the scratch worktree at d260e55; :test --tests com.snoworca.naruserve.docs.* (337 tests), HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy executed (not UP-TO-DATE) and BUILD SUCCESSFUL. docs/api/en/request.md:74 'To read the body as the bytes received, use the [raw body stream]' -> 'as decoded text'; docs/api/request.md:79 '본문을 받은 그대로의 바이트로 읽으려면' -> '본문을 디코딩한 텍스트로 읽으려면'. No test red.",
+   "note": "The line under '## Body' repeats 'the raw body as received' and stands in no statements file."
+  },
+  {
+   "id": "LP-2",
+   "cites": "OPS-DX-012 AC-4",
+   "test": "mutation::proxy_md_uploadExample_whichAppLimit",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "All eight page changes of LP-1..LP-4 were applied together in the scratch worktree at d260e55; :test --tests com.snoworca.naruserve.docs.* (337 tests), HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy executed (not UP-TO-DATE) and BUILD SUCCESSFUL. docs/api/en/proxy.md:182 comment \"a 100 MiB body limit, instead of the app's rawBodyLimit\" -> \"formLimit\"; docs/api/proxy.md:182 '(앱의 rawBodyLimit 대신)' -> '(앱의 formLimit 대신)'. No test red.",
+   "note": "The comment of the '/upload' example repeats which app limit applies without bodyLimit; only the new section and the option row are pinned."
+  },
+  {
+   "id": "LP-3",
+   "cites": "OPS-ENGINE-003 AC-1",
+   "test": "mutation::defaults_md_appAddsAuthenticationItself",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "All eight page changes of LP-1..LP-4 were applied together in the scratch worktree at d260e55; :test --tests com.snoworca.naruserve.docs.* (337 tests), HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy executed (not UP-TO-DATE) and BUILD SUCCESSFUL. docs/api/defaults.md:131 '프레임워크가 대신하지 않는 것입니다.' -> '프레임워크가 대신하는 것입니다.'; docs/api/en/defaults.md:129 '## Application responsibilities' -> '## Framework responsibilities'. No test red.",
+   "note": "The line/heading introduces the list with authentication and TLS as the app's own job; the change contradicts 'the app must add authentication itself'."
+  },
+  {
+   "id": "LP-4",
+   "cites": "OPS-ENGINE-003 AC-1",
+   "test": "mutation::defaults_md_standardErrorBodyOfAdapterRejection",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "All eight page changes of LP-1..LP-4 were applied together in the scratch worktree at d260e55; :test --tests com.snoworca.naruserve.docs.* (337 tests), HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy executed (not UP-TO-DATE) and BUILD SUCCESSFUL. docs/api/en/defaults.md:127 'pre-request adapter rejection and retained' -> 'never pre-request adapter rejection, and retained'; docs/api/defaults.md:127 '어댑터의 요청 전 거부 및' -> '(어댑터의 요청 전 거부는 제외) 및'. No test red.",
+   "note": "The weakest of the four: the line repeats only in general terms that the adapter's rejection (the 421) has the standard error body; the 421 line itself is pinned."
+  },
+  {
+   "id": "LP-5",
+   "cites": "OPS-DX-015 AC-4",
+   "test": "src/test/java/com/snoworca/naruserve/docs/LpProbeTest.java::responses",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Listener on 17 answers plus HEAD, OPTIONS, 206, 416, 412 over TinyHttpd: calls, total and empty bodies as the pages say; none for HEAD, 204, 304, SSE."
+  },
+  {
+   "id": "LP-6",
+   "cites": "OPS-DX-015 AC-2",
+   "test": "src/test/java/com/snoworca/naruserve/docs/LpProbeTest.java::uploads",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Content-Length 0, missing body, empty chunked: one call with 0; throttle(100) below minBodyRate 240 with bodyReadTimeout 1 s ends with 204."
+  },
+  {
+   "id": "LP-7",
+   "cites": "OPS-DX-012 AC-5",
+   "test": "src/test/java/com/snoworca/naruserve/docs/LpProbeTest.java::after413",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "65536 unread bytes keep the connection, 65537 and more close it."
+  },
+  {
+   "id": "LP-8",
+   "cites": "OPS-DX-014 AC-3",
+   "test": "src/test/java/com/snoworca/naruserve/docs/LpProbeTest.java::preconditions",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Every tag/time/header combination for PUT and GET, file, directory and missing file as documented."
+  },
+  {
+   "id": "LP-9",
+   "cites": "OPS-DX-015 AC-5",
+   "test": "src/test/java/com/snoworca/naruserve/docs/LpProbeTest.java::zshutdown",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "A 60 s throttled response ends complete within the shutdown timeout."
+  },
+  {
+   "id": "LP-10",
+   "cites": "OPS-DX-014 AC-2",
+   "test": "src/test/java/com/snoworca/naruserve/docs/LpProbeTest.java::responses",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "GET/HEAD 412 reaches onError as HttpException 412; PUT ignores the headers."
+  },
+  {
+   "id": "LP-11",
+   "cites": "OPS-ENGINE-003 AC-5",
+   "test": "mutation::auth_md_and_release_notes",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Dropping 'unless it gets a TlsConfig' in auth.md turns AuthTlsAndBasicDocsTest red; calling the jakarta entry implemented turns ApiMarkersDocsTest red."
+  }
+ ],
+ "summary": {
+  "tests_written": 11,
+  "kept": 4
+ }
+}

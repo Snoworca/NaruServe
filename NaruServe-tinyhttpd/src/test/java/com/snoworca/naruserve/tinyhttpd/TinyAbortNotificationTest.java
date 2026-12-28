@@ -112,7 +112,8 @@ public class TinyAbortNotificationTest {
             try{ex.eventStream(200,Collections.emptyList(),new StreamDrain(){public void attach(OutputStream out){attached.incrementAndGet();}public void drain(OutputStream out){drained.incrementAndGet();}public void abort(){cancelled.incrementAndGet();}});throw new AssertionError("SSE setup should fail");}
             catch(IOException expected){setupFailed.countDown();}});
         Future<String> reply=get();HttpExchange ex=next();assertTrue(setupFailed.await(5,TimeUnit.SECONDS));
-        assertEquals(0,attached.get());assertEquals(0,drained.get());assertEquals(1,cancelled.get());assertEquals(1,notices.get());assertNull(lockFailure.get());assertEquals(0,slots.open());terminal(reply);ex.abort();assertEquals(1,cancelled.get());assertEquals(1,notices.get());assertEquals(1,transportAborts.get());
+        assertEquals(0,attached.get());assertEquals(0,drained.get());assertEquals(1,cancelled.get());assertEquals(1,notices.get());assertNull(lockFailure.get());
+        terminal(reply);assertEquals("the slot is given back once the handler has returned",0,slots.open());ex.abort();assertEquals(1,cancelled.get());assertEquals(1,notices.get());assertEquals(1,transportAborts.get());
     }
 
     // IR-HTTP-009 AC-2 AC-3; FR-APP-023 AC-3: swallowing a body IO must not convert known failure to normal completion.

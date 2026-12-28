@@ -2,23 +2,36 @@ package com.snoworca.naruserve.utils.auth;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import com.snoworca.naruserve.BodyTooLargeException;
 import com.snoworca.naruserve.HttpException;
+import com.snoworca.naruserve.testing.ClosingSource;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.testing.TestApp;
+import com.snoworca.naruserve.utils.auth.spi.AuthResponses;
+import com.snoworca.naruserve.utils.auth.user.AuthUser;
+import com.snoworca.naruserve.utils.auth.user.DuplicateUserException;
+import java.io.File;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.junit.After;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 /** The five items the user approved with guide changes after the twentieth junior study (OPS-AUTH-033). */
 public class JuniorFinalItemsTest {
 
+    @Rule
+    public final TemporaryFolder files = new TemporaryFolder();
     private final List<W8> fixtures = new ArrayList<>();
     private final List<AdminFixture> admins = new ArrayList<>();
 
@@ -326,6 +339,213 @@ public class JuniorFinalItemsTest {
         assertEquals(mixed.text(), 400, mixed.status());
         assertEquals("bob", f.stored(id).getUsername());
         assertTrue(f.stored(id).getAttributes().toString(), f.stored(id).getAttributes().isEmpty());
+    }
+
+    // FR-STATIC-012 AC-5: the 412 of a file, a source and a static file carries the validators of the 200 in PROD too
+    @Test
+    public void FR_STATIC_012_AC5_theProd412CarriesTheValidatorsOfThe200() throws Exception {
+        Files.write(files.newFile("a.txt").toPath(), new byte[10]);
+        W8 f = fixture();
+        f.errors = null;
+        f.routes = w -> {
+            w.app.get("/pub/file", (req, res) -> res.file(new File(files.getRoot(), "a.txt")));
+            w.app.get("/pub/source", (req, res) -> res.file(new ClosingSource(9), "text/plain"));
+            w.app.staticFiles("/pub/static", files.getRoot());
+            w.auth.routes().get("/pub/file", (req, res) -> res.file(new File(files.getRoot(), "a.txt")));
+        };
+        f.start(b -> b.permitPrefix("/pub").permitPrefix("/auth/pub"));
+        for (String path : new String[] {"/pub/file", "/pub/source", "/pub/static/a.txt", "/auth/pub/file"}) {
+            ClientResponse ok = f.get(path);
+            assertEquals(path, 200, ok.status());
+            ClientResponse failed = f.get(path, "If-Match", "\"other\"");
+            assertEquals(path, 412, failed.status());
+            assertEquals("HTTP_412", W8.code(failed));
+            assertJsonBody(failed);
+            for (String name : new String[] {"ETag", "Last-Modified"}) {
+                assertNotNull(path + " " + name, ok.header(name));
+                assertEquals(path, values(ok, name), values(failed, name));
+            }
+        }
+    }
+
+    // IR-AUTH-006 AC-1, IR-AUTH-006 AC-2: the headers of an HttpException are sent as in Core's own answer: each replaces what the
+    // response had under that name, repeated ones all stay, and the body keeps its own framing and type
+    @Test
+    public void IR_AUTH_006_AC1_httpExceptionKeepsItsHeaders() {
+        for (AuthResponses custom : new AuthResponses[] {null,
+            (req, res, status, code, text) -> res.json(Collections.singletonMap("err", code))}) {
+            W8 f = fixture();
+            f.errors = null;
+            f.routes = w -> {
+                w.app.get("/down", (req, res) -> {
+                    res.header("Retry-After", "99").append("Retry-After", "98").header("X-App", "kept");
+                    throw new HttpException(503, "db password=hunter2 failed").withHeader("retry-after", "7")
+                            .withHeader("Link", "</a>").withHeader("Link", "</b>")
+                            .withHeader("Content-Type", "text/html").withHeader("Content-Length", "1");
+                });
+                w.app.get("/odd", (req, res) -> {
+                    throw new HttpException(400, "hunter2") {
+                        @Override
+                        public int status() {
+                            return 200;
+                        }
+                    }.withHeader("Allow", "GET");
+                });
+                w.app.get("/secret", (req, res) -> {
+                    throw new HttpException(401).withHeader("WWW-Authenticate", "Digest realm=\"x\"");
+                });
+            };
+            f.start(b -> (custom == null ? b : b.responses(custom)).permit("/down").permit("/odd").permit("/secret"));
+            ClientResponse down = f.get("/down");
+            assertEquals(down.text(), 503, down.status());
+            assertEquals(Collections.singletonList("7"), values(down, "Retry-After"));
+            assertEquals(Arrays.asList("</a>", "</b>"), values(down, "Link"));
+            assertEquals("kept", down.header("X-App"));
+            assertJsonBody(down);
+            ClientResponse odd = f.get("/odd");
+            assertEquals(odd.text(), 500, odd.status());
+            assertEquals("GET", odd.header("Allow"));
+            assertJsonBody(odd);
+            List<String> challenges = values(f.get("/secret"), "WWW-Authenticate"); // IR-FLOW-001: auth's own challenge
+            assertEquals(Collections.singletonList("Bearer"), challenges);
+        }
+    }
+
+    // IR-AUTH-006 AC-2, FR-DX-010: as in Core's own answer, an exception cannot replace what app.cors decided
+    @Test
+    public void IR_AUTH_006_AC2_exceptionHeadersKeepTheCorsDecision() {
+        W8 f = fixture();
+        f.errors = null;
+        f.attach = (a, app) -> {
+            app.cors(c -> c.allowedOrigins(W8.SAME));
+            a.install(app);
+        };
+        f.routes = w -> w.app.get("/cors", (req, res) -> {
+            throw new HttpException(409).withHeader("Access-Control-Allow-Origin", "*").withHeader("Vary", "Accept")
+                    .withHeader("X-Reason", "busy");
+        });
+        f.start(b -> b.permit("/cors"));
+        ClientResponse r = f.get("/cors", "Origin", W8.SAME);
+        assertEquals(r.text(), 409, r.status());
+        assertEquals("busy", r.header("X-Reason"));
+        assertEquals(Collections.singletonList(W8.SAME), values(r, "Access-Control-Allow-Origin"));
+        assertEquals(Collections.singletonList("Origin"), values(r, "Vary"));
+    }
+
+    // IR-AUTH-006 AC-1, IR-AUTH-006 AC-2: with app.cors the app's own Vary and Access-Control-Expose-Headers stay too,
+    // whether or not the exception has headers
+    @Test
+    public void IR_AUTH_006_AC2_theAppsOwnHeadersStayBesideCors() {
+        W8 f = fixture();
+        f.errors = null;
+        f.attach = (a, app) -> {
+            app.cors(c -> c.allowedOrigins(W8.SAME));
+            app.use((req, res, next) -> {
+                res.append("Vary", "Accept-Language").header("Access-Control-Expose-Headers", "Retry-After");
+                next.run();
+            });
+            a.install(app);
+        };
+        f.routes = w -> {
+            w.app.get("/plain", (req, res) -> {
+                throw new HttpException(503);
+            });
+            w.app.get("/busy", (req, res) -> {
+                throw new HttpException(503).withHeader("Retry-After", "7").withHeader("vary", "Accept")
+                        .withHeader("access-control-expose-headers", "X-Other");
+            });
+        };
+        f.start(b -> b.permit("/plain").permit("/busy"));
+        ClientResponse plain = f.get("/plain", "Origin", W8.SAME);
+        ClientResponse busy = f.get("/busy", "Origin", W8.SAME);
+        assertEquals("7", busy.header("Retry-After"));
+        assertEquals("Origin, Accept-Language", String.join(", ", values(plain, "Vary")));
+        for (String name : new String[] {"Vary", "Access-Control-Expose-Headers", "Access-Control-Allow-Origin"}) {
+            assertEquals(name, values(plain, name), values(busy, name));
+        }
+        assertEquals(Collections.singletonList("Retry-After"), values(busy, "Access-Control-Expose-Headers"));
+    }
+
+    // IR-AUTH-006 AC-1: what a failed handler said about its own body does not describe the JSON error, as in Core's
+    // answer; a Content-Range that the exception itself carries is sent
+    @Test
+    public void IR_AUTH_006_AC1_theBodyHeadersOfTheFailedHandlerAreDropped() {
+        for (AuthResponses custom : new AuthResponses[] {null,
+            (req, res, status, code, text) -> res.json(Collections.singletonMap("err", code))}) {
+            for (Exception failure : new Exception[] {new HttpException(503).withHeader("Retry-After", "7"),
+                new HttpException(416).withHeader("Content-Range", "bytes */9"), new IllegalStateException("broken"),
+                new AuthRejection(422, "too_old"), new DuplicateUserException("bob"),
+                new AuthUnavailableException("the store is down")}) {
+                W8 f = fixture();
+                f.errors = null;
+                f.routes = w -> w.app.get("/report", (req, res) -> {
+                    res.type("text/csv").header("Content-Encoding", "gzip").header("Content-Language", "ko")
+                            .header("Content-Range", "bytes 0-1/2").header("X-App", "kept");
+                    throw failure;
+                });
+                f.start(b -> (custom == null ? b : b.responses(custom)).permit("/report"));
+                ClientResponse r = f.get("/report");
+                String name = failure + " " + r.status();
+                assertJsonBody(r);
+                assertEquals(name, "kept", r.header("X-App"));
+                assertEquals(name, Collections.emptyList(), values(r, "Content-Encoding"));
+                assertEquals(name, "ko", r.header("Content-Language"));
+                assertEquals(name, r.status() == 416 ? Collections.singletonList("bytes */9") : Collections.emptyList(),
+                        values(r, "Content-Range"));
+            }
+        }
+    }
+
+    // IR-AUTH-006 AC-3: the auth exceptions are HttpExceptions too and keep the headers the app gave them, in DEV as in PROD
+    @Test
+    public void IR_AUTH_006_AC3_authExceptionsKeepTheirHeaders() throws Exception {
+        for (AuthMode mode : AuthMode.values()) {
+            W8 f = fixture();
+            f.routes = w -> {
+                w.app.get("/rejected", (req, res) -> {
+                    throw new AuthRejection(422, "too_old", null, 5L).withHeader("X-Reason", "age")
+                            .withHeader("Retry-After", "9");
+                });
+                w.app.get("/taken", (req, res) -> {
+                    throw new DuplicateUserException("bob").withHeader("X-Reason", "name");
+                });
+            };
+            f.start(b -> b.mode(mode).permit("/rejected").permit("/taken").events(new AuthEvents() {
+                @Override
+                public void beforeLogin(AuthUser user, AuthEventContext context) {
+                    throw (AuthRejection) new AuthRejection(403, "closed").withHeader("X-Reason", "night");
+                }
+            }));
+            ClientResponse rejected = f.get("/rejected");
+            assertEquals("too_old", W8.code(rejected));
+            assertEquals("age", rejected.header("X-Reason"));
+            assertEquals(Collections.singletonList("5"), values(rejected, "Retry-After"));
+            ClientResponse taken = f.get("/taken");
+            assertEquals(409, taken.status());
+            assertEquals("name", taken.header("X-Reason"));
+            f.user("bob", W8.PW, "reader");
+            ClientResponse login = f.post("/auth/login", W8.login("bob", W8.PW));
+            assertEquals(login.text(), "closed", W8.code(login));
+            assertEquals("night", login.header("X-Reason"));
+        }
+    }
+
+    private static List<String> values(ClientResponse r, String name) {
+        List<String> values = new ArrayList<>();
+        for (Map.Entry<String, String> h : r.headers()) {
+            if (h.getKey().equalsIgnoreCase(name)) {
+                values.add(h.getValue());
+            }
+        }
+        return values;
+    }
+
+    /** One JSON Content-Type and the length of the body, and nothing the server hides. */
+    private static void assertJsonBody(ClientResponse r) {
+        assertEquals(1, values(r, "Content-Type").size());
+        assertTrue(r.header("Content-Type"), r.header("Content-Type").startsWith("application/json"));
+        assertEquals(Collections.singletonList(String.valueOf(r.body().length)), values(r, "Content-Length"));
+        assertFalse(r.text(), W8.object(r).isEmpty() || r.text().contains("hunter2"));
     }
 
     static {

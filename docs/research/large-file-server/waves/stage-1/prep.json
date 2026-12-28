@@ -1,0 +1,55 @@
+{
+ "base": {
+  "wave-1": "f67e9441d019cb0ae7f04b6b7eba391806e8dad2",
+  "wave-2": "1fcc92deced2c1994f30ae42b428f0cf1365640a",
+  "wave-3": "8b7f6271f9a7893b62d1253926dca2e7c5913e19"
+ },
+ "lock_digest": "d30256757225c41250404994d43f83eb248be6d59e7f4d8cee346b4b9bae7272",
+ "lock_commit": "e376581e431cc6420dae81c02bac51ac8a9c8b6d",
+ "lanes": [
+  {
+   "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-1",
+   "stage": 1,
+   "wave": "2026-12-27.NaruServe.large-file-server-wave-1",
+   "sds": null,
+   "writeSet": [
+    "build.gradle",
+    "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+    "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+    "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java",
+    "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java"
+   ]
+  },
+  {
+   "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-2",
+   "stage": 1,
+   "wave": "2026-12-27.NaruServe.large-file-server-wave-2",
+   "sds": null,
+   "writeSet": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt"
+   ]
+  },
+  {
+   "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-3",
+   "stage": 1,
+   "wave": "2026-12-27.NaruServe.large-file-server-wave-3",
+   "sds": null,
+   "writeSet": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicPaths.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicAuthOptionTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicPathsTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/CookieCsrfMethodsTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/ExtensionMethodAuthTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/Wave7CsrfTest.java"
+   ]
+  }
+ ]
+}

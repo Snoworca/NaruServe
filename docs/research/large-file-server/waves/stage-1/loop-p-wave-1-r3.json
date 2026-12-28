@@ -1,0 +1,83 @@
+{
+  "wave": "wave-1",
+  "round": 3,
+  "verifier": "loop-p-wave-1-r3",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "CON-BUILD-022 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R3Test.java::androidAdapterDependencyPasses",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: > Task :checkDependencyRules FAILED ... > checkDependencyRules:\n    com.snoworca:tinyhttpd-core declared by :NaruServe-android (only :NaruServe-tinyhttpd may)",
+      "note": "Root cause shared by LP-1..LP-3: checkDependencyRules reads result.root.dependencies without skipping dependency constraints (DependencyResult.isConstraint()). Appending project(':NaruServe-android') { dependencies { api project(':NaruServe-tinyhttpd') } } makes the check fail although core arrives only transitively through that dependency. The Android Gradle Plugin adds strict constraints to its compile classpaths, and the 'declared by' branch takes them for declarations. Test source kept at /private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-1-r3.LpWave1R3Test.java."
+    },
+    {
+      "id": "LP-2",
+      "cites": "CON-BUILD-022 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R3Test.java::androidTestAdapterDependencyPasses",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: > Task :checkDependencyRules FAILED ... > checkDependencyRules:\n    com.snoworca:tinyhttpd-core declared by :NaruServe-android (only :NaruServe-tinyhttpd may)",
+      "note": "Same defect as LP-1 on the test compile classpaths (testImplementation project(':NaruServe-tinyhttpd')). Trace of the root dependency: debugUnitTestCompileClasspath com.snoworca:tinyhttpd-core:{strictly 3.1.1} constraint=true; the same on releaseUnitTestCompileClasspath."
+    },
+    {
+      "id": "LP-3",
+      "cites": "CON-BUILD-022 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R3Test.java::adapterConstraintDoesNotExcuseALeakedCore",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError at LpWave1R3Test.java:38: the output lists tinyhttpd-core on the compile classpaths of :NaruServe-android only; 'com.snoworca:tinyhttpd-core on compileClasspath of :NaruServe-kotlin' is missing",
+      "note": "Root cause shared by LP-1..LP-3: checkDependencyRules reads result.root.dependencies without skipping dependency constraints (DependencyResult.isConstraint()). usesAdapter is true for a module that has only a constraint on project(':NaruServe-tinyhttpd'), so core leaked through NaruServe is accepted on compileClasspath of NaruServe-kotlin. Contrived set-up; no module declares such a constraint today."
+    },
+    {
+      "id": "LP-4",
+      "cites": "CON-BUILD-022 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R3Test.java::lateDirectDeclarationFails",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "a dependency added by withDependencies is reported"
+    },
+    {
+      "id": "LP-5",
+      "cites": "CON-BUILD-022 AC-6",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R3Test.java::constantOfAnEngineTypeIsAReference",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "reading TinyHttpd.UNLIMITED is reported"
+    },
+    {
+      "id": "LP-6",
+      "cites": "CON-BUILD-022 AC-6",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R3Test.java::otherReferenceFormsFail",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "array, wildcard, inner generic, interface bound, lambda, local variable and instanceof are reported"
+    },
+    {
+      "id": "LP-7",
+      "cites": "CON-BUILD-022 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R3Test.java::coreThroughTheModulesOwnFixturesPasses",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "testFixturesApi and compileOnlyApi dependencies on the adapter pass"
+    },
+    {
+      "id": "LP-8",
+      "cites": "CON-BUILD-023 AC-2",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R3Test.java::isolatedTestLeavesLongRunningClassesOut",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "isolatedTest, which check runs, leaves *LongRunningTest out"
+    }
+  ],
+  "summary": {
+    "tests_written": 8,
+    "kept": 3
+  }
+}

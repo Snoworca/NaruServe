@@ -1,0 +1,50 @@
+[
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+"hunks_total": 3
+},
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+"hunks_total": 2
+},
+{
+"file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+"hunks_total": 2
+},
+{
+"file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceCloseTest.java",
+"hunks_total": 8
+},
+{
+"file": "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferCoverageTest.java",
+"hunks_total": 4
+},
+{
+"file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferProgressTest.java",
+"hunks_total": 5
+},
+{
+"file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+"hunks_total": 9
+},
+{
+"file": "NaruServe-api/src/test/java/com/snoworca/naruserve/testing/HelperThreadsTest.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/HelperThreads.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ContentSourceCloseServletTest.java",
+"hunks_total": 9
+},
+{
+"file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ServletAbortConnectionTest.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ServletAdapterTest.java",
+"hunks_total": 5
+}
+]

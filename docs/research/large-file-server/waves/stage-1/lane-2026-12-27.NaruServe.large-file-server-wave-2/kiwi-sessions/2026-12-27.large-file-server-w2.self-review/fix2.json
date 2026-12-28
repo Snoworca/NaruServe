@@ -1,0 +1,10 @@
+{
+ "files_changed": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java"
+ ],
+ "test_output": "./gradlew -PtinyHttpdFromMaven=true :NaruServe-api:test --tests '*Preconditions*' --tests '*.Static*' --tests '*FileRes*' -> BUILD SUCCESSFUL; 97 tests, 0 failures, 0 errors, 0 skipped",
+ "notes": "CC-A: the HTTP-date regex constants and the strict reader (now FileResponder.parseHttpDate, tagged FR-HTTP-039 AC-8) moved unchanged next to parseDate; parseDate is untouched, Preconditions.hold calls parseHttpDate. The null check and trim are still repeated between parseHttpDate and parseDate: removing them needed an extra helper and saved nothing. CC-B: the four constants are defined once, public in PreconditionsTest (the two tests are in different packages), and statically imported by CheckPreconditionsTest; no test case or assertion changed. Only the requested test filter was run, not the full build. Nothing committed."
+}

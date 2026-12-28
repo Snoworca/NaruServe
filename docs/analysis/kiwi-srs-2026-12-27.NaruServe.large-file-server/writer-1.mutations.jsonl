@@ -1,0 +1,31 @@
+{"tool": "add_requirement", "id": "IR-HTTP-015", "result": "ok", "title": "Add-only SPI methods HttpAdapter.isSecure() and AppFactory.create(HttpAdapter)"}
+{"tool": "add_requirement", "id": "CON-BUILD-022", "result": "ok", "title": "tinyhttpd-core as api, POM scopes, dependency checks"}
+{"tool": "add_requirement", "id": "FR-ENGINE-015", "result": "ok", "title": "TinyHttpdAdapter(TlsConfig)"}
+{"tool": "add_requirement", "id": "FR-DX-015", "result": "ok", "title": "https url() and start line"}
+{"tool": "add_requirement", "id": "FR-DX-016", "result": "ok", "title": "RestApp.create(HttpAdapter) and start(int, HttpAdapter, Configurer)"}
+{"tool": "add_requirement", "id": "FR-ENGINE-016", "result": "ok", "title": "HTTPS, WSS, SSE over real TLS sockets"}
+{"tool": "add_requirement", "id": "SEC-FLOW-017", "result": "ok", "title": "PROD auth on a TLS adapter"}
+{"tool": "add_requirement", "id": "CON-BUILD-023", "result": "ok", "title": "Gradle task longRunningTest"}
+{"tool": "edit_acceptance_criterion", "id": "CON-BUILD-023", "result": "ok", "acId": "AC-3"}
+{"tool": "edit_acceptance_criterion", "id": "CON-BUILD-023", "result": "ok", "acId": "AC-4"}
+{"tool": "add_requirement", "id": "OPS-ENGINE-003", "result": "ok", "title": "TLS documentation"}
+{"tool": "edit_acceptance_criterion", "id": "OPS-ENGINE-003", "result": "ok", "acId": "AC-2"}
+{"tool": "append_section_note", "id": "OPS-ENGINE-003", "result": "ok", "section": "implementation_notes", "mode": "replace"}
+{"tool": "add_requirement", "id": "OPS-AUTH-034", "result": "ok", "title": "insecure_transport WARN and auth pages"}
+{"tool": "add_trace_link", "id": "IR-HTTP-015", "result": "ok", "reference": "IR-HTTP-007"}
+{"tool": "add_trace_link", "id": "IR-HTTP-015", "result": "ok", "reference": "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/HttpAdapter.java"}
+{"tool": "add_trace_link", "id": "IR-HTTP-015", "result": "ok", "reference": "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/AppFactory.java"}
+{"tool": "expire_acceptance_criterion", "id": "IR-HTTP-007", "result": "ok", "acId": "AC-4", "successor": "IR-HTTP-015"}
+{"tool": "expire_acceptance_criterion", "id": "FR-ENGINE-011", "result": "ok", "acId": "AC-1", "successor": "FR-ENGINE-015"}
+{"tool": "expire_acceptance_criterion", "id": "FR-ENGINE-011", "result": "ok", "acId": "AC-5", "successor": "FR-ENGINE-015"}
+{"tool": "expire_acceptance_criterion", "id": "FR-DX-012", "result": "ok", "acId": "AC-1", "successor": "FR-DX-016"}
+{"tool": "expire_acceptance_criterion", "id": "FR-DX-013", "result": "ok", "acId": "AC-2", "successor": "FR-DX-015"}
+{"tool": "expire_acceptance_criterion", "id": "FR-DX-014", "result": "ok", "acId": "AC-1", "successor": "FR-DX-015"}
+{"tool": "expire_acceptance_criterion", "id": "FR-APP-001", "result": "ok", "acId": "AC-1", "successor": "FR-DX-016"}
+{"tool": "expire_acceptance_criterion", "id": "FR-ENGINE-009", "result": "ok", "acId": "AC-4", "successor": "FR-DX-016"}
+{"tool": "expire_acceptance_criterion", "id": "CON-BUILD-009", "result": "ok", "acId": "AC-3", "successor": "CON-BUILD-022"}
+{"tool": "expire_acceptance_criterion", "id": "CON-BUILD-009", "result": "ok", "acId": "AC-4", "successor": "CON-BUILD-022"}
+{"tool": "expire_acceptance_criterion", "id": "OPS-REL-006", "result": "ok", "acId": "AC-1", "successor": "OPS-ENGINE-003"}
+{"tool": "expire_acceptance_criterion", "id": "OPS-REL-006", "result": "ok", "acId": "AC-2", "successor": "OPS-ENGINE-003"}
+{"tool": "expire_acceptance_criterion", "id": "OPS-REL-002", "result": "ok", "acId": "AC-5", "successor": "OPS-ENGINE-003"}
+{"tool": "expire_acceptance_criterion", "id": "OPS-ENGINE-002", "result": "ok", "acId": "AC-3", "successor": "OPS-ENGINE-003"}

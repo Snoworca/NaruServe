@@ -1,0 +1,110 @@
+{
+  "wave": "wave-5",
+  "round": 2,
+  "verifier": "loop-p-wave-5-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "mutation probe: Proxy.java sendRequest, copyLength(outgoing.body, out, (int) requestFraming.contentLength), then the default tests",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "With the narrowed length the default tests stay green: :NaruServe-proxy:test BUILD SUCCESSFUL (mutant alone); :NaruServe-proxy:test :NaruServe-tinyhttpd:test :NaruServe-servlet:test :NaruServe:test BUILD SUCCESSFUL (together with the LP-2 and LP-3 mutants). A probe test lp_copyLengthNotNarrowed (bodyLimit 1 TiB, Content-Length 4294967297, 32768 bytes sent through attempt()) is red on the mutant, 'expected:<500> but was:<200>', and green on the real code.",
+      "note": "The product code is correct; the gap is in the tests. RequestBodyCopierTest calls copyLength directly and fr_PROXY_023_AC7_declaredLengthOfExactlyARaisedLimitReachesTheBackend checks only the header text, so the length handed to the copy is unchecked in the default build. With it narrowed the proxy sends 1 of 4294967297 bytes and relays a 200. ProxyLargeBodyLongRunningTest covers this with real bytes; its 4 GiB test did not pass on the mutant within 150 s, when it was stopped. Fix: a default-build test like the probe."
+    },
+    {
+      "id": "LP-2",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "mutation probe: BodyState.stream read(byte[],int,int), bytesRead.set((int) (bytesRead.get() + n)), then the default tests",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "With the narrowed count the default tests stay green: the whole :NaruServe-api:test, 3247 tests, 0 failures (together with the LP-3 mutant), and :NaruServe-proxy:test :NaruServe-tinyhttpd:test :NaruServe-servlet:test :NaruServe:test BUILD SUCCESSFUL. LargeBodyLongRunningTest notices it: both 4 GiB tests fail with 'AssertionError: 846ms in=1 out=19' and 'AssertionError: 899ms in=1 out=19' instead of in=4294967297.",
+      "note": "The product code is correct; the gap is in the tests. This is the access log rule of FR-HTTP-038 AC-7. RequestBodyStreamLimitsTest.nextReadAfter passes the int range only through skip() and read(), never through the bulk read the long-running test and real handlers use. Fix: a default-build test that skips past the int range, then reads in bulk and checks in=."
+    },
+    {
+      "id": "LP-3",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "mutation probe: LimitedInputStream read(byte[],int,int), count = (int) (count + n), then the default tests",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "The whole :NaruServe-api:test stays green (3247 tests, together with the LP-2 mutant).",
+      "note": "Not kept: LargeBodyLongRunningTest is green on this mutant too (its over-limit test uses 1073741826, inside int), so no long-running test checks this rule beyond int and AC-4 does not require it. The probe in LP-4 catches it cheaply, if wanted."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-HTTP-038 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave5R2Test.java::bulkReadAcrossARaisedLimit",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Limits 1073741826, 2147483647, 2147483648, 4294967296, 4294967297 and 1 TiB: a bulk read hands out exactly the limit, then throws."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-HTTP-038 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave5R2Test.java::oddContentLengthLists",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Agreed list, leading zeros and Long.MAX_VALUE give 413 over a 5 GiB rawBodyLimit; an agreed list of exactly the limit is accepted."
+    },
+    {
+      "id": "LP-6",
+      "cites": "IR-MULTIPART-003 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave5R2Test.java::multipartDeclaredTotalBeyondInt",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "maxRequestSize and maxFileSize of 2 GiB, 4 GiB, 5 GiB and 1 TiB: a declared total one over gives 413, exactly the limit and no declared length parse."
+    },
+    {
+      "id": "LP-7",
+      "cites": "PRD-13",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave5R2Test.java::aRaisedRawLimitLeavesJsonAndFormAtTheirDefault",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "rawBodyLimit(1 TiB) leaves JSON and form at 1 MiB."
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-HTTP-038 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave5R2SocketTest.java::declaredLengthsAroundOneTebibyte",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Over a TinyHttpd socket: 4 GiB and 1 TiB accepted, 1 TiB + 1 and 18 digits 413, values beyond long, signed and hex 400 or 413. A first run was red only because the probe sent a Host the server refuses (421)."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-PROXY-023 AC-5",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java::lp_appRaisedLimitExact",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Mount without bodyLimit under rawBodyLimit(5 GiB): a declared length of exactly the limit reaches the backend with its value."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-PROXY-023 AC-7",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java::lp_appRaisedLimitOver",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The same mount, one byte over: 413 and no backend connection."
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-PROXY-023 AC-7",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java::lp_mountTebibyteList",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Content-Length list of 1 TiB + 1 on bodyLimit(1 TiB): 413 and no backend connection."
+    }
+  ],
+  "summary": {
+    "tests_written": 11,
+    "kept": 2
+  }
+}

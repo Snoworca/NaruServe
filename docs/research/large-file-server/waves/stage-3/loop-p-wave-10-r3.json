@@ -1,0 +1,138 @@
+{
+  "wave": "wave-10",
+  "round": 3,
+  "verifier": "loop-p-wave-10-r3",
+  "head": "5ad0b4fb4c0a31949cfccb33ad688f370e390726",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-STATIC-012 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpW10R3Test.java::lp2_fileOfMinusOneMillisFailsAnOlderDate",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in FileResponder.Evaluation.preconditionsHold: 'UNKNOWN_TIME : wholeSeconds(modified)' -> 'UNKNOWN_TIME : modified'. The whole :NaruServe-api:test task stays green (3341 tests executed, BUILD SUCCESSFUL in 3m 15s). With the mutation the probe fails: java.lang.AssertionError: expected:<412> but was:<200> (LpW10R3Test.java:43).",
+      "note": "Test gap, not a product defect: the probe is green on HEAD. A File modified at -1 ms has a known time (Last-Modified is sent; ContentSourceRangeTest.FR_STATIC_013_AC8_aFileModifiedAtMinusOneKeepsItsDate covers 200, 304 and 206 for it), so If-Unmodified-Since: Wed, 31 Dec 1969 23:00:00 GMT must give 412. No test covers the 412, which only the wholeSeconds call guarantees. Low impact: it concerns that one time value only. Needs a file system and JVM that keep the time -1."
+    },
+    {
+      "id": "LP-2",
+      "cites": "REL-STATIC-001 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpW10R3Test.java::lp1_appSetFileHeadersGoWithAFailedOpen",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "All five headers, set and appended by the app, are gone from the 404 and 500, with and without onError. Deleting the Last-Modified, Accept-Ranges or Content-Range line of dropFileHeaders is caught by FileResourceResolverTest.FR_STATIC_011_failureBeforeCommitDropsFileHeadersForOnErrorAnswer, so there is no gap."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-012 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpW10R3Test.java::lp3_epochTimeAndRepeatedAppValidators",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Weak tag, time 0, empty and repeated If-Match, validators appended by the app. The mutation 'modified > 0' in preconditionFailed survived the content-source, static and file-response test classes only (full suite not run on it); not kept because replacing the named NO_TIME comparison there alone is not plausible."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-STATIC-012 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpW10R3Test.java::lp4_indexSpaAndSecondMountAnswer412",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Index file, SPA fallback and a second mount, GET and HEAD; PUT stays 405."
+    },
+    {
+      "id": "LP-5",
+      "cites": "REL-STATIC-001 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpW10R3Test.java::lp5_sourcesGivenInMiddlewareAndOnError",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "onError answer that then throws, next.error after the call, a second source on a started answer, next.run after the call."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-STATIC-012 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpW10R3Test.java::lp6_fuzzAgainstAnOracle",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "6000 random GET/HEAD/PUT header sets against an independent oracle; File, static and ContentSource agree and each source closes once."
+    },
+    {
+      "id": "LP-7",
+      "cites": "REL-STATIC-001 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW10R3SocketTest.java::lp7_readFailuresCutTheConnection",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: IOException, RuntimeException and Error, known and unknown length, in the handler and late."
+    },
+    {
+      "id": "LP-8",
+      "cites": "REL-STATIC-001 AC-7",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW10R3SocketTest.java::lp8_handlerThrowsAfterTheCall",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd."
+    },
+    {
+      "id": "LP-9",
+      "cites": "REL-STATIC-001 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW10R3SocketTest.java::lp9_abortWhileTheClientDoesNotRead",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: closed once."
+    },
+    {
+      "id": "LP-10",
+      "cites": "REL-STATIC-001 AC-6",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW10R3SocketTest.java::lp10_failedOpenAndFailedCloseOverASocket",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: 404 without file headers; Errors from both closes leave the 200 whole."
+    },
+    {
+      "id": "LP-11",
+      "cites": "REL-STATIC-001 AC-3",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpW10R3ServletTest.java::lp7_readFailuresCutTheConnection",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: IOException, RuntimeException and Error, known and unknown length, in the handler and late."
+    },
+    {
+      "id": "LP-12",
+      "cites": "REL-STATIC-001 AC-7",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpW10R3ServletTest.java::lp8_handlerThrowsAfterTheCall",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty."
+    },
+    {
+      "id": "LP-13",
+      "cites": "REL-STATIC-001 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpW10R3ServletTest.java::lp9_abortWhileTheClientDoesNotRead",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: closed once. A write blocked on a client that does not read ended about 35 s after the abort in the one in-handler run, so the first version of this probe with a 10 s wait was red; the criterion sets no time limit."
+    },
+    {
+      "id": "LP-14",
+      "cites": "REL-STATIC-001 AC-6",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpW10R3ServletTest.java::lp10_failedOpenAndFailedCloseOverASocket",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: 404 without file headers; Errors from both closes leave the 200 whole."
+    }
+  ],
+  "summary": {
+    "tests_written": 14,
+    "kept": 1
+  }
+}

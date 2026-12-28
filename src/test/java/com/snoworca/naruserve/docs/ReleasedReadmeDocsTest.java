@@ -82,6 +82,11 @@ public class ReleasedReadmeDocsTest {
         VERSION + "처럼 아직 릴리스되지 않은", "최신 릴리스는 " + PREVIOUS, "Maven Central의 릴리스인 " + PREVIOUS,
         "릴리스된 " + PREVIOUS};
 
+    /** Whether {@code line} is about the version of this checkout while that is not published (OPS-REL-020 AC-3). */
+    private static boolean aboutTheUnreleasedVersion(String line) {
+        return !ReadmeDocsTest.released() && line.contains(ReadmeDocsTest.RELEASE_VERSION);
+    }
+
     /** Whether {@code line} names {@link #PREVIOUS} as the latest or current release. */
     private static boolean namesPreviousAsLatest(String line) {
         return line.contains(PREVIOUS) && (line.contains("latest") || line.contains("최신") || line.contains(PREVIOUS + " (current)")
@@ -126,10 +131,10 @@ public class ReleasedReadmeDocsTest {
     public void OPS_REL_017_AC2_noStaleAvailabilityAndTheSourceBuildIsForUnreleasedChanges() throws IOException {
         for (String f : READMES) {
             String doc = read(f);
-            for (String phrase : STALE) {
-                assertFalse(f + " still says: " + phrase, doc.contains(phrase));
-            }
             for (String line : doc.split("\n")) {
+                for (String phrase : STALE) {
+                    assertFalse(f + " still says: " + phrase, line.contains(phrase) && !aboutTheUnreleasedVersion(line));
+                }
                 assertFalse(f + " names " + PREVIOUS + " as the latest release: " + line, namesPreviousAsLatest(line));
             }
             String source = section(f, doc, ko(f) ? "### 소스 체크아웃 빌드" : "### Build from a source checkout");
@@ -192,7 +197,8 @@ public class ReleasedReadmeDocsTest {
                         }
                         banners++;
                         for (String phrase : STALE) {
-                            assertFalse(path + " banner still says: " + phrase + ": " + l, l.contains(phrase));
+                            assertFalse(path + " banner still says: " + phrase + ": " + l,
+                                    l.contains(phrase) && !aboutTheUnreleasedVersion(l));
                         }
                         assertFalse(path + " banner names " + PREVIOUS + " as the latest release: " + l,
                                 namesPreviousAsLatest(l));

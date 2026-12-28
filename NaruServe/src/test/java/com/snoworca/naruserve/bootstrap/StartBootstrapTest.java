@@ -8,7 +8,9 @@ import static org.junit.Assume.assumeFalse;
 import com.snoworca.naruserve.AppState;
 import com.snoworca.naruserve.Logger;
 import com.snoworca.naruserve.RestApp;
+import com.snoworca.naruserve.Configurer;
 import com.snoworca.naruserve.ServerHandle;
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,6 +18,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
@@ -114,28 +117,32 @@ public class StartBootstrapTest {
         }
     }
 
-    /** Child JVM: start() is the whole main; the app records onStop. */
+    /** Child JVM: start() is the whole main, on a given adapter with an argument; the app records onStop. */
     public static final class Child {
 
         public static void main(String[] args) {
-            ServerHandle h = RestApp.start(0, app -> {
+            Configurer<RestApp> routes = app -> {
                 app.get("/alive", (req, res) -> res.send("alive"));
                 app.get("/shutdown", (req, res) -> {
                     app.shutdown(5, TimeUnit.SECONDS);
                     res.send("bye");
                 });
                 app.onStop(ctx -> System.out.println("ONSTOP"));
-            });
+            };
+            ServerHandle h = args.length == 0 ? RestApp.start(0, routes)
+                    : RestApp.start(0, new TinyHttpdAdapter(), routes);
             System.out.println("PORT=" + h.port());
             System.out.flush();
         }
     }
 
     /** The child writes to a file, so output printed just before it exits is never lost with a closed pipe. */
-    private static Process startChild(File output) throws IOException {
+    private static Process startChild(File output, String... args) throws IOException {
         String java = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
-        return new ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), Child.class.getName())
-                .redirectErrorStream(true).redirectOutput(output).start();
+        List<String> command = new ArrayList<>(Arrays.asList(java, "-cp",
+                System.getProperty("java.class.path"), Child.class.getName()));
+        command.addAll(Arrays.asList(args));
+        return new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(output).start();
     }
 
     private static List<String> lines(File output) throws IOException {
@@ -178,10 +185,20 @@ public class StartBootstrapTest {
     // FR-DX-014 AC-3: SIGTERM runs the hook: Stopping line, onStop, exit by the signal
     @Test(timeout = 90000)
     public void FR_DX_014_AC3_sigtermRunsTheHookWithAStoppingLineAndOnStop() throws Exception {
+        assertSigtermRunsTheHook();
+    }
+
+    // FR-DX-016 AC-4: start with an adapter registers the same hook
+    @Test(timeout = 90000)
+    public void FR_DX_016_AC4_sigtermRunsTheHookOfAStartOnAGivenAdapter() throws Exception {
+        assertSigtermRunsTheHook("adapter");
+    }
+
+    private static void assertSigtermRunsTheHook(String... args) throws Exception {
         assumeFalse("Process.destroy is not SIGTERM on Windows",
                 System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win"));
         File output = File.createTempFile("start-child", ".log");
-        Process child = startChild(output);
+        Process child = startChild(output, args);
         try {
             int port = awaitPort(output);
             assertEquals("alive", get("http://127.0.0.1:" + port + "/alive"));

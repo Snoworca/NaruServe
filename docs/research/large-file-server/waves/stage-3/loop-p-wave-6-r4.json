@@ -1,0 +1,182 @@
+{
+ "wave": "wave-6",
+ "round": 4,
+ "verifier": "loop-p-wave-6-r4",
+ "rows": [
+  {
+   "id": "LP-1",
+   "cites": "FR-DX-016 AC-11",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave6R4ServletTest.java::refusedSecondAppDoesNotReplaceTheHandlerOfTheFirst",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "Mutation in ServletAdapter.keep(): `handler = h;` moved in front of `if (bound) { throw new AdapterInUseException(...) }`, so a refused second app takes over the requests of the first app. Full run of :test :NaruServe-api:test :NaruServe:test :NaruServe-tinyhttpd:test :NaruServe-servlet:test :NaruServe-proxy:test :NaruServe-kotlin:test with the mutation: BUILD SUCCESSFUL in 8m 22s, 0 failures. This test on the mutation: AssertionError: requests are routed to the refused app expected same:<GatedExchangeHandler@366647c2> was not:<GatedExchangeHandler@6a6afff2>.",
+   "note": "Test gap, not a product defect: the test is green on 26291ff. ServletAdapterTest.FR_DX_016_AC11_aRefusedSecondAppLeavesTheFirstOneServing only checks that adapter.enter() is not null, not that it is still the handler of the first app; no test sends a request to the first app after the refusal on Servlet."
+  },
+  {
+   "id": "LP-2",
+   "cites": "FR-DX-015 AC-1",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave6R4HostCaseTest.java::hostNameIsWrittenAsTheBindAddress",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "Mutation in ServerUrls.bracketed(): `return address;` -> `return address.toLowerCase(Locale.ROOT);` for an address without a colon. Full run of the same seven test tasks with the mutation: exit 0 in 504 s, 0 failures. This test on the mutation: ComparisonFailure: expected:<https://[MyP]hone.local:8080> but was:<https://[myp]hone.local:8080>.",
+   "note": "Test gap, not a product defect: green on 26291ff. The criterion says https://<address>:<port> for a host name; the only host names in the tests (myphone.local, localhost) are lower case. Low impact: host names are case-insensitive, so the URL still opens. The same line serves FR-DX-015 AC-2."
+  },
+  {
+   "id": "LP-3",
+   "cites": "FR-DX-015 AC-1",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpWave6R4Test.java::urlsOpenOnRealTls",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on 26291ff",
+   "note": "Real TLS sockets, listen and start forms, binds 127.0.0.1, 0.0.0.0, ::, ::1, localhost: url() opened over HTTPS each time. Mutations of the zone id case, %25, ::0 are caught."
+  },
+  {
+   "id": "LP-4",
+   "cites": "FR-DX-015 AC-2",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java::FR_DX_015_AC2_aPlainAdapterKeepsHttpUrlsForEveryBindForm",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "red on the mutations: ::0 dropped from the wildcards, zone id lower-cased, % not escaped",
+   "note": "Existing test; no gap other than LP-2."
+  },
+  {
+   "id": "LP-5",
+   "cites": "FR-DX-015 AC-3",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java::FR_DX_015_AC3_theHandleGainsNoMemberAndACustomHandleKeepsTheHttpDefault",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "red on the mutations: ::0 dropped, % not escaped",
+   "note": "Existing test; member set and default url() read and judged met."
+  },
+  {
+   "id": "LP-6",
+   "cites": "FR-DX-015 AC-4",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpWave6R4Test.java::urlsOpenOnRealTls",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on 26291ff",
+   "note": "One https start line per start, none for listen. Existing tests are red on the mutations: loopback test reduced to 127.0.0.1, wildcard always written 0.0.0.0, line at DEBUG."
+  },
+  {
+   "id": "LP-7",
+   "cites": "FR-DX-015 AC-5",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java::FR_DX_015_AC5_theStartLineOfAPlainAdapterKeepsItsHttpUrls",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "red on the mutations: loopback test reduced to 127.0.0.1, wildcard always written 0.0.0.0",
+   "note": "Existing test."
+  },
+  {
+   "id": "LP-8",
+   "cites": "FR-DX-016 AC-1",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java::FR_DX_016_AC1_createHasExactlyTheTwoForms",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on 26291ff",
+   "note": "Existing test, read and judged sufficient; not mutated."
+  },
+  {
+   "id": "LP-9",
+   "cites": "FR-DX-016 AC-2",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java::FR_DX_012_AC1_startIsTheOnlyEntryAndTheRejectedNamesAreAbsent",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on 26291ff",
+   "note": "Existing test, read and judged sufficient; not mutated."
+  },
+  {
+   "id": "LP-10",
+   "cites": "FR-DX-016 AC-3",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/StartOnAdapterTest.java::FR_DX_016_AC3_theCodecOfBothCreateFormsIsBuiltFromDefaultGson",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "mutation plain new Gson() turns it red; mutation without defaultLogger() turns DefaultLoggerTest red",
+   "note": "Existing tests."
+  },
+  {
+   "id": "LP-11",
+   "cites": "FR-DX-016 AC-4",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java::FR_DX_016_AC4_theStartLineIsWrittenAfterBindAndBeforeTheHook",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "red on the mutation hook before line; other AC-4 tests red on: catch RuntimeException only, no onStop hook removal, no late hook removal, wrong Android detection loader",
+   "note": "Existing tests. Two mutations of code older than this wave went unnoticed in the focused run (api start classes, all of :NaruServe:test) and are not kept because AC-4 does not state them: hook grace 5 ms instead of 5 s (FR-DX-014 AC-3 states it), and a throwing logger failing the start. They were not run against the full suite."
+  },
+  {
+   "id": "LP-12",
+   "cites": "FR-DX-016 AC-5",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppFactoryLoaderTest.java::FR_DX_016_AC5_withoutExactlyOneProviderTheAdapterFormsThrowTheCreateError",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "red on the mutations: first of several providers taken, thread context class loader used in create(adapter) and in start(port, adapter, routes)",
+   "note": "Existing tests."
+  },
+  {
+   "id": "LP-13",
+   "cites": "FR-DX-016 AC-6",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultAppFactoryTest.java::sdsAc7_FR_ENGINE_009_AC4_jarHoldsTheConsumerRulesAndTheServicesFile",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on 26291ff",
+   "note": "Existing test compares whole rule lines read from the built jar; judged by reading, not mutated, R8 not run."
+  },
+  {
+   "id": "LP-14",
+   "cites": "FR-DX-016 AC-7",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultAppFactoryTest.java::FR_DX_016_AC7_theFormsWithoutAnAdapterStillUseANewPlainTinyHttpdAdapter",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "red on the mutation: one shared static TinyHttpdAdapter",
+   "note": "Existing test."
+  },
+  {
+   "id": "LP-15",
+   "cites": "FR-DX-016 AC-8",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpWave6R4Test.java::urlsOpenOnRealTls",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on 26291ff",
+   "note": "HTTPS GET /x answered 200 through url() of the start handle."
+  },
+  {
+   "id": "LP-16",
+   "cites": "FR-DX-016 AC-9",
+   "test": "NaruServe-kotlin/src/test/kotlin/lp/LpWave6R4KtTest.kt::trailingLambdaOnTheRealEngine",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on 26291ff",
+   "note": "Kotlin trailing lambda on the real TinyHttpd engine. Existing tests are red when either adapter parameter becomes @Nullable. The animal-sniffer task was not run here."
+  },
+  {
+   "id": "LP-17",
+   "cites": "FR-DX-016 AC-10",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java::sdsAc3_IR_HTTP_001_AC4_packageNullMarkedAndNullableOnlyOnListedPositions",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "red on the mutation: @Nullable adapter parameter of create or start",
+   "note": "Existing tests."
+  },
+  {
+   "id": "LP-18",
+   "cites": "FR-DX-016 AC-11",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpWave6R4Test.java::refusedDuringStopAndByListen",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on 26291ff",
+   "note": "TLS adapter: a second app is refused while the first serves a slow request and while it is stopping; the slow request still answers 200. The refused start writes no start line."
+  },
+  {
+   "id": "LP-19",
+   "cites": "FR-DX-016 AC-11",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpWave6R4Test.java::busyPortThenAnotherAppOnTheSameAdapter",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on 26291ff",
+   "note": "An adapter whose bind failed on a busy port serves the next app and stops with it. Existing AC-11 tests are red on 13 mutations (unsynchronised bind, rebind after stop or release, plain IllegalStateException, wider catch, no stop after an Error, release after a refusal and others). The Korean and English app.md sentences on AdapterInUseException agree with the code."
+  }
+ ],
+ "summary": {
+  "tests_written": 6,
+  "kept": 2
+ }
+}

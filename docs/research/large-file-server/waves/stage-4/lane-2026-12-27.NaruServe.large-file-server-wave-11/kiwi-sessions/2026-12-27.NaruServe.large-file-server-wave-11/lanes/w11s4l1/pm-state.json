@@ -1,0 +1,53 @@
+{
+ "run_id": "2026-12-27.NaruServe.large-file-server-wave-11",
+ "base_sha": "188f0106a5bbdf3d90d2956ef1e4841518fada9f",
+ "sds_path": null,
+ "sds_sha256": null,
+ "target_slug": "0.13.0",
+ "req_ids": [
+  "SEC-FLOW-016",
+  "FR-FLOW-010",
+  "OPS-AUTH-034",
+  "OPS-AUTH-035"
+ ],
+ "req_filter": [
+  "SEC-FLOW-016",
+  "FR-FLOW-010",
+  "OPS-AUTH-034",
+  "OPS-AUTH-035"
+ ],
+ "last_updated_at": "2026-12-27T21:56:41Z",
+ "run": {
+  "status": "done",
+  "ended_at": "2026-12-27T21:56:41Z",
+  "changed": true,
+  "commit_sha": "93b34352c3ffec73ce2aab7313b9b28063b41f81",
+  "commits": [
+   {
+    "req_id": "SEC-FLOW-016",
+    "test_sha": "e6e61c08272fe12cc6ee3adbbfcdb934e9d05d8c",
+    "implementation_sha": "5ff0ee8459ab93817a3f15150486f82e2ae757ec"
+   },
+   {
+    "req_id": "FR-FLOW-010",
+    "test_sha": "7f73fcd278a58462d0dd6d0c55923905aba2c7d2",
+    "implementation_sha": null
+   },
+   {
+    "req_id": "OPS-AUTH-034",
+    "test_sha": "3e43e82cd8091be8c7b60f96ed3d63ce8c913243",
+    "implementation_sha": "8b01ed5beff4c0afc3890844994b015ed4b6e7fa"
+   },
+   {
+    "req_id": "OPS-AUTH-035",
+    "test_sha": "391f301f2f9857dcffec79595111c2858a8ae2be",
+    "implementation_sha": "93b34352c3ffec73ce2aab7313b9b28063b41f81"
+   }
+  ],
+  "attempts": 1,
+  "result_summary": "four requirements landed, full build green"
+ },
+ "report_path": ".kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-11/lanes/w11s4l1/reports/pm-2026-12-28.md",
+ "pending_mutations": [],
+ "final_mutations": []
+}

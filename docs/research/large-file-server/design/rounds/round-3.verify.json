@@ -1,0 +1,1004 @@
+{
+ "round": 3,
+ "verifier": "design-verifier-r3",
+ "frozen_denominator": {
+  "open_questions": 49,
+  "implementability": 105,
+  "constraints": 13
+ },
+ "open_questions": [
+  {
+   "id": "Q-1",
+   "resolved_by": "D-006",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-2",
+   "resolved_by": "D-011",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-3",
+   "resolved_by": "D-009",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-4",
+   "resolved_by": "D-008",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-5",
+   "resolved_by": "D-013",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-6",
+   "resolved_by": "D-017",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-7",
+   "resolved_by": "D-009",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-8",
+   "resolved_by": "D-019",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-9",
+   "resolved_by": "D-020",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-10",
+   "resolved_by": "D-021",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-11",
+   "resolved_by": "D-025",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-12",
+   "resolved_by": "D-026",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-13",
+   "resolved_by": "D-032",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-14",
+   "resolved_by": "D-031",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-15",
+   "resolved_by": "D-039",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-16",
+   "resolved_by": "D-037",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-17",
+   "resolved_by": "D-035",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-18",
+   "resolved_by": "D-041",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-19",
+   "resolved_by": "D-042",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-20",
+   "resolved_by": "D-045",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-21",
+   "resolved_by": "D-047",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-22",
+   "resolved_by": "D-048",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-23",
+   "resolved_by": "D-050",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-24",
+   "resolved_by": "D-049",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-25",
+   "resolved_by": "D-049",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-26",
+   "resolved_by": "D-061",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-27",
+   "resolved_by": "D-061",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-28",
+   "resolved_by": "D-054",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-29",
+   "resolved_by": "D-053",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-30",
+   "resolved_by": "D-058",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-31",
+   "resolved_by": "D-063",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-32",
+   "resolved_by": "D-051",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-33",
+   "resolved_by": "D-062",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-34",
+   "resolved_by": "D-066",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-35",
+   "resolved_by": "D-067",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-36",
+   "resolved_by": "D-071",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-37",
+   "resolved_by": "D-072",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-38",
+   "resolved_by": "D-073",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-39",
+   "resolved_by": "D-074",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-40",
+   "resolved_by": "D-069",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-41",
+   "resolved_by": "D-076",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-42",
+   "resolved_by": "D-078",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-43",
+   "resolved_by": "D-085",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-44",
+   "resolved_by": "D-087",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-45",
+   "resolved_by": "D-084",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-46",
+   "resolved_by": "D-081",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-47",
+   "resolved_by": "D-080",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-48",
+   "resolved_by": "D-088",
+   "verdict": "resolved",
+   "note": ""
+  },
+  {
+   "id": "Q-49",
+   "resolved_by": "D-090",
+   "verdict": "resolved",
+   "note": ""
+  }
+ ],
+ "implementability": [
+  {
+   "id": "D-001",
+   "verdict": "implementable",
+   "evidence": "build.gradle; docs/spec/",
+   "note": ""
+  },
+  {
+   "id": "D-002",
+   "verdict": "implementable",
+   "evidence": "build.gradle; docs/spec/",
+   "note": ""
+  },
+  {
+   "id": "D-003",
+   "verdict": "implementable",
+   "evidence": "docs/spec/06.engine-adapter.srs.md FR-ENGINE-011; docs/spec/02.build.srs.md CON-BUILD-009, CON-BUILD-016",
+   "note": ""
+  },
+  {
+   "id": "D-004",
+   "verdict": "implementable",
+   "evidence": "build.gradle; docs/spec/",
+   "note": ""
+  },
+  {
+   "id": "D-005",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java (1484 lines)",
+   "note": ""
+  },
+  {
+   "id": "D-006",
+   "verdict": "implementable",
+   "evidence": "NaruServe-tinyhttpd TinyHttpdAdapter.java; TinyHttpd core TinyHttpd.java:412",
+   "note": "FR-ENGINE-011 AC-1 and AC-5 are updated under D-003."
+  },
+  {
+   "id": "D-007",
+   "verdict": "implementable",
+   "evidence": "NaruServe-tinyhttpd TinyHttpdAdapter.java; TinyHttpd core TinyHttpd.java:412",
+   "note": ""
+  },
+  {
+   "id": "D-008",
+   "verdict": "implementable",
+   "evidence": "NaruServe-tinyhttpd TinyHttpdAdapter.java; TinyHttpd core TinyHttpd.java:412",
+   "note": ""
+  },
+  {
+   "id": "D-009",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/spi/HttpAdapterSpiTest.java:451",
+   "note": ""
+  },
+  {
+   "id": "D-010",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ServerUrls.java:22; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppStarter.java:144",
+   "note": ""
+  },
+  {
+   "id": "D-011",
+   "verdict": "implementable",
+   "evidence": "NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/DefaultAppFactory.java:17",
+   "note": ""
+  },
+  {
+   "id": "D-012",
+   "verdict": "implementable",
+   "evidence": "NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/DefaultAppFactory.java:17",
+   "note": "The bootstrap keep rule must also cover the new factory method."
+  },
+  {
+   "id": "D-013",
+   "verdict": "implementable",
+   "evidence": "build.gradle:65-72",
+   "note": ""
+  },
+  {
+   "id": "D-014",
+   "verdict": "implementable",
+   "evidence": "build.gradle:65-72",
+   "note": ""
+  },
+  {
+   "id": "D-015",
+   "verdict": "implementable",
+   "evidence": "build.gradle:506-539",
+   "note": "CON-BUILD-009 AC-4 and CON-BUILD-016 AC-1 are updated under D-003."
+  },
+  {
+   "id": "D-016",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/WebSocketUpgrade.java:90; TinyHttpd core server/Tls.java; NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/AuthCookies.java:58",
+   "note": ""
+  },
+  {
+   "id": "D-017",
+   "verdict": "implementable",
+   "evidence": "docs/spec/06.engine-adapter.srs.md:1817 SEC-ENGINE-003",
+   "note": ""
+  },
+  {
+   "id": "D-018",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/WebSocketUpgrade.java:90; TinyHttpd core server/Tls.java; NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/AuthCookies.java:58",
+   "note": ""
+  },
+  {
+   "id": "D-019",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java",
+   "note": "IR-APP-009 and FR-HTTP-031 ranges are updated under D-003."
+  },
+  {
+   "id": "D-020",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java",
+   "note": "The limit constant is shared today, so it must be split."
+  },
+  {
+   "id": "D-021",
+   "verdict": "implementable",
+   "evidence": "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/Proxy.java:54",
+   "note": ""
+  },
+  {
+   "id": "D-022",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java",
+   "note": ""
+  },
+  {
+   "id": "D-023",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java",
+   "note": ""
+  },
+  {
+   "id": "D-024",
+   "verdict": "implementable",
+   "evidence": "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/Proxy.java:54",
+   "note": ""
+  },
+  {
+   "id": "D-025",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-026",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-027",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-028",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-029",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-030",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-031",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-032",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-033",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-034",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-035",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-036",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-037",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-038",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-039",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-040",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-041",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": "D-070 limits the unchanged result to requests without the two new headers."
+  },
+  {
+   "id": "D-042",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java",
+   "note": "IR-MULTIPART-001 AC-3 range is updated under D-003."
+  },
+  {
+   "id": "D-043",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java",
+   "note": ""
+  },
+  {
+   "id": "D-044",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java",
+   "note": ""
+  },
+  {
+   "id": "D-045",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java",
+   "note": ""
+  },
+  {
+   "id": "D-046",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultUploadFile.java; docs/spec/09.multipart.srs.md FR-MULTIPART-005",
+   "note": ""
+  },
+  {
+   "id": "D-047",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java",
+   "note": ""
+  },
+  {
+   "id": "D-048",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:3770",
+   "note": ""
+  },
+  {
+   "id": "D-049",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:4494",
+   "note": ""
+  },
+  {
+   "id": "D-050",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2359-2413",
+   "note": ""
+  },
+  {
+   "id": "D-051",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2427",
+   "note": ""
+  },
+  {
+   "id": "D-052",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/",
+   "note": ""
+  },
+  {
+   "id": "D-053",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ ApiKeyCredentials.java",
+   "note": ""
+  },
+  {
+   "id": "D-054",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ ApiKeyCredentials.java",
+   "note": "Needs the usage record to follow the name check; a refactor of the key check."
+  },
+  {
+   "id": "D-055",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java:641; NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:1847-2893",
+   "note": "Confirmed: DefaultRequest.method() throws for extension tokens and Auth.handle calls it."
+  },
+  {
+   "id": "D-056",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ ApiKeyCredentials.java",
+   "note": ""
+  },
+  {
+   "id": "D-057",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2017-2111",
+   "note": ""
+  },
+  {
+   "id": "D-058",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2017-2111",
+   "note": ""
+  },
+  {
+   "id": "D-059",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2017-2111",
+   "note": ""
+  },
+  {
+   "id": "D-060",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2254",
+   "note": ""
+  },
+  {
+   "id": "D-061",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2593-2633",
+   "note": "IR-FLOW-001 still holds: one header value."
+  },
+  {
+   "id": "D-062",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2017",
+   "note": ""
+  },
+  {
+   "id": "D-063",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2134-2217",
+   "note": "Needs an Origin-only check because the existing one falls back to Referer."
+  },
+  {
+   "id": "D-064",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2134-2217",
+   "note": ""
+  },
+  {
+   "id": "D-065",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2134-2217",
+   "note": ""
+  },
+  {
+   "id": "D-066",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "note": ""
+  },
+  {
+   "id": "D-067",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "note": ""
+  },
+  {
+   "id": "D-068",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "note": ""
+  },
+  {
+   "id": "D-069",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "note": ""
+  },
+  {
+   "id": "D-070",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "note": ""
+  },
+  {
+   "id": "D-071",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+   "note": ""
+  },
+  {
+   "id": "D-072",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+   "note": ""
+  },
+  {
+   "id": "D-073",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+   "note": ""
+  },
+  {
+   "id": "D-074",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+   "note": ""
+  },
+  {
+   "id": "D-075",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+   "note": ""
+  },
+  {
+   "id": "D-076",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-077",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-078",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-079",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-080",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-081",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-082",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-083",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-084",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-085",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-086",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-087",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java; NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "note": ""
+  },
+  {
+   "id": "D-088",
+   "verdict": "implementable",
+   "evidence": "TinyHttpd core InputBuffer.java, Connection.java",
+   "note": "The engine counts only blocked socket reads and single socket writes."
+  },
+  {
+   "id": "D-089",
+   "verdict": "implementable",
+   "evidence": "NaruServe-tinyhttpd TinyHttpdExchange.java",
+   "note": ""
+  },
+  {
+   "id": "D-090",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java:888",
+   "note": ""
+  },
+  {
+   "id": "D-091",
+   "verdict": "implementable",
+   "evidence": "docs/api/",
+   "note": ""
+  },
+  {
+   "id": "D-092",
+   "verdict": "implementable",
+   "evidence": "docs/api/",
+   "note": ""
+  },
+  {
+   "id": "D-093",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/spi/HttpAdapterSpiTest.java:451",
+   "note": ""
+  },
+  {
+   "id": "D-094",
+   "verdict": "implementable",
+   "evidence": "build.gradle",
+   "note": ""
+  },
+  {
+   "id": "D-095",
+   "verdict": "implementable",
+   "evidence": "NaruServe-servlet ServletExchange.java",
+   "note": ""
+  },
+  {
+   "id": "D-096",
+   "verdict": "implementable",
+   "evidence": "build.gradle",
+   "note": ""
+  },
+  {
+   "id": "D-097",
+   "verdict": "implementable",
+   "evidence": "build.gradle",
+   "note": ""
+  },
+  {
+   "id": "D-098",
+   "verdict": "implementable",
+   "evidence": "build.gradle",
+   "note": ""
+  },
+  {
+   "id": "D-099",
+   "verdict": "implementable",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2134-2217",
+   "note": "SEC-FLOW-006 names four methods and is extended here."
+  },
+  {
+   "id": "I-001",
+   "verdict": "implementable",
+   "evidence": "design items D-029, D-033, D-086",
+   "note": ""
+  },
+  {
+   "id": "I-002",
+   "verdict": "implementable",
+   "evidence": "design items D-032, D-033, D-067",
+   "note": ""
+  },
+  {
+   "id": "I-003",
+   "verdict": "implementable",
+   "evidence": "design items D-016, D-019, D-048",
+   "note": ""
+  },
+  {
+   "id": "I-004",
+   "verdict": "implementable",
+   "evidence": "design items D-023, D-082",
+   "note": ""
+  },
+  {
+   "id": "I-005",
+   "verdict": "implementable",
+   "evidence": "design items D-021, D-024",
+   "note": ""
+  },
+  {
+   "id": "I-006",
+   "verdict": "implementable",
+   "evidence": "design items D-057, D-059",
+   "note": ""
+  }
+ ],
+ "constraints": [
+  {
+   "id": "C-001",
+   "verdict": "holds",
+   "note": "D-094 keeps the bytecode and API 21 checks."
+  },
+  {
+   "id": "C-002",
+   "verdict": "holds",
+   "note": "New Core types use only java.io and java.lang types."
+  },
+  {
+   "id": "C-003",
+   "verdict": "holds",
+   "note": "D-013 and D-097 fit the root build.gradle."
+  },
+  {
+   "id": "C-004",
+   "verdict": "holds",
+   "note": "D-078 is a @FunctionalInterface."
+  },
+  {
+   "id": "C-005",
+   "verdict": "holds",
+   "note": "D-091 covers the pages."
+  },
+  {
+   "id": "C-006",
+   "verdict": "holds",
+   "note": "No item weakens a test."
+  },
+  {
+   "id": "C-007",
+   "verdict": "holds",
+   "note": "D-004 leaves the merge to the release step."
+  },
+  {
+   "id": "C-008",
+   "verdict": "holds",
+   "note": "D-005 restates it."
+  },
+  {
+   "id": "C-009",
+   "verdict": "holds",
+   "note": "D-009 keeps engine types out of Core."
+  },
+  {
+   "id": "C-010",
+   "verdict": "holds",
+   "note": "No item changes the engine or Gson version."
+  },
+  {
+   "id": "C-011",
+   "verdict": "holds",
+   "note": "D-098 uses generated test keys."
+  },
+  {
+   "id": "C-012",
+   "verdict": "holds",
+   "note": "D-019, D-042, D-079 and D-089 are bounded."
+  },
+  {
+   "id": "C-013",
+   "verdict": "holds",
+   "note": "No item adds an excluded feature."
+  }
+ ]
+}

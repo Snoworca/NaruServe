@@ -1,0 +1,145 @@
+{
+ "scope": "final",
+ "round": 6,
+ "verifier": "loop-f-r6",
+ "head": "3238e704b5cfdab8852012a234164c6410c5b518",
+ "rows": [
+  {
+   "id": "LF-1",
+   "cites": "IR-AUTH-006 AC-1",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::theDefaultBodyAfterAFailingAuthResponsesIsNotLabelledWithItsHeaders",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "java.lang.AssertionError: fallback [WWW-Authenticate=Bearer, Content-Encoding=gzip, Content-Type=application/json; charset=utf-8, Content-Length=106] expected null, but was:<gzip>",
+   "note": "An AuthResponses that sets Content-Encoding: gzip and then throws: Auth.respond falls back to ErrorBodies.write without removing the body headers again, so the plain default JSON is sent as gzip and a client cannot decode it. AC-1 says every JSON error answer drops the headers set before it and names \"a handler or a middleware\" as the setter; here the setter is the failing AuthResponses, so the clause is met only on the broad reading. auth.md and the AuthResponses Javadoc promise the default JSON body in this case. Not a regression: 0.12.0 had no header removal at all (read from the diff, not run)."
+  },
+  {
+   "id": "LF-2",
+   "cites": "IR-AUTH-006 AC-1",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::framingHeadersOfTheExceptionNeverReachAStreamedCustomBody",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "AuthResponses that uses res.stream or res.relay; Content-Length and Transfer-Encoding of the exception are dropped"
+  },
+  {
+   "id": "LF-3",
+   "cites": "IR-AUTH-006 AC-3",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::duplicatesAndRejectionsOfTheAdminEndpointsFollowTheRuleInBothModesAndBodies",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "DEV and PROD, default and custom body, POST and PATCH, headers of a middleware set before"
+  },
+  {
+   "id": "LF-4",
+   "cites": "IR-AUTH-006 AC-2",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::a401OfAListenerAndOfABasicRouteKeepTheChallengeOfAuth",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "also on a Basic path"
+  },
+  {
+   "id": "LF-5",
+   "cites": "IR-AUTH-006 AC-4",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::theAppErrorHandlerRuleWithAndWithoutCors",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": ""
+  },
+  {
+   "id": "LF-6",
+   "cites": "REL-STATIC-001 AC-6",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::aFailedOpenBehindProdAuthLeavesNoFileHeader",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "404 and 500 behind PROD auth, both bodies"
+  },
+  {
+   "id": "LF-7",
+   "cites": "FR-STATIC-012 AC-4",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::the412OfADownloadBehindProdAuthIsTheUsualErrorAndAHeadHasNoBody",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": ""
+  },
+  {
+   "id": "LF-8",
+   "cites": "REL-STATIC-001 AC-7",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::aHandlerThatThrowsAfterResFileBehindProdAuthClosesTheSourceOnce",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": ""
+  },
+  {
+   "id": "LF-9",
+   "cites": "INT-28",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::aBasicPutChecksOriginThenPreconditionsAndReadsNoBodyOnRefusal",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "Basic PUT with Origin, checkPreconditions and bodyStream in every transport mode; the test does not observe unread body bytes, only that the write did not run"
+  },
+  {
+   "id": "LF-10",
+   "cites": "FR-HTTP-041 AC-3",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::progressOfTheAuthErrorBodyEndsWithItsLength",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "412, 401 and 206"
+  },
+  {
+   "id": "LF-11",
+   "cites": "FR-HTTP-040 AC-10",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::aThrottledUploadOverTheLimitBehindProdAuthIsA413WithoutAWait",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": ""
+  },
+  {
+   "id": "LF-12",
+   "cites": "FR-MULTIPART-007 AC-3",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFRound6Test.java::anUploadOverTheFileLimitBehindProdAuthLeavesNoTemporaryFile",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "with a custom AuthResponses"
+  },
+  {
+   "id": "LF-13",
+   "cites": "REL-HTTP-001 AC-4",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFRound6SocketTest.java::aDripFedThrottledUploadBehindProdAuthIsA408ThatClosesTheConnection",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "suspected because Auth.respond adds no Connection: close; the answer has it and the connection closes"
+  },
+  {
+   "id": "LF-14",
+   "cites": "REL-HTTP-001 AC-4",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFRound6SocketTest.java::aDripFedThrottledUploadBehindDevAuthIsA408ThatClosesTheConnection",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": ""
+  }
+ ],
+ "summary": {
+  "tests_written": 14,
+  "kept": 1,
+  "areas_examined": [
+   "code, tests, docs and release-note lines of c437f47, 8d66576, 4174b30, 21ec8ec and 2b223e8 as they stand at the head",
+   "existing tests at the head: AuthErrorHeadersTest, JuniorFinalItemsTest, ErrorHeadersKotlinTest, KotlinDocsExamplesKotlinTest, ReleaseNotesDocsTest, DocsExamplesCompileTest, AuthDocsTest all pass",
+   "auth error answers with file and ContentSource responses, preconditions, Basic, Origin check, CORS, progress, throttle, multipart and the 408 of a slow body",
+   "read without a test: an HttpException that a UserStore or ApiKeyStore throws while auth reads the credential becomes the documented 503 SERVICE_UNAVAILABLE and its headers are not sent; not reported as a defect because AC-1 does not list store failures",
+   "not examined by tests in this round: TLS, servlet adapter, proxy, release checks and long-running tests"
+  ]
+ }
+}

@@ -1,6 +1,7 @@
 package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.AccessLogOptions;
+import com.snoworca.naruserve.AdapterInUseException;
 import com.snoworca.naruserve.AppStartException;
 import com.snoworca.naruserve.AppState;
 import com.snoworca.naruserve.CachePolicy;
@@ -320,12 +321,13 @@ public final class DefaultRestApp implements RestApp {
     }
 
     // @req IR-APP-009
+    // @req IR-APP-010
     @Override
     public RestApp rawBodyLimit(long bytes) {
         refuseForeignWatcher();
         synchronized (this) {
             lifecycle.requireConfigurable("rawBodyLimit");
-            this.rawBodyLimit = LimitedInputStream.byteLimit("rawBodyLimit", bytes);
+            this.rawBodyLimit = LimitedInputStream.streamedByteLimit("rawBodyLimit", bytes);
             return this;
         }
     }
@@ -630,6 +632,8 @@ public final class DefaultRestApp implements RestApp {
     // @req FR-APP-008
     // @req FR-APP-010
     // @req FR-APP-012
+    // @req FR-DX-015
+    // @req FR-DX-016
     @Override
     public ServerHandle listen(int port) {
         // SEC-APP-002: a watcher deciding on a NEW-only registration must not start the app under it.
@@ -654,8 +658,10 @@ public final class DefaultRestApp implements RestApp {
 
     private ServerHandle start(HttpAdapter a, int port) {
         int bound;
+        boolean secure;
         ServerSettings settings;
         try {
+            secure = a.isSecure();
             List<LifecycleCallback> callbacks;
             synchronized (this) {
                 callbacks = new ArrayList<>(startCallbacks);
@@ -675,7 +681,13 @@ public final class DefaultRestApp implements RestApp {
             }
             bindAttempted = true;
             Dispatcher d = frozenDispatcher();
-            a.bind(frozen, new GatedExchangeHandler(lifecycle, d, d.accessLog()));
+            try {
+                a.bind(frozen, new GatedExchangeHandler(lifecycle, d, d.accessLog()));
+            } catch (AdapterInUseException e) {
+                // the adapter serves another app: failStart must not stop it
+                bindAttempted = false;
+                throw e;
+            }
             bound = a.boundPort();
             boundPort = bound;
             if (!lifecycle.markRunning()) {
@@ -684,28 +696,7 @@ public final class DefaultRestApp implements RestApp {
         } catch (Throwable e) {
             throw failStart(e);
         }
-        return new ServerHandle() {
-            @Override
-            public int port() {
-                return bound;
-            }
-
-            @Override
-            public String address() {
-                return settings.bindAddress();
-            }
-
-            @Override
-            public AppState state() {
-                return lifecycle.state();
-            }
-
-            // @req FR-DX-013
-            @Override
-            public void shutdown(long timeout, TimeUnit unit) {
-                DefaultRestApp.this.shutdown(timeout, unit);
-            }
-        };
+        return new BoundServerHandle(this, secure, settings.bindAddress(), bound);
     }
 
     private void throwIfStopPending() {
@@ -719,10 +710,10 @@ public final class DefaultRestApp implements RestApp {
     }
 
     /**
-     * The failed-start path: FAILED (held requests get 503), adapter stop and release if bind was attempted, the
-     * owned close in reverse, the logger flush and close, TERMINATED. Each cleanup failure is suppressed on the
-     * result. Returns an unchecked cause as is and wraps a checked one in {@link AppStartException}; an
-     * {@link Error} is rethrown from here after the cleanup.
+     * The failed-start path: FAILED (held requests get 503), adapter stop and release if bind was attempted (never
+     * for an adapter in use by another app), the owned close in reverse, the logger flush and close, TERMINATED. Each
+     * cleanup failure is suppressed on the result. Returns an unchecked cause as is and wraps a checked one in
+     * {@link AppStartException}; an {@link Error} is rethrown from here after the cleanup.
      */
     // @req FR-APP-008
     // @req FR-APP-010
@@ -1346,6 +1337,7 @@ public final class DefaultRestApp implements RestApp {
             // SSE first: its closeAll returns at once, while the WebSocket one waits for the closes.
             shutdownParticipants.add(ShutdownParticipants.Phase.BEFORE_WAIT,
                     (ShutdownParticipants.DeadlineParticipant) streams::closeAll);
+            shutdownParticipants.add(ShutdownParticipants.Phase.BEFORE_WAIT, dispatcher::endThrottleWaits);
             shutdownParticipants.add(ShutdownParticipants.Phase.BEFORE_WAIT,
                     (ShutdownParticipants.DeadlineParticipant) registry::closeAll);
             shutdownParticipants.add(ShutdownParticipants.Phase.FORCE_CLOSE, registry::terminate);

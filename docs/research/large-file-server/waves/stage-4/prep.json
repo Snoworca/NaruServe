@@ -1,0 +1,47 @@
+{
+ "base": {
+  "wave-11": "188f0106a5bbdf3d90d2956ef1e4841518fada9f",
+  "wave-12": "dcdf0ad382d08380abad9413b063b5cecea3b02a"
+ },
+ "lock_digest": "bdf7afa638661bb7c40842f559450ef6b67f6c99332a00b84d74dd09ba6b60ab",
+ "lock_commit": "1769035ef46cf9918751f949eedab2fe6efbdbd0",
+ "lanes": [
+  {
+   "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-11",
+   "stage": 1,
+   "wave": "2026-12-27.NaruServe.large-file-server-wave-11",
+   "sds": null,
+   "writeSet": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicCredentials.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/TransportCredentials.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/utils/auth/BasicAuthKotlinTest.kt",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+    "docs/api/auth.md",
+    "docs/api/en/auth.md",
+    "docs/api/en/express-migration.md",
+    "docs/api/express-migration.md",
+    "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java"
+   ]
+  },
+  {
+   "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-12",
+   "stage": 1,
+   "wave": "2026-12-27.NaruServe.large-file-server-wave-12",
+   "sds": null,
+   "writeSet": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/ProgressListener.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferCoverageTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt"
+   ]
+  }
+ ]
+}

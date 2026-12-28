@@ -1,0 +1,37 @@
+> Task :NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :NaruServe-api:compileKotlin NO-SOURCE
+> Task :NaruServe-api:compileJava UP-TO-DATE
+> Task :NaruServe-api:processResources UP-TO-DATE
+> Task :NaruServe-api:classes UP-TO-DATE
+> Task :NaruServe-api:jar UP-TO-DATE
+> Task :NaruServe-api:compileTestFixturesKotlin NO-SOURCE
+> Task :NaruServe-api:compileTestFixturesJava UP-TO-DATE
+> Task :NaruServe-api:processTestFixturesResources NO-SOURCE
+> Task :NaruServe-api:testFixturesClasses UP-TO-DATE
+> Task :NaruServe-api:testFixturesJar UP-TO-DATE
+> Task :NaruServe-api:processTestResources UP-TO-DATE
+> Task :NaruServe-api:compileTestKotlin
+> Task :NaruServe-api:compileTestJava
+> Task :NaruServe-api:testClasses
+
+> Task :NaruServe-api:test FAILED
+
+PreconditionsTest > FR_HTTP_039_AC8_aDateOutsideTheHttpGrammarIsIgnored FAILED
+    java.lang.AssertionError at PreconditionsTest.java:151
+
+12 tests completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':NaruServe-api:test'.
+> There were failing tests. See the report at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/NaruServe-api/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 1s
+9 actionable tasks: 3 executed, 6 up-to-date
+
+Failure message from the test result XML:
+java.lang.AssertionError: expected:<[]> but was:<[Tue, 14 Nov 2023 22:13:20 +0900, Tue, 14 Nov 2023 22:13:19 UTC, Tue, 14 Nov 2023 12:13:20 PST, Tue, 14 Nov 2023 22:13:20 GMT+09:00, tue, 14 nov 2023 22:13:19 gmt, Tue, 14 November 2023 22:13:19 GMT, Tuesday, 14-Nov-23 22:13:19 UTC, Tue, 14-Nov-23 22:13:19 GMT, tue nov 14 22:13:19 2023]>

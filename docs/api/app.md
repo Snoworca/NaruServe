@@ -4,7 +4,7 @@
 
 `RestApp`은 Express의 `app`에 해당합니다. 라우트·미들웨어·설정을 등록하고 서버를 시작하고 끕니다. 아래 예제는 API 조각입니다. import와 실행할 수 있는 진입점은 [5분 시작](README.md#5분-시작)을 보세요. `Database`, `UserService` 같은 타입은 앱이 만드는 것입니다.
 
-이 페이지는 **NaruServe 0.12.0**의 일반 HTTP를 설명합니다. 설치는 [설치 안내](README.md)를 따르세요. TinyHttpd는 raw request-target을 그대로 넘기는 3.1.1이고, 기본 Gson은 2.14.0입니다. 코어 API는 Java 8/API 21을 대상으로 하며 기기 성능 검증을 뜻하지 않습니다.
+이 페이지는 **NaruServe 0.13.0**의 일반 HTTP를 설명합니다. 설치는 [설치 안내](README.md)를 따르세요. TinyHttpd는 raw request-target을 그대로 넘기는 3.1.1이고, 기본 Gson은 2.14.0입니다. 코어 API는 Java 8/API 21을 대상으로 하며 기기 성능 검증을 뜻하지 않습니다.
 
 ## 앱 만들기
 
@@ -16,7 +16,7 @@ RestApp app = RestApp.create();
 이 조립은 기본 bootstrap 모듈 `NaruServe`가 맡습니다. `create()`를 쓰려면 이 모듈을 의존성에 넣습니다. Kotlin은 `NaruServe-kotlin`, Android 앱은 `NaruServe-android`를 넣어도 이 모듈이 함께 들어옵니다. `NaruServe-android`에서는 `create()`가 Logcat 로거를 씁니다.
 
 ```groovy
-implementation 'com.snoworca.naruserve:naruserve:0.12.0'
+implementation 'com.snoworca.naruserve:naruserve:0.13.0'
 ```
 
 엔진을 직접 고를 때는 builder를 씁니다. `NaruServe-api`만 의존하는 경우에도 이 방법을 씁니다. 기본 JSON 구현을 코드에서 직접 넘기려면 `new GsonJsonCodec()`을 `jsonCodec(...)`에 넘깁니다. `GsonJsonCodec`은 `NaruServe`에 함께 들어 있고, `NaruServe-api`만 쓸 때는 Gson 모듈 `com.snoworca.naruserve:naruserve-gson`을 넣습니다([JSON](json.md#기본-gson-설정)).
@@ -28,7 +28,7 @@ RestApp app = RestApp.builder()
     .build();
 ```
 
-`RestApp.builder()`는 `httpAdapter(HttpAdapter)`, `jsonCodec(JsonCodec)`, `logger(Logger)`, `build()`를 가지며 각 설정 메서드는 builder를 돌려줍니다. `httpAdapter`와 `jsonCodec`은 꼭 불러야 하고, 빠지면 `build()`가 `IllegalStateException`을 던집니다. `logger`를 부르지 않으면 새 `ConsoleLogger`를 씁니다. `build()`는 부를 때마다 `NEW` 상태의 새 앱을 만듭니다.
+`RestApp.builder()`는 `httpAdapter(HttpAdapter)`, `jsonCodec(JsonCodec)`, `logger(Logger)`, `build()`를 가지며 각 설정 메서드는 builder를 돌려줍니다. `httpAdapter`와 `jsonCodec`은 꼭 불러야 하고, 빠지면 `build()`가 `IllegalStateException`을 던집니다. `logger`를 부르지 않으면 새 `ConsoleLogger`를 씁니다. `build()`는 부를 때마다 `NEW` 상태의 새 앱을 만듭니다. 어댑터 인스턴스 하나는 앱 하나만 씁니다. 다른 앱이 쓰고 있거나, 종료된 앱이 썼던 어댑터로 `listen`을 부르면 `AdapterInUseException`(`IllegalStateException`의 하위 타입)이 나고, 먼저 시작한 앱은 계속 동작합니다.
 `builder()`라는 이름을 고른 이유는 Java·Kotlin에서 가장 흔한 빌더 관례이고 `create()`와 나란히 두면 진입점 두 개가 한눈에 보이기 때문입니다.
 
 `create()`는 클래스패스에서 `com.snoworca.naruserve.spi.AppFactory` 구현을 `ServiceLoader`로 하나 찾아 그 앱을 돌려줍니다. 구현은 `NaruServe` 모듈이 TinyHttpd 어댑터, Gson 코덱과 함께 제공하며, 이 모듈이 클래스패스에 없으면 아래 예외가 납니다. 구현이 없으면 `IllegalStateException`을, 둘 이상이면 구현 클래스 이름을 담은 `IllegalStateException`을 던집니다. 없을 때의 메시지는 다음과 같습니다.
@@ -42,6 +42,10 @@ No com.snoworca.naruserve.spi.AppFactory provider found. Add the com.snoworca.na
 ```java
 public interface AppFactory {   // com.snoworca.naruserve.spi
     RestApp create();
+
+    default RestApp create(HttpAdapter adapter) {
+        throw new UnsupportedOperationException();   // 재정의하지 않은 구현은 이 예외를 던집니다
+    }
 }
 ```
 
@@ -100,7 +104,7 @@ public interface RouteHandler {
 | `jsonCodec(codec)` | JSON 엔진 교체 | [JSON](json.md) |
 | `jsonLimit(bytes)` | JSON 요청 본문 한도(기본 1 MiB, 최대 1 GiB) | [JSON](json.md#한도) |
 | `formLimit(bytes)` | urlencoded 본문 및 multipart 텍스트 필드 합계 한도(기본 1 MiB, 최대 1 GiB) | [Request](request.md#폼과-파일) |
-| `rawBodyLimit(bytes)` | `req.bodyStream()`의 원시 본문 기본 한도(기본 1 MiB, 최대 1 GiB) | [원시 본문 한도](#원시-본문-한도) |
+| `rawBodyLimit(bytes)` | `req.bodyStream()`의 원시 본문 기본 한도(기본 1 MiB, 최대 1 TiB) | [원시 본문 한도](#원시-본문-한도) |
 | `cors(options -> ...)` | HTTP CORS 허용 출처·preflight 설정 | [HTTP CORS](middleware.md#http-cors) |
 | `group(prefix, configurer)` | 공통 접두사와 미들웨어로 라우트 묶기 | [라우트 그룹](middleware.md#라우트-그룹) |
 | `server(options -> ...)` | 바인딩 주소, 허용 Host, 크기·시간·연결 한도 | [서버 설정](#서버-설정) |
@@ -225,6 +229,7 @@ app.routerPolicy(RouterPolicy.builder().ignoreTrailingSlash(true).build())
 | `onStop(ctx -> ...)` | 정상 종료 때 한 번 실행. 서비스가 아직 살아 있습니다. |
 | `listen(port)` | 서버 시작. `ServerHandle` 반환 |
 | `RestApp.start(port, app -> ...)` | `create()`·설정·`listen`을 한 번에 하고 시작 로그와 JVM 종료 훅까지 붙인 정적 진입점. `ServerHandle` 반환 ([start](#start)) |
+| `RestApp.start(port, adapter, app -> ...)` | 위와 같되 준 어댑터로 서비스합니다. TLS 앱이 쓰는 형태입니다([TLS로 서비스하기](#tls로-서비스하기)) |
 | `shutdown(timeout, unit)` | 정상 종료 |
 | `state()` | 현재 상태: `NEW`, `STARTING`, `RUNNING`, `STOPPING`, `FAILED`, `TERMINATED` |
 
@@ -412,9 +417,10 @@ for (r in app.registrations()) println("${r.kind} ${r.method} ${r.path}")
 
 | 설정 | 기본값 | 범위 | Express |
 |---|---|---|---|
-| `rawBodyLimit(bytes)` | 1048576(1 MiB) | `1..1073741824`(1 GiB) | `express.raw({ limit })` |
+| `rawBodyLimit(bytes)` | 1048576(1 MiB) | `1..1099511627776`(1 TiB) | `express.raw({ limit })` |
 
-- 기본값은 1 MiB입니다. 범위 밖의 값은 `IllegalArgumentException`입니다.
+- 기본값은 1 MiB입니다. 범위 밖의 값은 `IllegalArgumentException`이고, 무제한을 뜻하는 값은 없습니다.
+- `jsonLimit`과 `formLimit`의 최대값은 1 GiB입니다. 두 본문은 메모리에 담기 때문입니다.
 - `jsonLimit`처럼 앱을 설정할 수 있는 동안(`NEW`)만 받습니다. `listen` 뒤에 부르면 `IllegalStateException`을 던지고 아무것도 바꾸지 않습니다.
 - 이 한도는 `bodyStream()`을 부르는 모든 라우트에 적용됩니다. 큰 본문을 받는 라우트가 있으면 앱 전체 한도를 올리지 말고 그 호출에서 `req.bodyStream(maxBytes)`로 한도를 올리세요. `bodyStream(maxBytes)`는 그 호출에만 적용되고 앱의 한도를 바꾸지 않습니다.
 
@@ -442,4 +448,58 @@ app.put("/archive") { req, res ->
     val bytes = req.bodyStream(8L * 1024 * 1024).use { it.readBytes() }
     res.send("stored ${bytes.size} bytes")
 }
+```
+
+## TLS로 서비스하기
+
+`TlsConfig`를 준 TinyHttpd 어댑터로 앱을 만들면 HTTPS, WSS, TLS 위의 SSE를 앱이 직접 제공합니다. Express의 `https.createServer(options, app).listen(port)`에 해당합니다.
+
+| 메서드 | 설명 |
+|---|---|
+| `RestApp.start(port, adapter, routes)` | [start](#start)와 같은 순서로 일하되 `adapter`로 서비스합니다. TLS 어댑터이면 시작 로그와 `handle.url()`의 주소가 `https://`로 시작합니다. |
+| `RestApp.create(adapter)` | `create()`와 같은 JSON 코덱과 로거를 쓰되 `adapter`로 서비스하는 앱을 만듭니다. |
+
+- TLS 앱은 `com.snoworca.naruserve:naruserve`에 더해 `com.snoworca.naruserve:naruserve-tinyhttpd`도 직접 의존성에 넣어야 합니다. `naruserve`는 이 모듈을 runtime 범위로만 가져오므로, 넣지 않으면 `TinyHttpdAdapter`와 `TlsConfig`가 컴파일되지 않습니다.
+- 앱 하나는 리스너 하나로 서비스하고, 그 리스너는 평문 HTTP와 TLS 중 하나입니다. TLS 포트에 평문 HTTP로 보낸 요청은 어떤 라우트에도 닿지 않습니다.
+- HTTP를 HTTPS로 넘기는 redirect에는 다른 포트에서 평문 HTTP로 서비스하는 두 번째 앱이 필요합니다.
+- 인증서는 앱이 준비하고 갱신합니다. `TlsConfig`는 만들 때 인증서를 읽으므로, 갱신한 인증서를 쓰려면 새 `TlsConfig`와 새 어댑터로 만든 앱을 시작해야 합니다.
+- 앱마다 새 `TinyHttpdAdapter` 객체를 만드세요. 이미 쓴 어댑터로 시작하면 `AdapterInUseException`이 납니다.
+- 크기 한도와 timeout은 평문 HTTP일 때와 같습니다. 다만 연결 한도를 넘은 연결은 `503` 없이 닫힙니다([전송 수준 거부](defaults.md#전송-수준-거부)).
+- Android 기기에서의 TLS는 따로 시험하지 않았습니다.
+
+```java
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.File;
+
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+TlsConfig tls = TlsConfig.builder().keyStore(new File("server.p12"), "PKCS12", password).build();   // 인증서와 그 개인 키
+
+ServerHandle server = RestApp.start(8443, new TinyHttpdAdapter(tls), app ->
+    app.get("/hello", (req, res) -> res.send("hello")));
+System.out.println(server.url());                            // https://127.0.0.1:8443
+
+RestApp admin = RestApp.create(new TinyHttpdAdapter(tls));   // 앱마다 새 어댑터
+admin.get("/status", (req, res) -> res.send("ok"));
+admin.listen(8444);
+```
+
+Kotlin:
+
+```kotlin
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter
+import com.snoworca.tinyhttpd.TlsConfig
+import java.io.File
+
+val password = System.getenv("KEYSTORE_PASSWORD").toCharArray()
+val tls = TlsConfig.builder().keyStore(File("server.p12"), "PKCS12", password).build()
+
+val server = RestApp.start(8443, TinyHttpdAdapter(tls)) { app ->
+    app.get("/hello") { _, res -> res.send("hello") }
+}
+println(server.url())
+
+val admin = RestApp.create(TinyHttpdAdapter(tls))
+admin.get("/status") { _, res -> res.send("ok") }
+admin.listen(8444)
 ```

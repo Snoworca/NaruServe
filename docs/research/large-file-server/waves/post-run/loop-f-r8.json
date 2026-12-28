@@ -1,0 +1,262 @@
+{
+  "scope": "final",
+  "round": 8,
+  "verifier": "loop-f-r8",
+  "head": "9a49c1a84224d6b8593af5b1203d8fb48da51bc5",
+  "rows": [
+    {
+      "id": "LF-1",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR8AuthHeadersTest.java::userStoreHttpExceptionOnAProtectedRequest",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "LoopFR8AuthHeadersTest.java:70 java.lang.AssertionError: [Content-Type=application/json; charset=utf-8, Content-Length=103] expected:<db> but was:<null>",
+      "note": "UserStore.findById throws HttpException(503) with X-Reason and Retry-After while auth loads the user of a valid token. Auth.unavailable (Auth.java:2615-2623) calls respond without the exception, so both headers are lost. Reading: AC-1 names credential, auth-route and app-handler answers; the Requirement sentence covers every HttpException that auth answers. The 503 status itself is documented and is not questioned, only the lost headers."
+    },
+    {
+      "id": "LF-2",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR8AuthHeadersTest.java::keyStoreHttpExceptionOnAProtectedRequest",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "LoopFR8AuthHeadersTest.java:86 java.lang.AssertionError: [Content-Type=application/json; charset=utf-8, Content-Length=103] expected:<db> but was:<null>",
+      "note": "Same cause in Auth.credentialUnavailable (Auth.java:2600-2612): an HttpException of ApiKeyStore.findByPrefix. Reading: AC-1 names credential, auth-route and app-handler answers; the Requirement sentence covers every HttpException that auth answers. The 503 status itself is documented and is not questioned, only the lost headers."
+    },
+    {
+      "id": "LF-3",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR8AuthHeadersTest.java::userStoreHttpExceptionAtLogin",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "LoopFR8AuthHeadersTest.java:105 java.lang.AssertionError: [Content-Type=application/json; charset=utf-8, Content-Length=103] expected:<db> but was:<null>",
+      "note": "Same cause in AccountEndpoints (UNAVAILABLE case, line 339): an HttpException of UserStore.findByUsername at POST /auth/login. Reading: AC-1 names credential, auth-route and app-handler answers; the Requirement sentence covers every HttpException that auth answers. The 503 status itself is documented and is not questioned, only the lost headers."
+    },
+    {
+      "id": "LF-4",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR8AuthHeadersTest.java::patchHttpExceptionBeforeAndAfterThePassword",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "LoopFR8AuthHeadersTest.java:124 java.lang.AssertionError: true [Content-Type=application/json; charset=utf-8, Content-Length=126] expected:<db> but was:<null>",
+      "note": "PATCH /auth/admin/users/:id: UserStore.setEnabled throws the same HttpException. Without a password in the request its headers are sent; with one they are lost, because AdminEndpoints.writeApplied passes only a DuplicateUserException on. Reading: AC-1 names credential, auth-route and app-handler answers; the Requirement sentence covers every HttpException that auth answers. The 503 status itself is documented and is not questioned, only the lost headers."
+    },
+    {
+      "id": "LF-5",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR8AuthHeadersTest.java::duplicateUserOnRegisterAndCustomPatch",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LF-6",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR8AuthHeadersTest.java::framingOfAStreamedCustomBody",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LF-7",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR8AuthHeadersTest.java::retryDelayWinsAfterAFailedAuthResponses",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "LF-8",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR8TinyTest.java::exceptionHeadersOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd, plain and TLS sockets; also covers AC-2 (app.cors), HEAD, and next.error from another thread, on one connection"
+    },
+    {
+      "id": "LF-9",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR8TinyTest.java::refusalsOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd, plain and TLS sockets; login refusal after the failure floor, no credential, wrong Basic"
+    },
+    {
+      "id": "LF-10",
+      "cites": "INT-31",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR8TinyTest.java::sourceBehindBasicOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd, plain and TLS sockets; throttled ContentSource behind Basic: 412, 206, 416, HEAD"
+    },
+    {
+      "id": "LF-11",
+      "cites": "IR-HTTP-017 AC-9",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR8TinyTest.java::refusedUploadsBehindBasicOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd, plain and TLS sockets"
+    },
+    {
+      "id": "LF-12",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR8TinyTest.java::anOverrunBehindBasicOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd, plain and TLS sockets; 413 of a chunked overrun, and 403 csrf_failed with CORS headers"
+    },
+    {
+      "id": "LF-13",
+      "cites": "FR-MULTIPART-007 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR8TinyTest.java::multipartOverLimitBehindBasicOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd, plain and TLS sockets"
+    },
+    {
+      "id": "LF-14",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR8TinyTest.java::shutdownReleasesAThrottledDownload",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd, plain and TLS sockets"
+    },
+    {
+      "id": "LF-15",
+      "cites": "REL-STATIC-001 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR8TinyTest.java::aClientThatLeavesAThrottledDownload",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd, plain and TLS sockets"
+    },
+    {
+      "id": "LF-16",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR8TinyTest.java::aFailingSourceOfUnknownLengthIsNeverComplete",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd, plain and TLS sockets"
+    },
+    {
+      "id": "LF-17",
+      "cites": "FR-HTTP-041 AC-6",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR8TinyTest.java::uploadTotals",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd, plain and TLS sockets"
+    },
+    {
+      "id": "LF-18",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFR8JettyTest.java::exceptionHeadersOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "servlet adapter in Jetty; also covers AC-2 (app.cors), HEAD, and next.error from another thread, on one connection"
+    },
+    {
+      "id": "LF-19",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFR8JettyTest.java::refusalsOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "servlet adapter in Jetty; login refusal after the failure floor, no credential, wrong Basic"
+    },
+    {
+      "id": "LF-20",
+      "cites": "INT-31",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFR8JettyTest.java::sourceBehindBasicOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "servlet adapter in Jetty; throttled ContentSource behind Basic: 412, 206, 416, HEAD"
+    },
+    {
+      "id": "LF-21",
+      "cites": "IR-HTTP-017 AC-9",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFR8JettyTest.java::refusedUploadsBehindBasicOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "servlet adapter in Jetty"
+    },
+    {
+      "id": "LF-22",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFR8JettyTest.java::anOverrunBehindBasicOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "servlet adapter in Jetty; 413 of a chunked overrun, and 403 csrf_failed with CORS headers"
+    },
+    {
+      "id": "LF-23",
+      "cites": "FR-MULTIPART-007 AC-3",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFR8JettyTest.java::multipartOverLimitBehindBasicOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "servlet adapter in Jetty"
+    },
+    {
+      "id": "LF-24",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFR8JettyTest.java::shutdownReleasesAThrottledDownload",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "servlet adapter in Jetty"
+    },
+    {
+      "id": "LF-25",
+      "cites": "REL-STATIC-001 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFR8JettyTest.java::aClientThatLeavesAThrottledDownload",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "servlet adapter in Jetty"
+    },
+    {
+      "id": "LF-26",
+      "cites": "FR-STATIC-014 AC-10",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFR8JettyTest.java::aFailingSourceOfUnknownLengthIsNeverComplete",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "servlet adapter in Jetty"
+    },
+    {
+      "id": "LF-27",
+      "cites": "FR-HTTP-041 AC-6",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFR8JettyTest.java::uploadTotals",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "servlet adapter in Jetty"
+    }
+  ],
+  "summary": {
+    "tests_written": 27,
+    "kept": 4,
+    "areas_examined": [
+      "IR-AUTH-006 at the head: ResponseValues, DefaultResponse, Auth, AccountEndpoints, AdminEndpoints, AuthResponses; its tests, both languages of auth.md and middleware.md, and the release-note lines (read)",
+      "auth error answers over TinyHttpd plain and TLS sockets and the servlet adapter in Jetty",
+      "Basic, ContentSource, preconditions, throttle and progress together over sockets",
+      "uploads: refused precondition, chunked overrun, multipart limit, Origin check, progress totals",
+      "shutdown, client disconnect and failing source during a transfer"
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "wave": "wave-9",
+  "round": 4,
+  "verifier": "loop-p-wave-9-r4",
+  "head": "98f32a00e9d57c8b92e2af2b12ecd584b922b3ad",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-MULTIPART-007 AC-5",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeTest.java::declaredOverLimitOverSocket",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd socket, limits 5368709120, Content-Length 5368709121: 413, handler code after parts() not reached, spool empty (run on Java 8)"
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-MULTIPART-007 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeTest.java::chunkedOverLimitOverSocket",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "chunked body over maxRequestSize over a socket: 413, spool empty (run on Java 8)"
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-MULTIPART-007 AC-6",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeTest.java::missingTempDirectoryOverSocket",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "tempDirectory renamed away during the request: 500, no temp file left (run on Java 8)"
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-MULTIPART-007 AC-11",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeTest.java::chainedRelativeDanglingLink",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "chain of two relative dangling links, canonical path read before the save, part closed during the copy: target deleted, both links stay (run on Java 8)"
+    },
+    {
+      "id": "LP-5",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeTest.java::lengthBeyondIntReachesTheSocket",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Content-Length 4294967298 of a ContentSource reaches the socket unchanged (run on Java 8)"
+    }
+  ],
+  "summary": {
+    "tests_written": 5,
+    "kept": 0
+  },
+  "notes": [
+    "MultipartFailureCleanupTest and MultipartParserTest are green on Java 8 and on the default JDK; MultipartLongRunningTest is green on Java 8; the docs tests (MultipartDocsTest, WaveSixDocsTest, DocsExamplesCompileTest, GuideConsistencyDocsTest, KotlinDocs*), LongRunningTestTaskTest and animalsnifferMain of NaruServe-api are green.",
+    "14 mutations: 8 of 9 product mutations were killed; the ninth (redundant memory check in SpoolingBuffer) is behaviour-equivalent. 5 guide mutations survived and are not kept: each changes text no criterion asks for or contradicts a pinned statement of the same page, so none is a plausible violation of a criterion."
+  ]
+}

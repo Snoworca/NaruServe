@@ -1,0 +1,129 @@
+{
+  "scope": "final",
+  "round": 5,
+  "verifier": "loop-f-r5",
+  "head": "51481d173552e92af099ef5c650c5701776b1dbb",
+  "rows": [
+    {
+      "id": "LF-1",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR5Test.java::lf1_missingRefreshTokenKeepsMiddlewareHeaders",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: expected:<ko> but was:<null> at LoopFR5Test.java:78 (Content-Language set by an app middleware is missing on the 401 invalid_refresh_token)",
+      "note": "POST /auth/refresh without a token. Same cause as LF-1 to LF-3: Auth.authError (Auth.java:2905) sends every thrown AuthRejection to respondToRejection, which calls ResponseValues.errorHeaders even when the rejection has no headers; only the refusals of the middleware use respond(req, res, AuthRejection), which leaves them. The behaviour-change line of both 0.13.0 release notes says that the answers to a missing or refused credential keep what an app middleware set."
+    },
+    {
+      "id": "LF-2",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR5Test.java::lf2_refusedRefreshTokenKeepsMiddlewareHeaders",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: expected:<ko> but was:<null> at LoopFR5Test.java:89 (Content-Language set by an app middleware is missing on the 401 invalid_refresh_token)",
+      "note": "POST /auth/refresh with a broken token. Same cause as LF-1 to LF-3: Auth.authError (Auth.java:2905) sends every thrown AuthRejection to respondToRejection, which calls ResponseValues.errorHeaders even when the rejection has no headers; only the refusals of the middleware use respond(req, res, AuthRejection), which leaves them. The behaviour-change line of both 0.13.0 release notes says that the answers to a missing or refused credential keep what an app middleware set."
+    },
+    {
+      "id": "LF-3",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR5Test.java::lf3_wrongCurrentPasswordKeepsMiddlewareHeaders",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: expected:<ko> but was:<null> at LoopFR5Test.java:104 (Content-Language set by an app middleware is missing on the 401 invalid_credentials)",
+      "note": "POST /auth/password with a wrong current password; LF-4 shows the same refusal at POST /auth/me/apikeys keeps the header. Same cause as LF-1 to LF-3: Auth.authError (Auth.java:2905) sends every thrown AuthRejection to respondToRejection, which calls ResponseValues.errorHeaders even when the rejection has no headers; only the refusals of the middleware use respond(req, res, AuthRejection), which leaves them. The behaviour-change line of both 0.13.0 release notes says that the answers to a missing or refused credential keep what an app middleware set."
+    },
+    {
+      "id": "LF-4",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR5Test.java::lf4_wrongPasswordForOwnKeyKeepsMiddlewareHeaders",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "sibling of LF-3 that answers without throwing"
+    },
+    {
+      "id": "LF-5",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR5Test.java::lf5_registerKeepsHeadersOfTheStoresDuplicate",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "sign-up, DEV and PROD, default and custom body"
+    },
+    {
+      "id": "LF-6",
+      "cites": "IR-FLOW-004 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR5Test.java::lf6_basicPathErrors",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "401 of an app handler and 412 of checkPreconditions on a Basic path"
+    },
+    {
+      "id": "LF-7",
+      "cites": "REL-STATIC-001 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR5Test.java::lf7_failedDownloadBehindAuthAndCors",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "failed open and 412 of a ContentSource behind auth in PROD and app.cors"
+    },
+    {
+      "id": "LF-8",
+      "cites": "IR-AUTH-006 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR5Test.java::lf8_errorHeadersInAnAppHandler",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "errorHeaders in app.onError for a 412 and a plain exception"
+    },
+    {
+      "id": "LF-9",
+      "cites": "FR-HTTP-040 AC-10",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR5Test.java::lf9_throttledUploadOverTheLimitBehindAuth",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "the first run failed on a wrong permit rule in the test, not on the product"
+    },
+    {
+      "id": "LF-10",
+      "cites": "FR-HTTP-041 AC-8",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR5SocketTest.java::lf10_chunkedBasicUploadOverTheLimit",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "chunked Basic PUT over the limit: JSON 413, no progress call"
+    },
+    {
+      "id": "LF-11",
+      "cites": "INT-16",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR5SocketTest.java::lf11_stalledBasicUploadIsAJson408",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "stalled Basic PUT: JSON 408 and a closed connection"
+    },
+    {
+      "id": "LF-12",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR5SocketTest.java::lf12_framingHeadersOfTheExceptionAreNotSent",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Transfer-Encoding and Content-Length of the exception over a socket"
+    }
+  ],
+  "summary": {
+    "tests_written": 12,
+    "kept": 3,
+    "areas_examined": [
+      "IR-AUTH-006: code, tests, middleware.md, auth.md and release-note lines of c437f47, 8d66576, 4174b30, 21ec8ec",
+      "places where auth throws, rewraps or answers an AuthRejection or DuplicateUserException",
+      "HTTP Basic paths with app errors, preconditions and uploads",
+      "ContentSource and file answers behind auth in PROD and app.cors",
+      "throttle, progress and body limits of uploads behind auth, in memory and over TinyHttpd",
+      "read only, no test written: transfer throttle and meter, Preconditions, servlet adapter and proxy error sites"
+    ],
+    "limits": "speckiwi show IR-AUTH-006 printed its change notes, which name findings of earlier rounds."
+  }
+}

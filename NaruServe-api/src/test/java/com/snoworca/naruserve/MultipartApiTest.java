@@ -23,14 +23,9 @@ public class MultipartApiTest {
                 .jsonCodec(new StubJsonCodec()).build();
     }
 
-    private static void rejected(String name, String range, Configurer<MultipartOptions> setter) {
-        DefaultRestApp app = app();
-        try {
-            app.multipart(setter);
-            fail(name + " accepted an out-of-range value");
-        } catch (IllegalArgumentException e) {
-            assertTrue(e.getMessage(), e.getMessage().startsWith(name + " must be in " + range + ": "));
-        }
+    /** Asserts that {@code setter} throws IllegalArgumentException with exactly {@code message}. */
+    private static void rejected(String message, Configurer<MultipartOptions> setter) {
+        RawBodyLimitTest.assertRefused(message, () -> app().multipart(setter));
     }
 
     // IR-MULTIPART-001 AC-1
@@ -69,30 +64,48 @@ public class MultipartApiTest {
         assertEquals(7, s.maxParts());
     }
 
-    // SDS-AC-2; IR-MULTIPART-001 AC-3
+    // IR-MULTIPART-003 AC-1: both size limits accept 1, 4294967296, 4294967297 and 1099511627776
     @Test
-    public void sdsAc2_IR_MULTIPART_001_AC3_settersRejectZeroNegativeAndAboveTheUpperBoundNamingTheSetting() {
-        long maxSize = 4294967296L;
-        for (long bad : new long[] {0, -1, Long.MIN_VALUE, maxSize + 1, Long.MAX_VALUE}) {
-            rejected("maxFileSize", "1..4294967296", o -> o.maxFileSize(bad));
-            rejected("maxRequestSize", "1..4294967296", o -> o.maxRequestSize(bad));
+    public void IR_MULTIPART_003_AC1_sizeLimitsAcceptOneToOneTebibyte() {
+        for (long good : new long[] {1L, 4294967296L, 4294967297L, 1099511627776L}) {
+            DefaultRestApp app = app();
+            app.multipart(o -> o.maxFileSize(good));
+            assertEquals(good, app.multipartSettings().maxFileSize());
+            app.multipart(o -> o.maxRequestSize(good));
+            assertEquals(good, app.multipartSettings().maxRequestSize());
         }
+    }
+
+    // IR-MULTIPART-003 AC-2: each size setter refuses a value outside 1..1099511627776
+    @Test
+    public void IR_MULTIPART_003_AC2_sizeLimitsRefuseEveryOtherValue() {
+        for (long bad : new long[] {0, -1, Long.MIN_VALUE, 1099511627777L, Long.MAX_VALUE}) {
+            rejected("maxFileSize must be in 1..1099511627776: " + bad, o -> o.maxFileSize(bad));
+            rejected("maxRequestSize must be in 1..1099511627776: " + bad, o -> o.maxRequestSize(bad));
+        }
+    }
+
+    // IR-MULTIPART-003 AC-3: maxParts and memoryThreshold keep their ranges
+    @Test
+    public void IR_MULTIPART_003_AC3_theOtherSettingsKeepTheirRanges() {
         for (int bad : new int[] {0, -1, Integer.MIN_VALUE, 10001}) {
-            rejected("maxParts", "1..10000", o -> o.maxParts(bad));
+            rejected("maxParts must be in 1..10000: " + bad, o -> o.maxParts(bad));
         }
         for (int bad : new int[] {0, -1, Integer.MIN_VALUE, 16777217}) {
-            rejected("memoryThreshold", "1..16777216", o -> o.memoryThreshold(bad));
+            rejected("memoryThreshold must be in 1..16777216: " + bad, o -> o.memoryThreshold(bad));
         }
         DefaultRestApp ok = app();
-        ok.multipart(o -> o.maxFileSize(1).maxFileSize(maxSize).maxRequestSize(1).maxRequestSize(maxSize)
-                .maxParts(1).maxParts(10000).memoryThreshold(1).memoryThreshold(16777216));
-        assertEquals(maxSize, ok.multipartSettings().maxFileSize());
+        ok.multipart(o -> o.maxParts(1).memoryThreshold(1));
+        assertEquals(1, ok.multipartSettings().maxParts());
+        assertEquals(1, ok.multipartSettings().memoryThreshold());
+        ok.multipart(o -> o.maxParts(10000).memoryThreshold(16777216));
+        assertEquals(10000, ok.multipartSettings().maxParts());
         assertEquals(16777216, ok.multipartSettings().memoryThreshold());
     }
 
-    // SDS-AC-2; IR-MULTIPART-001 AC-3
+    // SDS-AC-2; IR-MULTIPART-003 AC-3
     @Test
-    public void sdsAc2_IR_MULTIPART_001_AC3_tempDirectoryNullThrowsNullPointerException() {
+    public void sdsAc2_IR_MULTIPART_003_AC3_tempDirectoryNullThrowsNullPointerException() {
         DefaultRestApp app = app();
         File before = app.multipartSettings().tempDirectory();
         try {
@@ -138,7 +151,7 @@ public class MultipartApiTest {
         }
     }
 
-    // SDS-AC-4; IR-MULTIPART-001 AC-2
+    // SDS-AC-4; IR-MULTIPART-001 AC-2; IR-MULTIPART-003 AC-4
     @Test
     public void sdsAc4_IR_MULTIPART_001_AC2_defaultsAndTmpdirReadOnceAtConstruction() {
         String tmp = System.getProperty("java.io.tmpdir");

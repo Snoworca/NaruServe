@@ -1,5 +1,6 @@
 package com.snoworca.naruserve.testing;
 
+import com.snoworca.naruserve.AdapterInUseException;
 import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.spi.ExchangeHandler;
 import com.snoworca.naruserve.spi.HttpAdapter;
@@ -84,7 +85,7 @@ public final class InMemoryHttpAdapter implements HttpAdapter {
     @Override
     public synchronized void bind(String host, int port, ExchangeHandler handler) {
         if (this.handler != null) {
-            throw new IllegalStateException("already bound");
+            throw new AdapterInUseException("already bound");
         }
         if (port < 0 || port > 65535) {
             throw new IllegalArgumentException("port " + port);

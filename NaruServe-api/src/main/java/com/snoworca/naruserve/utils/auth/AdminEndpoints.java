@@ -9,6 +9,7 @@ import com.snoworca.naruserve.Request;
 import com.snoworca.naruserve.Response;
 import com.snoworca.naruserve.Router;
 import com.snoworca.naruserve.common.MediaTypes;
+import com.snoworca.naruserve.common.ResponseValues;
 import com.snoworca.naruserve.utils.auth.apikey.ApiKeyStore;
 import com.snoworca.naruserve.utils.auth.apikey.StoredApiKey;
 import com.snoworca.naruserve.utils.auth.audit.AuditEvent;
@@ -767,7 +768,7 @@ final class AdminEndpoints {
             if (failure.status == 503) {
                 auth.log().error("auth: PATCH user " + plan.id + " failed after applying " + applied, failure.getCause());
             }
-            writeApplied(req, res, failure.status, failure.code, applied);
+            writeApplied(req, res, failure, applied);
             done.resolve();
             return;
         }
@@ -1252,11 +1253,15 @@ final class AdminEndpoints {
      * An A4 failure answer: the auth error body plus the top-level {@code applied} array, or, with a custom
      * {@code AuthResponses}, its body (which cannot carry the list).
      */
-    private void writeApplied(Request req, Response res, int status, String code, List<String> applied) {
+    private void writeApplied(Request req, Response res, StepFailure failure, List<String> applied) {
+        int status = failure.status;
+        String code = failure.code;
+        Throwable duplicate = failure.getCause() instanceof DuplicateUserException ? failure.getCause() : null;
         if (auth.responses() != null) {
-            auth.respond(req, res, status, code, null, null);
+            auth.respond(req, res, duplicate, status, code, null, null);
             return;
         }
+        ResponseValues.errorHeaders(res, duplicate); // IR-AUTH-006 AC-3: as POST /users answers it
         Map<String, Object> error = new LinkedHashMap<>();
         error.put("code", code);
         error.put("message", AuthErrorCode.DUPLICATE_USER.getCode().equals(code) ? "the username is taken" // OPS-AUTH-028 AC-6

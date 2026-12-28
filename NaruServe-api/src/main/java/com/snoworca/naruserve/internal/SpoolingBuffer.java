@@ -3,7 +3,6 @@ package com.snoworca.naruserve.internal;
 import com.snoworca.naruserve.HttpException;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import org.jspecify.annotations.Nullable;
@@ -41,7 +40,7 @@ final class SpoolingBuffer extends OutputStream {
             if (m != null && size + len > threshold) {
                 File f = spool.createTemp(dir);
                 file = f;
-                OutputStream out = new FileOutputStream(f);
+                OutputStream out = spool.openForWriting(f);
                 fileOut = out;
                 m.writeTo(out);
                 memory = null;

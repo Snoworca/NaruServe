@@ -154,7 +154,7 @@ public class ReleaseEvidenceSnapshotsTest {
         assertEquals(true,call("current",types,local,Arrays.asList("g:a:1")));
         write(local,nextScan,report("g:b:2"));
         rejected("current scan dependencies",()->call("current",types,local,Arrays.asList("g:a:1")));
-        rejected("unsupported release version",()->call("current",types,fixture("0.13.0"),Collections.emptyList()));
+        rejected("unsupported release version",()->call("current",types,fixture("0.14.0"),Collections.emptyList()));
     }
     // OPS-REL-015 AC-4 (replaces the OPS-REL-013 pending interval after the 0.12.0 release run): version 0.12.0 is
     // checked against its own records only, the 0.11.0 records no longer stand in for it, and an unknown version is
@@ -179,12 +179,54 @@ public class ReleaseEvidenceSnapshotsTest {
         rejected("current scan dependencies",()->call("current",types,local,Arrays.asList("g:a:1")));
         write(local,latestScan,report("g:a:1"));write(local,PATH,"class Example {}\n");
         rejected("method",()->call("current",types,local,Arrays.asList("g:a:1")));
-        rejected("unsupported release version",()->call("current",types,fixture("0.13.0"),Collections.emptyList()));
+        rejected("unsupported release version",()->call("current",types,fixture("0.14.0"),Collections.emptyList()));
+    }
+    // OPS-REL-021 AC-3 (replaces the pending interval of OPS-REL-020): 0.13.0 needs both of its own records, and those of
+    // 0.12.0 do not stand in for them
+    @Test public void version013IsCheckedAgainstItsOwnRecords()throws Exception {
+        Class<?>[] types=new Class<?>[]{File.class,List.class};
+        String results="docs/release/0.13.0-test-results.md", scan="docs/release/0.13.0-vulnerability-scan.md";
+        File local=fixture("0.13.0");write(local,PATH,"class Example { void currentOnly() {} }\n");
+        write(local,"docs/release/0.12.0-test-results.md",currentResults());
+        write(local,"docs/release/0.12.0-vulnerability-scan.md",report("g:a:1"));
+        rejected("current evidence",()->call("current",types,local,Arrays.asList("g:a:1")));
+        write(local,results,currentResults());
+        rejected("current evidence",()->call("current",types,local,Arrays.asList("g:a:1")));
+        write(local,scan,report("g:a:1"));
+        assertEquals(true,call("current",types,local,Arrays.asList("g:a:1")));
+        rejected("current scan dependencies",()->call("current",types,local,Arrays.asList("g:b:2")));
+        rejected("unsupported release version",()->call("current",types,fixture("0.14.0"),Collections.emptyList()));
+    }
+    private static void assertSuccessfulTests(String results,String run) {
+        java.util.regex.Matcher m=runLine(results,run);
+        assertTrue(m.group(1),m.group(1).startsWith("./gradlew "));
+        java.util.regex.Matcher c=java.util.regex.Pattern.compile("^tests=([0-9]+); failures=0; errors=0; skipped=0$").matcher(m.group(3));
+        assertTrue(run+": "+m.group(3),c.find());
+        assertTrue(c.group(1),Long.parseLong(c.group(1))>0);
+    }
+    // OPS-REL-021 AC-1, AC-2, AC-3: the gate passes on this repository's own 0.13.0 records against the current runtime
+    // graph, and the references hold tests of the new features
+    @Test public void realRecords013PassTheGateAndHoldEveryTestRun()throws Exception {
+        List<String> graph=com.snoworca.naruserve.release.ReleaseMain.graphLines(new File(System.getProperty("naruserve.depReport")));
+        List<String> runtime=new ArrayList<>(com.snoworca.naruserve.release.DependencyList.runtime(graph));
+        assertEquals(true,call("current",new Class<?>[]{File.class,List.class},root(),runtime));
+        String results=ReadmeDocsTest.read("docs/release/0.13.0-test-results.md");
+        for(String run:new String[]{"full-suite","java8-full","long-running"})assertSuccessfulTests(results,run);
+        assertTrue(runLine(results,"java8-full").group(1).contains("-I gradle/java8-tests.gradle"));
+        assertTrue(runLine(results,"long-running").group(1).contains(" longRunningTest"));
+        String references="";
+        for(String[] row:ReleaseResultsDocsTest.rows(results))references+=row[3]+"\n";
+        for(String feature:new String[]{"TlsSocketTest","ContentSource","MultipartLongRunningTest","ThrottleSocketTest","BasicPathsTest"})
+            assertTrue("a reference to "+feature,references.contains(feature));
+    }
+    // OPS-REL-021 AC-4: the 0.13.0 record holds the staging run with the eleven artifactIds and the SBOM run
+    @Test public void realRecords013HoldTheCentralStagingAndReleaseSbomRuns()throws Exception {
+        assertStagingAndSbomRuns(ReadmeDocsTest.read("docs/release/0.13.0-test-results.md"),"0.13.0");
     }
     // OPS-REL-011 AC-1, AC-2: the 0.11.0 records hold the full-suite and Java 8 runs with a 40-hex commit and zero
     // failures, errors and skips, and a completed scan. Since the 0.12.0 release run (OPS-REL-015 AC-4) they are
     // historical files: the gate checks the 0.12.0 records against the current runtime graph
-    // (realRecords012PassTheGateAndHoldEveryRun), and the 0.11.0 records keep the runs of their own release commit
+    // (OPS-REL-021 since 0.13.0), and the 0.11.0 records keep the runs of their own release commit
     @Test public void realRecords011PassTheGateAndHoldBothRuns()throws Exception {
         String results=ReadmeDocsTest.read("docs/release/0.11.0-test-results.md");
         for(String run:new String[]{"full-suite","java8-full"}){
@@ -197,12 +239,12 @@ public class ReleaseEvidenceSnapshotsTest {
         assertTrue("java8 run uses the Java 8 init script",results.contains("-I gradle/java8-tests.gradle"));
         assertTrue(ReadmeDocsTest.read("docs/release/0.11.0-vulnerability-scan.md").contains("\nStatus: completed\n"));
     }
-    /** The eleven artifactIds of 0.12.0 (FR-REL-006 AC-4). */
-    private static final List<String> ARTIFACTS_012=Arrays.asList("naruserve","naruserve-api","naruserve-servlet",
+    /** The eleven artifactIds since 0.12.0 (FR-REL-006 AC-4). */
+    private static final List<String> ARTIFACTS=Arrays.asList("naruserve","naruserve-api","naruserve-servlet",
             "naruserve-tinyhttpd","naruserve-gson","naruserve-kotlin","naruserve-slf4j","naruserve-filelog","naruserve-logcat",
             "naruserve-proxy","naruserve-android");
-    /** The eleven published modules whose SBOM a 0.12.0 releaseSbom run writes (FR-REL-006 AC-5, FR-REL-007). */
-    private static final List<String> MODULES_012=Arrays.asList("NaruServe-api","NaruServe-servlet","NaruServe-tinyhttpd",
+    /** The eleven published modules whose SBOM a releaseSbom run writes (FR-REL-006 AC-5, FR-REL-007). */
+    private static final List<String> MODULES=Arrays.asList("NaruServe-api","NaruServe-servlet","NaruServe-tinyhttpd",
             "NaruServe-gson","NaruServe","NaruServe-kotlin","NaruServe-slf4j","NaruServe-filelog","NaruServe-logcat",
             "NaruServe-proxy","NaruServe-android");
     private static java.util.regex.Matcher runLine(String results,String run){
@@ -213,13 +255,9 @@ public class ReleaseEvidenceSnapshotsTest {
         m.reset();m.find();
         return m;
     }
-    // OPS-REL-015 AC-1, AC-2, AC-4: the gate passes on this repository's own 0.12.0 records against the current runtime
-    // graph (completed scan, equal dependency section, live method references, full-suite witness); the Java 8 run is
-    // checked here with the same fields, and the automated references include NaruServe-proxy tests
+    // OPS-REL-015 AC-1, AC-2, AC-4: the 0.12.0 records hold the full-suite and Java 8 runs, references to NaruServe-proxy
+    // tests and a completed scan. Since the 0.13.0 release run (OPS-REL-021 AC-3) they are historical files
     @Test public void realRecords012PassTheGateAndHoldEveryRun()throws Exception {
-        List<String> graph=com.snoworca.naruserve.release.ReleaseMain.graphLines(new File(System.getProperty("naruserve.depReport")));
-        List<String> runtime=new ArrayList<>(com.snoworca.naruserve.release.DependencyList.runtime(graph));
-        assertEquals(true,call("current",new Class<?>[]{File.class,List.class},root(),runtime));
         String results=ReadmeDocsTest.read("docs/release/0.12.0-test-results.md");
         for(String run:new String[]{"full-suite","java8-full"}){
             java.util.regex.Matcher m=runLine(results,run);
@@ -239,17 +277,19 @@ public class ReleaseEvidenceSnapshotsTest {
     // central-staging, the eleven artifactIds at 0.12.0) and the -Prelease releaseSbom run (one SBOM file with its
     // component count per published module, NaruServe-proxy included), each with exit=0 and a 40-hex commit
     @Test public void realRecords012HoldTheCentralStagingAndReleaseSbomRuns()throws Exception {
-        String results=ReadmeDocsTest.read("docs/release/0.12.0-test-results.md");
+        assertStagingAndSbomRuns(ReadmeDocsTest.read("docs/release/0.12.0-test-results.md"),"0.12.0");
+    }
+    private static void assertStagingAndSbomRuns(String results,String version) {
         java.util.regex.Matcher staging=runLine(results,"central-staging");
         assertTrue(staging.group(1),staging.group(1).startsWith("./gradlew ")&&staging.group(1).endsWith(" checkCentralStaging"));
-        java.util.regex.Matcher ids=java.util.regex.Pattern.compile("^version=0\\.12\\.0; artifactIds=([a-z0-9,-]+)$").matcher(staging.group(3));
+        java.util.regex.Matcher ids=java.util.regex.Pattern.compile("^version="+java.util.regex.Pattern.quote(version)+"; artifactIds=([a-z0-9,-]+)$").matcher(staging.group(3));
         assertTrue("central-staging result: "+staging.group(3),ids.find());
-        assertEquals(new java.util.TreeSet<>(ARTIFACTS_012),new java.util.TreeSet<>(Arrays.asList(ids.group(1).split(","))));
+        assertEquals(new java.util.TreeSet<>(ARTIFACTS),new java.util.TreeSet<>(Arrays.asList(ids.group(1).split(","))));
         assertEquals("eleven artifactIds, none twice",11,ids.group(1).split(",").length);
         java.util.regex.Matcher sbom=runLine(results,"releaseSbom");
         assertTrue(sbom.group(1),sbom.group(1).startsWith("./gradlew ")&&sbom.group(1).contains("-Prelease")
                 &&sbom.group(1).endsWith(" releaseSbom"));
-        for(String module:MODULES_012){
+        for(String module:MODULES){
             java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?<![\\w-])"+java.util.regex.Pattern.quote(module+".cdx.json")
                     +"=([0-9]+)").matcher(sbom.group(3));
             assertTrue("releaseSbom result names "+module+".cdx.json=<component count>: "+sbom.group(3),m.find());

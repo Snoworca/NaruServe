@@ -2,7 +2,7 @@
 
 [한국어](../defaults.md) | [API index](README.md)
 
-> **Version scope:** This page describes NaruServe 0.12.0, published on Maven Central (see [installation](README.md)).
+> **Version scope:** This page describes NaruServe 0.13.0, which is not released yet; the latest release on Maven Central is 0.12.0 (see [installation](README.md)).
 
 NaruServe starts with bounded inputs to control memory and thread use, including on low-memory Android 5.0 devices. No numeric limit accepts an unlimited value. Each setting has an upper bound; invalid values throw `IllegalArgumentException` with the setting name and allowed range. Increase limits explicitly within those bounds.
 
@@ -15,8 +15,9 @@ These are design defaults checked by JVM automated tests. They have not been val
 | JSON request body | 1 MiB | 1 GiB | `413` | `app.jsonLimit(bytes)` |
 | JSON nesting depth | 64 | 255 | `400` | `new GsonJsonCodec(gson, maxDepth)` |
 | Form body | 1 MiB | 1 GiB | `413` | `app.formLimit(bytes)`; applies to the urlencoded body and the total multipart text-field contents per request |
-| One uploaded file | 32 MiB | 4 GiB | `413` | `app.multipart(c -> c.maxFileSize(...))` |
-| Entire upload request | 64 MiB | 4 GiB | `413` | `c.maxRequestSize(...)` |
+| Raw body (`req.bodyStream()`) | 1 MiB | 1 TiB | `413` | `app.rawBodyLimit(bytes)`; in a route that takes large bodies, raise the limit of that call only with `req.bodyStream(maxBytes)` |
+| One uploaded file | 32 MiB | 1 TiB | `413` | `app.multipart(c -> c.maxFileSize(...))` |
+| Entire upload request | 64 MiB | 1 TiB | `413` | `c.maxRequestSize(...)` |
 | Upload parts | 20 | 10000 | `413` | `c.maxParts(...)` |
 | Upload memory threshold | 64 KiB | 16 MiB | Spill to disk | `c.memoryThreshold(...)` |
 | One part-header line | 8192 B | Fixed | `413` | Not configurable |
@@ -54,6 +55,8 @@ Set socket timeouts through `headerTimeout`, `bodyReadTimeout` and `writeTimeout
 
 Socket timeout values must be at least 1 ms; the other numeric values above must be at least one.
 
+A TLS port closes the connection instead of sending the socket-level `503` ([Transport-level rejection](#transport-level-rejection)).
+
 WebSocket time settings belong to `app.webSocket(o -> ...)`, and the SSE heartbeat belongs to `app.sse(o -> ...)`, rather than `ServerOptions`. See [WebSocket](websocket.md#configuration) and [SSE](sse.md#configuration).
 
 | Item | Default | Maximum | Behavior | Setting |
@@ -77,7 +80,7 @@ The default bounds allow these thread counts per application:
 
 The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE streams together). Device-specific tuning of `maxSseStreams`, `maxUpgradedConnections` and WebSocket/SSE `sendQueueSize` is a post-v1 task. Device verification is outside v1 scope, so it is not a pending manual v1 release gate. Lower these values explicitly for devices with limited memory; do not treat JVM test results as device tuning evidence.
 
-## Common HTTP defaults (0.12.0)
+## Common HTTP defaults (0.13.0)
 
 - String routes match case-insensitively and accept one trailing slash; repeated separators stay significant. Java `Pattern` keeps Java regex semantics. See [routing](routing.md).
 - Routes, middleware, static services and error layers run at their registration positions. An unmatched method/path ends in `404`, rather than a global `405`. A real static resource and the separate WS namespace retain their own method responses.
@@ -111,9 +114,9 @@ The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE str
 
 ### Transport-level rejection
 
-TinyHttpd may reject a request before an application `Request` exists. These responses are short plain text and bypass `onError`, standard JSON errors and access logging: malformed request `400`, header receive timeout `408`, long request line `414`, unsupported `Expect` `417`, large headers `431`, unsupported `Transfer-Encoding` `501`, unsupported HTTP version `505`, and socket-level capacity `503`.
+TinyHttpd may reject a request before an application `Request` exists. These responses are short plain text and bypass `onError`, standard JSON errors and access logging: malformed request `400`, header receive timeout `408`, long request line `414`, unsupported `Expect` `417`, large headers `431`, unsupported `Transfer-Encoding` `501`, unsupported HTTP version `505`, and socket-level capacity `503`. On a TLS port a connection over the connection limits is closed without this plain-text `503`.
 
-The 0.12.0 TinyHttpd adapter uses the RAW request-target policy from TinyHttpd 3.1.1. Common HTTP matches the original pathname before decoding participating captures exactly once with strict UTF-8. The core does not globally reject encoded slash/NUL/dot segments before matching. Malformed captures enter error handling with `400`; strict static/WS path checks and transport syntax/Host/framing checks remain. See the [Servlet path matrix](servlet.md#path-handling) for container restrictions.
+The 0.13.0 TinyHttpd adapter uses the RAW request-target policy from TinyHttpd 3.1.1. Common HTTP matches the original pathname before decoding participating captures exactly once with strict UTF-8. The core does not globally reject encoded slash/NUL/dot segments before matching. Malformed captures enter error handling with `400`; strict static/WS path checks and transport syntax/Host/framing checks remain. See the [Servlet path matrix](servlet.md#path-handling) for container restrictions.
 
 Recoverable body-read `400`, `408` and `413` can still produce their declared HTTP response while output is writable. Unhandled common HTTP errors use the HTML below; mapping a recoverable error does not itself eagerly abort the transport. Actual terminal I/O/reset, async lifetime timeout or failure writing the error response notifies abort. Adapter-generated errors such as Host allowlist `421` retain the configured standard JSON renderer.
 
@@ -129,5 +132,5 @@ Standard JSON remains available through explicit error renderers/`StandardErrors
 - **CSRF:** protect APIs that authenticate with cookies in middleware.
 - **WebSocket authentication:** authenticate before Upgrade. Default Origin checks accept missing or same-origin headers and reject others with `403`. Set `app.webSocket(o -> o.allowedOrigins("https://app.example.com"))` to allow others; `"*"` allows every Origin. Origin checks do not authenticate users. See [WebSocket](websocket.md#authentication-and-origin).
 - **Upload filenames and contents:** validate them; see [uploads](multipart.md).
-- **TLS:** the TinyHttpd adapter has no v1 TLS listener. Put an internet-facing server behind a TLS-terminating reverse proxy and call `app.trustProxyHops(1)` (one proxy) or `app.trustProxyCidrs(...)`. `trustProxy(true)` believes the left-most `X-Forwarded-For` entry, which any client sets, so with auth the PROD start-up checks refuse it. TinyHttpd TLS/WSS is post-v1 because epic #20 has no sub-issue for it, and `object.md` §§14.3/20.3 require separate API 21 TLS-provider/certificate tests, which are outside v1's Android-device scope.
+- **TLS:** the TinyHttpd adapter (`NaruServe-tinyhttpd`) serves plain HTTP by default, and HTTPS, WSS and SSE over TLS when built with `new TinyHttpdAdapter(tls)` ([Serving over TLS](app.md#serving-over-tls)). It may instead stand behind a TLS-terminating reverse proxy with `app.trustProxyHops(1)` (one proxy) or `app.trustProxyCidrs(...)`. A plain HTTP server exposed to the internet is not safe, so use one of the two. `trustProxy(true)` believes the left-most `X-Forwarded-For` entry, which any client sets, so with auth the PROD start-up checks refuse it. TLS on Android devices has not been tested separately.
 - **Service thread safety:** see [lifecycle and services](lifecycle.md#storage-scopes).

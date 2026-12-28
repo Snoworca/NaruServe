@@ -1,0 +1,67 @@
+{
+  "wave": "wave-9",
+  "round": 3,
+  "verifier": "loop-p-wave-9-r3",
+  "head": "eb27ba1dfb07de79685cdf67c2fbffd28f86297e",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-MULTIPART-002 AC-1",
+      "test": "src/test/java/com/snoworca/naruserve/docs/MultipartDocsTest.java::OPS_MULTIPART_002_AC1_limitsTypesAndDefaultsInBothLanguages (guide mutation)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation of the formLimit bullet in both guides: ko 'Text field total of one request is limited by formLimit' -> '텍스트 필드 하나의 내용은 `app.formLimit(bytes)`(기본 1 MiB)로 제한하며 ... multer의 `fieldSize`처럼 필드마다 따로 셉니다.'; en 'limits their aggregate content for one request ... aggregate rather than per-field bound' -> 'limits the content of each field ... Like multer fieldSize, it is a per-field bound.' Command: ./gradlew -PtinyHttpdFromMaven=true :test --tests 'com.snoworca.naruserve.docs.*' :NaruServe-api:test --tests '*Docs*' -> BUILD SUCCESSFUL, both test tasks executed.",
+      "note": "Test gap, not a wrong guide: the current text is right. AC-1 requires the guide to state that the TOTAL per request is capped. The test (and WaveSixDocsTest.multipartDecisions) checks only formLimit, 1 MiB, 413 and memory on that line. Fix: also require '합계' / 'aggregate content for one request'. 'red' here means the surviving mutation; no product test fails."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-MULTIPART-007 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpSocketTest.java::ac3",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Over a real TinyHttpd socket; status as required and spool directory empty, on the default JDK and Java 8."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-MULTIPART-007 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpSocketTest.java::ac4",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Over a real TinyHttpd socket; status as required and spool directory empty, on the default JDK and Java 8."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-MULTIPART-007 AC-5",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpSocketTest.java::ac5",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Over a real TinyHttpd socket; status as required and spool directory empty, on the default JDK and Java 8."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-MULTIPART-007 AC-6",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpSocketTest.java::ac6",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Over a real TinyHttpd socket; status as required and spool directory empty, on the default JDK and Java 8."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-MULTIPART-007 AC-11",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpSocketTest.java::ac11",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Relative link and chain of two links; target deleted, both links stay, on the default JDK and Java 8."
+    }
+  ],
+  "summary": {
+    "tests_written": 5,
+    "kept": 1,
+    "notes": "One guide mutation survived (LP-1). Ten product-code mutations of the multipart limits, counts, spool failure and save cleanup were all killed by the default-build tests. MultipartLongRunningTest passed once (20 s). Multipart tests of NaruServe-api passed on Java 8."
+  }
+}

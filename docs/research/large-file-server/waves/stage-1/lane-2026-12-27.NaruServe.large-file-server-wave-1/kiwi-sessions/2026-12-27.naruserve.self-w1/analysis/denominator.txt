@@ -1,0 +1,5 @@
+build.gradle 19 19 0
+src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java 6 6 0
+src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java 6 6 0
+src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java 1 1 0
+src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java 3 3 0

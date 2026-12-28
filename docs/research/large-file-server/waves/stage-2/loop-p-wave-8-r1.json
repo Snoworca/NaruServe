@@ -1,0 +1,101 @@
+{
+  "wave": "wave-8",
+  "round": 1,
+  "verifier": "loop-p-wave-8-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "IR-FLOW-004 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave8R1TransportTest.java::guardOnPublicPathOverPlainTextDoesNotAskForBasic",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: 401 Basic realm=\"NaruServe\", charset=\"UTF-8\", Bearer, ApiKey (LpWave8R1TransportTest.java:23). In the same run a valid kim:key Basic credential on that path also got 401 unauthenticated with the same Basic challenge.",
+      "note": "PROD without allowInsecureTransport, plain-text peer 203.0.113.7, .basicAuth(\"/dav\").permitPrefix(\"/dav/public\"), GET /dav/public/a behind auth.authenticated(). Auth.handle skips attachOptional when transportOk is false, so Basic is never accepted there, but BasicPaths.accepts (used by challenge) judges only path and upgrade. The 401 therefore asks the client to send its API key over plain text, and even a valid key is challenged again without end. The requirement statement says that a 401 where Basic is not accepted keeps the value without a Basic challenge, and that the secure-transport refusal comes before any Basic challenge. Caveats: AC-4 lists its cases and does not name this one; AC-7 covers only the protected path /dav/a; AC-3 gives the Basic challenge on /dav/public/a without mentioning the transport. A fix either drops the Basic challenge when the transport is refused or the SRS states the case. Tested over the in-memory adapter, which sets the peer address; not over a socket."
+    },
+    {
+      "id": "LP-2",
+      "cites": "SEC-APIKEY-013 AC-7",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8R1Test.java::parser",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "31 malformed or non-key values (account password, access and refresh token, altered keys, bad names, non-ASCII byte, inner white space, 5000 characters) give one body and one challenge; repeated Authorization lines 400; no key, password or Basic value in the log"
+    },
+    {
+      "id": "LP-3",
+      "cites": "IR-FLOW-004 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8R1Test.java::paths",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Basic kept on slash, case and percent spellings, HEAD, OPTIONS, PROPFIND and mounted routers; refused without a Basic challenge outside. The first run was red because of two wrong expectations of the test, corrected: //dav//a and /%64av/a are authenticated as SEC-APIKEY-012 AC-1 says but matched the catch-all route, and /dav/..;/api/x (dropped from the test) is a literal path below /dav that TinyHttpd serves from the /dav route; Jetty answers it 400"
+    },
+    {
+      "id": "LP-4",
+      "cites": "SEC-FLOW-019 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8R1Test.java::origins",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "all three transport modes, seven write methods, foreign, null, empty, repeated, joined and look-alike Origin values; own and trusted origins, no Origin, key scheme, cookie CSRF outside and inside the named path"
+    },
+    {
+      "id": "LP-5",
+      "cites": "SEC-APIKEY-013 AC-8",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8R1Test.java::restrictions",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "scope and role guards, stale key, shared failure limit with Retry-After"
+    },
+    {
+      "id": "LP-6",
+      "cites": "SEC-APIKEY-013 AC-7",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8R1Test.java::parser",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "31 malformed or non-key values (account password, access and refresh token, altered keys, bad names, non-ASCII byte, inner white space, 5000 characters) give one body and one challenge; repeated Authorization lines 400; no key, password or Basic value in the log"
+    },
+    {
+      "id": "LP-7",
+      "cites": "IR-FLOW-004 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8R1Test.java::paths",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Basic kept on slash, case and percent spellings, HEAD, OPTIONS, PROPFIND and mounted routers; refused without a Basic challenge outside. The first run was red because of two wrong expectations of the test, corrected: //dav//a and /%64av/a are authenticated as SEC-APIKEY-012 AC-1 says but matched the catch-all route, and /dav/..;/api/x (dropped from the test) is a literal path below /dav that TinyHttpd serves from the /dav route; Jetty answers it 400"
+    },
+    {
+      "id": "LP-8",
+      "cites": "SEC-FLOW-019 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8R1Test.java::origins",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "all three transport modes, seven write methods, foreign, null, empty, repeated, joined and look-alike Origin values; own and trusted origins, no Origin, key scheme, cookie CSRF outside and inside the named path"
+    },
+    {
+      "id": "LP-9",
+      "cites": "SEC-APIKEY-013 AC-8",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8R1Test.java::restrictions",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "scope and role guards, stale key, shared failure limit with Retry-After"
+    },
+    {
+      "id": "LP-10",
+      "cites": "SEC-APIKEY-013 AC-1",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8R1Test.java::contextPath",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "a servlet context path in front of the named path"
+    }
+  ],
+  "summary": {
+    "tests_written": 10,
+    "kept": 1
+  }
+}

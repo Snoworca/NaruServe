@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "2026-12-27.NaruServe.large-file-server",
+  "constraints": [
+    {
+      "id": "C-001",
+      "statement": "Java 8 source/target bytecode; minimum runtime Android 5.0 (API 21), checked with animal-sniffer android-api-level-21 on every Android-targeted module.",
+      "source": "CLAUDE.md (project) 핵심 제약"
+    },
+    {
+      "id": "C-002",
+      "statement": "Core public API must not use java.nio.file.*, CompletableFuture, java.net.http.*, android.*, javax/jakarta.servlet.* or force the Kotlin stdlib.",
+      "source": "CLAUDE.md (project) 핵심 제약"
+    },
+    {
+      "id": "C-003",
+      "statement": "Build only with the Gradle 8.14.3 wrapper; the root build.gradle configures every module and modules carry no build files of their own.",
+      "source": "CLAUDE.md (project) 빌드"
+    },
+    {
+      "id": "C-004",
+      "statement": "Every callback is a @FunctionalInterface; public API uses Express-style short names, no Kotlin keywords as method names, value objects follow getX/setX, nullability via @Nullable with the @NullMarked default.",
+      "source": "CLAUDE.md (project) Kotlin 호환"
+    },
+    {
+      "id": "C-005",
+      "statement": "Public API changes update docs/api/ in the same change, with the Express counterpart and Java and Kotlin examples; unnamed items are decided during implementation and recorded.",
+      "source": "CLAUDE.md (project) API 문서"
+    },
+    {
+      "id": "C-006",
+      "statement": "Behaviour changes follow TDD: a failing test citing the requirement before implementation, never weakening tests.",
+      "source": "CLAUDE.md (project) TDD principle"
+    },
+    {
+      "id": "C-007",
+      "statement": "Never run git add -A or git commit -a; commits stage explicit pathspecs; the integration branch is never merged into main by the run.",
+      "source": "kiwi-orchestrator run contract / user handbook §4"
+    },
+    {
+      "id": "C-008",
+      "statement": "No class exceeds 1500 lines; Auth.java, already larger, gains only its builder method, delegating calls and the method-token correction.",
+      "source": "user CLAUDE.md 코딩 원칙 6"
+    },
+    {
+      "id": "C-009",
+      "statement": "NaruServe-api depends on no other module and references no engine type; NaruServe-proxy uses only the public API of NaruServe-api; utils.auth never uses com.snoworca.naruserve.internal.",
+      "source": "docs/spec/02.build.srs.md, docs/spec/17.auth.srs.md"
+    },
+    {
+      "id": "C-010",
+      "statement": "The TinyHttpd checkout is read-only and the engine stays at 3.1.1; Gson stays at 2.14.0.",
+      "source": "docs/spec/02.build.srs.md, CLAUDE.md"
+    },
+    {
+      "id": "C-011",
+      "statement": "Tokens, passwords, API keys and signing material never reach logs, commits, documents or issues.",
+      "source": "object.md:864, user CLAUDE.md"
+    },
+    {
+      "id": "C-012",
+      "statement": "Every size, rate and wait stays bounded; unlimited values are refused.",
+      "source": "object.md:35, PRD-14"
+    },
+    {
+      "id": "C-013",
+      "statement": "Excluded: TLS settings in Core, multipart/byteranges, gzip responses, sendFile optimisation, certificate issuing or renewal, WebDAV protocol implementation.",
+      "source": "PRD-3, PRD-6, PRD-23, PRD-58, PRD-59"
+    }
+  ]
+}

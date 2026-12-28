@@ -1,5 +1,6 @@
 package com.snoworca.naruserve
 
+import com.snoworca.naruserve.common.ResponseValues
 import com.snoworca.naruserve.internal.DefaultRestApp
 import com.snoworca.naruserve.routing.RouterPolicy
 import com.snoworca.naruserve.spi.JsonCodec
@@ -496,6 +497,32 @@ class KotlinDocsExamplesKotlinTest {
     }
 
     // docs-example: middleware.md#4
+    // adapted: the import stands at the top of this file
+    @Test
+    fun `IR-AUTH-006 AC-4 middleware md an own error answer sends the headers of the exception`() {
+        app.get("/busy") { _, res ->
+            res.header("Retry-After", "9").header("X-App", "kept")
+            throw HttpException(503).withHeader("Retry-After", "1").withHeader("Content-Type", "text/plain")
+        }
+        app.get("/broken") { _, _ -> throw IllegalStateException("broken") }
+
+        app.onError { error, req, res ->
+            ResponseValues.errorHeaders(res, error)
+            val status = (error as? HttpException)?.status() ?: 500
+            res.status(status).json(mapOf("status" to status))
+        }
+
+        val busy = send("GET", "/busy")
+        assertEquals(503, busy.status())
+        assertEquals("1", busy.header("Retry-After"))
+        assertEquals("kept", busy.header("X-App"))
+        assertEquals("application/json; charset=UTF-8", busy.header("Content-Type"))
+        val broken = send("GET", "/broken")
+        assertEquals(500, broken.status())
+        assertNull(broken.header("Retry-After"))
+    }
+
+    // docs-example: middleware.md#5
     @Test
     fun `OPS-DX-004 AC-2 middleware md Capacitor origins get a preflight grant`() {
         app.cors { cors ->

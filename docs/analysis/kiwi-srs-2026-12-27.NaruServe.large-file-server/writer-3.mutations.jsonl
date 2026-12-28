@@ -1,0 +1,20 @@
+{"tool": "add_requirement", "id": "IR-APIKEY-006", "result": "ok"}
+{"tool": "add_requirement", "id": "SEC-APIKEY-012", "result": "ok"}
+{"tool": "add_requirement", "id": "SEC-APIKEY-013", "result": "ok"}
+{"tool": "add_requirement", "id": "FR-AUTH-011", "result": "ok"}
+{"tool": "add_requirement", "id": "SEC-FLOW-016", "result": "ok"}
+{"tool": "add_requirement", "id": "IR-FLOW-004", "result": "ok"}
+{"tool": "add_requirement", "id": "SEC-FLOW-018", "result": "ok"}
+{"tool": "add_requirement", "id": "SEC-FLOW-019", "result": "ok"}
+{"tool": "add_requirement", "id": "FR-FLOW-010", "result": "SRS_LOCKED, nothing written"}
+{"tool": "add_requirement", "id": "FR-FLOW-010", "result": "ok on retry"}
+{"tool": "add_requirement", "id": "OPS-AUTH-035", "result": "ok"}
+{"tool": "expire_acceptance_criterion", "id": "OPS-AUTH-008#AC-3", "result": "ok, successor SEC-APIKEY-012"}
+{"tool": "expire_acceptance_criterion", "id": "OPS-AUTH-024#AC-9", "result": "ok, successor SEC-APIKEY-013"}
+{"tool": "expire_acceptance_criterion", "id": "OPS-AUTH-028#AC-4", "result": "ok, successor SEC-APIKEY-013"}
+{"tool": "expire_acceptance_criterion", "id": "IR-FLOW-001#AC-3", "result": "ok, successor IR-FLOW-004"}
+{"tool": "expire_acceptance_criterion", "id": "IR-FLOW-001#AC-4", "result": "SRS_LOCKED, nothing written"}
+{"tool": "expire_acceptance_criterion", "id": "SEC-FLOW-006#AC-6", "result": "SRS_LOCKED, nothing written"}
+{"tool": "expire_acceptance_criterion", "id": "IR-FLOW-001#AC-4", "result": "ok on retry, successor IR-FLOW-004"}
+{"tool": "expire_acceptance_criterion", "id": "SEC-FLOW-006#AC-6", "result": "ok on retry, successor SEC-FLOW-019"}
+{"tool": "add_trace_link", "id": "SEC-FLOW-016 depends_on SEC-FLOW-019", "result": "ok"}

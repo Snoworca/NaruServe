@@ -1,0 +1,769 @@
+@ OPS-ENGINE-003 AC-1 defaults.md
+- **TLS**: TinyHttpd 어댑터(`NaruServe-tinyhttpd`)는 기본으로 평문 HTTP로 서비스하고, `new TinyHttpdAdapter(tls)`로 만들면 HTTPS, WSS, TLS 위의 SSE를 제공합니다([TLS로 서비스하기](app.md#tls로-서비스하기)). 그 대신 TLS를 끝내는 리버스 프록시 뒤에 두고 `app.trustProxyHops(1)`(프록시 한 대) 또는 `app.trustProxyCidrs(...)`를 켜도 됩니다. 인터넷에 노출하는 평문 서버는 안전하지 않으므로 둘 중 하나를 쓰세요. `app.trustProxy(true)`는 클라이언트가 보낸 `X-Forwarded-For`의 맨 왼쪽 값을 믿으므로 auth를 쓰면 PROD 시작 점검이 거부합니다. Android 기기에서의 TLS는 따로 시험하지 않았습니다.
+| 바인딩 주소 | `127.0.0.1`(IPv4 루프백). `RestApp.start(...)`도 같은 `127.0.0.1`에 바인딩합니다. | `app.server(options -> ...)`의 `bindAddress("0.0.0.0")`. 루프백이 아닌 주소면 `listen()`이 인증 여부와 상관없이 항상 보안 경고 로그를 남기며, 인증은 앱이 미들웨어로 직접 붙여야 합니다. 프레임워크는 앱에 인증이 있는지 알 수 없어 경고를 끄지 않습니다. |
+| 프록시 헤더(`X-Forwarded-*`) | 믿지 않음 | `app.trustProxy(true)`. 첫 `X-Forwarded-For` 헤더의 맨 왼쪽 값과 첫 `X-Forwarded-Proto` 값을 `req.remoteAddress()`와 `req.isSecure()`에 씁니다. 값은 검증하지 않고 그대로 쓰므로 그 헤더를 덮어쓰는 리버스 프록시 뒤에서만 켜세요. `Forwarded` 헤더는 읽지 않습니다. |
+| `Host` 헤더 | 바인딩 주소, `localhost`, IP 리터럴만 받음 | `app.server(options -> options.allowedHosts("myphone.local"))`. 목록에 없는 `Host`는 `421`과 표준 오류 본문으로 거부합니다(DNS rebinding 방어). |
+TinyHttpd가 요청을 해석하기 전에 거부하는 `400`(요청 형식), `408`(헤더 시간 초과), `414`(요청 줄), `417`(`Expect`), `431`(헤더), `501`(`Transfer-Encoding`), `505`(HTTP 버전)와 소켓 용량 `503`은 짧은 평문입니다. 아직 앱 `Request`가 없어 `onError`·공통 HTML·표준 오류 JSON·접근 로그를 거치지 않습니다. TLS 포트에서는 연결 한도를 넘은 연결을 이 평문 `503` 없이 닫습니다.
+TLS 포트는 소켓 수준 `503`을 보내지 않고 연결을 닫습니다([전송 수준 거부](#전송-수준-거부)).
+
+@ OPS-ENGINE-003 AC-1 en/defaults.md
+- **TLS:** the TinyHttpd adapter (`NaruServe-tinyhttpd`) serves plain HTTP by default, and HTTPS, WSS and SSE over TLS when built with `new TinyHttpdAdapter(tls)` ([Serving over TLS](app.md#serving-over-tls)). It may instead stand behind a TLS-terminating reverse proxy with `app.trustProxyHops(1)` (one proxy) or `app.trustProxyCidrs(...)`. A plain HTTP server exposed to the internet is not safe, so use one of the two. `trustProxy(true)` believes the left-most `X-Forwarded-For` entry, which any client sets, so with auth the PROD start-up checks refuse it. TLS on Android devices has not been tested separately.
+| Bind address | `127.0.0.1` (IPv4 loopback), including `RestApp.start(...)` | `app.server(options -> options.bindAddress("0.0.0.0"))`. A non-loopback address always logs a security warning, whether or not you added authentication. Implement authentication in middleware; the framework cannot inspect it and does not suppress the warning |
+| Proxy headers (`X-Forwarded-*`) | Untrusted | `app.trustProxy(true)` uses the leftmost value of the first `X-Forwarded-For` and the first `X-Forwarded-Proto` for `req.remoteAddress()` and `req.isSecure()`. Values are not validated. Enable only behind a reverse proxy that overwrites them. The `Forwarded` header is not read |
+| `Host` | Bind address, `localhost` and IP literals accepted | `app.server(options -> options.allowedHosts("myphone.local"))`; other hosts receive `421` with the standard error body (DNS rebinding defense) |
+TinyHttpd may reject a request before an application `Request` exists. These responses are short plain text and bypass `onError`, standard JSON errors and access logging: malformed request `400`, header receive timeout `408`, long request line `414`, unsupported `Expect` `417`, large headers `431`, unsupported `Transfer-Encoding` `501`, unsupported HTTP version `505`, and socket-level capacity `503`. On a TLS port a connection over the connection limits is closed without this plain-text `503`.
+A TLS port closes the connection instead of sending the socket-level `503` ([Transport-level rejection](#transport-level-rejection)).
+
+@ OPS-ENGINE-003 AC-1 app.md
+- 크기 한도와 timeout은 평문 HTTP일 때와 같습니다. 다만 연결 한도를 넘은 연결은 `503` 없이 닫힙니다([전송 수준 거부](defaults.md#전송-수준-거부)).
+- Android 기기에서의 TLS는 따로 시험하지 않았습니다.
+
+@ OPS-ENGINE-003 AC-2 app.md
+- 앱 하나는 리스너 하나로 서비스하고, 그 리스너는 평문 HTTP와 TLS 중 하나입니다. TLS 포트에 평문 HTTP로 보낸 요청은 어떤 라우트에도 닿지 않습니다.
+- HTTP를 HTTPS로 넘기는 redirect에는 다른 포트에서 평문 HTTP로 서비스하는 두 번째 앱이 필요합니다.
+- 인증서는 앱이 준비하고 갱신합니다. `TlsConfig`는 만들 때 인증서를 읽으므로, 갱신한 인증서를 쓰려면 새 `TlsConfig`와 새 어댑터로 만든 앱을 시작해야 합니다.
+- 앱마다 새 `TinyHttpdAdapter` 객체를 만드세요. 이미 쓴 어댑터로 시작하면 `AdapterInUseException`이 납니다.
+
+@ OPS-ENGINE-003 AC-3 app.md
+## TLS로 서비스하기
+`TlsConfig`를 준 TinyHttpd 어댑터로 앱을 만들면 HTTPS, WSS, TLS 위의 SSE를 앱이 직접 제공합니다. Express의 `https.createServer(options, app).listen(port)`에 해당합니다.
+| 메서드 | 설명 |
+|---|---|
+| `RestApp.start(port, adapter, routes)` | [start](#start)와 같은 순서로 일하되 `adapter`로 서비스합니다. TLS 어댑터이면 시작 로그와 `handle.url()`의 주소가 `https://`로 시작합니다. |
+| `RestApp.create(adapter)` | `create()`와 같은 JSON 코덱과 로거를 쓰되 `adapter`로 서비스하는 앱을 만듭니다. |
+| `RestApp.start(port, adapter, app -> ...)` | 위와 같되 준 어댑터로 서비스합니다. TLS 앱이 쓰는 형태입니다([TLS로 서비스하기](#tls로-서비스하기)) |
+    default RestApp create(HttpAdapter adapter) {
+        throw new UnsupportedOperationException();   // 재정의하지 않은 구현은 이 예외를 던집니다
+
+@ OPS-ENGINE-003 AC-3 java app.md
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.File;
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+TlsConfig tls = TlsConfig.builder().keyStore(new File("server.p12"), "PKCS12", password).build();   // 인증서와 그 개인 키
+ServerHandle server = RestApp.start(8443, new TinyHttpdAdapter(tls), app ->
+    app.get("/hello", (req, res) -> res.send("hello")));
+System.out.println(server.url());                            // https://127.0.0.1:8443
+RestApp admin = RestApp.create(new TinyHttpdAdapter(tls));   // 앱마다 새 어댑터
+admin.get("/status", (req, res) -> res.send("ok"));
+admin.listen(8444);
+
+@ OPS-ENGINE-003 AC-3 kotlin app.md
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter
+import com.snoworca.tinyhttpd.TlsConfig
+import java.io.File
+val password = System.getenv("KEYSTORE_PASSWORD").toCharArray()
+val tls = TlsConfig.builder().keyStore(File("server.p12"), "PKCS12", password).build()
+val server = RestApp.start(8443, TinyHttpdAdapter(tls)) { app ->
+    app.get("/hello") { _, res -> res.send("hello") }
+}
+println(server.url())
+val admin = RestApp.create(TinyHttpdAdapter(tls))
+admin.get("/status") { _, res -> res.send("ok") }
+admin.listen(8444)
+
+@ OPS-ENGINE-003 AC-4 app.md
+- TLS 앱은 `com.snoworca.naruserve:naruserve`에 더해 `com.snoworca.naruserve:naruserve-tinyhttpd`도 직접 의존성에 넣어야 합니다. `naruserve`는 이 모듈을 runtime 범위로만 가져오므로, 넣지 않으면 `TinyHttpdAdapter`와 `TlsConfig`가 컴파일되지 않습니다.
+
+@ OPS-ENGINE-003 AC-1 en/app.md
+- Size limits and timeouts are the same as over plain HTTP, but a connection over the connection limits is closed without a `503` ([Transport-level rejection](defaults.md#transport-level-rejection)).
+- TLS on Android devices has not been tested separately.
+
+@ OPS-ENGINE-003 AC-2 en/app.md
+- One app serves one listener, and that listener is either plain HTTP or TLS. A plain HTTP request sent to the TLS port reaches no route.
+- A redirect from HTTP to HTTPS needs a second app that serves plain HTTP on another port.
+- The app supplies and renews its certificate. `TlsConfig` reads the certificate when it is built, so a renewed certificate takes effect when you start an app built with a new `TlsConfig` and a new adapter.
+- Create a new `TinyHttpdAdapter` object for each app. Starting on an adapter that was already used throws `AdapterInUseException`.
+
+@ OPS-ENGINE-003 AC-3 en/app.md
+## Serving over TLS
+An app on a TinyHttpd adapter that got a `TlsConfig` serves HTTPS, WSS and SSE over TLS itself. This corresponds to Express `https.createServer(options, app).listen(port)`.
+| Method | Meaning |
+|---|---|
+| `RestApp.start(port, adapter, routes)` | Works in the same order as [start](#start) but serves on `adapter`. With a TLS adapter the address in the start log and in `handle.url()` begins with `https://`. |
+| `RestApp.create(adapter)` | Creates an app with the same JSON codec and logger as `create()` that serves on `adapter`. |
+| `RestApp.start(port, adapter, routes)` | The same on the adapter you pass; a TLS app uses this form ([Serving over TLS](#serving-over-tls)) |
+    default RestApp create(HttpAdapter adapter) {
+        throw new UnsupportedOperationException();   // thrown unless the provider overrides this
+
+@ OPS-ENGINE-003 AC-3 java en/app.md
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.File;
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+TlsConfig tls = TlsConfig.builder().keyStore(new File("server.p12"), "PKCS12", password).build();   // the certificate and its private key
+ServerHandle server = RestApp.start(8443, new TinyHttpdAdapter(tls), app ->
+    app.get("/hello", (req, res) -> res.send("hello")));
+System.out.println(server.url());                            // https://127.0.0.1:8443
+RestApp admin = RestApp.create(new TinyHttpdAdapter(tls));   // a new adapter for each app
+admin.get("/status", (req, res) -> res.send("ok"));
+admin.listen(8444);
+
+@ OPS-ENGINE-003 AC-3 kotlin en/app.md
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter
+import com.snoworca.tinyhttpd.TlsConfig
+import java.io.File
+val password = System.getenv("KEYSTORE_PASSWORD").toCharArray()
+val tls = TlsConfig.builder().keyStore(File("server.p12"), "PKCS12", password).build()
+val server = RestApp.start(8443, TinyHttpdAdapter(tls)) { app ->
+    app.get("/hello") { _, res -> res.send("hello") }
+}
+println(server.url())
+val admin = RestApp.create(TinyHttpdAdapter(tls))
+admin.get("/status") { _, res -> res.send("ok") }
+admin.listen(8444)
+
+@ OPS-ENGINE-003 AC-4 en/app.md
+- A TLS app must declare `com.snoworca.naruserve:naruserve-tinyhttpd` itself in addition to `com.snoworca.naruserve:naruserve`. `naruserve` brings that module at runtime scope only, so without the declaration `TinyHttpdAdapter` and `TlsConfig` do not compile.
+
+@ OPS-ENGINE-003 AC-3 express-migration.md
+| `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | 앱 하나는 평문 HTTP와 TLS 중 하나로만 서비스. [TLS로 서비스하기](app.md#tls로-서비스하기) |
+
+@ OPS-ENGINE-003 AC-3 en/express-migration.md
+| `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | One app serves either plain HTTP or TLS. See [Serving over TLS](app.md#serving-over-tls) |
+
+@ OPS-ENGINE-003 AC-4 README.md
+An app that serves HTTPS itself declares `com.snoworca.naruserve:naruserve-tinyhttpd` in addition to `com.snoworca.naruserve:naruserve`, because `naruserve` brings it at runtime scope only; guide: [Serving over TLS](docs/api/en/app.md#serving-over-tls).
+
+@ OPS-ENGINE-003 AC-4 README.ko.md
+HTTPS로 직접 서비스하는 앱은 `com.snoworca.naruserve:naruserve`에 더해 `com.snoworca.naruserve:naruserve-tinyhttpd`도 직접 의존성에 넣습니다. `naruserve`는 이 모듈을 runtime 범위로만 가져오기 때문입니다. 가이드: [TLS로 서비스하기](docs/api/app.md#tls로-서비스하기).
+
+@ OPS-ENGINE-003 AC-6 servlet.md
+- TLS는 컨테이너에서 설정합니다. `new TinyHttpdAdapter(tls)` 생성자는 TinyHttpd 어댑터의 것이며, 서블릿 앱에는 쓰지 않습니다.
+
+@ OPS-ENGINE-003 AC-6 en/servlet.md
+- Configure TLS in the container. The `new TinyHttpdAdapter(tls)` constructor belongs to the TinyHttpd adapter, and a servlet app does not use it.
+
+@ OPS-ENGINE-003 AC-7 docs/release/0.13.0-release-notes.md
+In preparation: this version is not released yet.
+## Upgrading from 0.12.0
+### TLS on the TinyHttpd adapter
+An app without TLS needs no change for these items.
+- `HttpAdapter.isSecure()` is new and says whether an adapter serves TLS. Its default implementation returns `false`, so an adapter of your own still compiles.
+- `AppFactory.create(HttpAdapter)` is new. Its default implementation throws `UnsupportedOperationException`, so a factory of your own still compiles.
+- `RestApp.create(HttpAdapter)` is new and creates an app like `RestApp.create()` that serves on the given adapter.
+- `RestApp.start(int, HttpAdapter, Configurer)` is new and works like `RestApp.start(int, Configurer)` on the given adapter.
+- The `TinyHttpdAdapter(TlsConfig)` constructor is new and serves HTTPS, WSS and SSE over TLS. `TinyHttpdAdapter()` still serves plain HTTP.
+- `naruserve-tinyhttpd` now exposes `tinyhttpd-core` in compile scope, because `TlsConfig` is part of its public constructor. `naruserve` still brings `naruserve-tinyhttpd` at runtime scope only, so a TLS app declares `com.snoworca.naruserve:naruserve-tinyhttpd` itself.
+The guide shows a TLS app in Java and Kotlin: [Serving over TLS](../api/en/app.md#serving-over-tls).
+
+@ OPS-ENGINE-003 AC-7 docs/release/0.13.0-release-notes.ko.md
+준비 중입니다. 이 버전은 아직 릴리스되지 않았습니다.
+## 0.12.0에서 올리기
+### TinyHttpd 어댑터의 TLS
+TLS를 쓰지 않는 앱은 아래 항목 때문에 바꿀 것이 없습니다.
+- `HttpAdapter.isSecure()`가 새로 생겼고, 어댑터가 TLS로 서비스하는지 알려 줍니다. 기본 구현이 `false`를 돌려주므로 직접 만든 어댑터도 그대로 컴파일됩니다.
+- `AppFactory.create(HttpAdapter)`가 새로 생겼습니다. 기본 구현이 `UnsupportedOperationException`을 던지므로 직접 만든 팩토리도 그대로 컴파일됩니다.
+- `RestApp.create(HttpAdapter)`가 새로 생겼고, `RestApp.create()`와 같은 앱을 만들되 준 어댑터로 서비스합니다.
+- `RestApp.start(int, HttpAdapter, Configurer)`가 새로 생겼고, `RestApp.start(int, Configurer)`와 같은 일을 하되 준 어댑터로 서비스합니다.
+- `TinyHttpdAdapter(TlsConfig)` 생성자가 새로 생겼고, HTTPS, WSS, TLS 위의 SSE로 서비스합니다. `TinyHttpdAdapter()`는 여전히 평문 HTTP로 서비스합니다.
+- `naruserve-tinyhttpd`는 이제 `tinyhttpd-core`를 compile 범위로 노출합니다. `TlsConfig`가 공개 생성자에 들어 있기 때문입니다. `naruserve`는 여전히 `naruserve-tinyhttpd`를 runtime 범위로만 가져오므로, TLS 앱은 `com.snoworca.naruserve:naruserve-tinyhttpd`를 직접 의존성에 넣습니다.
+가이드에 Java와 Kotlin으로 만든 TLS 앱이 있습니다: [TLS로 서비스하기](../api/app.md#tls로-서비스하기).
+
+@ OPS-DX-012 AC-1 request.md
+## 원시 본문 스트림
+`req.bodyStream()`과 `req.bodyStream(maxBytes)`는 요청 본문을 받은 그대로 읽는 `InputStream`을 돌려줍니다. Express에서 `req`를 스트림으로 읽던 것(`req.on('data', ...)`, `req.pipe(...)`)에 해당하고, 라우트마다 한도를 정하는 `bodyStream(maxBytes)`는 `express.raw({ limit })`에 해당합니다. Webhook 서명 검사나 파일 전달처럼 본문을 가공하지 않고 써야 할 때 씁니다.
+| 메서드 | 반환 | Express | 한도 |
+|---|---|---|---|
+| `bodyStream()` | `InputStream` | `req` 스트림 | `app.rawBodyLimit(bytes)`(기본 1 MiB) |
+| `bodyStream(maxBytes)` | `InputStream` | `express.raw({ limit })` | 이 호출에만 쓰는 `maxBytes` |
+- **받은 그대로**: chunked 전송 코딩만 벗기고 `Content-Encoding`(예: gzip)은 풀지 않습니다. JSON의 공백과 줄바꿈, 바이너리 바이트, urlencoded 본문도 바꾸지 않습니다.
+- **본문이 없을 때**: `null`이 아닌 빈 스트림을 돌려줍니다. 첫 `read()`가 `-1`입니다.
+- **한도**: `bodyStream()`의 한도는 `app.rawBodyLimit(bytes)`이고([원시 본문 한도](app.md#원시-본문-한도)), `bodyStream(maxBytes)`는 그 호출에만 `maxBytes`를 한도로 씁니다. `maxBytes`의 범위는 `1..1099511627776`(1 TiB)이고 밖이면 `IllegalArgumentException`입니다. 한도를 넘었을 때는 [한도를 넘은 원시 본문](#한도를-넘은-원시-본문)을 보세요.
+- **한 번 읽기**: 본문은 한 번만 읽습니다. `bodyStream`이 스트림을 돌려준 뒤에는 한 바이트도 읽지 않았어도 `body(...)`, `form(...)`, `parts()`가 `BodyAlreadyConsumedException`을 던집니다. 반대로 `body(...)`가 본문을 읽은 뒤에 부른 `bodyStream`도 `BodyAlreadyConsumedException`입니다. `Content-Type`이 JSON인 요청에서 `form(...)`과 `parts()`는 본문을 읽지 않으므로 그 뒤의 `bodyStream()`은 본문 전체를 돌려줍니다.
+- **다시 부를 때**: 스트림에서 아무것도 소비하지 않았으면 같은 한도로 다시 부르면 같은 스트림 객체를 돌려주고, 다른 한도로 부르면 `IllegalStateException`입니다. `bodyStream()`은 앱의 `rawBodyLimit`을 넘긴 `bodyStream(maxBytes)`와 같은 한도로 봅니다. 한 바이트 이상을 돌려준 `read`, 앞으로 나아간 `skip`, `close` 가운데 하나라도 있었으면 그 뒤의 호출은 한도와 상관없이 `BodyAlreadyConsumedException`입니다. `available()`은 소비로 세지 않습니다.
+- **정리**: 핸들러가 끝까지 읽지 않았거나 닫지 않은 스트림은 응답이 끝난 뒤 요청 정리에서 프레임워크가 닫습니다. `try`-with-resources(Kotlin은 `use`)로 직접 닫아도 됩니다.
+
+@ OPS-DX-012 AC-1 java request.md
+app.post("/webhook", (req, res) -> {
+    ByteArrayOutputStream raw = new ByteArrayOutputStream();
+    try (InputStream in = req.bodyStream()) {                        // 앱의 rawBodyLimit
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            raw.write(buf, 0, n);
+        }
+    }
+    res.send("received " + raw.size() + " bytes");
+});
+app.put("/backup", (req, res) -> {
+    long size = 0;
+    try (InputStream in = req.bodyStream(64L * 1024 * 1024)) {       // 이 호출에만 64 MiB
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            size += n;
+        }
+    }
+    res.send("stored " + size + " bytes");
+});
+
+@ OPS-DX-012 AC-1 kotlin request.md
+app.post("/webhook") { req, res ->
+    val raw = req.bodyStream().use { it.readBytes() }
+    res.send("received ${raw.size} bytes")
+}
+app.put("/backup") { req, res ->
+    var size = 0L
+    req.bodyStream(64L * 1024 * 1024).use { input ->
+        val buf = ByteArray(8192)
+        var n = input.read(buf)
+        while (n != -1) {
+            size += n
+            n = input.read(buf)
+        }
+    }
+    res.send("stored $size bytes")
+}
+
+@ OPS-DX-012 AC-1 en/request.md
+## Raw body stream
+`req.bodyStream()` and `req.bodyStream(maxBytes)` return an `InputStream` that reads the request body as received. They correspond to reading Express `req` as a stream (`req.on('data', ...)`, `req.pipe(...)`), and `bodyStream(maxBytes)`, which sets the limit per route, corresponds to `express.raw({ limit })`. Use them when the body must stay untouched, as for a webhook signature check or a file relay.
+| Method | Returns | Express | Limit |
+|---|---|---|---|
+| `bodyStream()` | `InputStream` | the `req` stream | `app.rawBodyLimit(bytes)` (default 1 MiB) |
+| `bodyStream(maxBytes)` | `InputStream` | `express.raw({ limit })` | `maxBytes`, for this call only |
+- **As received**: the stream removes only the chunked transfer coding and keeps `Content-Encoding` (for example gzip). Spaces and line breaks of JSON, binary bytes and urlencoded bodies stay unchanged.
+- **Without a body**: you get an empty, non-null stream; its first `read()` returns `-1`.
+- **Limits**: the limit of `bodyStream()` is `app.rawBodyLimit(bytes)` (see [Raw body limit](app.md#raw-body-limit)), and `bodyStream(maxBytes)` uses `maxBytes` for that call only. `maxBytes` takes `1..1099511627776` (1 TiB); a value outside throws `IllegalArgumentException`. For a body over the limit see [Raw body over the limit](#raw-body-over-the-limit).
+- **One read**: the body is read once. Once `bodyStream` returned a stream, even with no byte read, `body(...)`, `form(...)` and `parts()` throw `BodyAlreadyConsumedException`. In the other direction, a `bodyStream` call after `body(...)` read the body throws `BodyAlreadyConsumedException`. On a request whose `Content-Type` is JSON, `form(...)` and `parts()` do not read the body, so a later `bodyStream()` returns the whole body.
+- **Repeated calls**: while nothing of the stream was consumed, a repeated call with the same limit returns the same stream object, and another limit throws `IllegalStateException`. `bodyStream()` counts as `bodyStream(maxBytes)` with the app's `rawBodyLimit`. After a `read` that returned at least one byte, a `skip` that advanced or a `close`, a further call throws `BodyAlreadyConsumedException` whatever the limit. `available()` does not count as consumption.
+- **Cleanup**: when a handler neither reads the stream to its end nor closes it, the framework closes it in the request cleanup after the response ends. You may close it yourself with try-with-resources (`use` in Kotlin).
+
+@ OPS-DX-012 AC-1 java en/request.md
+app.post("/webhook", (req, res) -> {
+    ByteArrayOutputStream raw = new ByteArrayOutputStream();
+    try (InputStream in = req.bodyStream()) {                        // the app's rawBodyLimit
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            raw.write(buf, 0, n);
+        }
+    }
+    res.send("received " + raw.size() + " bytes");
+});
+app.put("/backup", (req, res) -> {
+    long size = 0;
+    try (InputStream in = req.bodyStream(64L * 1024 * 1024)) {       // 64 MiB for this call only
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            size += n;
+        }
+    }
+    res.send("stored " + size + " bytes");
+});
+
+@ OPS-DX-012 AC-1 kotlin en/request.md
+app.post("/webhook") { req, res ->
+    val raw = req.bodyStream().use { it.readBytes() }
+    res.send("received ${raw.size} bytes")
+}
+app.put("/backup") { req, res ->
+    var size = 0L
+    req.bodyStream(64L * 1024 * 1024).use { input ->
+        val buf = ByteArray(8192)
+        var n = input.read(buf)
+        while (n != -1) {
+            size += n
+            n = input.read(buf)
+        }
+    }
+    res.send("stored $size bytes")
+}
+
+@ OPS-DX-012 AC-1 express-migration.md
+- `express.json()`/`urlencoded()` 미들웨어 설치 대신 `body(...)`/`form(...)`이 필요할 때 읽습니다. `jsonLimit`, `formLimit`, `multipart`로 제한합니다. `express.raw()`/`text()`에 해당하는 별도 공개 raw/text 본문 파서는 없습니다. 받은 본문 그대로는 [`req.bodyStream()`](request.md#원시-본문-스트림)이 `InputStream`으로 줍니다. JSON 문자열은 `body(String.class)`로 읽을 수 있습니다.
+
+@ OPS-DX-012 AC-1 en/express-migration.md
+- Instead of installing `express.json()`/`urlencoded()`, `body(...)`/`form(...)` reads when needed. Configure `jsonLimit`, `formLimit` and `multipart`. There is no separate public raw/text body parser corresponding to `express.raw()`/`text()`. [`req.bodyStream()`](request.md#raw-body-stream) gives the body as received as an `InputStream`. A JSON string is available through `body(String.class)`.
+
+@ OPS-DX-012 AC-2 app.md
+## 원시 본문 한도
+`app.rawBodyLimit(bytes)`는 `req.bodyStream()`의 앱 전체 기본 한도입니다([원시 본문 스트림](request.md#원시-본문-스트림)). `jsonLimit`·`formLimit`과 같은 모양의 설정이고 Express `express.raw({ limit })`에 해당합니다.
+| 설정 | 기본값 | 범위 | Express |
+|---|---|---|---|
+| `rawBodyLimit(bytes)` | 1048576(1 MiB) | `1..1099511627776`(1 TiB) | `express.raw({ limit })` |
+- 기본값은 1 MiB입니다. 범위 밖의 값은 `IllegalArgumentException`이고, 무제한을 뜻하는 값은 없습니다.
+- `jsonLimit`과 `formLimit`의 최대값은 1 GiB입니다. 두 본문은 메모리에 담기 때문입니다.
+- `jsonLimit`처럼 앱을 설정할 수 있는 동안(`NEW`)만 받습니다. `listen` 뒤에 부르면 `IllegalStateException`을 던지고 아무것도 바꾸지 않습니다.
+- 이 한도는 `bodyStream()`을 부르는 모든 라우트에 적용됩니다. 큰 본문을 받는 라우트가 있으면 앱 전체 한도를 올리지 말고 그 호출에서 `req.bodyStream(maxBytes)`로 한도를 올리세요. `bodyStream(maxBytes)`는 그 호출에만 적용되고 앱의 한도를 바꾸지 않습니다.
+| `jsonLimit(bytes)` | JSON 요청 본문 한도(기본 1 MiB, 최대 1 GiB) | [JSON](json.md#한도) |
+| `formLimit(bytes)` | urlencoded 본문 및 multipart 텍스트 필드 합계 한도(기본 1 MiB, 최대 1 GiB) | [Request](request.md#폼과-파일) |
+| `rawBodyLimit(bytes)` | `req.bodyStream()`의 원시 본문 기본 한도(기본 1 MiB, 최대 1 TiB) | [원시 본문 한도](#원시-본문-한도) |
+
+@ OPS-DX-012 AC-2 java app.md
+app.rawBodyLimit(256L * 1024).jsonLimit(64L * 1024);              // 모든 bodyStream()의 기본 한도 256 KiB
+app.put("/archive", (req, res) -> {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    try (InputStream in = req.bodyStream(8L * 1024 * 1024)) {     // 이 라우트만 8 MiB
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            out.write(buf, 0, n);
+        }
+    }
+    res.send("stored " + out.size() + " bytes");
+});
+
+@ OPS-DX-012 AC-2 kotlin app.md
+app.rawBodyLimit(256L * 1024).jsonLimit(64L * 1024)
+app.put("/archive") { req, res ->
+    val bytes = req.bodyStream(8L * 1024 * 1024).use { it.readBytes() }
+    res.send("stored ${bytes.size} bytes")
+}
+
+@ OPS-DX-012 AC-2 en/app.md
+## Raw body limit
+`app.rawBodyLimit(bytes)` is the app-wide default limit of `req.bodyStream()` (see [Raw body stream](request.md#raw-body-stream)). It is shaped like `jsonLimit` and `formLimit` and corresponds to Express `express.raw({ limit })`.
+| Setting | Default | Range | Express |
+|---|---|---|---|
+| `rawBodyLimit(bytes)` | 1048576 (1 MiB) | `1..1099511627776` (1 TiB) | `express.raw({ limit })` |
+- The default is 1 MiB. A value outside the range throws `IllegalArgumentException`, and no value means unlimited.
+- The maximum of `jsonLimit` and `formLimit` is 1 GiB, because those bodies are held in memory.
+- It is accepted only while the app is configurable (`NEW`), like `jsonLimit`; a call after `listen` throws `IllegalStateException` and changes nothing.
+- The limit applies to every route that calls `bodyStream()`. When one route takes large bodies, raise the limit in that call with `req.bodyStream(maxBytes)` rather than raising the limit for the whole app. `bodyStream(maxBytes)` applies to that call only and leaves the app's limit unchanged.
+| `jsonLimit(bytes)` | JSON body limit; default 1 MiB, maximum 1 GiB | [Limits](json.md#limits) |
+| `formLimit(bytes)` | Urlencoded body and aggregate multipart text limit; default 1 MiB, maximum 1 GiB | [Forms](request.md#forms-and-files) |
+| `rawBodyLimit(bytes)` | Default raw body limit of `req.bodyStream()`; default 1 MiB, maximum 1 TiB | [Raw body limit](#raw-body-limit) |
+
+@ OPS-DX-012 AC-2 java en/app.md
+app.rawBodyLimit(256L * 1024).jsonLimit(64L * 1024);              // default limit of every bodyStream(): 256 KiB
+app.put("/archive", (req, res) -> {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    try (InputStream in = req.bodyStream(8L * 1024 * 1024)) {     // 8 MiB for this route only
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            out.write(buf, 0, n);
+        }
+    }
+    res.send("stored " + out.size() + " bytes");
+});
+
+@ OPS-DX-012 AC-2 kotlin en/app.md
+app.rawBodyLimit(256L * 1024).jsonLimit(64L * 1024)
+app.put("/archive") { req, res ->
+    val bytes = req.bodyStream(8L * 1024 * 1024).use { it.readBytes() }
+    res.send("stored ${bytes.size} bytes")
+}
+
+@ OPS-DX-012 AC-3 defaults.md
+| 원시 본문(`req.bodyStream()`) | 1 MiB | 1 TiB | `413` | `app.rawBodyLimit(bytes)`. 큰 본문을 받는 라우트에서는 `req.bodyStream(maxBytes)`로 그 호출의 한도만 올리세요. |
+| JSON 요청 본문 | 1 MiB | 1 GiB | `413` | `app.jsonLimit(bytes)` |
+| 폼 본문 | 1 MiB | 1 GiB | `413` | `app.formLimit(bytes)`. urlencoded 본문의 크기이자 한 요청의 multipart 텍스트 필드 내용 합계입니다. |
+
+@ OPS-DX-012 AC-3 en/defaults.md
+| Raw body (`req.bodyStream()`) | 1 MiB | 1 TiB | `413` | `app.rawBodyLimit(bytes)`; in a route that takes large bodies, raise the limit of that call only with `req.bodyStream(maxBytes)` |
+| JSON request body | 1 MiB | 1 GiB | `413` | `app.jsonLimit(bytes)` |
+| Form body | 1 MiB | 1 GiB | `413` | `app.formLimit(bytes)`; applies to the urlencoded body and the total multipart text-field contents per request |
+
+@ OPS-DX-012 AC-4 proxy.md
+## 큰 파일을 주고받는 마운트
+큰 파일을 주고받는 마운트에는 옵션 둘을 함께 정하세요.
+- `bodyLimit`: 업로드 본문의 한도입니다. 정하지 않은 마운트는 앱의 `rawBodyLimit`(기본 1 MiB)을 씁니다.
+- `totalTimeout`: 기본값 5분은 그보다 오래 걸리는 업로드와 다운로드를 모두 자르므로, 가장 느린 전송보다 길게 정하세요.
+Express 대응: http-proxy-middleware에는 `bodyLimit`과 `totalTimeout`에 해당하는 옵션이 없습니다.
+| `bodyLimit(long)` | 앱의 `rawBodyLimit`(기본 1 MiB) | `1..1099511627776`(1 TiB). 밖이면 `IllegalArgumentException` | 대응 옵션 없음 |
+| `totalTimeout(long, TimeUnit)` | 5분 | 0보다 커야 합니다. 0 이하는 `IllegalArgumentException`, `unit`이 `null`이면 `NullPointerException` | 대응 옵션 없음(`timeout`은 들어오는 소켓의 유휴 제한입니다) |
+| `totalTimeout` | 5분 | 첫 시도부터 요청이 끝날 때까지(재시도와 재시도 대기 포함) | `TOTAL_TIMEOUT` |
+- 기본 전체 타임아웃 5분은 긴 다운로드도 자릅니다. 큰 파일을 넘기는 마운트는 `totalTimeout`을 늘리세요.
+- 본문은 버퍼에 모으지 않고 흘려 보냅니다. `bodyLimit(n)`이 있으면 `req.bodyStream(n)`, 없으면 `req.bodyStream()`(앱의 `rawBodyLimit`)으로 읽으므로, 선언한 길이가 한도를 넘으면 백엔드에 연결하기 전에 `413`입니다. chunked 본문이 넘기는 도중에 한도를 넘으면 백엔드 연결을 닫고 `413`이며, `onError`가 받는 예외는 원인(`getCause()`)이 `BodyTooLargeException`인 `HttpException`입니다. 앞선 미들웨어가 본문을 이미 읽었으면 연결하지 않고 `500`입니다.
+        .totalTimeout(2, TimeUnit.HOURS)               // 5분 기본값은 긴 다운로드를 자릅니다
+
+@ OPS-DX-012 AC-4 java proxy.md
+import com.snoworca.naruserve.proxy.Proxy;
+String url = "http://127.0.0.1:8081";
+app.use("/files", Proxy.to(url)
+        .bodyLimit(20L * 1024 * 1024 * 1024)       // 업로드 20 GiB까지
+        .totalTimeout(6, TimeUnit.HOURS));         // 전송 하나에 6시간까지
+
+@ OPS-DX-012 AC-4 kotlin proxy.md
+app.use("/files", Proxy.to(url)
+    .bodyLimit(20L * 1024 * 1024 * 1024)
+    .totalTimeout(6, TimeUnit.HOURS))
+
+@ OPS-DX-012 AC-4 en/proxy.md
+## Mounts for large transfers
+Set two options together on a mount that carries large files.
+- `bodyLimit`: the limit of an upload body. A mount without it uses the app's `rawBodyLimit` (default 1 MiB).
+- `totalTimeout`: the 5-minute default cuts both uploads and downloads that take longer, so set it above your slowest transfer.
+Express counterpart: http-proxy-middleware has no option that corresponds to `bodyLimit` or `totalTimeout`.
+| `bodyLimit(long)` | The app's `rawBodyLimit` (default 1 MiB) | `1..1099511627776` (1 TiB). Outside it throws `IllegalArgumentException` | No counterpart |
+| `totalTimeout(long, TimeUnit)` | 5 minutes | Must be above 0. 0 or less throws `IllegalArgumentException`, a `null` `unit` throws `NullPointerException` | No counterpart (`timeout` is the idle limit of the incoming socket) |
+| `totalTimeout` | 5 minutes | From the first attempt to the end of the request, retries and retry waits included | `TOTAL_TIMEOUT` |
+- The default 5-minute total timeout also cuts long downloads. Raise `totalTimeout` on mounts that relay large files.
+- The body is streamed, never buffered whole. It is read through `req.bodyStream(n)` with `bodyLimit(n)` and through `req.bodyStream()` (the app's `rawBodyLimit`) otherwise, so a declared length over the limit gets `413` before any backend connection. A chunked body that passes the limit while being forwarded closes the backend connection and gets `413`, and the exception `onError` receives is an `HttpException` whose cause (`getCause()`) is a `BodyTooLargeException`. A body an earlier middleware already read gets `500` without a backend connection.
+        .totalTimeout(2, TimeUnit.HOURS)               // the 5-minute default cuts long downloads
+
+@ OPS-DX-012 AC-4 java en/proxy.md
+import com.snoworca.naruserve.proxy.Proxy;
+String url = "http://127.0.0.1:8081";
+app.use("/files", Proxy.to(url)
+        .bodyLimit(20L * 1024 * 1024 * 1024)       // uploads up to 20 GiB
+        .totalTimeout(6, TimeUnit.HOURS));         // up to 6 hours for one transfer
+
+@ OPS-DX-012 AC-4 kotlin en/proxy.md
+app.use("/files", Proxy.to(url)
+    .bodyLimit(20L * 1024 * 1024 * 1024)
+    .totalTimeout(6, TimeUnit.HOURS))
+
+@ OPS-DX-012 AC-5 request.md
+TinyHttpd 어댑터는 `413`으로 답한 뒤 아직 읽지 않은 본문이 65536바이트보다 많으면 연결을 닫습니다. 그래서 큰 본문을 아직 보내고 있는 클라이언트는 `413` 응답 대신 연결 재설정(connection reset)을 볼 수 있습니다.
+
+@ OPS-DX-012 AC-5 en/request.md
+After a `413` the TinyHttpd adapter closes the connection when more than 65536 bytes of the body are still unread. A client that is still sending a large body can therefore see a connection reset instead of the `413` response.
+
+@ OPS-DX-014 AC-1 static.md
+## Range와 조건부 요청
+`staticFiles`, `res.file`, `res.download`는 다음을 처리합니다. 큰 영상·파일의 이어받기와 탐색에 필요합니다.
+조건부 헤더는 표의 순서대로 평가합니다: `If-Match`, 없으면 `If-Unmodified-Since`, 그다음 `If-None-Match`, 없으면 `If-Modified-Since`, 그다음 `Range`와 `If-Range`.
+| 요청 | 응답 |
+|---|---|
+| `If-Match`에 현재 `ETag`가 없음 | `412`. 강한 비교를 하므로 약한 ETag(`W/"..."`)는 맞지 않고, `*`는 파일이 있으면 맞습니다. `If-Match`가 있으면 `If-Unmodified-Since`는 무시 |
+| `If-Unmodified-Since` 뒤에 바뀜 (`If-Match` 없음) | `412` |
+| `If-None-Match`가 현재 `ETag`와 같음 | `304` (본문 없음). `If-Modified-Since`보다 우선 |
+| `If-Modified-Since` 이후 바뀌지 않음 | `304` |
+| `Range: bytes=0-1023` (올바른 범위 하나) | `206` + `Content-Range` |
+| 끝이 파일 크기를 넘는 범위 (`bytes=0-99999`, 파일 1000바이트) | 끝을 잘라서 `206` |
+| 시작 위치가 파일 크기 이상인 범위 (`bytes=5000-`, 파일 1000바이트) | `416` + `Content-Range: bytes */크기` |
+| 범위 여러 개 (`bytes=0-1,5-9`) | `Range`를 무시하고 `200` 전체 응답 |
+| `If-Range`가 현재 값과 다름 | `200` 전체 응답 |
+응답에는 `Accept-Ranges: bytes`, `ETag`, `Last-Modified`가 붙습니다. 약한 ETag(`W/"..."`)는 `If-Range` 비교에 쓰지 않습니다.
+파일은 메모리에 올리지 않고 스트리밍합니다.
+
+@ OPS-DX-014 AC-1 en/static.md
+## Range and conditional requests
+staticFiles, res.file and res.download support resumable downloads and media seeking.
+Conditional headers are evaluated in the order of the table: `If-Match`, else `If-Unmodified-Since`, then `If-None-Match`, else `If-Modified-Since`, then `Range` with `If-Range`.
+| Request | Response |
+|---|---|
+| If-Match without the current ETag | 412. The comparison is strong, so a weak ETag (W/...) never matches; * matches any existing file. Next to If-Match, If-Unmodified-Since is ignored |
+| Modified after If-Unmodified-Since (no If-Match) | 412 |
+| Matching If-None-Match | 304 without body; precedes If-Modified-Since |
+| Not modified since If-Modified-Since | 304 |
+| One valid Range, bytes=0-1023 | 206 with Content-Range |
+| End exceeds size | Clamp end and return 206 |
+| Start at/beyond size | 416 with Content-Range: bytes */size |
+| Multiple ranges, bytes=0-1,5-9 | Ignore Range and send full 200 |
+| If-Range differs | Full 200 |
+Responses include Accept-Ranges: bytes, ETag and Last-Modified. Weak ETags (W/...) do not satisfy If-Range.
+Files stream without loading the complete contents into memory.
+
+@ OPS-DX-014 AC-2 response.md
+- `GET`과 `HEAD` 요청의 `If-Match`나 `If-Unmodified-Since`가 맞지 않으면 `res.file`과 `res.download`는 파일을 열지 않고 `412`로 답합니다. 이 오류는 상태 `412`인 `HttpException`으로 `app.onError`에 도착합니다. 다른 메서드에서는 두 메서드가 이 헤더들을 보지 않으므로, 파일을 바꾸는 요청에는 [`req.checkPreconditions`](request.md#바꾸기-전에-조건-확인)를 쓰세요.
+
+@ OPS-DX-014 AC-2 en/response.md
+- When `If-Match` or `If-Unmodified-Since` of a `GET` or `HEAD` request fails, `res.file` and `res.download` answer `412` without opening the file. The error reaches `app.onError` as an `HttpException` with status `412`. For other methods the two methods do not look at these headers, so use [`req.checkPreconditions`](request.md#checking-preconditions-before-a-change) in a request that changes a file.
+
+@ OPS-DX-014 AC-3 request.md
+## 바꾸기 전에 조건 확인
+`req.checkPreconditions(...)`는 리소스를 바꾸기 전에 요청의 조건부 헤더를 리소스의 현재 상태와 비교해, 다른 클라이언트의 변경을 덮어쓰는 일을 막습니다. Express에는 해당하는 메서드가 없고, Express 앱은 `req.headers['if-match']`를 직접 비교합니다.
+| 메서드 | 비교하는 현재 상태 |
+|---|---|
+| `checkPreconditions(etag, lastModified)` | 앱이 넘긴 `ETag`와 수정 시각 |
+| `checkPreconditions(file)` | `res.file(file)`이 보내는 `ETag`와 수정 시각 |
+- **결과**: 조건이 맞거나 조건부 헤더가 없으면 그대로 반환하고, 맞지 않으면 상태 `412`인 `HttpException`을 던집니다. 본문은 읽지 않으므로 본문을 읽거나 무엇을 쓰기 전에 부르세요.
+- **평가 순서**: `If-Match`를 보고, 없으면 `If-Unmodified-Since`를 봅니다. `GET`과 `HEAD`가 아닌 메서드에서는 그다음에 `If-None-Match`도 보며, 태그가 맞으면 `412`입니다.
+- **생성 전용**: `GET`과 `HEAD`가 아닌 메서드에서 `If-None-Match: *`는 리소스가 없을 때만 통과합니다. 이 헤더를 보낸 `PUT`은 새로 만들기만 하고 있는 것을 덮어쓰지 않습니다.
+- **`etag`**: 큰따옴표까지 포함한 엔터티 태그입니다(Java로 `"\"v1\""`, 약한 태그는 `"W/\"v1\""`). `null`은 태그를 모른다는 뜻이고, 이때 `If-Match`는 `*`만 맞습니다.
+- **`lastModified`**: 에포크 밀리초입니다. `-1`은 시각을 모른다는 뜻이고, 이때 `If-Unmodified-Since`는 무시합니다.
+- **`(null, -1)`**: 둘을 함께 넘기면 리소스가 없다는 뜻입니다. 이때 `If-Match`는 `*`여도 `412`입니다.
+- **파일 형태**: 없는 파일은 `(null, -1)`과 같습니다. 디렉터리처럼 있지만 `res.file`이 거부하는 것은 태그를 모르는 리소스입니다.
+- **잘못된 인자**: 큰따옴표로 감싸지 않은 `etag`와 `-1`보다 작은 `lastModified`는 `IllegalArgumentException`입니다.
+
+@ OPS-DX-014 AC-4 request.md
+- **잠금은 앱의 몫**: 이 메서드는 부른 순간만 확인하고, 확인과 쓰기는 원자적이지 않습니다. 앱이 확인과 쓰기를 함께 감싸는 잠금을 직접 잡고, 같은 리소스를 바꾸는 코드는 모두 그 잠금을 써야 합니다.
+아래 예제는 파일 하나를 바꾸고 지웁니다. 본문을 받다가 실패하면 파일이 일부만 쓰인 채 남으므로, 중요한 파일은 임시 파일에 쓴 뒤 이름을 바꾸세요.
+
+@ OPS-DX-014 AC-4 java request.md
+File note = new File("note.txt");
+Object lock = new Object();                      // 이 파일을 바꾸는 코드는 모두 이 잠금을 씁니다
+app.put("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);            // 본문을 읽기 전에 412
+        boolean created = !note.exists();
+        try (InputStream in = req.bodyStream(); OutputStream out = new FileOutputStream(note)) {
+            byte[] buf = new byte[8192];
+            for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+                out.write(buf, 0, n);
+            }
+        }
+        res.sendStatus(created ? 201 : 204);
+    }
+});
+app.delete("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);
+        if (!note.delete()) {
+            throw new HttpException(404, "no such note");
+        }
+        res.sendStatus(204);
+    }
+});
+
+@ OPS-DX-014 AC-4 kotlin request.md
+val note = File("note.txt")
+val lock = Any()
+app.put("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        val created = !note.exists()
+        req.bodyStream().use { input -> note.outputStream().use { input.copyTo(it) } }
+        res.sendStatus(if (created) 201 else 204)
+    }
+}
+app.delete("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        if (!note.delete()) {
+            throw HttpException(404, "no such note")
+        }
+        res.sendStatus(204)
+    }
+}
+
+@ OPS-DX-014 AC-3 en/request.md
+## Checking preconditions before a change
+`req.checkPreconditions(...)` compares the conditional headers of the request with the current state of a resource before you change it, so that a client does not overwrite another client's change. Express has no method for it; an Express app compares `req.headers['if-match']` itself.
+| Method | Current state it compares with |
+|---|---|
+| `checkPreconditions(etag, lastModified)` | the `ETag` and modification time the app passes |
+| `checkPreconditions(file)` | the `ETag` and modification time that `res.file(file)` sends |
+- **Result**: it returns normally when the conditions hold or no conditional header is present, and throws an `HttpException` with status `412` when they fail. It does not read the body, so call it before you read the body or write anything.
+- **Evaluation order**: `If-Match`, else `If-Unmodified-Since`. For methods other than `GET` and `HEAD` it then also evaluates `If-None-Match`, and a matching tag gives `412`.
+- **Create only**: for methods other than `GET` and `HEAD`, `If-None-Match: *` passes only when the resource does not exist. A `PUT` with this header only creates and never overwrites what is there.
+- **`etag`**: the entity tag with its double quotes (in Java `"\"v1\""`, and `"W/\"v1\""` for a weak tag). `null` means that the tag is unknown, and then only `*` satisfies `If-Match`.
+- **`lastModified`**: epoch milliseconds. `-1` means that the time is unknown, and then `If-Unmodified-Since` is ignored.
+- **`(null, -1)`**: both together mean that the resource does not exist. Then `If-Match` gives `412`, even for `*`.
+- **File form**: a missing file is the same as `(null, -1)`. Something that exists but that `res.file` refuses, such as a directory, is a resource whose tag is unknown.
+- **Invalid arguments**: an `etag` that is not in double quotes and a `lastModified` below `-1` throw `IllegalArgumentException`.
+
+@ OPS-DX-014 AC-4 en/request.md
+- **The lock is the app's job**: the method checks only the moment of the call, and the check and the write are not atomic. The app has to hold its own lock around both, and all code that changes the resource has to use that lock.
+The example below changes and deletes one file. When receiving the body fails, the file stays partly written, so write an important file to a temporary file first and then rename it.
+
+@ OPS-DX-014 AC-4 java en/request.md
+File note = new File("note.txt");
+Object lock = new Object();                      // all code that changes the file takes this lock
+app.put("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);            // 412 before the body is read
+        boolean created = !note.exists();
+        try (InputStream in = req.bodyStream(); OutputStream out = new FileOutputStream(note)) {
+            byte[] buf = new byte[8192];
+            for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+                out.write(buf, 0, n);
+            }
+        }
+        res.sendStatus(created ? 201 : 204);
+    }
+});
+app.delete("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);
+        if (!note.delete()) {
+            throw new HttpException(404, "no such note");
+        }
+        res.sendStatus(204);
+    }
+});
+
+@ OPS-DX-014 AC-4 kotlin en/request.md
+val note = File("note.txt")
+val lock = Any()
+app.put("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        val created = !note.exists()
+        req.bodyStream().use { input -> note.outputStream().use { input.copyTo(it) } }
+        res.sendStatus(if (created) 201 else 204)
+    }
+}
+app.delete("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        if (!note.delete()) {
+            throw HttpException(404, "no such note")
+        }
+        res.sendStatus(204)
+    }
+}
+
+@ OPS-DX-014 AC-5 express-migration.md
+| 없음. 앱이 `req.headers['if-match']`를 직접 비교 | `req.checkPreconditions(etag, lastModified)` / `req.checkPreconditions(file)` | Express에는 해당하는 메서드가 없음. 조건이 맞지 않으면 `412`. [바꾸기 전에 조건 확인](request.md#바꾸기-전에-조건-확인) |
+
+@ OPS-DX-014 AC-5 en/express-migration.md
+| None; the app compares `req.headers['if-match']` itself | `req.checkPreconditions(etag, lastModified)` / `req.checkPreconditions(file)` | Express has no method of its own for it; a failed condition gives `412`. See [Checking preconditions before a change](request.md#checking-preconditions-before-a-change) |
+
+@ OPS-DX-015 AC-1 response.md
+## 전송 속도와 진행 상황
+`res.throttle(bytesPerSecond)`는 응답 본문을 보내는 속도를 제한하고, `res.onProgress(listener)`는 보내는 동안 진행 상황을 알려 줍니다. Express에는 해당하는 메서드가 없고, Express 앱은 변환 스트림을 거쳐 `pipe`합니다. 요청 본문에는 [`req.throttle`과 `req.onProgress`](request.md#업로드-속도와-진행-상황)를 씁니다.
+| `throttle(bytesPerSecond)` | — | 없음. 변환 스트림을 거쳐 `pipe` | 본문의 전송 속도를 제한합니다. 반환은 `Response`. [전송 속도와 진행 상황](#전송-속도와-진행-상황) |
+| `onProgress(listener)` | — | 없음. 변환 스트림을 거쳐 `pipe` | 본문을 보내는 동안 진행 상황을 알려 줄 리스너를 정합니다. 반환은 `Response`. [전송 속도와 진행 상황](#전송-속도와-진행-상황) |
+- **범위**: `bytesPerSecond`는 `1..1099511627776`(초당 1 TiB)이고 밖이면 `IllegalArgumentException`입니다.
+- **기본값**: 부르지 않으면 속도 제한도 리스너도 없습니다. 다시 부르면 마지막 호출이 앞의 것을 대신합니다.
+- **부를 수 있는 때**: 응답을 커밋하기 전입니다. 커밋한 뒤에 부르면 `IllegalStateException`입니다.
+- **적용되는 본문**: `send`, `html`, `json`, `stream`, `relay`, `file`, `download`와 정적 파일까지 모든 응답 본문입니다. 정적 파일에는 아래 예제처럼 앞에 둔 미들웨어에서 정합니다. SSE와 WebSocket에는 적용되지 않습니다.
+
+@ OPS-DX-015 AC-1 java response.md
+app.use("/downloads", (req, res, next) -> {
+    res.throttle(5L * 1024 * 1024)                                 // 초당 5 MiB
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    next.run();
+});
+app.staticFiles("/downloads", new File("./public"));               // 이 마운트의 파일에 적용됩니다
+
+@ OPS-DX-015 AC-1 kotlin response.md
+app.use("/downloads") { _, res, next ->
+    res.throttle(5L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    next.run()
+}
+app.staticFiles("/downloads", File("./public"))
+
+@ OPS-DX-015 AC-3 response.md
+- **정확도**: 상대와 원본이 제한보다 빠르면, 5초 이상 걸리는 전송의 평균 속도는 정한 값의 10% 안에 듭니다. 한 번에 몰아 보내는 양은 많아야 100밀리초 분량입니다.
+- **시간 제한과의 관계**: 속도 제한 때문에 기다리는 시간은 `minBodyRate`나 `writeTimeout`에 걸리지 않습니다.
+
+@ OPS-DX-015 AC-4 response.md
+- **리스너의 인자**: `ProgressListener`는 `(transferred, total)`을 받습니다. `total`은 본문의 전체 길이이고, 길이를 모르면 `-1`입니다(`res.stream`이나 길이 없는 `res.relay`).
+- **부르는 때**: 많아야 200밀리초에 한 번, 그리고 정상으로 끝났을 때 한 번 더 부릅니다. 중단된 뒤에는 부르지 않고, 본문이 없는 응답(`HEAD`, `204`, `304`)에서도 부르지 않습니다. 그 밖의 응답에서는 `res.end()`처럼 본문이 0바이트여도 끝에 한 번 부르며, 이때 `transferred`는 0입니다.
+- **부르는 스레드**: 본문을 복사하는 스레드에서 부르므로 느린 리스너는 전송을 늦춥니다. 리스너가 던진 예외는 전송마다 한 번만 앱 로거에 기록하고, 전송은 계속합니다.
+
+@ OPS-DX-015 AC-5 response.md
+- **`transferred`의 뜻**: HTTP 엔진에 넘긴 바이트 수입니다. 엔진은 버퍼를 쓰므로 클라이언트가 받은 바이트 수와 다릅니다.
+- **연결 끊김**: 속도 제한 때문에 기다리는 동안 끊긴 연결은 다음 쓰기에서야 알게 될 수 있습니다.
+- **작업 스레드**: 속도를 제한한 전송은 끝날 때까지 작업 스레드(`maxWorkers`, 기본 64) 하나를 차지합니다.
+- **종료**: 앱을 종료하면 전송은 속도 제한 없이 계속되고, 종료 timeout 안에 끝나야 합니다.
+
+@ OPS-DX-015 AC-2 request.md
+## 업로드 속도와 진행 상황
+`req.throttle(bytesPerSecond)`는 `req.bodyStream()`으로 본문을 읽는 속도를 제한하고, `req.onProgress(listener)`는 읽는 동안 진행 상황을 알려 줍니다. Express에는 해당하는 메서드가 없고, Express 앱은 변환 스트림을 거쳐 `pipe`합니다. 응답 본문에는 [`res.throttle`과 `res.onProgress`](response.md#전송-속도와-진행-상황)를 씁니다.
+- **범위**: `bytesPerSecond`는 `1..1099511627776`(초당 1 TiB)이고 밖이면 `IllegalArgumentException`입니다.
+- **기본값**: 부르지 않으면 속도 제한도 리스너도 없습니다. 다시 부르면 마지막 호출이 앞의 것을 대신합니다.
+- **부를 수 있는 때**: `bodyStream`을 부르기 전입니다. `bodyStream`을 부른 뒤에는 `IllegalStateException`입니다.
+- **적용되는 본문**: `bodyStream()`과 `bodyStream(maxBytes)`로 읽는 본문뿐이며, [프록시](proxy.md) 마운트가 백엔드로 넘기는 업로드도 여기에 듭니다. `body(...)`, `form(...)`, `parts()`에는 적용되지 않습니다.
+- **본문 한도**: `bodyStream`의 바이트 한도는 그대로 적용됩니다.
+- **여러 스레드로 읽을 때**: 속도 제한이나 리스너가 있는 스트림 하나를 여러 스레드가 함께 읽으면 차례대로 읽습니다.
+
+@ OPS-DX-015 AC-2 java request.md
+app.put("/backup", (req, res) -> {
+    req.throttle(2L * 1024 * 1024)                                 // 초당 2 MiB
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    try (InputStream in = req.bodyStream(1024L * 1024 * 1024);     // 한도는 그대로 적용됩니다
+            OutputStream out = new FileOutputStream("backup.bin")) {
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            out.write(buf, 0, n);
+        }
+    }
+    res.sendStatus(204);
+});
+
+@ OPS-DX-015 AC-2 kotlin request.md
+app.put("/backup") { req, res ->
+    req.throttle(2L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    req.bodyStream(1024L * 1024 * 1024).use { input ->
+        File("backup.bin").outputStream().use { input.copyTo(it) }
+    }
+    res.sendStatus(204)
+}
+
+@ OPS-DX-015 AC-3 request.md
+- **정확도**: 클라이언트와 본문을 읽는 앱이 제한보다 빠르면, 5초 이상 걸리는 전송의 평균 속도는 정한 값의 10% 안에 듭니다. 한 번에 몰아 읽는 양은 많아야 100밀리초 분량입니다.
+- **시간 제한과의 관계**: 속도 제한 때문에 기다리는 시간은 `minBodyRate`나 `writeTimeout`에 걸리지 않습니다.
+
+@ OPS-DX-015 AC-4 request.md
+- **리스너의 인자**: `ProgressListener`는 `(transferred, total)`을 받습니다. `total`은 본문의 전체 길이이고, 길이를 모르면 `-1`입니다(chunked 요청처럼 `Content-Length`가 없는 요청).
+- **부르는 때**: 많아야 200밀리초에 한 번, 그리고 정상으로 끝났을 때 한 번 더 부릅니다. 본문이 0바이트여도 읽기가 끝을 알릴 때 한 번 부르며, 이때 `transferred`는 0입니다. 중단된 뒤에는 부르지 않습니다. 응답의 리스너는 본문이 없는 응답(`HEAD`, `204`, `304`)에서 부르지 않습니다.
+- **부르는 스레드**: 본문을 복사하는 스레드에서 부르므로 느린 리스너는 전송을 늦춥니다. 리스너가 던진 예외는 전송마다 한 번만 앱 로거에 기록하고, 전송은 계속합니다.
+
+@ OPS-DX-015 AC-1 en/response.md
+## Transfer rate and progress
+`res.throttle(bytesPerSecond)` limits how fast the response body is sent, and `res.onProgress(listener)` reports the progress while it is sent. Express has no methods for them; an Express app uses `pipe` through a transform stream. For the request body use [`req.throttle` and `req.onProgress`](request.md#upload-rate-and-progress).
+| `throttle(bytesPerSecond)` | — | None; `pipe` through a transform stream | Limit the transfer rate of the body; returns Response; see [transfer rate and progress](#transfer-rate-and-progress) |
+| `onProgress(listener)` | — | None; `pipe` through a transform stream | Set the listener that hears the progress while the body is sent; returns Response; see [transfer rate and progress](#transfer-rate-and-progress) |
+- **Range**: `bytesPerSecond` takes `1..1099511627776` (1 TiB per second); a value outside throws `IllegalArgumentException`.
+- **Defaults**: without a call there is neither a limit nor a listener. When you call a method again, the last call replaces the earlier one.
+- **When you may call them**: before the response is committed. A call after the commit throws `IllegalStateException`.
+- **Which bodies**: every response body, from `send`, `html`, `json`, `stream`, `relay`, `file` and `download` to static files. For static files, set them in a middleware in front, as in the example below. They do not apply to SSE and WebSocket.
+
+@ OPS-DX-015 AC-1 java en/response.md
+app.use("/downloads", (req, res, next) -> {
+    res.throttle(5L * 1024 * 1024)                                 // 5 MiB per second
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    next.run();
+});
+app.staticFiles("/downloads", new File("./public"));               // applies to the files of this mount
+
+@ OPS-DX-015 AC-1 kotlin en/response.md
+app.use("/downloads") { _, res, next ->
+    res.throttle(5L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    next.run()
+}
+app.staticFiles("/downloads", File("./public"))
+
+@ OPS-DX-015 AC-3 en/response.md
+- **Accuracy**: when the source and the peer are faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
+- **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
+
+@ OPS-DX-015 AC-4 en/response.md
+- **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (`res.stream`, or `res.relay` without a length).
+- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. It is not called after an abort, nor for a response without a body (`HEAD`, `204`, `304`). Any other response calls it once at the end even when its body has 0 bytes, as with `res.end()`; `transferred` is then 0.
+- **Which thread calls it**: the thread that copies the body, so a slow listener slows the transfer. An exception from the listener is written to the app logger once per transfer, and the transfer goes on.
+
+@ OPS-DX-015 AC-5 en/response.md
+- **What `transferred` counts**: the bytes handed to the HTTP engine. The engine buffers, so this is not the number of bytes the client received.
+- **Disconnects**: a connection that breaks during a wait of the throttle may be noticed only at the next write.
+- **Worker thread**: a throttled transfer holds one worker (`maxWorkers`, 64 by default) until it ends.
+- **Shutdown**: when the app shuts down, the transfer continues without the throttle and has to end within the shutdown timeout.
+
+@ OPS-DX-015 AC-2 en/request.md
+## Upload rate and progress
+`req.throttle(bytesPerSecond)` limits how fast the body is read through `req.bodyStream()`, and `req.onProgress(listener)` reports the progress while it is read. Express has no methods for them; an Express app uses `pipe` through a transform stream. For the response body use [`res.throttle` and `res.onProgress`](response.md#transfer-rate-and-progress).
+- **Range**: `bytesPerSecond` takes `1..1099511627776` (1 TiB per second); a value outside throws `IllegalArgumentException`.
+- **Defaults**: without a call there is neither a limit nor a listener. When you call a method again, the last call replaces the earlier one.
+- **When you may call them**: before `bodyStream`. A call after `bodyStream` throws `IllegalStateException`.
+- **Which bodies**: only a body read through `bodyStream()` or `bodyStream(maxBytes)`, which includes the upload a [proxy](proxy.md) mount passes to its backend. They do not apply to `body(...)`, `form(...)` and `parts()`.
+- **Body limit**: the byte limit of `bodyStream` still applies.
+- **Several reading threads**: threads that read one stream with a throttle or a listener together take turns.
+
+@ OPS-DX-015 AC-2 java en/request.md
+app.put("/backup", (req, res) -> {
+    req.throttle(2L * 1024 * 1024)                                 // 2 MiB per second
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    try (InputStream in = req.bodyStream(1024L * 1024 * 1024);     // the limit still applies
+            OutputStream out = new FileOutputStream("backup.bin")) {
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            out.write(buf, 0, n);
+        }
+    }
+    res.sendStatus(204);
+});
+
+@ OPS-DX-015 AC-2 kotlin en/request.md
+app.put("/backup") { req, res ->
+    req.throttle(2L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    req.bodyStream(1024L * 1024 * 1024).use { input ->
+        File("backup.bin").outputStream().use { input.copyTo(it) }
+    }
+    res.sendStatus(204)
+}
+
+@ OPS-DX-015 AC-3 en/request.md
+- **Accuracy**: when the client and the app that reads the body are faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
+- **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
+
+@ OPS-DX-015 AC-4 en/request.md
+- **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (a request without a `Content-Length`, such as a chunked one).
+- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. A body of 0 bytes brings one call too, when a read reports the end, with `transferred` 0. It is not called after an abort. The listener of a response is not called for a response without a body (`HEAD`, `204`, `304`).
+- **Which thread calls it**: the thread that copies the body, so a slow listener slows the transfer. An exception from the listener is written to the app logger once per transfer, and the transfer goes on.
+
+@ OPS-DX-015 AC-6 express-migration.md
+| 없음. 앱이 변환 스트림을 거쳐 `pipe` | `res.throttle`, `res.onProgress` / `req.throttle`, `req.onProgress` | Express에는 해당하는 메서드가 없음. [응답](response.md#전송-속도와-진행-상황), [업로드](request.md#업로드-속도와-진행-상황) |
+
+@ OPS-DX-015 AC-6 en/express-migration.md
+| None; the app uses `pipe` through a transform stream | `res.throttle`, `res.onProgress` / `req.throttle`, `req.onProgress` | Express has no methods of its own for them. See [responses](response.md#transfer-rate-and-progress) and [uploads](request.md#upload-rate-and-progress) |

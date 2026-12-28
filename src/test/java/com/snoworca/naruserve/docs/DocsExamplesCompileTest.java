@@ -116,6 +116,8 @@ public final class DocsExamplesCompileTest {
                     "app-defined variables `id` and `created` (the block sends the app's `created` value)"),
             skip("response.md", "res.json(user);                                        // POJO",
                     "app-defined variables `user`, `user1` and `user2` (the block sends the app's values)"),
+            skip("response.md", "import android.content.ContentResolver;",
+                    "absent type `Uri` (application code that uses android.* types)"),
             skip("routing.md", "app.route(Method.get().post().delete(), \"/users/:id\", (req, res) -> {",
                     "app-defined methods `find`, `create` and `remove` (the block calls them on the app)"),
             skip("servlet.md", "// Same application configuration as with the embedded engine",
@@ -463,6 +465,24 @@ public final class DocsExamplesCompileTest {
             assertEquals("all fences compile or have a named existing reason: " + entry.getKey(),
                     entry.getValue().size() - skipped, compiledPerFile.getOrDefault(entry.getKey(), 0).intValue());
         }
+    }
+
+    // OPS-ENGINE-003 AC-3: every block on TlsConfig is compiled, none is skipped
+    @Test
+    public void OPS_ENGINE_003_AC3_theTlsBlocksCompileWithoutASkipEntry() throws Exception {
+        Class.forName("com.snoworca.tinyhttpd.TlsConfig");
+        List<String> compiled = new ArrayList<>();
+        for (Map.Entry<String, List<String>> page : docs().entrySet()) {
+            for (int i = 0; i < page.getValue().size(); i++) {
+                String block = page.getValue().get(i);
+                if (block.contains("TlsConfig.builder()")) {
+                    assertNull(page.getKey() + "#" + (i + 1), skipFor(page.getKey(), i + 1, block));
+                    compiled.add(page.getKey());
+                }
+            }
+        }
+        assertTrue(compiled.toString(), compiled.containsAll(Arrays.asList("app.md", "en/app.md")));
+        assertTrue(String.join("\n", docsDiagnostics()), docsDiagnostics().isEmpty());
     }
 
     // OPS-REL-008 AC-3: English inherits a named Korean skip only for the same ordinal
@@ -1030,6 +1050,34 @@ public final class DocsExamplesCompileTest {
             }
         }
         assertTrue(String.join("\n", diagnostics), diagnostics.isEmpty());
+    }
+
+    // OPS-DX-013 AC-5, OPS-DX-013 AC-7: of the ContentSource blocks of both response pages only the Android one is skipped
+    @Test
+    public void OPS_DX_013_AC5_AC7_contentSourceJavaBlocksCompileExceptTheAndroidOne() throws IOException {
+        for (String page : new String[] {"response.md", "en/response.md"}) {
+            int compiled = 0;
+            int android = 0;
+            List<String> blocks = docs().get(page);
+            for (int i = 0; i < blocks.size(); i++) {
+                String body = blocks.get(i);
+                if (!body.contains("implements ContentSource")) {
+                    continue;
+                }
+                Skip skip = skipFor(page, i + 1, body);
+                if (body.contains("import android.")) {
+                    assertNotNull(page + " #" + (i + 1), skip);
+                    assertTrue(skip.reason, skip.reason.contains("android.* types"));
+                    android++;
+                } else {
+                    assertNull(page + " #" + (i + 1), skip);
+                    compiled++;
+                }
+            }
+            assertEquals(page + " compiled ContentSource blocks", 1, compiled);
+            assertEquals(page + " Android ContentSource blocks", 1, android);
+        }
+        assertEquals(Collections.<String>emptyList(), docsDiagnostics());
     }
 
     // OPS-DX-008 AC-7: every Java block of request.md, app.md and their English mirrors that uses the raw request API

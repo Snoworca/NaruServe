@@ -24,6 +24,7 @@ import org.jspecify.annotations.Nullable;
 // @req IR-APP-007
 // @req FR-APP-001
 // @req FR-DX-012
+// @req FR-DX-016
 // @req IR-STATIC-001
 // @req IR-STATIC-002
 // @req IR-WS-001
@@ -39,6 +40,18 @@ public interface RestApp extends HttpRoutes<RestApp> {
     }
 
     /**
+     * {@link #create()} on {@code adapter}, for example a {@code TinyHttpdAdapter} that serves TLS, with the JSON codec
+     * and the logger of the bootstrap. A null adapter throws {@link NullPointerException}; a provider that supports
+     * only {@code create()} throws {@link UnsupportedOperationException}. One adapter instance serves one app;
+     * {@code listen} of a second one on it throws {@link AdapterInUseException} and leaves the first one
+     * serving.
+     */
+    // @req FR-DX-016
+    static RestApp create(HttpAdapter adapter) {
+        return AppFactoryLoader.create(RestApp.class.getClassLoader(), adapter);
+    }
+
+    /**
      * Creates the app with {@link #create()}, lets {@code routes} configure it while it is still {@code NEW}, calls
      * {@link #listen(int)}, writes one {@code Listening on ...} INFO line and, on a JVM but not on Android,
      * registers a shutdown hook that stops the app on Ctrl+C or SIGTERM. Returns without blocking; the
@@ -50,6 +63,16 @@ public interface RestApp extends HttpRoutes<RestApp> {
     // @req FR-DX-012
     static ServerHandle start(int port, Configurer<RestApp> routes) {
         return AppStarter.start(port, routes);
+    }
+
+    /**
+     * {@link #start(int, Configurer)} for an app of {@link #create(HttpAdapter)}: the same configuration, start line,
+     * shutdown hook and failure handling, on {@code adapter}. Express counterpart:
+     * {@code https.createServer(options, app).listen(port, callback)}.
+     */
+    // @req FR-DX-016
+    static ServerHandle start(int port, HttpAdapter adapter, Configurer<RestApp> routes) {
+        return AppStarter.start(port, adapter, routes);
     }
 
     /** A new builder for an app with an explicit adapter, JSON codec and logger. */
@@ -194,12 +217,13 @@ public interface RestApp extends HttpRoutes<RestApp> {
     RestApp formLimit(long bytes);
 
     /**
-     * The app-wide limit in bytes of {@link Request#bodyStream()}, {@code 1..1073741824}; default 1048576 (1 MiB),
-     * as the {@code limit} of Express {@code express.raw()}. A read past it throws {@link BodyTooLargeException};
+     * The app-wide limit in bytes of {@link Request#bodyStream()}, {@code 1..1099511627776} (1 TiB); default 1048576
+     * (1 MiB), as the {@code limit} of Express {@code express.raw()}. A read past it throws {@link BodyTooLargeException};
      * {@link Request#bodyStream(long)} sets the limit for one call instead. Out-of-range values throw
      * {@link IllegalArgumentException}.
      */
     // @req IR-APP-009
+    // @req IR-APP-010
     RestApp rawBodyLimit(long bytes);
 
     /**

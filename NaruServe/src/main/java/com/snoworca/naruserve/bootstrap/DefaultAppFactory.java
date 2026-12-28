@@ -5,15 +5,17 @@ import com.snoworca.naruserve.Logger;
 import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.gson.GsonJsonCodec;
 import com.snoworca.naruserve.spi.AppFactory;
+import com.snoworca.naruserve.spi.HttpAdapter;
 import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The {@link AppFactory} behind {@code RestApp.create()}: a new {@link TinyHttpdAdapter}, a {@link GsonJsonCodec}
- * with {@link GsonJsonCodec#defaultGson()} and the Logcat logger when NaruServe-logcat runs on Android (as
- * NaruServe-android brings it) or the console logger elsewhere.
+ * The {@link AppFactory} behind {@code RestApp.create()}: a new {@link TinyHttpdAdapter} or the given
+ * adapter, a {@link GsonJsonCodec} with {@link GsonJsonCodec#defaultGson()} and the Logcat logger when NaruServe-logcat
+ * runs on Android (as NaruServe-android brings it) or the console logger elsewhere.
  */
 // @req FR-ENGINE-009
+// @req FR-DX-016
 public final class DefaultAppFactory implements AppFactory {
 
     /** Public no-argument constructor, for {@link java.util.ServiceLoader}. */
@@ -24,7 +26,17 @@ public final class DefaultAppFactory implements AppFactory {
     // @req FR-ENGINE-009
     @Override
     public RestApp create() {
-        return RestApp.builder().httpAdapter(new TinyHttpdAdapter()).jsonCodec(new GsonJsonCodec())
+        return app(new TinyHttpdAdapter());
+    }
+
+    // @req FR-DX-016
+    @Override
+    public RestApp create(HttpAdapter adapter) {
+        return app(adapter);
+    }
+
+    private static RestApp app(HttpAdapter adapter) {
+        return RestApp.builder().httpAdapter(adapter).jsonCodec(new GsonJsonCodec())
                 .logger(defaultLogger(DefaultAppFactory.class.getClassLoader())).build();
     }
 

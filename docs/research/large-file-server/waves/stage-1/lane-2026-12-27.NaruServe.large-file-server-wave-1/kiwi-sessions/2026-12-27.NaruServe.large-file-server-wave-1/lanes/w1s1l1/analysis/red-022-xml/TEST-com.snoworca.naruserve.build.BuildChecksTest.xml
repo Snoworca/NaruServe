@@ -1,0 +1,1160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.snoworca.naruserve.build.BuildChecksTest" tests="10" skipped="0" failures="9" errors="0" timestamp="2026-12-27T02:01:44.593Z" hostname="Sungbeomui-Macmini.local" time="16.673">
+  <properties/>
+  <testcase name="con_BUILD_022_AC6_bootstrapMainReferencingATinyHttpdTypeFails" classname="com.snoworca.naruserve.build.BuildChecksTest" time="6.023">
+    <failure message="java.lang.AssertionError: &gt; Task :NaruServe:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-api:compileKotlin NO-SOURCE&#10;&#10;&gt; Task :NaruServe-api:compileJava&#10;warning: unknown enum constant ElementType.MODULE&#10;warning: unknown enum constant ElementType.MODULE&#10;2 warnings&#10;&#10;&gt; Task :NaruServe-gson:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-gson:compileKotlin NO-SOURCE&#10;&#10;&gt; Task :NaruServe-gson:compileJava&#10;warning: unknown enum constant ElementType.MODULE&#10;warning: unknown enum constant ElementType.MODULE&#10;2 warnings&#10;&#10;&gt; Task :NaruServe-tinyhttpd:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-tinyhttpd:compileKotlin NO-SOURCE&#10;&#10;&gt; Task :NaruServe-tinyhttpd:compileJava&#10;warning: unknown enum constant ElementType.MODULE&#10;warning: unknown enum constant ElementType.MODULE&#10;2 warnings&#10;&#10;&gt; Task :NaruServe:compileKotlin NO-SOURCE&#10;&#10;&gt; Task :NaruServe:compileJava FAILED&#10;/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInSignature.java:2: error: cannot find symbol&#10;class EngineInSignature { java.util.List&lt;com.snoworca.tinyhttpd.TlsConfig&gt; all; }&#10;                                                               ^&#10;  symbol:   class TlsConfig&#10;  location: package com.snoworca.tinyhttpd&#10;/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInMember.java:2: error: cannot find symbol&#10;abstract class EngineInMember { abstract void take(com.snoworca.tinyhttpd.TlsConfig tls); }&#10;                                                                         ^&#10;  symbol:   class TlsConfig&#10;  location: package com.snoworca.tinyhttpd&#10;warning: unknown enum constant ElementType.MODULE&#10;warning: unknown enum constant ElementType.MODULE&#10;/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInCode.java:2: error: cannot find symbol&#10;class EngineInCode { Object type() { return com.snoworca.tinyhttpd.TinyHttpd.class; } }&#10;                                                                  ^&#10;  symbol:   class TinyHttpd&#10;  location: package com.snoworca.tinyhttpd&#10;3 errors&#10;2 warnings&#10;&#10;[Incubating] Problems report is available at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build/reports/problems/problems-report.html&#10;&#10;FAILURE: Build failed with an exception.&#10;&#10;* What went wrong:&#10;Execution failed for task ':NaruServe:compileJava'.&#10;&gt; Compilation failed; see the compiler output below.&#10;  warning: unknown enum constant ElementType.MODULE&#10;  warning: unknown enum constant ElementType.MODULE&#10;  /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInSignature.java:2: error: cannot find symbol&#10;  class EngineInSignature { java.util.List&lt;com.snoworca.tinyhttpd.TlsConfig&gt; all; }&#10;                                                                 ^&#10;    symbol:   class TlsConfig&#10;    location: package com.snoworca.tinyhttpd&#10;  /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInMember.java:2: error: cannot find symbol&#10;  abstract class EngineInMember { abstract void take(com.snoworca.tinyhttpd.TlsConfig tls); }&#10;                                                                           ^&#10;    symbol:   class TlsConfig&#10;    location: package com.snoworca.tinyhttpd&#10;  /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInCode.java:2: error: cannot find symbol&#10;  class EngineInCode { Object type() { return com.snoworca.tinyhttpd.TinyHttpd.class; } }&#10;                                                                    ^&#10;    symbol:   class TinyHttpd&#10;    location: package com.snoworca.tinyhttpd&#10;  3 errors&#10;  2 warnings&#10;&#10;* Try:&#10;&gt; Check your code and dependencies to fix the compilation error(s)&#10;&gt; Run with --scan to get full insights.&#10;&#10;BUILD FAILED in 5s&#10;4 actionable tasks: 4 executed&#10;" type="java.lang.AssertionError">java.lang.AssertionError: &gt; Task :NaruServe:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-api:compileKotlin NO-SOURCE
+
+&gt; Task :NaruServe-api:compileJava
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+2 warnings
+
+&gt; Task :NaruServe-gson:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-gson:compileKotlin NO-SOURCE
+
+&gt; Task :NaruServe-gson:compileJava
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+2 warnings
+
+&gt; Task :NaruServe-tinyhttpd:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-tinyhttpd:compileKotlin NO-SOURCE
+
+&gt; Task :NaruServe-tinyhttpd:compileJava
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+2 warnings
+
+&gt; Task :NaruServe:compileKotlin NO-SOURCE
+
+&gt; Task :NaruServe:compileJava FAILED
+/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInSignature.java:2: error: cannot find symbol
+class EngineInSignature { java.util.List&lt;com.snoworca.tinyhttpd.TlsConfig&gt; all; }
+                                                               ^
+  symbol:   class TlsConfig
+  location: package com.snoworca.tinyhttpd
+/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInMember.java:2: error: cannot find symbol
+abstract class EngineInMember { abstract void take(com.snoworca.tinyhttpd.TlsConfig tls); }
+                                                                         ^
+  symbol:   class TlsConfig
+  location: package com.snoworca.tinyhttpd
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInCode.java:2: error: cannot find symbol
+class EngineInCode { Object type() { return com.snoworca.tinyhttpd.TinyHttpd.class; } }
+                                                                  ^
+  symbol:   class TinyHttpd
+  location: package com.snoworca.tinyhttpd
+3 errors
+2 warnings
+
+[Incubating] Problems report is available at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':NaruServe:compileJava'.
+&gt; Compilation failed; see the compiler output below.
+  warning: unknown enum constant ElementType.MODULE
+  warning: unknown enum constant ElementType.MODULE
+  /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInSignature.java:2: error: cannot find symbol
+  class EngineInSignature { java.util.List&lt;com.snoworca.tinyhttpd.TlsConfig&gt; all; }
+                                                                 ^
+    symbol:   class TlsConfig
+    location: package com.snoworca.tinyhttpd
+  /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInMember.java:2: error: cannot find symbol
+  abstract class EngineInMember { abstract void take(com.snoworca.tinyhttpd.TlsConfig tls); }
+                                                                           ^
+    symbol:   class TlsConfig
+    location: package com.snoworca.tinyhttpd
+  /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/probe/EngineInCode.java:2: error: cannot find symbol
+  class EngineInCode { Object type() { return com.snoworca.tinyhttpd.TinyHttpd.class; } }
+                                                                    ^
+    symbol:   class TinyHttpd
+    location: package com.snoworca.tinyhttpd
+  3 errors
+  2 warnings
+
+* Try:
+&gt; Check your code and dependencies to fix the compilation error(s)
+&gt; Run with --scan to get full insights.
+
+BUILD FAILED in 5s
+4 actionable tasks: 4 executed
+
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.snoworca.naruserve.build.BuildChecksTest.con_BUILD_022_AC6_bootstrapMainReferencingATinyHttpdTypeFails(BuildChecksTest.java:652)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="con_BUILD_022_AC6_everyModuleButTheAdapterRefusesATinyHttpdReference" classname="com.snoworca.naruserve.build.BuildChecksTest" time="1.228">
+    <failure message="java.lang.AssertionError: :NaruServe-servlet:checkClassReferences&#10;&gt; Task :NaruServe:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-api:compileKotlin NO-SOURCE&#10;&gt; Task :NaruServe-api:compileJava&#10;&gt; Task :NaruServe-gson:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-gson:compileKotlin NO-SOURCE&#10;&gt; Task :NaruServe-gson:compileJava&#10;&gt; Task :NaruServe-tinyhttpd:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-tinyhttpd:compileKotlin NO-SOURCE&#10;&gt; Task :NaruServe-tinyhttpd:compileJava&#10;&gt; Task :NaruServe:compileKotlin NO-SOURCE&#10;&#10;&gt; Task :NaruServe:compileJava&#10;warning: unknown enum constant ElementType.MODULE&#10;warning: unknown enum constant ElementType.MODULE&#10;2 warnings&#10;&#10;&gt; Task :NaruServe:processResources&#10;&gt; Task :NaruServe:classes&#10;&gt; Task :NaruServe:checkClassReferences&#10;&gt; Task :NaruServe-api:processResources&#10;&gt; Task :NaruServe-api:classes&#10;&gt; Task :NaruServe-api:checkClassReferences FAILED&#10;&gt; Task :NaruServe-filelog:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-filelog:compileKotlin NO-SOURCE&#10;&#10;&gt; Task :NaruServe-filelog:compileJava&#10;warning: unknown enum constant ElementType.MODULE&#10;warning: unknown enum constant ElementType.MODULE&#10;2 warnings&#10;&#10;&gt; Task :NaruServe-filelog:processResources NO-SOURCE&#10;&gt; Task :NaruServe-filelog:classes&#10;&gt; Task :NaruServe-filelog:checkClassReferences&#10;&gt; Task :NaruServe-gson:processResources NO-SOURCE&#10;&gt; Task :NaruServe-gson:classes&#10;&gt; Task :NaruServe-gson:checkClassReferences&#10;&gt; Task :NaruServe-kotlin:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-kotlin:processResources NO-SOURCE&#10;&gt; Task :NaruServe-logcat:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-logcat:compileKotlin NO-SOURCE&#10;&#10;&gt; Task :NaruServe-logcat:compileJava&#10;warning: unknown enum constant ElementType.MODULE&#10;warning: unknown enum constant ElementType.MODULE&#10;2 warnings&#10;&#10;&gt; Task :NaruServe-logcat:processResources NO-SOURCE&#10;&gt; Task :NaruServe-logcat:classes&#10;&gt; Task :NaruServe-logcat:checkClassReferences&#10;&gt; Task :NaruServe-proxy:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-proxy:compileKotlin NO-SOURCE&#10;&#10;&gt; Task :NaruServe-proxy:compileJava&#10;warning: unknown enum constant ElementType.MODULE&#10;warning: unknown enum constant ElementType.MODULE&#10;2 warnings&#10;&#10;&gt; Task :NaruServe-proxy:processResources&#10;&gt; Task :NaruServe-proxy:classes&#10;&gt; Task :NaruServe-proxy:checkClassReferences FAILED&#10;&gt; Task :NaruServe-servlet:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;&gt; Task :NaruServe-servlet:compileKotlin NO-SOURCE&#10;&#10;&gt; Task :NaruServe-kotlin:compileKotlin&#10;w: Language version 1.9 is deprecated and its support will be removed in a future version of Kotlin&#10;&#10;&gt; Task :NaruServe-servlet:compileJava&#10;warning: unknown enum constant ElementType.MODULE&#10;warning: unknown enum constant ElementType.MODULE&#10;2 warnings&#10;&#10;&gt; Task :NaruServe-kotlin:compileJava&#10;&gt; Task :NaruServe-kotlin:classes&#10;&gt; Task :NaruServe-kotlin:checkClassReferences&#10;&gt; Task :NaruServe-servlet:processResources&#10;&gt; Task :NaruServe-servlet:classes&#10;&gt; Task :NaruServe-servlet:checkClassReferences&#10;&gt; Task :NaruServe-tinyhttpd:processResources NO-SOURCE&#10;&gt; Task :NaruServe-tinyhttpd:classes&#10;&gt; Task :NaruServe-tinyhttpd:checkClassReferences&#10;&#10;[Incubating] Problems report is available at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build/reports/problems/problems-report.html&#10;&#10;FAILURE: Build completed with 2 failures.&#10;&#10;1: Task failed with an exception.&#10;-----------&#10;* Where:&#10;Build file '/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build.gradle' line: 294&#10;&#10;* What went wrong:&#10;Execution failed for task ':NaruServe-api:checkClassReferences'.&#10;&gt; checkClassReferences: :NaruServe-api main classes reference forbidden packages:&#10;    com/snoworca/naruserve/probe/UsesEngine -&gt; com/snoworca/tinyhttpd/EngineStub&#10;    com/snoworca/tinyhttpd/EngineStub -&gt; com/snoworca/tinyhttpd/EngineStub&#10;&#10;* Try:&#10;&gt; Run with --stacktrace option to get the stack trace.&#10;&gt; Run with --info or --debug option to get more log output.&#10;&gt; Run with --scan to get full insights.&#10;&gt; Get more help at https://help.gradle.org.&#10;==============================================================================&#10;&#10;2: Task failed with an exception.&#10;-----------&#10;* Where:&#10;Build file '/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build.gradle' line: 294&#10;&#10;* What went wrong:&#10;Execution failed for task ':NaruServe-proxy:checkClassReferences'.&#10;&gt; checkClassReferences: :NaruServe-proxy main classes reference forbidden packages:&#10;    com/snoworca/naruserve/probe/UsesEngine -&gt; com/snoworca/tinyhttpd/EngineStub&#10;    com/snoworca/tinyhttpd/EngineStub -&gt; com/snoworca/tinyhttpd/EngineStub&#10;&#10;* Try:&#10;&gt; Run with --stacktrace option to get the stack trace.&#10;&gt; Run with --info or --debug option to get more log output.&#10;&gt; Run with --scan to get full insights.&#10;&gt; Get more help at https://help.gradle.org.&#10;==============================================================================&#10;&#10;BUILD FAILED in 1s&#10;23 actionable tasks: 23 executed&#10; expected:&lt;FAILED&gt; but was:&lt;SUCCESS&gt;" type="java.lang.AssertionError">java.lang.AssertionError: :NaruServe-servlet:checkClassReferences
+&gt; Task :NaruServe:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-api:compileKotlin NO-SOURCE
+&gt; Task :NaruServe-api:compileJava
+&gt; Task :NaruServe-gson:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-gson:compileKotlin NO-SOURCE
+&gt; Task :NaruServe-gson:compileJava
+&gt; Task :NaruServe-tinyhttpd:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-tinyhttpd:compileKotlin NO-SOURCE
+&gt; Task :NaruServe-tinyhttpd:compileJava
+&gt; Task :NaruServe:compileKotlin NO-SOURCE
+
+&gt; Task :NaruServe:compileJava
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+2 warnings
+
+&gt; Task :NaruServe:processResources
+&gt; Task :NaruServe:classes
+&gt; Task :NaruServe:checkClassReferences
+&gt; Task :NaruServe-api:processResources
+&gt; Task :NaruServe-api:classes
+&gt; Task :NaruServe-api:checkClassReferences FAILED
+&gt; Task :NaruServe-filelog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-filelog:compileKotlin NO-SOURCE
+
+&gt; Task :NaruServe-filelog:compileJava
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+2 warnings
+
+&gt; Task :NaruServe-filelog:processResources NO-SOURCE
+&gt; Task :NaruServe-filelog:classes
+&gt; Task :NaruServe-filelog:checkClassReferences
+&gt; Task :NaruServe-gson:processResources NO-SOURCE
+&gt; Task :NaruServe-gson:classes
+&gt; Task :NaruServe-gson:checkClassReferences
+&gt; Task :NaruServe-kotlin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-kotlin:processResources NO-SOURCE
+&gt; Task :NaruServe-logcat:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-logcat:compileKotlin NO-SOURCE
+
+&gt; Task :NaruServe-logcat:compileJava
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+2 warnings
+
+&gt; Task :NaruServe-logcat:processResources NO-SOURCE
+&gt; Task :NaruServe-logcat:classes
+&gt; Task :NaruServe-logcat:checkClassReferences
+&gt; Task :NaruServe-proxy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-proxy:compileKotlin NO-SOURCE
+
+&gt; Task :NaruServe-proxy:compileJava
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+2 warnings
+
+&gt; Task :NaruServe-proxy:processResources
+&gt; Task :NaruServe-proxy:classes
+&gt; Task :NaruServe-proxy:checkClassReferences FAILED
+&gt; Task :NaruServe-servlet:checkKotlinGradlePluginConfigurationErrors SKIPPED
+&gt; Task :NaruServe-servlet:compileKotlin NO-SOURCE
+
+&gt; Task :NaruServe-kotlin:compileKotlin
+w: Language version 1.9 is deprecated and its support will be removed in a future version of Kotlin
+
+&gt; Task :NaruServe-servlet:compileJava
+warning: unknown enum constant ElementType.MODULE
+warning: unknown enum constant ElementType.MODULE
+2 warnings
+
+&gt; Task :NaruServe-kotlin:compileJava
+&gt; Task :NaruServe-kotlin:classes
+&gt; Task :NaruServe-kotlin:checkClassReferences
+&gt; Task :NaruServe-servlet:processResources
+&gt; Task :NaruServe-servlet:classes
+&gt; Task :NaruServe-servlet:checkClassReferences
+&gt; Task :NaruServe-tinyhttpd:processResources NO-SOURCE
+&gt; Task :NaruServe-tinyhttpd:classes
+&gt; Task :NaruServe-tinyhttpd:checkClassReferences
+
+[Incubating] Problems report is available at: file:///Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* Where:
+Build file '/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build.gradle' line: 294
+
+* What went wrong:
+Execution failed for task ':NaruServe-api:checkClassReferences'.
+&gt; checkClassReferences: :NaruServe-api main classes reference forbidden packages:
+    com/snoworca/naruserve/probe/UsesEngine -&gt; com/snoworca/tinyhttpd/EngineStub
+    com/snoworca/tinyhttpd/EngineStub -&gt; com/snoworca/tinyhttpd/EngineStub
+
+* Try:
+&gt; Run with --stacktrace option to get the stack trace.
+&gt; Run with --info or --debug option to get more log output.
+&gt; Run with --scan to get full insights.
+&gt; Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* Where:
+Build file '/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build.gradle' line: 294
+
+* What went wrong:
+Execution failed for task ':NaruServe-proxy:checkClassReferences'.
+&gt; checkClassReferences: :NaruServe-proxy main classes reference forbidden packages:
+    com/snoworca/naruserve/probe/UsesEngine -&gt; com/snoworca/tinyhttpd/EngineStub
+    com/snoworca/tinyhttpd/EngineStub -&gt; com/snoworca/tinyhttpd/EngineStub
+
+* Try:
+&gt; Run with --stacktrace option to get the stack trace.
+&gt; Run with --info or --debug option to get more log output.
+&gt; Run with --scan to get full insights.
+&gt; Get more help at https://help.gradle.org.
+==============================================================================
+
+BUILD FAILED in 1s
+23 actionable tasks: 23 executed
+ expected:&lt;FAILED&gt; but was:&lt;SUCCESS&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at com.snoworca.naruserve.build.BuildChecksTest.con_BUILD_022_AC6_everyModuleButTheAdapterRefusesATinyHttpdReference(BuildChecksTest.java:686)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="con_BUILD_022_AC6_buildRunsTheTypeBanAndTheUnchangedModulesPass" classname="com.snoworca.naruserve.build.BuildChecksTest" time="1.924">
+    <failure message="java.lang.AssertionError: :NaruServe-slf4j:checkClassReferences&#10;Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.&#10;:compileJava SKIPPED&#10;:processResources SKIPPED&#10;:classes SKIPPED&#10;:jar SKIPPED&#10;:assemble SKIPPED&#10;:checkDependencyRules SKIPPED&#10;:NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;:NaruServe-api:compileKotlin SKIPPED&#10;:NaruServe-api:compileJava SKIPPED&#10;:NaruServe-api:processResources SKIPPED&#10;:NaruServe-api:classes SKIPPED&#10;:NaruServe-api:jar SKIPPED&#10;:NaruServe-filelog:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;:NaruServe-filelog:compileKotlin SKIPPED&#10;:NaruServe-filelog:compileJava SKIPPED&#10;:NaruServe-filelog:processResources SKIPPED&#10;:NaruServe-filelog:classes SKIPPED&#10;:NaruServe-filelog:jar SKIPPED&#10;:NaruServe-logcat:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;:NaruServe-logcat:compileKotlin SKIPPED&#10;:NaruServe-logcat:compileJava SKIPPED&#10;:NaruServe-logcat:processResources SKIPPED&#10;:NaruServe-logcat:classes SKIPPED&#10;:NaruServe-logcat:jar SKIPPED&#10;:NaruServe-slf4j:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;:NaruServe-slf4j:compileKotlin SKIPPED&#10;:NaruServe-slf4j:compileJava SKIPPED&#10;:NaruServe-slf4j:processResources SKIPPED&#10;:NaruServe-slf4j:classes SKIPPED&#10;:NaruServe-slf4j:jar SKIPPED&#10;:checkLoggerPlacement SKIPPED&#10;:NaruServe:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;:NaruServe-gson:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;:NaruServe-gson:compileKotlin SKIPPED&#10;:NaruServe-gson:compileJava SKIPPED&#10;:NaruServe-tinyhttpd:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;:NaruServe-tinyhttpd:compileKotlin SKIPPED&#10;:NaruServe-tinyhttpd:compileJava SKIPPED&#10;:NaruServe:compileKotlin SKIPPED&#10;:NaruServe:compileJava SKIPPED&#10;:NaruServe:processResources SKIPPED&#10;:NaruServe:classes SKIPPED&#10;:NaruServe-gson:processResources SKIPPED&#10;:NaruServe-gson:classes SKIPPED&#10;:NaruServe-kotlin:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;:NaruServe-kotlin:compileKotlin SKIPPED&#10;:NaruServe-kotlin:compileJava SKIPPED&#10;:NaruServe-kotlin:processResources SKIPPED&#10;:NaruServe-kotlin:classes SKIPPED&#10;:NaruServe-proxy:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;:NaruServe-proxy:compileKotlin SKIPPED&#10;:NaruServe-proxy:compileJava SKIPPED&#10;:NaruServe-proxy:processResources SKIPPED&#10;:NaruServe-proxy:classes SKIPPED&#10;:NaruServe-servlet:checkKotlinGradlePluginConfigurationErrors SKIPPED&#10;:NaruServe-servlet:compileKotlin SKIPPED&#10;:NaruServe-servlet:compileJava SKIPPED&#10;:NaruServe-servlet:processResources SKIPPED&#10;:NaruServe-servlet:classes SKIPPED&#10;:NaruServe-tinyhttpd:processResources SKIPPED&#10;:NaruServe-tinyhttpd:classes SKIPPED&#10;:checkNoCoroutines SKIPPED&#10;:NaruServe:animalsnifferMain SKIPPED&#10;:NaruServe:checkClassReferences SKIPPED&#10;:NaruServe:jar SKIPPED&#10;:NaruServe:javadoc SKIPPED&#10;:NaruServe:javadocJar SKIPPED&#10;:NaruServe:sourcesJar SKIPPED&#10;:NaruServe:compileTestKotlin SKIPPED&#10;:NaruServe:compileTestJava SKIPPED&#10;:NaruServe:processTestResources SKIPPED&#10;:NaruServe:testClasses SKIPPED&#10;:NaruServe-gson:jar SKIPPED&#10;:NaruServe-tinyhttpd:jar SKIPPED&#10;:NaruServe:test SKIPPED&#10;:NaruServe:check SKIPPED&#10;:NaruServe-api:animalsnifferMain SKIPPED&#10;:NaruServe-api:checkClassReferences SKIPPED&#10;:NaruServe-api:javadoc SKIPPED&#10;:NaruServe-api:javadocJar SKIPPED&#10;:NaruServe-api:sourcesJar SKIPPED&#10;:NaruServe-api:compileTestFixturesKotlin SKIPPED&#10;:NaruServe-api:compileTestFixturesJava SKIPPED&#10;:NaruServe-api:processTestFixturesResources SKIPPED&#10;:NaruServe-api:testFixturesClasses SKIPPED&#10;:NaruServe-api:testFixturesJar SKIPPED&#10;:NaruServe-api:compileTestKotlin SKIPPED&#10;:NaruServe-api:compileTestJava SKIPPED&#10;:NaruServe-api:processTestResources SKIPPED&#10;:NaruServe-api:testClasses SKIPPED&#10;:NaruServe-api:test SKIPPED&#10;:NaruServe-api:check SKIPPED&#10;:NaruServe-filelog:animalsnifferMain SKIPPED&#10;:NaruServe-filelog:checkClassReferences SKIPPED&#10;:NaruServe-filelog:javadoc SKIPPED&#10;:NaruServe-filelog:javadocJar SKIPPED&#10;:NaruServe-filelog:sourcesJar SKIPPED&#10;:NaruServe-filelog:compileTestKotlin SKIPPED&#10;:NaruServe-filelog:compileTestJava SKIPPED&#10;:NaruServe-filelog:processTestResources SKIPPED&#10;:NaruServe-filelog:testClasses SKIPPED&#10;:NaruServe-filelog:test SKIPPED&#10;:NaruServe-filelog:check SKIPPED&#10;:NaruServe-gson:animalsnifferMain SKIPPED&#10;:NaruServe-gson:checkClassReferences SKIPPED&#10;:NaruServe-gson:javadoc SKIPPED&#10;:NaruServe-gson:javadocJar SKIPPED&#10;:NaruServe-gson:sourcesJar SKIPPED&#10;:NaruServe-gson:compileTestKotlin SKIPPED&#10;:NaruServe-gson:compileTestJava SKIPPED&#10;:NaruServe-gson:processTestResources SKIPPED&#10;:NaruServe-gson:testClasses SKIPPED&#10;:NaruServe-gson:test SKIPPED&#10;:NaruServe-gson:check SKIPPED&#10;:NaruServe-kotlin:animalsnifferMain SKIPPED&#10;:NaruServe-kotlin:checkClassReferences SKIPPED&#10;:NaruServe-kotlin:jar SKIPPED&#10;:NaruServe-kotlin:javadoc SKIPPED&#10;:NaruServe-kotlin:javadocJar SKIPPED&#10;:NaruServe-kotlin:sourcesJar SKIPPED&#10;:NaruServe-kotlin:compileTestKotlin SKIPPED&#10;:NaruServe-kotlin:compileTestJava SKIPPED&#10;:NaruServe-kotlin:processTestResources SKIPPED&#10;:NaruServe-kotlin:testClasses SKIPPED&#10;:NaruServe-kotlin:test SKIPPED&#10;:NaruServe-kotlin:check SKIPPED&#10;:NaruServe-logcat:animalsnifferMain SKIPPED&#10;:NaruServe-logcat:checkClassReferences SKIPPED&#10;:NaruServe-logcat:javadoc SKIPPED&#10;:NaruServe-logcat:javadocJar SKIPPED&#10;:NaruServe-logcat:sourcesJar SKIPPED&#10;:NaruServe-logcat:compileTestKotlin SKIPPED&#10;:NaruServe-logcat:compileTestJava SKIPPED&#10;:NaruServe-logcat:processTestResources SKIPPED&#10;:NaruServe-logcat:testClasses SKIPPED&#10;:NaruServe-logcat:test SKIPPED&#10;:NaruServe-logcat:check SKIPPED&#10;:NaruServe-proxy:animalsnifferMain SKIPPED&#10;:NaruServe-proxy:checkClassReferences SKIPPED&#10;:NaruServe-proxy:jar SKIPPED&#10;:NaruServe-proxy:javadoc SKIPPED&#10;:NaruServe-proxy:javadocJar SKIPPED&#10;:NaruServe-proxy:sourcesJar SKIPPED&#10;:NaruServe-proxy:compileTestKotlin SKIPPED&#10;:NaruServe-proxy:compileTestJava SKIPPED&#10;:NaruServe-proxy:processTestResources SKIPPED&#10;:NaruServe-proxy:testClasses SKIPPED&#10;:NaruServe-proxy:test SKIPPED&#10;:NaruServe-proxy:check SKIPPED&#10;:NaruServe-servlet:checkClassReferences SKIPPED&#10;:NaruServe-servlet:jar SKIPPED&#10;:NaruServe-servlet:javadoc SKIPPED&#10;:NaruServe-servlet:javadocJar SKIPPED&#10;:NaruServe-servlet:sourcesJar SKIPPED&#10;:NaruServe-servlet:compileTestKotlin SKIPPED&#10;:NaruServe-servlet:compileTestJava SKIPPED&#10;:NaruServe-servlet:processTestResources SKIPPED&#10;:NaruServe-servlet:testClasses SKIPPED&#10;:NaruServe-servlet:test SKIPPED&#10;:NaruServe-servlet:check SKIPPED&#10;:NaruServe-slf4j:javadoc SKIPPED&#10;:NaruServe-slf4j:javadocJar SKIPPED&#10;:NaruServe-slf4j:sourcesJar SKIPPED&#10;:NaruServe-slf4j:compileTestKotlin SKIPPED&#10;:NaruServe-slf4j:compileTestJava SKIPPED&#10;:NaruServe-slf4j:processTestResources SKIPPED&#10;:NaruServe-slf4j:testClasses SKIPPED&#10;:NaruServe-slf4j:test SKIPPED&#10;:NaruServe-slf4j:check SKIPPED&#10;:NaruServe-tinyhttpd:animalsnifferMain SKIPPED&#10;:NaruServe-tinyhttpd:checkClassReferences SKIPPED&#10;:NaruServe-tinyhttpd:javadoc SKIPPED&#10;:NaruServe-tinyhttpd:javadocJar SKIPPED&#10;:NaruServe-tinyhttpd:sourcesJar SKIPPED&#10;:NaruServe-tinyhttpd:compileTestKotlin SKIPPED&#10;:NaruServe-tinyhttpd:compileTestJava SKIPPED&#10;:NaruServe-tinyhttpd:processTestResources SKIPPED&#10;:NaruServe-tinyhttpd:testClasses SKIPPED&#10;:NaruServe-tinyhttpd:isolatedTest SKIPPED&#10;:NaruServe-tinyhttpd:test SKIPPED&#10;:NaruServe-tinyhttpd:check SKIPPED&#10;:cleanCentralStaging SKIPPED&#10;:compileTestJava SKIPPED&#10;:processTestResources SKIPPED&#10;:testClasses SKIPPED&#10;:NaruServe:generatePomFileForMavenPublication SKIPPED&#10;:NaruServe:generateMetadataFileForMavenPublication SKIPPED&#10;:NaruServe:publishMavenPublicationToCentralStagingRepository SKIPPED&#10;:NaruServe:publishAllPublicationsToCentralStagingRepository SKIPPED&#10;:NaruServe-android:preBuild SKIPPED&#10;:NaruServe-android:preReleaseBuild SKIPPED&#10;:NaruServe-android:checkReleaseAarMetadata SKIPPED&#10;:NaruServe-android:mergeReleaseJniLibFolders SKIPPED&#10;:NaruServe-android:mergeReleaseNativeLibs SKIPPED&#10;:NaruServe-android:stripReleaseDebugSymbols SKIPPED&#10;:NaruServe-android:copyReleaseJniLibsProjectAndLocalJars SKIPPED&#10;:NaruServe-android:generateReleaseResValues SKIPPED&#10;:NaruServe-android:extractDeepLinksForAarRelease SKIPPED&#10;:NaruServe-android:generateReleaseResources SKIPPED&#10;:NaruServe-android:packageReleaseResources SKIPPED&#10;:NaruServe-android:processReleaseNavigationResources SKIPPED&#10;:NaruServe-android:parseReleaseLocalResources SKIPPED&#10;:NaruServe-android:generateReleaseRFile SKIPPED&#10;:NaruServe-android:extractReleaseAnnotations SKIPPED&#10;:NaruServe-android:mergeReleaseShaders SKIPPED&#10;:NaruServe-android:compileReleaseShaders SKIPPED&#10;:NaruServe-android:generateReleaseAssets SKIPPED&#10;:NaruServe-android:mergeReleaseAssets SKIPPED&#10;:NaruServe-android:javaPreCompileRelease SKIPPED&#10;:NaruServe-android:compileReleaseJavaWithJavac SKIPPED&#10;:NaruServe-android:mergeReleaseGeneratedProguardFiles SKIPPED&#10;:NaruServe-android:mergeReleaseConsumerProguardFiles SKIPPED&#10;:NaruServe-android:prepareLintJarForPublish SKIPPED&#10;:NaruServe-android:prepareReleaseArtProfile SKIPPED&#10;:NaruServe-android:processReleaseManifest SKIPPED&#10;:NaruServe-android:processReleaseJavaRes SKIPPED&#10;:NaruServe-android:mergeReleaseJavaResource SKIPPED&#10;:NaruServe-android:syncReleaseLibJars SKIPPED&#10;:NaruServe-android:writeReleaseAarMetadata SKIPPED&#10;:NaruServe-android:bundleReleaseAar SKIPPED&#10;:NaruServe-android:generatePomFileForReleasePublication SKIPPED&#10;:NaruServe-android:javaDocReleaseGeneration SKIPPED&#10;:NaruServe-android:javaDocReleaseJar SKIPPED&#10;:NaruServe-android:sourceReleaseJar SKIPPED&#10;:NaruServe-android:generateMetadataFileForReleasePublication SKIPPED&#10;:NaruServe-android:publishReleasePublicationToCentralStagingRepository SKIPPED&#10;:NaruServe-android:publishAllPublicationsToCentralStagingRepository SKIPPED&#10;:NaruServe-api:generatePomFileForMavenPublication SKIPPED&#10;:NaruServe-api:generateMetadataFileForMavenPublication SKIPPED&#10;:NaruServe-api:publishMavenPublicationToCentralStagingRepository SKIPPED&#10;:NaruServe-api:publishAllPublicationsToCentralStagingRepository SKIPPED&#10;:NaruServe-filelog:generatePomFileForMavenPublication SKIPPED&#10;:NaruServe-filelog:generateMetadataFileForMavenPublication SKIPPED&#10;:NaruServe-filelog:publishMavenPublicationToCentralStagingRepository SKIPPED&#10;:NaruServe-filelog:publishAllPublicationsToCentralStagingRepository SKIPPED&#10;:NaruServe-gson:generatePomFileForMavenPublication SKIPPED&#10;:NaruServe-gson:generateMetadataFileForMavenPublication SKIPPED&#10;:NaruServe-gson:publishMavenPublicationToCentralStagingRepository SKIPPED&#10;:NaruServe-gson:publishAllPublicationsToCentralStagingRepository SKIPPED&#10;:NaruServe-kotlin:generatePomFileForMavenPublication SKIPPED&#10;:NaruServe-kotlin:generateMetadataFileForMavenPublication SKIPPED&#10;:NaruServe-kotlin:publishMavenPublicationToCentralStagingRepository SKIPPED&#10;:NaruServe-kotlin:publishAllPublicationsToCentralStagingRepository SKIPPED&#10;:NaruServe-logcat:generatePomFileForMavenPublication SKIPPED&#10;:NaruServe-logcat:generateMetadataFileForMavenPublication SKIPPED&#10;:NaruServe-logcat:publishMavenPublicationToCentralStagingRepository SKIPPED&#10;:NaruServe-logcat:publishAllPublicationsToCentralStagingRepository SKIPPED&#10;:NaruServe-proxy:generatePomFileForMavenPublication SKIPPED&#10;:NaruServe-proxy:generateMetadataFileForMavenPublication SKIPPED&#10;:NaruServe-proxy:publishMavenPublicationToCentralStagingRepository SKIPPED&#10;:NaruServe-proxy:publishAllPublicationsToCentralStagingRepository SKIPPED&#10;:NaruServe-servlet:generatePomFileForMavenPublication SKIPPED&#10;:NaruServe-servlet:generateMetadataFileForMavenPublication SKIPPED&#10;:NaruServe-servlet:publishMavenPublicationToCentralStagingRepository SKIPPED&#10;:NaruServe-servlet:publishAllPublicationsToCentralStagingRepository SKIPPED&#10;:NaruServe-slf4j:generatePomFileForMavenPublication SKIPPED&#10;:NaruServe-slf4j:generateMetadataFileForMavenPublication SKIPPED&#10;:NaruServe-slf4j:publishMavenPublicationToCentralStagingRepository SKIPPED&#10;:NaruServe-slf4j:publishAllPublicationsToCentralStagingRepository SKIPPED&#10;:NaruServe-tinyhttpd:generatePomFileForMavenPublication SKIPPED&#10;:NaruServe-tinyhttpd:generateMetadataFileForMavenPublication SKIPPED&#10;:NaruServe-tinyhttpd:publishMavenPublicationToCentralStagingRepository SKIPPED&#10;:NaruServe-tinyhttpd:publishAllPublicationsToCentralStagingRepository SKIPPED&#10;:test SKIPPED&#10;:check SKIPPED&#10;:build SKIPPED&#10;:NaruServe:assemble SKIPPED&#10;:NaruServe:build SKIPPED&#10;:NaruServe-android:preDebugBuild SKIPPED&#10;:NaruServe-android:checkDebugAarMetadata SKIPPED&#10;:NaruServe-android:mergeDebugJniLibFolders SKIPPED&#10;:NaruServe-android:mergeDebugNativeLibs SKIPPED&#10;:NaruServe-android:stripDebugDebugSymbols SKIPPED&#10;:NaruServe-android:copyDebugJniLibsProjectAndLocalJars SKIPPED&#10;:NaruServe-android:generateDebugResValues SKIPPED&#10;:NaruServe-android:generateDebugResources SKIPPED&#10;:NaruServe-android:packageDebugResources SKIPPED&#10;:NaruServe-android:processDebugNavigationResources SKIPPED&#10;:NaruServe-android:parseDebugLocalResources SKIPPED&#10;:NaruServe-android:generateDebugRFile SKIPPED&#10;:NaruServe-android:extractDebugAnnotations SKIPPED&#10;:NaruServe-android:extractDeepLinksForAarDebug SKIPPED&#10;:NaruServe-android:mergeDebugShaders SKIPPED&#10;:NaruServe-android:compileDebugShaders SKIPPED&#10;:NaruServe-android:generateDebugAssets SKIPPED&#10;:NaruServe-android:mergeDebugAssets SKIPPED&#10;:NaruServe-android:javaPreCompileDebug SKIPPED&#10;:NaruServe-android:compileDebugJavaWithJavac SKIPPED&#10;:NaruServe-android:mergeDebugGeneratedProguardFiles SKIPPED&#10;:NaruServe-android:mergeDebugConsumerProguardFiles SKIPPED&#10;:NaruServe-android:prepareDebugArtProfile SKIPPED&#10;:NaruServe-android:processDebugManifest SKIPPED&#10;:NaruServe-android:processDebugJavaRes SKIPPED&#10;:NaruServe-android:mergeDebugJavaResource SKIPPED&#10;:NaruServe-android:syncDebugLibJars SKIPPED&#10;:NaruServe-android:writeDebugAarMetadata SKIPPED&#10;:NaruServe-android:bundleDebugAar SKIPPED&#10;:NaruServe-android:assembleDebug SKIPPED&#10;:NaruServe-android:mapReleaseSourceSetPaths SKIPPED&#10;:NaruServe-android:mergeReleaseResources SKIPPED&#10;:NaruServe-android:verifyReleaseResources SKIPPED&#10;:NaruServe-android:assembleRelease SKIPPED&#10;:NaruServe-android:assemble SKIPPED&#10;:NaruServe-android:bundleDebugLocalLintAar SKIPPED&#10;:NaruServe-android:bundleLibRuntimeToJarDebug SKIPPED&#10;:NaruServe-android:createFullJarDebug SKIPPED&#10;:NaruServe-android:preDebugAndroidTestBuild SKIPPED&#10;:NaruServe-android:generateDebugAndroidTestResValues SKIPPED&#10;:NaruServe-android:writeDebugLintModelMetadata SKIPPED&#10;:NaruServe-android:generateDebugAndroidTestLintModel SKIPPED&#10;:NaruServe-android:extractProguardFiles SKIPPED&#10;:NaruServe-android:generateDebugLintReportModel SKIPPED&#10;:NaruServe-android:preDebugUnitTestBuild SKIPPED&#10;:NaruServe-android:generateDebugUnitTestLintModel SKIPPED&#10;:NaruServe-android:lintAnalyzeDebug SKIPPED&#10;:NaruServe-android:lintAnalyzeDebugAndroidTest SKIPPED&#10;:NaruServe-android:lintAnalyzeDebugUnitTest SKIPPED&#10;:NaruServe-android:lintReportDebug SKIPPED&#10;:NaruServe-android:lintDebug SKIPPED&#10;:NaruServe-android:lint SKIPPED&#10;:NaruServe-android:bundleLibCompileToJarDebug SKIPPED&#10;:NaruServe-android:generateDebugUnitTestStubRFile SKIPPED&#10;:NaruServe-android:javaPreCompileDebugUnitTest SKIPPED&#10;:NaruServe-android:compileDebugUnitTestJavaWithJavac SKIPPED&#10;:NaruServe-android:processDebugUnitTestJavaRes SKIPPED&#10;:NaruServe-android:testDebugUnitTest SKIPPED&#10;:NaruServe-android:bundleLibRuntimeToJarRelease SKIPPED&#10;:NaruServe-android:bundleLibCompileToJarRelease SKIPPED&#10;:NaruServe-android:preReleaseUnitTestBuild SKIPPED&#10;:NaruServe-android:generateReleaseUnitTestStubRFile SKIPPED&#10;:NaruServe-android:javaPreCompileReleaseUnitTest SKIPPED&#10;:NaruServe-android:compileReleaseUnitTestJavaWithJavac SKIPPED&#10;:NaruServe-android:processReleaseUnitTestJavaRes SKIPPED&#10;:NaruServe-android:testReleaseUnitTest SKIPPED&#10;:NaruServe-android:test SKIPPED&#10;:NaruServe-android:check SKIPPED&#10;:NaruServe-android:build SKIPPED&#10;:NaruServe-api:assemble SKIPPED&#10;:NaruServe-api:build SKIPPED&#10;:NaruServe-filelog:assemble SKIPPED&#10;:NaruServe-filelog:build SKIPPED&#10;:NaruServe-gson:assemble SKIPPED&#10;:NaruServe-gson:build SKIPPED&#10;:NaruServe-kotlin:assemble SKIPPED&#10;:NaruServe-kotlin:build SKIPPED&#10;:NaruServe-logcat:assemble SKIPPED&#10;:NaruServe-logcat:build SKIPPED&#10;:NaruServe-proxy:assemble SKIPPED&#10;:NaruServe-proxy:build SKIPPED&#10;:NaruServe-servlet:assemble SKIPPED&#10;:NaruServe-servlet:build SKIPPED&#10;:NaruServe-slf4j:assemble SKIPPED&#10;:NaruServe-slf4j:build SKIPPED&#10;:NaruServe-tinyhttpd:assemble SKIPPED&#10;:NaruServe-tinyhttpd:build SKIPPED&#10;&#10;BUILD SUCCESSFUL in 994ms&#10;" type="java.lang.AssertionError">java.lang.AssertionError: :NaruServe-slf4j:checkClassReferences
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+:compileJava SKIPPED
+:processResources SKIPPED
+:classes SKIPPED
+:jar SKIPPED
+:assemble SKIPPED
+:checkDependencyRules SKIPPED
+:NaruServe-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:NaruServe-api:compileKotlin SKIPPED
+:NaruServe-api:compileJava SKIPPED
+:NaruServe-api:processResources SKIPPED
+:NaruServe-api:classes SKIPPED
+:NaruServe-api:jar SKIPPED
+:NaruServe-filelog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:NaruServe-filelog:compileKotlin SKIPPED
+:NaruServe-filelog:compileJava SKIPPED
+:NaruServe-filelog:processResources SKIPPED
+:NaruServe-filelog:classes SKIPPED
+:NaruServe-filelog:jar SKIPPED
+:NaruServe-logcat:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:NaruServe-logcat:compileKotlin SKIPPED
+:NaruServe-logcat:compileJava SKIPPED
+:NaruServe-logcat:processResources SKIPPED
+:NaruServe-logcat:classes SKIPPED
+:NaruServe-logcat:jar SKIPPED
+:NaruServe-slf4j:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:NaruServe-slf4j:compileKotlin SKIPPED
+:NaruServe-slf4j:compileJava SKIPPED
+:NaruServe-slf4j:processResources SKIPPED
+:NaruServe-slf4j:classes SKIPPED
+:NaruServe-slf4j:jar SKIPPED
+:checkLoggerPlacement SKIPPED
+:NaruServe:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:NaruServe-gson:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:NaruServe-gson:compileKotlin SKIPPED
+:NaruServe-gson:compileJava SKIPPED
+:NaruServe-tinyhttpd:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:NaruServe-tinyhttpd:compileKotlin SKIPPED
+:NaruServe-tinyhttpd:compileJava SKIPPED
+:NaruServe:compileKotlin SKIPPED
+:NaruServe:compileJava SKIPPED
+:NaruServe:processResources SKIPPED
+:NaruServe:classes SKIPPED
+:NaruServe-gson:processResources SKIPPED
+:NaruServe-gson:classes SKIPPED
+:NaruServe-kotlin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:NaruServe-kotlin:compileKotlin SKIPPED
+:NaruServe-kotlin:compileJava SKIPPED
+:NaruServe-kotlin:processResources SKIPPED
+:NaruServe-kotlin:classes SKIPPED
+:NaruServe-proxy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:NaruServe-proxy:compileKotlin SKIPPED
+:NaruServe-proxy:compileJava SKIPPED
+:NaruServe-proxy:processResources SKIPPED
+:NaruServe-proxy:classes SKIPPED
+:NaruServe-servlet:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:NaruServe-servlet:compileKotlin SKIPPED
+:NaruServe-servlet:compileJava SKIPPED
+:NaruServe-servlet:processResources SKIPPED
+:NaruServe-servlet:classes SKIPPED
+:NaruServe-tinyhttpd:processResources SKIPPED
+:NaruServe-tinyhttpd:classes SKIPPED
+:checkNoCoroutines SKIPPED
+:NaruServe:animalsnifferMain SKIPPED
+:NaruServe:checkClassReferences SKIPPED
+:NaruServe:jar SKIPPED
+:NaruServe:javadoc SKIPPED
+:NaruServe:javadocJar SKIPPED
+:NaruServe:sourcesJar SKIPPED
+:NaruServe:compileTestKotlin SKIPPED
+:NaruServe:compileTestJava SKIPPED
+:NaruServe:processTestResources SKIPPED
+:NaruServe:testClasses SKIPPED
+:NaruServe-gson:jar SKIPPED
+:NaruServe-tinyhttpd:jar SKIPPED
+:NaruServe:test SKIPPED
+:NaruServe:check SKIPPED
+:NaruServe-api:animalsnifferMain SKIPPED
+:NaruServe-api:checkClassReferences SKIPPED
+:NaruServe-api:javadoc SKIPPED
+:NaruServe-api:javadocJar SKIPPED
+:NaruServe-api:sourcesJar SKIPPED
+:NaruServe-api:compileTestFixturesKotlin SKIPPED
+:NaruServe-api:compileTestFixturesJava SKIPPED
+:NaruServe-api:processTestFixturesResources SKIPPED
+:NaruServe-api:testFixturesClasses SKIPPED
+:NaruServe-api:testFixturesJar SKIPPED
+:NaruServe-api:compileTestKotlin SKIPPED
+:NaruServe-api:compileTestJava SKIPPED
+:NaruServe-api:processTestResources SKIPPED
+:NaruServe-api:testClasses SKIPPED
+:NaruServe-api:test SKIPPED
+:NaruServe-api:check SKIPPED
+:NaruServe-filelog:animalsnifferMain SKIPPED
+:NaruServe-filelog:checkClassReferences SKIPPED
+:NaruServe-filelog:javadoc SKIPPED
+:NaruServe-filelog:javadocJar SKIPPED
+:NaruServe-filelog:sourcesJar SKIPPED
+:NaruServe-filelog:compileTestKotlin SKIPPED
+:NaruServe-filelog:compileTestJava SKIPPED
+:NaruServe-filelog:processTestResources SKIPPED
+:NaruServe-filelog:testClasses SKIPPED
+:NaruServe-filelog:test SKIPPED
+:NaruServe-filelog:check SKIPPED
+:NaruServe-gson:animalsnifferMain SKIPPED
+:NaruServe-gson:checkClassReferences SKIPPED
+:NaruServe-gson:javadoc SKIPPED
+:NaruServe-gson:javadocJar SKIPPED
+:NaruServe-gson:sourcesJar SKIPPED
+:NaruServe-gson:compileTestKotlin SKIPPED
+:NaruServe-gson:compileTestJava SKIPPED
+:NaruServe-gson:processTestResources SKIPPED
+:NaruServe-gson:testClasses SKIPPED
+:NaruServe-gson:test SKIPPED
+:NaruServe-gson:check SKIPPED
+:NaruServe-kotlin:animalsnifferMain SKIPPED
+:NaruServe-kotlin:checkClassReferences SKIPPED
+:NaruServe-kotlin:jar SKIPPED
+:NaruServe-kotlin:javadoc SKIPPED
+:NaruServe-kotlin:javadocJar SKIPPED
+:NaruServe-kotlin:sourcesJar SKIPPED
+:NaruServe-kotlin:compileTestKotlin SKIPPED
+:NaruServe-kotlin:compileTestJava SKIPPED
+:NaruServe-kotlin:processTestResources SKIPPED
+:NaruServe-kotlin:testClasses SKIPPED
+:NaruServe-kotlin:test SKIPPED
+:NaruServe-kotlin:check SKIPPED
+:NaruServe-logcat:animalsnifferMain SKIPPED
+:NaruServe-logcat:checkClassReferences SKIPPED
+:NaruServe-logcat:javadoc SKIPPED
+:NaruServe-logcat:javadocJar SKIPPED
+:NaruServe-logcat:sourcesJar SKIPPED
+:NaruServe-logcat:compileTestKotlin SKIPPED
+:NaruServe-logcat:compileTestJava SKIPPED
+:NaruServe-logcat:processTestResources SKIPPED
+:NaruServe-logcat:testClasses SKIPPED
+:NaruServe-logcat:test SKIPPED
+:NaruServe-logcat:check SKIPPED
+:NaruServe-proxy:animalsnifferMain SKIPPED
+:NaruServe-proxy:checkClassReferences SKIPPED
+:NaruServe-proxy:jar SKIPPED
+:NaruServe-proxy:javadoc SKIPPED
+:NaruServe-proxy:javadocJar SKIPPED
+:NaruServe-proxy:sourcesJar SKIPPED
+:NaruServe-proxy:compileTestKotlin SKIPPED
+:NaruServe-proxy:compileTestJava SKIPPED
+:NaruServe-proxy:processTestResources SKIPPED
+:NaruServe-proxy:testClasses SKIPPED
+:NaruServe-proxy:test SKIPPED
+:NaruServe-proxy:check SKIPPED
+:NaruServe-servlet:checkClassReferences SKIPPED
+:NaruServe-servlet:jar SKIPPED
+:NaruServe-servlet:javadoc SKIPPED
+:NaruServe-servlet:javadocJar SKIPPED
+:NaruServe-servlet:sourcesJar SKIPPED
+:NaruServe-servlet:compileTestKotlin SKIPPED
+:NaruServe-servlet:compileTestJava SKIPPED
+:NaruServe-servlet:processTestResources SKIPPED
+:NaruServe-servlet:testClasses SKIPPED
+:NaruServe-servlet:test SKIPPED
+:NaruServe-servlet:check SKIPPED
+:NaruServe-slf4j:javadoc SKIPPED
+:NaruServe-slf4j:javadocJar SKIPPED
+:NaruServe-slf4j:sourcesJar SKIPPED
+:NaruServe-slf4j:compileTestKotlin SKIPPED
+:NaruServe-slf4j:compileTestJava SKIPPED
+:NaruServe-slf4j:processTestResources SKIPPED
+:NaruServe-slf4j:testClasses SKIPPED
+:NaruServe-slf4j:test SKIPPED
+:NaruServe-slf4j:check SKIPPED
+:NaruServe-tinyhttpd:animalsnifferMain SKIPPED
+:NaruServe-tinyhttpd:checkClassReferences SKIPPED
+:NaruServe-tinyhttpd:javadoc SKIPPED
+:NaruServe-tinyhttpd:javadocJar SKIPPED
+:NaruServe-tinyhttpd:sourcesJar SKIPPED
+:NaruServe-tinyhttpd:compileTestKotlin SKIPPED
+:NaruServe-tinyhttpd:compileTestJava SKIPPED
+:NaruServe-tinyhttpd:processTestResources SKIPPED
+:NaruServe-tinyhttpd:testClasses SKIPPED
+:NaruServe-tinyhttpd:isolatedTest SKIPPED
+:NaruServe-tinyhttpd:test SKIPPED
+:NaruServe-tinyhttpd:check SKIPPED
+:cleanCentralStaging SKIPPED
+:compileTestJava SKIPPED
+:processTestResources SKIPPED
+:testClasses SKIPPED
+:NaruServe:generatePomFileForMavenPublication SKIPPED
+:NaruServe:generateMetadataFileForMavenPublication SKIPPED
+:NaruServe:publishMavenPublicationToCentralStagingRepository SKIPPED
+:NaruServe:publishAllPublicationsToCentralStagingRepository SKIPPED
+:NaruServe-android:preBuild SKIPPED
+:NaruServe-android:preReleaseBuild SKIPPED
+:NaruServe-android:checkReleaseAarMetadata SKIPPED
+:NaruServe-android:mergeReleaseJniLibFolders SKIPPED
+:NaruServe-android:mergeReleaseNativeLibs SKIPPED
+:NaruServe-android:stripReleaseDebugSymbols SKIPPED
+:NaruServe-android:copyReleaseJniLibsProjectAndLocalJars SKIPPED
+:NaruServe-android:generateReleaseResValues SKIPPED
+:NaruServe-android:extractDeepLinksForAarRelease SKIPPED
+:NaruServe-android:generateReleaseResources SKIPPED
+:NaruServe-android:packageReleaseResources SKIPPED
+:NaruServe-android:processReleaseNavigationResources SKIPPED
+:NaruServe-android:parseReleaseLocalResources SKIPPED
+:NaruServe-android:generateReleaseRFile SKIPPED
+:NaruServe-android:extractReleaseAnnotations SKIPPED
+:NaruServe-android:mergeReleaseShaders SKIPPED
+:NaruServe-android:compileReleaseShaders SKIPPED
+:NaruServe-android:generateReleaseAssets SKIPPED
+:NaruServe-android:mergeReleaseAssets SKIPPED
+:NaruServe-android:javaPreCompileRelease SKIPPED
+:NaruServe-android:compileReleaseJavaWithJavac SKIPPED
+:NaruServe-android:mergeReleaseGeneratedProguardFiles SKIPPED
+:NaruServe-android:mergeReleaseConsumerProguardFiles SKIPPED
+:NaruServe-android:prepareLintJarForPublish SKIPPED
+:NaruServe-android:prepareReleaseArtProfile SKIPPED
+:NaruServe-android:processReleaseManifest SKIPPED
+:NaruServe-android:processReleaseJavaRes SKIPPED
+:NaruServe-android:mergeReleaseJavaResource SKIPPED
+:NaruServe-android:syncReleaseLibJars SKIPPED
+:NaruServe-android:writeReleaseAarMetadata SKIPPED
+:NaruServe-android:bundleReleaseAar SKIPPED
+:NaruServe-android:generatePomFileForReleasePublication SKIPPED
+:NaruServe-android:javaDocReleaseGeneration SKIPPED
+:NaruServe-android:javaDocReleaseJar SKIPPED
+:NaruServe-android:sourceReleaseJar SKIPPED
+:NaruServe-android:generateMetadataFileForReleasePublication SKIPPED
+:NaruServe-android:publishReleasePublicationToCentralStagingRepository SKIPPED
+:NaruServe-android:publishAllPublicationsToCentralStagingRepository SKIPPED
+:NaruServe-api:generatePomFileForMavenPublication SKIPPED
+:NaruServe-api:generateMetadataFileForMavenPublication SKIPPED
+:NaruServe-api:publishMavenPublicationToCentralStagingRepository SKIPPED
+:NaruServe-api:publishAllPublicationsToCentralStagingRepository SKIPPED
+:NaruServe-filelog:generatePomFileForMavenPublication SKIPPED
+:NaruServe-filelog:generateMetadataFileForMavenPublication SKIPPED
+:NaruServe-filelog:publishMavenPublicationToCentralStagingRepository SKIPPED
+:NaruServe-filelog:publishAllPublicationsToCentralStagingRepository SKIPPED
+:NaruServe-gson:generatePomFileForMavenPublication SKIPPED
+:NaruServe-gson:generateMetadataFileForMavenPublication SKIPPED
+:NaruServe-gson:publishMavenPublicationToCentralStagingRepository SKIPPED
+:NaruServe-gson:publishAllPublicationsToCentralStagingRepository SKIPPED
+:NaruServe-kotlin:generatePomFileForMavenPublication SKIPPED
+:NaruServe-kotlin:generateMetadataFileForMavenPublication SKIPPED
+:NaruServe-kotlin:publishMavenPublicationToCentralStagingRepository SKIPPED
+:NaruServe-kotlin:publishAllPublicationsToCentralStagingRepository SKIPPED
+:NaruServe-logcat:generatePomFileForMavenPublication SKIPPED
+:NaruServe-logcat:generateMetadataFileForMavenPublication SKIPPED
+:NaruServe-logcat:publishMavenPublicationToCentralStagingRepository SKIPPED
+:NaruServe-logcat:publishAllPublicationsToCentralStagingRepository SKIPPED
+:NaruServe-proxy:generatePomFileForMavenPublication SKIPPED
+:NaruServe-proxy:generateMetadataFileForMavenPublication SKIPPED
+:NaruServe-proxy:publishMavenPublicationToCentralStagingRepository SKIPPED
+:NaruServe-proxy:publishAllPublicationsToCentralStagingRepository SKIPPED
+:NaruServe-servlet:generatePomFileForMavenPublication SKIPPED
+:NaruServe-servlet:generateMetadataFileForMavenPublication SKIPPED
+:NaruServe-servlet:publishMavenPublicationToCentralStagingRepository SKIPPED
+:NaruServe-servlet:publishAllPublicationsToCentralStagingRepository SKIPPED
+:NaruServe-slf4j:generatePomFileForMavenPublication SKIPPED
+:NaruServe-slf4j:generateMetadataFileForMavenPublication SKIPPED
+:NaruServe-slf4j:publishMavenPublicationToCentralStagingRepository SKIPPED
+:NaruServe-slf4j:publishAllPublicationsToCentralStagingRepository SKIPPED
+:NaruServe-tinyhttpd:generatePomFileForMavenPublication SKIPPED
+:NaruServe-tinyhttpd:generateMetadataFileForMavenPublication SKIPPED
+:NaruServe-tinyhttpd:publishMavenPublicationToCentralStagingRepository SKIPPED
+:NaruServe-tinyhttpd:publishAllPublicationsToCentralStagingRepository SKIPPED
+:test SKIPPED
+:check SKIPPED
+:build SKIPPED
+:NaruServe:assemble SKIPPED
+:NaruServe:build SKIPPED
+:NaruServe-android:preDebugBuild SKIPPED
+:NaruServe-android:checkDebugAarMetadata SKIPPED
+:NaruServe-android:mergeDebugJniLibFolders SKIPPED
+:NaruServe-android:mergeDebugNativeLibs SKIPPED
+:NaruServe-android:stripDebugDebugSymbols SKIPPED
+:NaruServe-android:copyDebugJniLibsProjectAndLocalJars SKIPPED
+:NaruServe-android:generateDebugResValues SKIPPED
+:NaruServe-android:generateDebugResources SKIPPED
+:NaruServe-android:packageDebugResources SKIPPED
+:NaruServe-android:processDebugNavigationResources SKIPPED
+:NaruServe-android:parseDebugLocalResources SKIPPED
+:NaruServe-android:generateDebugRFile SKIPPED
+:NaruServe-android:extractDebugAnnotations SKIPPED
+:NaruServe-android:extractDeepLinksForAarDebug SKIPPED
+:NaruServe-android:mergeDebugShaders SKIPPED
+:NaruServe-android:compileDebugShaders SKIPPED
+:NaruServe-android:generateDebugAssets SKIPPED
+:NaruServe-android:mergeDebugAssets SKIPPED
+:NaruServe-android:javaPreCompileDebug SKIPPED
+:NaruServe-android:compileDebugJavaWithJavac SKIPPED
+:NaruServe-android:mergeDebugGeneratedProguardFiles SKIPPED
+:NaruServe-android:mergeDebugConsumerProguardFiles SKIPPED
+:NaruServe-android:prepareDebugArtProfile SKIPPED
+:NaruServe-android:processDebugManifest SKIPPED
+:NaruServe-android:processDebugJavaRes SKIPPED
+:NaruServe-android:mergeDebugJavaResource SKIPPED
+:NaruServe-android:syncDebugLibJars SKIPPED
+:NaruServe-android:writeDebugAarMetadata SKIPPED
+:NaruServe-android:bundleDebugAar SKIPPED
+:NaruServe-android:assembleDebug SKIPPED
+:NaruServe-android:mapReleaseSourceSetPaths SKIPPED
+:NaruServe-android:mergeReleaseResources SKIPPED
+:NaruServe-android:verifyReleaseResources SKIPPED
+:NaruServe-android:assembleRelease SKIPPED
+:NaruServe-android:assemble SKIPPED
+:NaruServe-android:bundleDebugLocalLintAar SKIPPED
+:NaruServe-android:bundleLibRuntimeToJarDebug SKIPPED
+:NaruServe-android:createFullJarDebug SKIPPED
+:NaruServe-android:preDebugAndroidTestBuild SKIPPED
+:NaruServe-android:generateDebugAndroidTestResValues SKIPPED
+:NaruServe-android:writeDebugLintModelMetadata SKIPPED
+:NaruServe-android:generateDebugAndroidTestLintModel SKIPPED
+:NaruServe-android:extractProguardFiles SKIPPED
+:NaruServe-android:generateDebugLintReportModel SKIPPED
+:NaruServe-android:preDebugUnitTestBuild SKIPPED
+:NaruServe-android:generateDebugUnitTestLintModel SKIPPED
+:NaruServe-android:lintAnalyzeDebug SKIPPED
+:NaruServe-android:lintAnalyzeDebugAndroidTest SKIPPED
+:NaruServe-android:lintAnalyzeDebugUnitTest SKIPPED
+:NaruServe-android:lintReportDebug SKIPPED
+:NaruServe-android:lintDebug SKIPPED
+:NaruServe-android:lint SKIPPED
+:NaruServe-android:bundleLibCompileToJarDebug SKIPPED
+:NaruServe-android:generateDebugUnitTestStubRFile SKIPPED
+:NaruServe-android:javaPreCompileDebugUnitTest SKIPPED
+:NaruServe-android:compileDebugUnitTestJavaWithJavac SKIPPED
+:NaruServe-android:processDebugUnitTestJavaRes SKIPPED
+:NaruServe-android:testDebugUnitTest SKIPPED
+:NaruServe-android:bundleLibRuntimeToJarRelease SKIPPED
+:NaruServe-android:bundleLibCompileToJarRelease SKIPPED
+:NaruServe-android:preReleaseUnitTestBuild SKIPPED
+:NaruServe-android:generateReleaseUnitTestStubRFile SKIPPED
+:NaruServe-android:javaPreCompileReleaseUnitTest SKIPPED
+:NaruServe-android:compileReleaseUnitTestJavaWithJavac SKIPPED
+:NaruServe-android:processReleaseUnitTestJavaRes SKIPPED
+:NaruServe-android:testReleaseUnitTest SKIPPED
+:NaruServe-android:test SKIPPED
+:NaruServe-android:check SKIPPED
+:NaruServe-android:build SKIPPED
+:NaruServe-api:assemble SKIPPED
+:NaruServe-api:build SKIPPED
+:NaruServe-filelog:assemble SKIPPED
+:NaruServe-filelog:build SKIPPED
+:NaruServe-gson:assemble SKIPPED
+:NaruServe-gson:build SKIPPED
+:NaruServe-kotlin:assemble SKIPPED
+:NaruServe-kotlin:build SKIPPED
+:NaruServe-logcat:assemble SKIPPED
+:NaruServe-logcat:build SKIPPED
+:NaruServe-proxy:assemble SKIPPED
+:NaruServe-proxy:build SKIPPED
+:NaruServe-servlet:assemble SKIPPED
+:NaruServe-servlet:build SKIPPED
+:NaruServe-slf4j:assemble SKIPPED
+:NaruServe-slf4j:build SKIPPED
+:NaruServe-tinyhttpd:assemble SKIPPED
+:NaruServe-tinyhttpd:build SKIPPED
+
+BUILD SUCCESSFUL in 994ms
+
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.snoworca.naruserve.build.BuildChecksTest.con_BUILD_022_AC6_buildRunsTheTypeBanAndTheUnchangedModulesPass(BuildChecksTest.java:628)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="sdsAc17_CON_BUILD_009_AC2_AC3_tinyHttpdOutsideAdapterOrRouterFails" classname="com.snoworca.naruserve.build.BuildChecksTest" time="1.761"/>
+  <testcase name="con_BUILD_022_AC5_coreWithoutAnAdapterDependencyFails" classname="com.snoworca.naruserve.build.BuildChecksTest" time="0.515">
+    <failure message="org.gradle.testkit.runner.UnexpectedBuildSuccess: Unexpected build execution success in /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work with arguments [:checkDependencyRules, --console=plain, --no-configuration-cache, --no-build-cache, --no-configure-on-demand, -Dorg.gradle.java.home=/opt/homebrew/Cellar/openjdk@17/17.0.20.1/libexec/openjdk.jdk/Contents/Home, -PtinyHttpdDir=/Users/beom/work/git/TinyHttpd, -PtinyHttpdFromMaven=true]&#10;&#10;Output:&#10;&gt; Task :checkDependencyRules&#10;&#10;BUILD SUCCESSFUL in 452ms&#10;1 actionable task: 1 executed&#10;" type="org.gradle.testkit.runner.UnexpectedBuildSuccess">org.gradle.testkit.runner.UnexpectedBuildSuccess: Unexpected build execution success in /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work with arguments [:checkDependencyRules, --console=plain, --no-configuration-cache, --no-build-cache, --no-configure-on-demand, -Dorg.gradle.java.home=/opt/homebrew/Cellar/openjdk@17/17.0.20.1/libexec/openjdk.jdk/Contents/Home, -PtinyHttpdDir=/Users/beom/work/git/TinyHttpd, -PtinyHttpdFromMaven=true]
+
+Output:
+&gt; Task :checkDependencyRules
+
+BUILD SUCCESSFUL in 452ms
+1 actionable task: 1 executed
+
+	at app//org.gradle.testkit.runner.internal.DefaultGradleRunner.lambda$buildAndFail$3(DefaultGradleRunner.java:283)
+	at app//org.gradle.testkit.runner.internal.DefaultGradleRunner.run(DefaultGradleRunner.java:367)
+	at app//org.gradle.testkit.runner.internal.DefaultGradleRunner.buildAndFail(DefaultGradleRunner.java:281)
+	at app//com.snoworca.naruserve.build.BuildChecksTest.con_BUILD_022_AC5_coreWithoutAnAdapterDependencyFails(BuildChecksTest.java:574)
+	at java.base@17.0.20.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base@17.0.20.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base@17.0.20.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base@17.0.20.1/java.lang.reflect.Method.invoke(Method.java:569)
+	at app//org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at app//org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at app//org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at app//org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at app//org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at app//org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at app//org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at app//org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at app//org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at app//org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at app//org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at app//org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at app//org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at app//org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at app//org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base@17.0.20.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base@17.0.20.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base@17.0.20.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base@17.0.20.1/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at app//worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at app//worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="con_BUILD_022_AC5_routerOrSessionOnAnyClasspathFails" classname="com.snoworca.naruserve.build.BuildChecksTest" time="2.577">
+    <failure message="java.lang.AssertionError: testFixturesCompileClasspath of :NaruServe-api&#10;&gt; Task :checkDependencyRules FAILED&#10;&#10;FAILURE: Build failed with an exception.&#10;&#10;* Where:&#10;Build file '/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build.gradle' line: 560&#10;&#10;* What went wrong:&#10;Execution failed for task ':checkDependencyRules'.&#10;&gt; checkDependencyRules:&#10;    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-api (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-servlet (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on compileClasspath of :NaruServe-tinyhttpd (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on runtimeClasspath of :NaruServe-tinyhttpd (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on testCompileClasspath of :NaruServe-tinyhttpd (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-tinyhttpd (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-gson (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on compileClasspath of :NaruServe (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on compileClasspath of :NaruServe (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-core on compileClasspath of :NaruServe (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-session on runtimeClasspath of :NaruServe (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on testCompileClasspath of :NaruServe (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on testCompileClasspath of :NaruServe (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-core on testCompileClasspath of :NaruServe (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on runtimeClasspath of :NaruServe-kotlin (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-kotlin (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-filelog (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on testCompileClasspath of :NaruServe-proxy (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on testCompileClasspath of :NaruServe-proxy (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-core on testCompileClasspath of :NaruServe-proxy (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-proxy (router and session are not used)&#10;    com.snoworca:tinyhttpd-session on releaseRuntimeClasspath of :NaruServe-android (router and session are not used)&#10;&#10;* Try:&#10;&gt; Run with --stacktrace option to get the stack trace.&#10;&gt; Run with --info or --debug option to get more log output.&#10;&gt; Run with --scan to get full insights.&#10;&gt; Get more help at https://help.gradle.org.&#10;&#10;BUILD FAILED in 2s&#10;1 actionable task: 1 executed&#10;" type="java.lang.AssertionError">java.lang.AssertionError: testFixturesCompileClasspath of :NaruServe-api
+&gt; Task :checkDependencyRules FAILED
+
+FAILURE: Build failed with an exception.
+
+* Where:
+Build file '/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build.gradle' line: 560
+
+* What went wrong:
+Execution failed for task ':checkDependencyRules'.
+&gt; checkDependencyRules:
+    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-api (router and session are not used)
+    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-servlet (router and session are not used)
+    com.snoworca:tinyhttpd-session on compileClasspath of :NaruServe-tinyhttpd (router and session are not used)
+    com.snoworca:tinyhttpd-session on runtimeClasspath of :NaruServe-tinyhttpd (router and session are not used)
+    com.snoworca:tinyhttpd-session on testCompileClasspath of :NaruServe-tinyhttpd (router and session are not used)
+    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-tinyhttpd (router and session are not used)
+    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-gson (router and session are not used)
+    com.snoworca:tinyhttpd-session on compileClasspath of :NaruServe (router and session are not used)
+    com.snoworca:tinyhttpd-session on compileClasspath of :NaruServe (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-core on compileClasspath of :NaruServe (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-session on runtimeClasspath of :NaruServe (router and session are not used)
+    com.snoworca:tinyhttpd-session on testCompileClasspath of :NaruServe (router and session are not used)
+    com.snoworca:tinyhttpd-session on testCompileClasspath of :NaruServe (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-core on testCompileClasspath of :NaruServe (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe (router and session are not used)
+    com.snoworca:tinyhttpd-session on runtimeClasspath of :NaruServe-kotlin (router and session are not used)
+    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-kotlin (router and session are not used)
+    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-filelog (router and session are not used)
+    com.snoworca:tinyhttpd-session on testCompileClasspath of :NaruServe-proxy (router and session are not used)
+    com.snoworca:tinyhttpd-session on testCompileClasspath of :NaruServe-proxy (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-core on testCompileClasspath of :NaruServe-proxy (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-session on testRuntimeClasspath of :NaruServe-proxy (router and session are not used)
+    com.snoworca:tinyhttpd-session on releaseRuntimeClasspath of :NaruServe-android (router and session are not used)
+
+* Try:
+&gt; Run with --stacktrace option to get the stack trace.
+&gt; Run with --info or --debug option to get more log output.
+&gt; Run with --scan to get full insights.
+&gt; Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2s
+1 actionable task: 1 executed
+
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.snoworca.naruserve.build.BuildChecksTest.con_BUILD_022_AC5_routerOrSessionOnAnyClasspathFails(BuildChecksTest.java:615)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="con_BUILD_022_AC5_aDirectDeclarationOutsideTheAdapterFailsInAnyConfiguration" classname="com.snoworca.naruserve.build.BuildChecksTest" time="0.7">
+    <failure message="java.lang.AssertionError: tinyhttpd-core declared by :NaruServe-api&#10;&gt; Task :checkDependencyRules FAILED&#10;&#10;FAILURE: Build failed with an exception.&#10;&#10;* Where:&#10;Build file '/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build.gradle' line: 560&#10;&#10;* What went wrong:&#10;Execution failed for task ':checkDependencyRules'.&#10;&gt; checkDependencyRules:&#10;    com.snoworca:tinyhttpd-core declared by :NaruServe-servlet (only :NaruServe-tinyhttpd may)&#10;    com.snoworca:tinyhttpd-core on compileClasspath of :NaruServe-servlet (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-websocket declared by :NaruServe-slf4j (only :NaruServe-tinyhttpd may)&#10;    com.snoworca:tinyhttpd-core declared by :NaruServe-proxy (only :NaruServe-tinyhttpd may)&#10;    com.snoworca:tinyhttpd-core on testCompileClasspath of :NaruServe-proxy (TinyHttpd stays implementation-scope)&#10;&#10;* Try:&#10;&gt; Run with --stacktrace option to get the stack trace.&#10;&gt; Run with --info or --debug option to get more log output.&#10;&gt; Run with --scan to get full insights.&#10;&gt; Get more help at https://help.gradle.org.&#10;&#10;BUILD FAILED in 600ms&#10;1 actionable task: 1 executed&#10;" type="java.lang.AssertionError">java.lang.AssertionError: tinyhttpd-core declared by :NaruServe-api
+&gt; Task :checkDependencyRules FAILED
+
+FAILURE: Build failed with an exception.
+
+* Where:
+Build file '/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build.gradle' line: 560
+
+* What went wrong:
+Execution failed for task ':checkDependencyRules'.
+&gt; checkDependencyRules:
+    com.snoworca:tinyhttpd-core declared by :NaruServe-servlet (only :NaruServe-tinyhttpd may)
+    com.snoworca:tinyhttpd-core on compileClasspath of :NaruServe-servlet (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-websocket declared by :NaruServe-slf4j (only :NaruServe-tinyhttpd may)
+    com.snoworca:tinyhttpd-core declared by :NaruServe-proxy (only :NaruServe-tinyhttpd may)
+    com.snoworca:tinyhttpd-core on testCompileClasspath of :NaruServe-proxy (TinyHttpd stays implementation-scope)
+
+* Try:
+&gt; Run with --stacktrace option to get the stack trace.
+&gt; Run with --info or --debug option to get more log output.
+&gt; Run with --scan to get full insights.
+&gt; Get more help at https://help.gradle.org.
+
+BUILD FAILED in 600ms
+1 actionable task: 1 executed
+
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.snoworca.naruserve.build.BuildChecksTest.con_BUILD_022_AC5_aDirectDeclarationOutsideTheAdapterFailsInAnyConfiguration(BuildChecksTest.java:555)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="con_BUILD_022_AC4_coreThroughAnAdapterDependencyPasses" classname="com.snoworca.naruserve.build.BuildChecksTest" time="0.295">
+    <failure message="java.lang.AssertionError: :NaruServe|compileClasspath" type="java.lang.AssertionError">java.lang.AssertionError: :NaruServe|compileClasspath
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.snoworca.naruserve.build.BuildChecksTest.con_BUILD_022_AC4_coreThroughAnAdapterDependencyPasses(BuildChecksTest.java:529)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="con_BUILD_022_AC5_websocketOnACompileClasspathOutsideTheAdapterFails" classname="com.snoworca.naruserve.build.BuildChecksTest" time="0.276">
+    <failure message="java.lang.AssertionError: &gt; Task :checkDependencyRules FAILED&#10;&#10;FAILURE: Build failed with an exception.&#10;&#10;* Where:&#10;Build file '/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build.gradle' line: 560&#10;&#10;* What went wrong:&#10;Execution failed for task ':checkDependencyRules'.&#10;&gt; checkDependencyRules:&#10;    com.snoworca:tinyhttpd-websocket on compileClasspath of :NaruServe (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-core on compileClasspath of :NaruServe (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-websocket on testCompileClasspath of :NaruServe (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-core on testCompileClasspath of :NaruServe (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-websocket on testCompileClasspath of :NaruServe-proxy (TinyHttpd stays implementation-scope)&#10;    com.snoworca:tinyhttpd-core on testCompileClasspath of :NaruServe-proxy (TinyHttpd stays implementation-scope)&#10;&#10;* Try:&#10;&gt; Run with --stacktrace option to get the stack trace.&#10;&gt; Run with --info or --debug option to get more log output.&#10;&gt; Run with --scan to get full insights.&#10;&gt; Get more help at https://help.gradle.org.&#10;&#10;BUILD FAILED in 197ms&#10;1 actionable task: 1 executed&#10;" type="java.lang.AssertionError">java.lang.AssertionError: &gt; Task :checkDependencyRules FAILED
+
+FAILURE: Build failed with an exception.
+
+* Where:
+Build file '/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work/build.gradle' line: 560
+
+* What went wrong:
+Execution failed for task ':checkDependencyRules'.
+&gt; checkDependencyRules:
+    com.snoworca:tinyhttpd-websocket on compileClasspath of :NaruServe (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-core on compileClasspath of :NaruServe (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-websocket on testCompileClasspath of :NaruServe (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-core on testCompileClasspath of :NaruServe (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-websocket on testCompileClasspath of :NaruServe-proxy (TinyHttpd stays implementation-scope)
+    com.snoworca:tinyhttpd-core on testCompileClasspath of :NaruServe-proxy (TinyHttpd stays implementation-scope)
+
+* Try:
+&gt; Run with --stacktrace option to get the stack trace.
+&gt; Run with --info or --debug option to get more log output.
+&gt; Run with --scan to get full insights.
+&gt; Get more help at https://help.gradle.org.
+
+BUILD FAILED in 197ms
+1 actionable task: 1 executed
+
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertFalse(Assert.java:65)
+	at com.snoworca.naruserve.build.BuildChecksTest.con_BUILD_022_AC5_websocketOnACompileClasspathOutsideTheAdapterFails(BuildChecksTest.java:566)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="con_BUILD_022_AC5_coreOnAnAndroidTestCompileClasspathWithoutAnAdapterDependencyFails" classname="com.snoworca.naruserve.build.BuildChecksTest" time="1.374">
+    <failure message="org.gradle.testkit.runner.UnexpectedBuildSuccess: Unexpected build execution success in /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work with arguments [:checkDependencyRules, --console=plain, --no-configuration-cache, --no-build-cache, --no-configure-on-demand, -Dorg.gradle.java.home=/opt/homebrew/Cellar/openjdk@17/17.0.20.1/libexec/openjdk.jdk/Contents/Home, -PtinyHttpdDir=/Users/beom/work/git/TinyHttpd, -PtinyHttpdFromMaven=true]&#10;&#10;Output:&#10;&gt; Task :checkDependencyRules&#10;&#10;BUILD SUCCESSFUL in 1s&#10;1 actionable task: 1 executed&#10;" type="org.gradle.testkit.runner.UnexpectedBuildSuccess">org.gradle.testkit.runner.UnexpectedBuildSuccess: Unexpected build execution success in /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-1/build/testkit-work with arguments [:checkDependencyRules, --console=plain, --no-configuration-cache, --no-build-cache, --no-configure-on-demand, -Dorg.gradle.java.home=/opt/homebrew/Cellar/openjdk@17/17.0.20.1/libexec/openjdk.jdk/Contents/Home, -PtinyHttpdDir=/Users/beom/work/git/TinyHttpd, -PtinyHttpdFromMaven=true]
+
+Output:
+&gt; Task :checkDependencyRules
+
+BUILD SUCCESSFUL in 1s
+1 actionable task: 1 executed
+
+	at app//org.gradle.testkit.runner.internal.DefaultGradleRunner.lambda$buildAndFail$3(DefaultGradleRunner.java:283)
+	at app//org.gradle.testkit.runner.internal.DefaultGradleRunner.run(DefaultGradleRunner.java:367)
+	at app//org.gradle.testkit.runner.internal.DefaultGradleRunner.buildAndFail(DefaultGradleRunner.java:281)
+	at app//com.snoworca.naruserve.build.BuildChecksTest.con_BUILD_022_AC5_coreOnAnAndroidTestCompileClasspathWithoutAnAdapterDependencyFails(BuildChecksTest.java:592)
+	at java.base@17.0.20.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base@17.0.20.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base@17.0.20.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base@17.0.20.1/java.lang.reflect.Method.invoke(Method.java:569)
+	at app//org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at app//org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at app//org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at app//org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at app//org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at app//org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at app//org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at app//org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at app//org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at app//org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at app//org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at app//org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at app//org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at app//org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at app//org.junit.internal.runners.statements.RunAfters.evaluate(RunAfters.java:27)
+	at app//org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at app//org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
+	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
+	at java.base@17.0.20.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base@17.0.20.1/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base@17.0.20.1/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base@17.0.20.1/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at app//worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at app//worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,26 @@
+[
+{
+"file": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CrossModuleAuthCompatTest.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java",
+"hunks_total": 1
+},
+{
+"file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TestSupport.java",
+"hunks_total": 3
+},
+{
+"file": "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+"hunks_total": 2
+}
+]

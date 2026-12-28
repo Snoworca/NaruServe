@@ -5,7 +5,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -105,16 +104,47 @@ public final class DefaultUploadFile implements UploadFile {
     }
 
     /**
-     * Copies through a truncating FileOutputStream, never File.renameTo, then releases the content. The content
-     * stream is opened first, so a released part throws before the destination is truncated.
+     * Copies through a truncating stream, never File.renameTo, then releases the content. The content stream is opened
+     * first, so a released part throws before the destination is truncated. A copy that fails, its close included,
+     * deletes the file it created; a destination that existed before stays as the copy left it. The content is kept then.
      */
     // @req FR-MULTIPART-005
+    // @req FR-MULTIPART-007
     @Override
     public void save(File destination) throws IOException {
-        try (InputStream in = inputStream(); OutputStream out = new FileOutputStream(destination)) {
-            copy(in, out);
+        try (InputStream in = inputStream()) {
+            boolean existed = destination.exists();
+            boolean saved = false;
+            try {
+                try (OutputStream out = spool.openForWriting(destination)) {
+                    copy(in, out);
+                }
+                saved = true;
+            } finally {
+                if (!saved && !existed) {
+                    deleteCreated(destination);
+                }
+            }
         }
         close();
+    }
+
+    /** Deletes the file a copy to {@code destination} created: for a link that pointed nowhere its target, not the link. */
+    // @req FR-MULTIPART-007
+    private static void deleteCreated(File destination) {
+        if (!destination.exists()) {
+            return; // the open failed, and a link that still points nowhere is the caller's
+        }
+        // Java 8 caches canonical paths for 30 s, so one read before the copy still says the link is its own target.
+        // Every File.delete() empties that cache; this one deletes nothing, a file has no children.
+        new File(destination, "-").delete();
+        File created = destination;
+        try {
+            created = destination.getCanonicalFile();
+        } catch (IOException e) {
+            // delete by the given name then; the copy failure is what the caller needs to see
+        }
+        created.delete();
     }
 
     // @req FR-MULTIPART-005

@@ -4,18 +4,20 @@ import com.snoworca.naruserve.AppState;
 import com.snoworca.naruserve.Configurer;
 import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.ServerHandle;
+import com.snoworca.naruserve.spi.HttpAdapter;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The body of {@link RestApp#start(int, Configurer)}; public only because RestApp lives in another package. It
+ * The body of the two {@code RestApp.start} methods; public only because RestApp lives in another package. It
  * creates the app, runs the configuration lambda, calls {@code listen}, writes the start line and, on a JVM,
  * registers the shutdown hook; it changes no rule of {@code listen}.
  */
 // @req FR-DX-012
 // @req FR-DX-014
+// @req FR-DX-016
 public final class AppStarter {
 
     /** Where the JVM shutdown hook is registered; the default is {@link Runtime}, tests use a recording one. */
@@ -51,6 +53,15 @@ public final class AppStarter {
         Objects.requireNonNull(routes, "routes");
         ClassLoader loader = RestApp.class.getClassLoader();
         return start(AppFactoryLoader.create(loader), port, routes, loader, RUNTIME);
+    }
+
+    /** {@code RestApp.create(adapter)}, then {@link #start(RestApp, int, Configurer, ClassLoader, Hooks)}. */
+    // @req FR-DX-016
+    public static ServerHandle start(int port, HttpAdapter adapter, Configurer<RestApp> routes) {
+        Objects.requireNonNull(adapter, "adapter");
+        Objects.requireNonNull(routes, "routes");
+        ClassLoader loader = RestApp.class.getClassLoader();
+        return start(AppFactoryLoader.create(loader, adapter), port, routes, loader, RUNTIME);
     }
 
     /**
@@ -136,14 +147,16 @@ public final class AppStarter {
         }
     }
 
+    // @req FR-DX-015
     private static void log(RestApp app, ServerHandle handle, boolean jvm) {
         String address = handle.address();
         int port = handle.port();
         StringBuilder line = new StringBuilder("Listening on ");
         if (ServerUrls.isWildcard(address)) {
-            line.append("http://").append(ServerUrls.bracketed(address)).append(':').append(port)
-                    .append(" - open http://localhost:").append(port).append(" or http://<this-device-ip>:")
-                    .append(port);
+            String url = handle.url();
+            String scheme = url.substring(0, url.indexOf("://") + 3);
+            line.append(scheme).append(ServerUrls.bracketed(address)).append(':').append(port).append(" - open ")
+                    .append(url).append(" or ").append(scheme).append("<this-device-ip>:").append(port);
         } else {
             line.append(handle.url());
             if (DefaultRestApp.isLoopback(address)) {

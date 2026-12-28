@@ -1,0 +1,106 @@
+{
+ "run_id": "2026-12-27.large-file-server-w2.self-review",
+ "skill": "kiwi-review-fix-loop",
+ "schema_version": "1.0.0",
+ "started_at": "2026-12-27T00:00:00Z",
+ "mode": "self",
+ "mode_flags": [
+  "--base",
+  "--head",
+  "--req-filter",
+  "--no-pipeline-emit",
+  "--keep-clean-code",
+  "--loops 20"
+ ],
+ "phase": "8",
+ "finding_queue": [],
+ "fix_iter": 1,
+ "recheck_iter": 2,
+ "clean_code_round": 1,
+ "clean_code_dismissed": [
+  {
+   "principle": "Acyclic dependencies",
+   "location": "internal/Preconditions.java 57, 89",
+   "reason": "the SRS implementation note prescribes FileResponder.etag and parseDate; both classes are package-private in one package"
+  }
+ ],
+ "clean_code_skip": false,
+ "guarantee_scope": "Precondition evaluation of FR-HTTP-039 and req.checkPreconditions of IR-HTTP-017 for real HTTP requests on Java 8+ and API 21; file responses otherwise unchanged (D-070)",
+ "declared_limits": [],
+ "limits": {
+  "round_cap": 20,
+  "token_budget": null
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "tree_sha": "fad5cbaef222819a07fd92a996e7cc2873e2a9aa",
+   "head_sha": "883d013bb5a4227e5d9ad9c2a0ee64d0d0ca61e0",
+   "scope": "full",
+   "scope_widen_reason": null,
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt"
+   ],
+   "tokens_used": 128710,
+   "residual_count": 0,
+   "coverage_passed": true,
+   "findings": [
+    {
+     "id": "FND-001",
+     "tier": "block",
+     "family": "http-date-grammar",
+     "introduced_by_round": null
+    }
+   ]
+  },
+  {
+   "round": 2,
+   "tree_sha": "c004bbed95e5343a29686436f4f0d5d433a68852",
+   "head_sha": "d1a9f019a59654cb50564d3a34ae4fb9830712fd",
+   "scope": "since-prev",
+   "scope_widen_reason": null,
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java"
+   ],
+   "tokens_used": 92734,
+   "residual_count": 0,
+   "coverage_passed": true,
+   "findings": []
+  },
+  {
+   "round": 3,
+   "tree_sha": "1b974fe2c71a1760976c1c7d4424060c53969c3d",
+   "head_sha": "27dd5d7c077b06245c0837ad4514d7e86257e478",
+   "scope": "since-prev",
+   "scope_widen_reason": null,
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java"
+   ],
+   "tokens_used": 81410,
+   "residual_count": 0,
+   "coverage_passed": true,
+   "findings": []
+  }
+ ],
+ "regression_baseline": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build",
+  "head_sha": "883d013bb5a4227e5d9ad9c2a0ee64d0d0ca61e0",
+  "failing_tests": []
+ },
+ "regression_cmd": null,
+ "regression_scope": "full",
+ "regression_pass": true,
+ "pr_responded": false,
+ "failed": false
+}

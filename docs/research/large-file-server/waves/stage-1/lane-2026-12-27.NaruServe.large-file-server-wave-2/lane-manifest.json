@@ -1,0 +1,267 @@
+{
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-2",
+ "wave": "wave-2",
+ "status": "complete",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-2",
+ "base_sha": "1fcc92deced2c1994f30ae42b428f0cf1365640a",
+ "head_sha": "27dd5d7c077b06245c0837ad4514d7e86257e478",
+ "commits": [
+  {
+   "sha": "3372ce3893aa1c566551cf138f2e9d3c1c9e290e",
+   "subject": "test(api): precondition evaluator and quote-aware entity tag lists",
+   "req": "FR-HTTP-039",
+   "kind": "test"
+  },
+  {
+   "sha": "e3889a3894062c401638a963d014e4c23033c7b9",
+   "subject": "feat(api): evaluate If-Match and If-Unmodified-Since in one evaluator",
+   "req": "FR-HTTP-039",
+   "kind": "implementation"
+  },
+  {
+   "sha": "530bfd06290213e46902b3e15ab07836acb50b88",
+   "subject": "test(api): req.checkPreconditions for Java and Kotlin handlers",
+   "req": "IR-HTTP-017",
+   "kind": "test"
+  },
+  {
+   "sha": "883d013bb5a4227e5d9ad9c2a0ee64d0d0ca61e0",
+   "subject": "feat(api): add req.checkPreconditions to refuse lost updates with 412",
+   "req": "IR-HTTP-017",
+   "kind": "implementation"
+  },
+  {
+   "sha": "470bee709b11fad436792947250073a6fb9e3521",
+   "subject": "test(api): dates outside the HTTP grammar are ignored",
+   "req": "FR-HTTP-039",
+   "kind": "test"
+  },
+  {
+   "sha": "d1a9f019a59654cb50564d3a34ae4fb9830712fd",
+   "subject": "fix(api): ignore If-Unmodified-Since values that are not HTTP dates",
+   "req": "FR-HTTP-039",
+   "kind": "implementation"
+  },
+  {
+   "sha": "27dd5d7c077b06245c0837ad4514d7e86257e478",
+   "subject": "refactor(api): keep the HTTP date grammar next to its parser",
+   "req": "FR-HTTP-039",
+   "kind": "review"
+  }
+ ],
+ "requirements": {
+  "landed": [
+   "FR-HTTP-039",
+   "IR-HTTP-017"
+  ],
+  "failed": null,
+  "held": []
+ },
+ "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/.kiwi/deferred-srs-mutations.jsonl",
+ "reports": [
+  "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-2/lanes/w2s1l2/reports/pm-20261227.md",
+  "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-2/lanes/w2s1l2/",
+  "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/.kiwi/sessions/2026-12-27.large-file-server-w2.self-review/"
+ ],
+ "red_evidence": [
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC1_ifMatchComparesStrongly",
+   "red_output": "PreconditionsTest > FR_HTTP_039_AC1_ifMatchComparesStrongly FAILED java.lang.AssertionError at PreconditionsTest.java:44"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC2_oneMatchingMemberOfTheListHolds",
+   "red_output": "PreconditionsTest > FR_HTTP_039_AC2_oneMatchingMemberOfTheListHolds FAILED java.lang.AssertionError at PreconditionsTest.java:56"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC3_commaInsideAQuotedTagDoesNotSplitIt",
+   "red_output": "PreconditionsTest > FR_HTTP_039_AC3_commaInsideAQuotedTagDoesNotSplitIt FAILED java.lang.AssertionError at PreconditionsTest.java:64"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC3_malformedMembersAreSkipped",
+   "red_output": "PreconditionsTest > FR_HTTP_039_AC3_malformedMembersAreSkipped FAILED java.lang.AssertionError at PreconditionsTest.java:72"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC4_severalHeaderLinesAreOneList",
+   "red_output": "PreconditionsTest > FR_HTTP_039_AC4_severalHeaderLinesAreOneList FAILED java.lang.AssertionError at PreconditionsTest.java:86"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC5_starHoldsForEveryExistingResource",
+   "red_output": "PreconditionsTest > FR_HTTP_039_AC5_starHoldsForEveryExistingResource FAILED java.lang.AssertionError at PreconditionsTest.java:95"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC6_ifMatchHidesIfUnmodifiedSince",
+   "red_output": "PreconditionsTest > FR_HTTP_039_AC6_ifMatchHidesIfUnmodifiedSince FAILED java.lang.AssertionError at PreconditionsTest.java:105"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC7_ifUnmodifiedSinceComparesWholeSeconds",
+   "red_output": "PreconditionsTest > FR_HTTP_039_AC7_ifUnmodifiedSinceComparesWholeSeconds FAILED java.lang.AssertionError at PreconditionsTest.java:114"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC8_onlyAReadableDateAndAKnownTimeAreCompared",
+   "red_output": "PreconditionsTest > FR_HTTP_039_AC8_onlyAReadableDateAndAKnownTimeAreCompared FAILED java.lang.AssertionError at PreconditionsTest.java:123"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC9_ifNoneMatchReadsTheSameListAndComparesWeakly",
+   "red_output": "PreconditionsTest > FR_HTTP_039_AC9_ifNoneMatchReadsTheSameListAndComparesWeakly FAILED java.lang.AssertionError at PreconditionsTest.java:137"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC9_fileAnswerUsesTheQuoteAwareList",
+   "red_output": "PreconditionsTest > FR_HTTP_039_AC9_fileAnswerUsesTheQuoteAwareList FAILED java.lang.AssertionError at PreconditionsTest.java:150"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC2_everyMethodEvaluatesIfMatchElseIfUnmodifiedSince",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC2_everyMethodEvaluatesIfMatchElseIfUnmodifiedSince FAILED java.lang.AssertionError at CheckPreconditionsTest.java:97"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC2_theClientReceives412",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC2_theClientReceives412 FAILED java.lang.AssertionError at CheckPreconditionsTest.java:116"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC3_nullTagAndMinusOneMeanNoResource",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC3_nullTagAndMinusOneMeanNoResource FAILED java.lang.AssertionError at CheckPreconditionsTest.java:126"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC4_oneMissingValidatorStillMeansAnExistingResource",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC4_oneMissingValidatorStillMeansAnExistingResource FAILED java.lang.AssertionError at CheckPreconditionsTest.java:139"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC5_writesAlsoFailOnAMatchingIfNoneMatch",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC5_writesAlsoFailOnAMatchingIfNoneMatch FAILED java.lang.AssertionError at CheckPreconditionsTest.java:149"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC6_getAndHeadIgnoreIfNoneMatch",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC6_getAndHeadIgnoreIfNoneMatch FAILED java.lang.AssertionError at CheckPreconditionsTest.java:168"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC6_theFileResponseEvaluatesIfNoneMatch",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC6_theFileResponseEvaluatesIfNoneMatch FAILED java.lang.AssertionError at CheckPreconditionsTest.java:185"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC7_fileValidatorsAreThoseOfTheFileResponse",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC7_fileValidatorsAreThoseOfTheFileResponse FAILED java.lang.AssertionError at CheckPreconditionsTest.java:199"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC8_missingFileIsNoResource",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC8_missingFileIsNoResource FAILED java.lang.AssertionError at CheckPreconditionsTest.java:214"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC8_existingButUnservedPathIsNotMissing",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC8_existingButUnservedPathIsNotMissing FAILED java.lang.AssertionError at CheckPreconditionsTest.java:230"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC9_failingPutAndDeleteLeaveTheFileAndTheBodyUntouched",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC9_failingPutAndDeleteLeaveTheFileAndTheBodyUntouched FAILED java.lang.AssertionError at CheckPreconditionsTest.java:306"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC10_extendedMethodTokenIsAWrite",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC10_extendedMethodTokenIsAWrite FAILED java.lang.AssertionError at CheckPreconditionsTest.java:331"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC12_invalidArgumentsThrowBeforeAnyHeaderIsEvaluated",
+   "red_output": "CheckPreconditionsTest > IR_HTTP_017_AC12_invalidArgumentsThrowBeforeAnyHeaderIsEvaluated FAILED java.lang.AssertionError at CheckPreconditionsTest.java:360"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR_HTTP_017_AC1_checkPreconditionsDefaultsThrowAndDefaultRequestOverrides",
+   "red_output": "HttpApiSurfaceTest > IR_HTTP_017_AC1_checkPreconditionsDefaultsThrowAndDefaultRequestOverrides FAILED java.lang.NoSuchMethodException at HttpApiSurfaceTest.java:690"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "IR-HTTP-017 AC-11 Kotlin route lambdas call both checkPreconditions overloads",
+   "red_output": "HttpApiKotlinTest > IR-HTTP-017 AC-11 Kotlin route lambdas call both checkPreconditions overloads FAILED java.lang.AssertionError at HttpApiKotlinTest.kt:277"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "sdsAc1_IR_HTTP_001_AC1_requestDeclaresTheWave3Methods",
+   "red_output": "HttpApiSurfaceTest > sdsAc1_IR_HTTP_001_AC1_requestDeclaresTheWave3Methods FAILED java.lang.AssertionError at HttpApiSurfaceTest.java:98"
+  },
+  {
+   "req": "IR-HTTP-017",
+   "test": "sdsAc3_IR_HTTP_001_AC4_packageNullMarkedAndNullableOnlyOnListedPositions",
+   "red_output": "HttpApiSurfaceTest > sdsAc3_IR_HTTP_001_AC4_packageNullMarkedAndNullableOnlyOnListedPositions FAILED java.lang.AssertionError at HttpApiSurfaceTest.java:260"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "test": "FR_HTTP_039_AC8_aDateOutsideTheHttpGrammarIsIgnored",
+   "red_output": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/.kiwi/sessions/2026-12-27.large-file-server-w2.self-review/red-FND-001.txt"
+  }
+ ],
+ "review_outcome": {
+  "status": "TASK_DONE",
+  "kept_findings": 0,
+  "rounds": 3,
+  "fixed": [
+   "FND-001"
+  ],
+  "clean_code_rounds": 1
+ },
+ "intentionally_empty": null,
+ "design_refuted": [],
+ "srs_deltas": [
+  {
+   "req": "IR-HTTP-017",
+   "criterion": "AC-8",
+   "issue": "Only a missing file is defined. A path that exists but that res.file refuses (directory, symbolic link to an existing file) is not covered.",
+   "chosen": "Treated as an existing resource with a null tag and the modification time of File.lastModified(), so If-None-Match: * fails and a create-only PUT cannot overwrite it. A dangling link counts as missing, because File.exists() follows it.",
+   "evidence": "CheckPreconditionsTest.IR_HTTP_017_AC8_existingButUnservedPathIsNotMissing; review-1.json"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "criterion": "Implementation Notes",
+   "issue": "\"AC-9 changes no File answer\" is not literally true: an If-None-Match with * between commas inside a quoted tag, such as \"a,*,b\", gave 304 and now gives 200, as AC-9 requires.",
+   "evidence": "review-1.json: 3,000,000 random values against the former noneMatch, 20 differences, all of this form"
+  },
+  {
+   "req": "FR-HTTP-039",
+   "criterion": "AC-8",
+   "issue": "AC-8 ignores values that are not HTTP dates 'as for If-Modified-Since', but the shared parser of If-Modified-Since and If-Range also reads other zones, letter cases and month name lengths.",
+   "chosen": "Only If-Unmodified-Since is held to the RFC 9110 grammar (FileResponder.parseHttpDate); If-Modified-Since keeps its reading because of D-070.",
+   "evidence": "test commit 470bee7; /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/.kiwi/sessions/2026-12-27.large-file-server-w2.self-review/red-FND-001.txt"
+  }
+ ],
+ "out_of_lease_paths": [],
+ "test_sufficiency": {
+  "gaps": 0,
+  "detail": "speckiwi coverage --tests --ids FR-HTTP-039,IR-HTTP-017 in the worktree: all 21 criteria cited"
+ },
+ "regression": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build",
+  "tests": 4878,
+  "failures": 0,
+  "exit_code": 0,
+  "log": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-2/.kiwi/sessions/2026-12-27.large-file-server-w2.self-review/full-build-final.txt"
+ },
+ "bootstrap": "not-applicable",
+ "notes": [
+  "run id has uppercase letters, outside the kiwi-pm session id pattern; kept as dispatched",
+  "the queue holds update_status implemented for both requirements, as kiwi-coder defines",
+  "queue line references and test counts were refreshed after the review commits",
+  "kiwi-coder ran no separate test-review subagent before the implementation",
+  "the main session classified review findings itself instead of a classifier subagent",
+  "review artifacts are in .kiwi, not docs/analysis, to stay inside the write set"
+ ]
+}

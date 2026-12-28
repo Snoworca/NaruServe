@@ -2,7 +2,7 @@
 
 [한국어](../express-migration.md) | [API index](README.md)
 
-The **common HTTP routing profile of 0.12.0** provides common Express 5 string paths, ordering, Router, param, next and error flow through Java APIs. It does not claim all of Express, the Node runtime, every middleware package or JavaScript regex compatibility. Typed bodies, text/plain string responses and retained WS/SSE/file/security extensions remain NaruServe contracts. See [installation](README.md) to add the dependency.
+The **common HTTP routing profile of 0.13.0** provides common Express 5 string paths, ordering, Router, param, next and error flow through Java APIs. It does not claim all of Express, the Node runtime, every middleware package or JavaScript regex compatibility. Typed bodies, text/plain string responses and retained WS/SSE/file/security extensions remain NaruServe contracts. See [installation](README.md) to add the dependency.
 
 ## API mapping
 
@@ -12,7 +12,9 @@ The **common HTTP routing profile of 0.12.0** provides common Express 5 string p
 |---|---|---|
 | `express()` | `RestApp.create()` | Default TinyHttpd 3.1.1 RAW, Gson 2.14.0 and console logger |
 | `app.listen(port, callback)` | `app.listen(port)` / `RestApp.start(port, routes)` | Returns after binding, failure throws; default 127.0.0.1 |
+| `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | One app serves either plain HTTP or TLS. See [Serving over TLS](app.md#serving-over-tls) |
 | `passport`, `express-jwt`, `express-session` login | `Auth.builder(secret)...build()`, then `app.use(auth)` | Built-in login, refresh, roles and API keys; attach without a path. See [auth](auth.md) |
+| `app.use("/dav", basicAuth({authorizer}))` of `express-basic-auth` | `Auth.builder(secret).apiKeys(store).basicAuth("/dav")` | Off by default; the password is an API key, not the account password. See [Basic on named paths](auth.md#basic-on-named-paths-basicauth) |
 | `server.close()` | `app.shutdown(timeout, unit)` | Active work/resource cleanup and deadline |
 | `app.get/post/...` | Same-named two-argument handler or three-argument Middleware callbacks | Vararg callbacks and Kotlin fixed-arity overloads |
 | `app.route(path)` | `app.route(path)` | One Route identity/position created at the call |
@@ -49,12 +51,14 @@ The **common HTTP routing profile of 0.12.0** provides common Express 5 string p
 | `sendStatus`, `redirect`, `type`, `location` | Same-named conveniences | Default redirect `302`; choose explicit status |
 | `cookie`, `clearCookie` | Same names | Deletion must match original Path/Domain |
 | `sendFile`, `download`, stream pipe | `file`, `download`, `stream` | java.io.File/InputStream ownership/safety rules |
+| None; the app compares `req.headers['if-match']` itself | `req.checkPreconditions(etag, lastModified)` / `req.checkPreconditions(file)` | Express has no method of its own for it; a failed condition gives `412`. See [Checking preconditions before a change](request.md#checking-preconditions-before-a-change) |
+| None; the app uses `pipe` through a transform stream | `res.throttle`, `res.onProgress` / `req.throttle`, `req.onProgress` | Express has no methods of its own for them. See [responses](response.md#transfer-rate-and-progress) and [uploads](request.md#upload-rate-and-progress) |
 
 Request caches successful body reads for the same type. Different types, mixed JSON/form access and retries after parse failure throw `BodyAlreadyConsumedException`. Default UTF-8 JSON keeps its 1 MiB limit, depth 64 and strict syntax/trailing-data checks. See [Request](request.md), [JSON](json.md) and [response](response.md).
 
 ### Built-in extensions and security
 
-- Instead of installing `express.json()`/`urlencoded()`, `body(...)`/`form(...)` reads when needed. Configure `jsonLimit`, `formLimit` and `multipart`. There is no separate public raw/text body parser corresponding to `express.raw()`/`text()`. A JSON string is available through `body(String.class)`.
+- Instead of installing `express.json()`/`urlencoded()`, `body(...)`/`form(...)` reads when needed. Configure `jsonLimit`, `formLimit` and `multipart`. There is no separate public raw/text body parser corresponding to `express.raw()`/`text()`. [`req.bodyStream()`](request.md#raw-body-stream) gives the body as received as an `InputStream`. A JSON string is available through `body(String.class)`.
 - Explicit `app.cors(...)` handles CORS. Distinguish preflight 204 from ordinary OPTIONS 200; WS Origin is separate. CORS error privacy retains tracked grants/Vary and drops ordinary application headers.
 - `staticFiles` replaces `express.static` and now participates in common HTTP registration order. Canonical containment, symlink rejection, Range and conditional responses remain. Cache(pattern, policy) uses the first matching policy.
 - Multipart defaults remain 32 MiB/file, 64 MiB/request, 20 parts and 64 KiB memory threshold, without an unlimited setting. Temporary files not persisted through `file.save(...)` are removed after owned request work ends.

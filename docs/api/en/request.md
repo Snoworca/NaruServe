@@ -315,7 +315,7 @@ app.get("/whoami") { req, res ->
 
 - **As received**: the stream removes only the chunked transfer coding and keeps `Content-Encoding` (for example gzip). Spaces and line breaks of JSON, binary bytes and urlencoded bodies stay unchanged.
 - **Without a body**: you get an empty, non-null stream; its first `read()` returns `-1`.
-- **Limits**: the limit of `bodyStream()` is `app.rawBodyLimit(bytes)` (see [Raw body limit](app.md#raw-body-limit)), and `bodyStream(maxBytes)` uses `maxBytes` for that call only. `maxBytes` takes `1..1073741824`; a value outside throws `IllegalArgumentException`. For a body over the limit see [Raw body over the limit](#raw-body-over-the-limit).
+- **Limits**: the limit of `bodyStream()` is `app.rawBodyLimit(bytes)` (see [Raw body limit](app.md#raw-body-limit)), and `bodyStream(maxBytes)` uses `maxBytes` for that call only. `maxBytes` takes `1..1099511627776` (1 TiB); a value outside throws `IllegalArgumentException`. For a body over the limit see [Raw body over the limit](#raw-body-over-the-limit).
 - **One read**: the body is read once. Once `bodyStream` returned a stream, even with no byte read, `body(...)`, `form(...)` and `parts()` throw `BodyAlreadyConsumedException`. In the other direction, a `bodyStream` call after `body(...)` read the body throws `BodyAlreadyConsumedException`. On a request whose `Content-Type` is JSON, `form(...)` and `parts()` do not read the body, so a later `bodyStream()` returns the whole body.
 - **Repeated calls**: while nothing of the stream was consumed, a repeated call with the same limit returns the same stream object, and another limit throws `IllegalStateException`. `bodyStream()` counts as `bodyStream(maxBytes)` with the app's `rawBodyLimit`. After a `read` that returned at least one byte, a `skip` that advanced or a `close`, a further call throws `BodyAlreadyConsumedException` whatever the limit. `available()` does not count as consumption.
 - **Cleanup**: when a handler neither reads the stream to its end nor closes it, the framework closes it in the request cleanup after the response ends. You may close it yourself with try-with-resources (`use` in Kotlin).
@@ -376,6 +376,8 @@ A body read through `bodyStream` that is over its limit arrives in two forms.
 | a body without a declared length (chunked) passes the limit | `BodyTooLargeException` (an `IOException` subclass; `limit()` is the limit it passed) | the stream: the bytes up to the limit are read as usual, and the `read` that would return a byte beyond the limit throws |
 
 So an `onError` handler that wants to recognise an over-limit body must check both forms. Note that an unwrapped `BodyTooLargeException` that leaves the handler becomes a `413` response, and `onError` receives that exception object itself. When `onError` does not answer, this `413` is the common HTTP default error page: a `text/html; charset=utf-8` body with the exception's class, message and stack escaped, not a JSON error body with a `code` ([Default error body and exposed details](defaults.md#default-error-body-and-exposed-details)). Because it is not a `500`, it is not written to the app logger. To answer JSON or another body, answer in `onError` as the example below does. One wrapped in another exception (for example `new RuntimeException(e)`) is handled as an ordinary exception and answered `500` (or with its own status when the wrapper is an `HttpException`). When `onError` does not answer, the error moves on to the next error layer ([app.onError](middleware.md#apponerror)).
+
+After a `413` the TinyHttpd adapter closes the connection when more than 65536 bytes of the body are still unread. A client that is still sending a large body can therefore see a connection reset instead of the `413` response.
 
 ```java
 app.onError((error, req, res) -> {
@@ -536,6 +538,127 @@ app.get("/via") { req, res ->
     } else {
         res.send("direct from ${req.socketAddress()}")
     }
+}
+```
+
+## Checking preconditions before a change
+
+`req.checkPreconditions(...)` compares the conditional headers of the request with the current state of a resource before you change it, so that a client does not overwrite another client's change. Express has no method for it; an Express app compares `req.headers['if-match']` itself.
+
+| Method | Current state it compares with |
+|---|---|
+| `checkPreconditions(etag, lastModified)` | the `ETag` and modification time the app passes |
+| `checkPreconditions(file)` | the `ETag` and modification time that `res.file(file)` sends |
+
+- **Result**: it returns normally when the conditions hold or no conditional header is present, and throws an `HttpException` with status `412` when they fail. It does not read the body, so call it before you read the body or write anything.
+- **Evaluation order**: `If-Match`, else `If-Unmodified-Since`. For methods other than `GET` and `HEAD` it then also evaluates `If-None-Match`, and a matching tag gives `412`.
+- **Create only**: for methods other than `GET` and `HEAD`, `If-None-Match: *` passes only when the resource does not exist. A `PUT` with this header only creates and never overwrites what is there.
+- **`etag`**: the entity tag with its double quotes (in Java `"\"v1\""`, and `"W/\"v1\""` for a weak tag). `null` means that the tag is unknown, and then only `*` satisfies `If-Match`.
+- **`lastModified`**: epoch milliseconds. `-1` means that the time is unknown, and then `If-Unmodified-Since` is ignored.
+- **`(null, -1)`**: both together mean that the resource does not exist. Then `If-Match` gives `412`, even for `*`.
+- **File form**: a missing file is the same as `(null, -1)`. Something that exists but that `res.file` refuses, such as a directory, is a resource whose tag is unknown.
+- **Invalid arguments**: an `etag` that is not in double quotes and a `lastModified` below `-1` throw `IllegalArgumentException`.
+- **The lock is the app's job**: the method checks only the moment of the call, and the check and the write are not atomic. The app has to hold its own lock around both, and all code that changes the resource has to use that lock.
+
+The example below changes and deletes one file. When receiving the body fails, the file stays partly written, so write an important file to a temporary file first and then rename it.
+
+```java
+File note = new File("note.txt");
+Object lock = new Object();                      // all code that changes the file takes this lock
+
+app.put("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);            // 412 before the body is read
+        boolean created = !note.exists();
+        try (InputStream in = req.bodyStream(); OutputStream out = new FileOutputStream(note)) {
+            byte[] buf = new byte[8192];
+            for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+                out.write(buf, 0, n);
+            }
+        }
+        res.sendStatus(created ? 201 : 204);
+    }
+});
+
+app.delete("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);
+        if (!note.delete()) {
+            throw new HttpException(404, "no such note");
+        }
+        res.sendStatus(204);
+    }
+});
+```
+
+Kotlin:
+
+```kotlin
+val note = File("note.txt")
+val lock = Any()
+
+app.put("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        val created = !note.exists()
+        req.bodyStream().use { input -> note.outputStream().use { input.copyTo(it) } }
+        res.sendStatus(if (created) 201 else 204)
+    }
+}
+
+app.delete("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        if (!note.delete()) {
+            throw HttpException(404, "no such note")
+        }
+        res.sendStatus(204)
+    }
+}
+```
+
+## Upload rate and progress
+
+`req.throttle(bytesPerSecond)` limits how fast the body is read through `req.bodyStream()`, and `req.onProgress(listener)` reports the progress while it is read. Express has no methods for them; an Express app uses `pipe` through a transform stream. For the response body use [`res.throttle` and `res.onProgress`](response.md#transfer-rate-and-progress).
+
+- **Range**: `bytesPerSecond` takes `1..1099511627776` (1 TiB per second); a value outside throws `IllegalArgumentException`.
+- **Defaults**: without a call there is neither a limit nor a listener. When you call a method again, the last call replaces the earlier one.
+- **When you may call them**: before `bodyStream`. A call after `bodyStream` throws `IllegalStateException`.
+- **Which bodies**: only a body read through `bodyStream()` or `bodyStream(maxBytes)`, which includes the upload a [proxy](proxy.md) mount passes to its backend. They do not apply to `body(...)`, `form(...)` and `parts()`.
+- **Body limit**: the byte limit of `bodyStream` still applies.
+- **Accuracy**: when the client and the app that reads the body are faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
+- **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
+- **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (a request without a `Content-Length`, such as a chunked one).
+- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. A body of 0 bytes brings one call too, when a read reports the end, with `transferred` 0. It is not called after an abort. The listener of a response is not called for a response without a body (`HEAD`, `204`, `304`).
+- **Which thread calls it**: the thread that copies the body, so a slow listener slows the transfer. An exception from the listener is written to the app logger once per transfer, and the transfer goes on.
+- **Several reading threads**: threads that read one stream with a throttle or a listener together take turns.
+
+```java
+app.put("/backup", (req, res) -> {
+    req.throttle(2L * 1024 * 1024)                                 // 2 MiB per second
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    try (InputStream in = req.bodyStream(1024L * 1024 * 1024);     // the limit still applies
+            OutputStream out = new FileOutputStream("backup.bin")) {
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            out.write(buf, 0, n);
+        }
+    }
+    res.sendStatus(204);
+});
+```
+
+Kotlin:
+
+```kotlin
+app.put("/backup") { req, res ->
+    req.throttle(2L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    req.bodyStream(1024L * 1024 * 1024).use { input ->
+        File("backup.bin").outputStream().use { input.copyTo(it) }
+    }
+    res.sendStatus(204)
 }
 ```
 

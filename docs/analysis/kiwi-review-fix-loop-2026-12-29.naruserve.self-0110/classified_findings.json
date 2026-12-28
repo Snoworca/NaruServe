@@ -1,0 +1,69 @@
+{
+ "immediate_fix": [
+  {
+   "id": "FND-001",
+   "rationale": "breaks IR-HTTP-017 AC-7",
+   "estimated_complexity": "trivial",
+   "is_behavioral": true,
+   "tags": [
+    "bug"
+   ]
+  },
+  {
+   "id": "FND-101",
+   "rationale": "the assertion can never fail",
+   "estimated_complexity": "small",
+   "is_behavioral": true,
+   "tags": [
+    "bug",
+    "test"
+   ]
+  }
+ ],
+ "declared_limit": [],
+ "kept_tiers": [
+  {
+   "id": "FND-001",
+   "tier": "block",
+   "family": "unknown-time-sentinel",
+   "introduced_by_round": null,
+   "family_action": null
+  },
+  {
+   "id": "FND-101",
+   "tier": "block",
+   "family": "assertion-on-helper-thread",
+   "introduced_by_round": null,
+   "family_action": null
+  }
+ ],
+ "discussion_needed": [
+  {
+   "id": "FND-102",
+   "rationale": "not proven; removed by adding the missing test or by bounding the test, so that no user decision is left",
+   "questions_for_user": []
+  },
+  {
+   "id": "FND-103",
+   "rationale": "not proven; removed by adding the missing test or by bounding the test, so that no user decision is left",
+   "questions_for_user": []
+  },
+  {
+   "id": "FND-104",
+   "rationale": "not proven; removed by adding the missing test or by bounding the test, so that no user decision is left",
+   "questions_for_user": []
+  }
+ ],
+ "rejected": [
+  {
+   "id": "FND-002",
+   "rationale": "Suspected that a throttled read hides an invalid length by taking fewer bytes than asked; not reproduced, the exception is the same with and without a throttle for the case run.",
+   "rejection_category": "dropped"
+  },
+  {
+   "id": "FND-003",
+   "rationale": "Not run. A custom UserStore that returns 'Alice' could log in but fail Basic; the contract of AuthUser requires the normalized name, so such a store breaks a documented rule.",
+   "rejection_category": "dropped"
+  }
+ ]
+}

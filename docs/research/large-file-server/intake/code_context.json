@@ -1,0 +1,1288 @@
+{
+ "relevant_files": [
+  {
+   "path": "build.gradle",
+   "issues": [
+    67
+   ],
+   "role": "change: tinyhttpd-core implementation->api; checkDependencyRules must allow the transitive exposure",
+   "evidence": "build.gradle:66"
+  },
+  {
+   "path": "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/TinyHttpdAdapter.java",
+   "issues": [
+    67
+   ],
+   "role": "change: TlsConfig constructor; configure() must call tls(...); class doc says it never configures TLS; override the scheme hook",
+   "evidence": "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/TinyHttpdAdapter.java:106"
+  },
+  {
+   "path": "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/TinyHttpdExchange.java",
+   "issues": [
+    67,
+    73
+   ],
+   "role": "read: isSecure() already forwards the engine value; body writes hold the exchange monitor",
+   "evidence": "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/TinyHttpdExchange.java:181"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/HttpAdapter.java",
+   "issues": [
+    67
+   ],
+   "role": "change: add a default method (scheme or secure flag, default http) so other adapters keep compiling",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/HttpAdapter.java:9"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ServerUrls.java",
+   "issues": [
+    67
+   ],
+   "role": "change: hard-coded http://; add a scheme overload",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ServerUrls.java:22"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/ServerHandle.java",
+   "issues": [
+    67
+   ],
+   "role": "change: default url() builds from address and port only; javadoc says http://",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/ServerHandle.java:25"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+   "issues": [
+    67,
+    68,
+    73
+   ],
+   "role": "change: #67 override url() in the returned handle; #68 rawBodyLimit range; #73 shutdown participant. 1484 lines",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java:687"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppStarter.java",
+   "issues": [
+    67
+   ],
+   "role": "change: wildcard start line hard-codes http:// three times",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppStarter.java:144"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+   "issues": [
+    67,
+    71
+   ],
+   "role": "change: #71 builder option, resolver wiring, challenge, CSRF rule, messages; #67 only the insecure_transport advice text",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2017"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/AuthCookies.java",
+   "issues": [
+    67
+   ],
+   "role": "read: Secure already follows the request",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/AuthCookies.java:43"
+  },
+  {
+   "path": "NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/DefaultAppFactory.java",
+   "issues": [
+    67
+   ],
+   "role": "read: RestApp.create() always uses new TinyHttpdAdapter(); a TLS app must use RestApp.builder()",
+   "evidence": "NaruServe/src/main/java/com/snoworca/naruserve/bootstrap/DefaultAppFactory.java:28"
+  },
+  {
+   "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/AdapterSurfaceTest.java",
+   "issues": [
+    67
+   ],
+   "role": "test to change: forbids engine types in public signatures (line 88) and any TlsConfig reference",
+   "evidence": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/AdapterSurfaceTest.java:493"
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+   "issues": [
+    67
+   ],
+   "role": "test to change: exact dependency map; compile classpaths free of TinyHttpd (line 288)",
+   "evidence": "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java:841"
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java",
+   "issues": [
+    67
+   ],
+   "role": "test to change: both tinyhttpd POM dependencies pinned to runtime scope",
+   "evidence": "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java:126"
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+   "issues": [
+    67
+   ],
+   "role": "test: TinyHttpd misplacement check must still fail for other modules",
+   "evidence": "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java:489"
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/docs/ApiMarkersDocsTest.java",
+   "issues": [
+    67
+   ],
+   "role": "test to change: pins the \"TLS is post-v1\" wording",
+   "evidence": "src/test/java/com/snoworca/naruserve/docs/ApiMarkersDocsTest.java:189"
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/docs/WaveFiveDocsTest.java",
+   "issues": [
+    67,
+    68
+   ],
+   "role": "test to change: pins the TLS listener line (#67); its 1 GiB pins are for jsonLimit and must stay green (#68)",
+   "evidence": "src/test/java/com/snoworca/naruserve/docs/WaveFiveDocsTest.java:449"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/spi/HttpAdapterSpiTest.java",
+   "issues": [
+    67
+   ],
+   "role": "snapshot test: exact list of SPI additions",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/spi/HttpAdapterSpiTest.java:451"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/AppLifecycleApiTest.java",
+   "issues": [
+    67
+   ],
+   "role": "snapshot test: exact ServerHandle members; do not add one",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/AppLifecycleApiTest.java:197"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java",
+   "issues": [
+    67
+   ],
+   "role": "test: custom ServerHandle must keep http:// from the default url()",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java:367"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java",
+   "issues": [
+    67
+   ],
+   "role": "test: start-line text; add https cases",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java:293"
+  },
+  {
+   "path": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/TestCertificates.java",
+   "issues": [
+    67
+   ],
+   "role": "test helper: existing certificate fixtures, in the proxy test source set only",
+   "evidence": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/TestCertificates.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/JsonBodyReader.java",
+   "issues": [
+    68
+   ],
+   "role": "keep: MAX_LIMIT is the shared 1 GiB constant for JSON, form and raw",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/JsonBodyReader.java:26"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java",
+   "issues": [
+    68
+   ],
+   "role": "change: byteLimit() is shared by four settings; give raw its own maximum",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java:89"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+   "issues": [
+    68,
+    73
+   ],
+   "role": "change: bodyStream(maxBytes) range; rawStream is where throttle and progress wrap the raw body only",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java:276"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DeclaredLength.java",
+   "issues": [
+    68
+   ],
+   "role": "read: Content-Length parsed as long with an overflow guard",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DeclaredLength.java:62"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/RestApp.java",
+   "issues": [
+    68
+   ],
+   "role": "change: rawBodyLimit javadoc range",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/RestApp.java:197"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+   "issues": [
+    68,
+    73
+   ],
+   "role": "change: raw body javadoc and any new #73 request option",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java:173"
+  },
+  {
+   "path": "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/Proxy.java",
+   "issues": [
+    68
+   ],
+   "role": "change if approved: own MAX_BODY_LIMIT constant, separate from core",
+   "evidence": "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/Proxy.java:54"
+  },
+  {
+   "path": "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/RequestBodyCopier.java",
+   "issues": [
+    68
+   ],
+   "role": "read: copy loop uses long lengths",
+   "evidence": "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/RequestBodyCopier.java:50"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/RawBodyLimitTest.java",
+   "issues": [
+    68
+   ],
+   "role": "test to change: pins 1..1073741824",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/RawBodyLimitTest.java:165"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java",
+   "issues": [
+    68
+   ],
+   "role": "test to change: pins the same range",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java:246"
+  },
+  {
+   "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawRequestDocsKotlinTest.kt",
+   "issues": [
+    68,
+    73
+   ],
+   "role": "test to change: pins the range text in both languages",
+   "evidence": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawRequestDocsKotlinTest.kt:132"
+  },
+  {
+   "path": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyOptionsTest.java",
+   "issues": [
+    68
+   ],
+   "role": "test to change if the proxy bound moves",
+   "evidence": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyOptionsTest.java:1"
+  },
+  {
+   "path": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java",
+   "issues": [
+    68
+   ],
+   "role": "test: existing large proxied body test",
+   "evidence": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java:1"
+  },
+  {
+   "path": "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyDocsKotlinTest.kt",
+   "issues": [
+    68
+   ],
+   "role": "test to change if the proxy bound moves; 1558 lines, already over 1500",
+   "evidence": "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyDocsKotlinTest.kt:1"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "issues": [
+    69,
+    72
+   ],
+   "role": "change: Range and conditional evaluation, tied to ResourceResolver and a path",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:56"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResourceResolver.java",
+   "issues": [
+    69
+   ],
+   "role": "read: open(path) has no offset; symlink and re-check rules stay file-only",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResourceResolver.java:120"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/ResourceResolver.java",
+   "issues": [
+    69
+   ],
+   "role": "read: not reusable as the public source (no offset; a test pins that nothing accepts it)",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/ResourceResolver.java:15"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "issues": [
+    69,
+    73
+   ],
+   "role": "change: public source method, sendBody skip, startBody ownership, runTransfer loop. 1185 lines",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java:635"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+   "issues": [
+    69,
+    72,
+    73
+   ],
+   "role": "change: new default methods throwing UnsupportedOperationException, as file() does",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java:193"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/StaticHandler.java",
+   "issues": [
+    69,
+    72
+   ],
+   "role": "read: static mounts reach the same responder and reject PUT and DELETE before it",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/StaticHandler.java:86"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/FileResponseTest.java",
+   "issues": [
+    69
+   ],
+   "role": "test: res.file regression",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/FileResponseTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/StaticRangeTest.java",
+   "issues": [
+    69
+   ],
+   "role": "test: Range regression",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/StaticRangeTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/StaticConditionalTest.java",
+   "issues": [
+    69,
+    72
+   ],
+   "role": "test: conditional regression; add 412 cases",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/StaticConditionalTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/StaticReplaceRaceTest.java",
+   "issues": [
+    69
+   ],
+   "role": "test: stat, open, stat retry must stay for File",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/StaticReplaceRaceTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+   "issues": [
+    69,
+    72,
+    73
+   ],
+   "role": "snapshot test: exact Response (line 147) and Request (line 97) member sets",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java:147"
+  },
+  {
+   "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawResponseDocsKotlinTest.kt",
+   "issues": [
+    69,
+    73
+   ],
+   "role": "test: Kotlin docs for response bodies",
+   "evidence": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawResponseDocsKotlinTest.kt:1"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java",
+   "issues": [
+    70
+   ],
+   "role": "change: MAX_SIZE 4 GiB shared by maxFileSize and maxRequestSize",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java:20"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/MultipartOptions.java",
+   "issues": [
+    70
+   ],
+   "role": "change: javadoc ranges",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/MultipartOptions.java:14"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartParser.java",
+   "issues": [
+    70
+   ],
+   "role": "read: counters are long; cleanup in finally",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartParser.java:119"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java",
+   "issues": [
+    70
+   ],
+   "role": "read: long size; write failure becomes 500 upload spool failed",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java:41"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolRegistry.java",
+   "issues": [
+    70
+   ],
+   "role": "read: temp file creation and deletion",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolRegistry.java:31"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultUploadFile.java",
+   "issues": [
+    70
+   ],
+   "role": "decide: save() copies and can leave a partial destination",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultUploadFile.java:113"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/MultipartApiTest.java",
+   "issues": [
+    70
+   ],
+   "role": "test to change: pins 4294967296",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/MultipartApiTest.java:75"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/MultipartSpoolingTest.java",
+   "issues": [
+    70
+   ],
+   "role": "test: spooling",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/MultipartSpoolingTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/SpoolCleanupTest.java",
+   "issues": [
+    70
+   ],
+   "role": "test: cleanup; add a disk-full case",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/SpoolCleanupTest.java:1"
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/docs/WaveSixDocsTest.java",
+   "issues": [
+    70
+   ],
+   "role": "test to change: pins the 4 GiB text",
+   "evidence": "src/test/java/com/snoworca/naruserve/docs/WaveSixDocsTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ApiKeyCredentials.java",
+   "issues": [
+    71
+   ],
+   "role": "change: expose key verification that also returns or checks the owner username",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ApiKeyCredentials.java:122"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/TransportCredentials.java",
+   "issues": [
+    71
+   ],
+   "role": "read: ignores a Basic header today, so the cookie wins",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/TransportCredentials.java:61"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/Origins.java",
+   "issues": [
+    71
+   ],
+   "role": "read: passes() is false when Origin and Referer are both absent",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/Origins.java:89"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/Base64Url.java",
+   "issues": [
+    71
+   ],
+   "role": "read: decodes unpadded base64url only",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/Base64Url.java:48"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/CredentialTransportTest.java",
+   "issues": [
+    71
+   ],
+   "role": "test: transport rules",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/CredentialTransportTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/Wave7CsrfTest.java",
+   "issues": [
+    71
+   ],
+   "role": "test: CSRF",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/Wave7CsrfTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/Wave9KeyAuthTest.java",
+   "issues": [
+    71
+   ],
+   "role": "test: key procedure and challenge",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/Wave9KeyAuthTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/Wave10KeyWebSocketTest.java",
+   "issues": [
+    71
+   ],
+   "role": "test: WebSocket opened with a key",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/Wave10KeyWebSocketTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/AuthArchitectureTest.java",
+   "issues": [
+    71
+   ],
+   "role": "test: auth may not reference core internal packages; internal types stay out of public signatures",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/AuthArchitectureTest.java:202"
+  },
+  {
+   "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/AuthCoreKotlinTest.kt",
+   "issues": [
+    71
+   ],
+   "role": "test: Kotlin auth usage",
+   "evidence": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/AuthCoreKotlinTest.kt:1"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/common/HttpHeaderValues.java",
+   "issues": [
+    72
+   ],
+   "role": "read: commaSeparated joins repeated header lines",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/common/HttpHeaderValues.java:42"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ShutdownParticipants.java",
+   "issues": [
+    73
+   ],
+   "role": "use: BEFORE_WAIT is the hook to end throttled waits at shutdown",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ShutdownParticipants.java:22"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/HttpExecution.java",
+   "issues": [
+    73
+   ],
+   "role": "read: cancel() aborts the response after the grace period",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/HttpExecution.java:39"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/ResponseOnAbortTest.java",
+   "issues": [
+    73
+   ],
+   "role": "test: abort behaviour",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/ResponseOnAbortTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/ShutdownSequenceTest.java",
+   "issues": [
+    73
+   ],
+   "role": "test: shutdown order",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/ShutdownSequenceTest.java:1"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/CallbackInventoryTest.java",
+   "issues": [
+    73
+   ],
+   "role": "inventory test: a new callback interface must be listed",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/CallbackInventoryTest.java:110"
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java",
+   "issues": [
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73
+   ],
+   "role": "test: compiles docs/api Java blocks; needs a skip entry or a new test dependency for TinyHttpd types",
+   "evidence": "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java:72"
+  },
+  {
+   "path": "docs/api/defaults.md",
+   "issues": [
+    67,
+    68,
+    70
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/defaults.md:1"
+  },
+  {
+   "path": "docs/api/en/defaults.md",
+   "issues": [
+    67,
+    68,
+    70
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/en/defaults.md:1"
+  },
+  {
+   "path": "docs/api/auth.md",
+   "issues": [
+    67,
+    71
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/auth.md:1"
+  },
+  {
+   "path": "docs/api/en/auth.md",
+   "issues": [
+    67,
+    71
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/en/auth.md:1"
+  },
+  {
+   "path": "docs/api/lifecycle.md",
+   "issues": [
+    67
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/lifecycle.md:1"
+  },
+  {
+   "path": "docs/api/en/lifecycle.md",
+   "issues": [
+    67
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/en/lifecycle.md:1"
+  },
+  {
+   "path": "docs/api/app.md",
+   "issues": [
+    68
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/app.md:1"
+  },
+  {
+   "path": "docs/api/en/app.md",
+   "issues": [
+    68
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/en/app.md:1"
+  },
+  {
+   "path": "docs/api/request.md",
+   "issues": [
+    68,
+    72,
+    73
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/request.md:1"
+  },
+  {
+   "path": "docs/api/en/request.md",
+   "issues": [
+    68,
+    72,
+    73
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/en/request.md:1"
+  },
+  {
+   "path": "docs/api/proxy.md",
+   "issues": [
+    68
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/proxy.md:1"
+  },
+  {
+   "path": "docs/api/en/proxy.md",
+   "issues": [
+    68
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/en/proxy.md:1"
+  },
+  {
+   "path": "docs/api/response.md",
+   "issues": [
+    69,
+    72,
+    73
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/response.md:1"
+  },
+  {
+   "path": "docs/api/en/response.md",
+   "issues": [
+    69,
+    72,
+    73
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/en/response.md:1"
+  },
+  {
+   "path": "docs/api/static.md",
+   "issues": [
+    69,
+    72
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/static.md:1"
+  },
+  {
+   "path": "docs/api/en/static.md",
+   "issues": [
+    69,
+    72
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/en/static.md:1"
+  },
+  {
+   "path": "docs/api/multipart.md",
+   "issues": [
+    70
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/multipart.md:1"
+  },
+  {
+   "path": "docs/api/en/multipart.md",
+   "issues": [
+    70
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/en/multipart.md:1"
+  },
+  {
+   "path": "docs/api/express-migration.md",
+   "issues": [
+    67,
+    69,
+    71,
+    72,
+    73
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/express-migration.md:1"
+  },
+  {
+   "path": "docs/api/en/express-migration.md",
+   "issues": [
+    67,
+    69,
+    71,
+    72,
+    73
+   ],
+   "role": "docs: update Korean and English together",
+   "evidence": "docs/api/en/express-migration.md:1"
+  },
+  {
+   "path": "README.md",
+   "issues": [
+    67
+   ],
+   "role": "docs: module table; TLS users must declare naruserve-tinyhttpd",
+   "evidence": "README.md:83"
+  },
+  {
+   "path": "README.ko.md",
+   "issues": [
+    67
+   ],
+   "role": "docs: Korean counterpart",
+   "evidence": "README.ko.md:1"
+  }
+ ],
+ "modules": [
+  "NaruServe-api",
+  "NaruServe-tinyhttpd",
+  "NaruServe-proxy",
+  "NaruServe (classpath only)",
+  "NaruServe-servlet (behaviour check only)",
+  "root build and docs tests"
+ ],
+ "external_paths": [],
+ "traps": [
+  {
+   "issue": 67,
+   "text": "Build premise: the default build is an includeBuild of the sibling TinyHttpd checkout; Maven 3.1.1 is used only with -PtinyHttpdFromMaven=true. The checkout HEAD is de5c7ff; tag v3.1.1 is e73cd5d. git diff v3.1.1 HEAD touches only README and docs, so the engine source is identical.",
+   "evidence": "settings.gradle:55"
+  },
+  {
+   "issue": 67,
+   "text": "Making tinyhttpd-core api breaks checkDependencyRules: NaruServe (implementation on the adapter) and the proxy tests then get it on a compile classpath. The rule, CON-BUILD-009, BuildLayoutTest and PublishedPomTest must change together.",
+   "evidence": "build.gradle:540"
+  },
+  {
+   "issue": 67,
+   "text": "Two existing tests and FR-ENGINE-011 AC-1/AC-5 forbid exactly what #67 asks for. Update the SRS first, narrowing the exception to TlsConfig instead of deleting the checks.",
+   "evidence": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/AdapterSurfaceTest.java:493"
+  },
+  {
+   "issue": 67,
+   "text": "naruserve publishes naruserve-tinyhttpd in runtime scope, so an app on naruserve alone cannot compile new TinyHttpdAdapter(tls). It must also declare naruserve-tinyhttpd and use RestApp.builder().",
+   "evidence": "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java:152"
+  },
+  {
+   "issue": 67,
+   "text": "Neither the root docs test classpath nor the NaruServe-api tests include TinyHttpd types, so the Java and Kotlin TLS examples need a skip entry or a compile test in NaruServe-tinyhttpd.",
+   "evidence": "build.gradle:641"
+  },
+  {
+   "issue": 67,
+   "text": "Do not add an abstract method to HttpAdapter or a member to ServerHandle: more than ten test adapters implement the SPI, and snapshot tests pin both. A default SPI method plus an url() override in the DefaultRestApp handle avoids both, but the SPI snapshot list still needs the new entry.",
+   "evidence": "NaruServe-api/src/test/java/com/snoworca/naruserve/spi/HttpAdapterSpiTest.java:451"
+  },
+  {
+   "issue": 67,
+   "text": "DefaultRestApp.java has 1484 lines, 16 below the project limit of 1500. #67, #68 and #73 all want to edit it.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java:687"
+  },
+  {
+   "issue": 67,
+   "text": "TLS handshakes run on the worker thread, up to 10 s by default, so stalled clients occupy maxWorkers slots.",
+   "evidence": "/Users/beom/work/git/TinyHttpd/core/src/main/java/com/snoworca/tinyhttpd/server/Connection.java:126"
+  },
+  {
+   "issue": 67,
+   "text": "WSS and SSE need no engine change by reading: streams come from the wrapped SSLSocket before any request. No TinyHttpd test combining WebSocket and TLS was found, so NaruServe needs real-socket WSS and SSE tests.",
+   "evidence": "/Users/beom/work/git/TinyHttpd/core/src/main/java/com/snoworca/tinyhttpd/server/Connection.java:131"
+  },
+  {
+   "issue": 68,
+   "text": "byteLimit() and MAX_LIMIT are shared by jsonLimit, formLimit, rawBodyLimit and bodyStream(maxBytes). Raising the constant would also raise the in-memory JSON and form limits, which the issue forbids.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java:90"
+  },
+  {
+   "issue": 68,
+   "text": "No int overflow found on the raw path: LimitedInputStream, DeclaredLength, the engine framings and the proxy copy use long. The engine rejects a Content-Length longer than 18 digits, so a new maximum must stay below 10^18.",
+   "evidence": "/Users/beom/work/git/TinyHttpd/core/src/main/java/com/snoworca/tinyhttpd/server/RequestParser.java:248"
+  },
+  {
+   "issue": 68,
+   "text": "The engine body limit defaults to -1 (none) and the adapter leaves it so; the core is the only limit. After a 413 the engine drains at most 64 KiB and then closes, so a client still sending a huge body may see a reset instead of the 413.",
+   "evidence": "/Users/beom/work/git/TinyHttpd/core/src/main/java/com/snoworca/tinyhttpd/TinyHttpd.java:270"
+  },
+  {
+   "issue": 68,
+   "text": "Proxy has its own 1 GiB constant. If only core is raised, a mount without bodyLimit inherits the larger rawBodyLimit while bodyLimit(n) still refuses the same value.",
+   "evidence": "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/Proxy.java:54"
+  },
+  {
+   "issue": 68,
+   "text": "The Servlet adapter passes the container stream through; any container body limit or idle timeout is outside NaruServe.",
+   "evidence": "NaruServe-servlet/src/main/java/com/snoworca/naruserve/servlet/ServletExchange.java:199"
+  },
+  {
+   "issue": 69,
+   "text": "Double close: sendBody and startBody close the input on failure and rethrow, then FileResponder.respond closes it again. Harmless for FileInputStream, but it breaks \"closed exactly once\" for a custom source.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:117"
+  },
+  {
+   "issue": 69,
+   "text": "The skip happens in DefaultResponse.sendBody with in.skip then read. A source that can open at an offset must be opened there and passed with skip 0, or the prefix is read.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java:637"
+  },
+  {
+   "issue": 69,
+   "text": "HEAD with status 200 opens the body and then closes it unread; 304 and 416 never open it. The SRS must say who closes a source that already holds a descriptor in those cases.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:95"
+  },
+  {
+   "issue": 69,
+   "text": "respond() catches IOException and RuntimeException only, so an Error between open and hand-over leaks the stream.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:115"
+  },
+  {
+   "issue": 69,
+   "text": "The File path re-stats after open and retries once if the file changed. A generic source has no such check; keep it file-only and do not weaken it in the refactor.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:97"
+  },
+  {
+   "issue": 69,
+   "text": "The ETag goes straight into a header and into comparisons. An app-supplied tag needs a defined format check, and a weak tag must not satisfy If-Range.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:234"
+  },
+  {
+   "issue": 70,
+   "text": "No int overflow found: part count, spool size and limits are long. The change is mostly MAX_SIZE, its tests and docs.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartParser.java:132"
+  },
+  {
+   "issue": 70,
+   "text": "maxRequestSize must exceed maxFileSize by the multipart overhead; equal maxima mean a file of exactly the maximum size can never be uploaded.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartParser.java:73"
+  },
+  {
+   "issue": 70,
+   "text": "A full disk while spooling gives 500 and the temp file is deleted in finally. UploadFile.save() copies, so it needs twice the space, and on failure leaves a partial destination; the temp file lives until request cleanup.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultUploadFile.java:113"
+  },
+  {
+   "issue": 70,
+   "text": "The default tempDirectory is java.io.tmpdir, which may be a small or memory-backed filesystem; large uploads need documentation to set it.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java:31"
+  },
+  {
+   "issue": 71,
+   "text": "WebDAV blocker: DefaultRequest.method() throws IllegalStateException for PROPFIND, MKCOL, MOVE and similar tokens, and Auth.handle calls it in isCredentialEndpoint before reading credentials. By reading, these requests fail as 500 behind app.use(auth). Not run. Auth must use methodToken().",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2455"
+  },
+  {
+   "issue": 71,
+   "text": "CSRF is skipped for any credential with an API key id. Browsers resend Basic automatically, so Basic must not inherit that exemption. The check also lists only POST, PUT, PATCH and DELETE, which misses WebDAV write methods.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2209"
+  },
+  {
+   "issue": 71,
+   "text": "Origins.passes() refuses a request with neither Origin nor Referer. Reusing it unchanged would block ordinary WebDAV clients; Basic needs \"reject only when a foreign Origin or Referer is present\".",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/Origins.java:89"
+  },
+  {
+   "issue": 71,
+   "text": "In COOKIE and BOTH mode a Basic header plus naru_at is silently authenticated by the cookie today, while ApiKey plus cookie is 400. The Basic rule must be chosen explicitly, also in anonymousEntryCredentials and attachOptional.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/TransportCredentials.java:67"
+  },
+  {
+   "issue": 71,
+   "text": "Credential carries no username, and statelessAccess skips loading the user. Compare the normalized username inside the key procedure, after the secret matched, with the same invalid_api_key answer and failure count.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ApiKeyCredentials.java:156"
+  },
+  {
+   "issue": 71,
+   "text": "java.util.Base64 is absent on API 21 and Base64Url rejects the standard alphabet and padding. Basic needs its own small decoder.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/Base64Url.java:48"
+  },
+  {
+   "issue": 71,
+   "text": "Every 401 gets one fixed challenge from challenge(req,...). Basic must be added only for configured paths, using the same canonical path matching as access checks, or browsers show a password prompt elsewhere.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2623"
+  },
+  {
+   "issue": 71,
+   "text": "Key verification per request is one store lookup, one SHA-256 and a cached owner read; no password hash. Failures count per IP, so a client retrying an account password soon gets 429 rather than 401.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ApiKeyCredentials.java:135"
+  },
+  {
+   "issue": 71,
+   "text": "Auth.java has 4968 lines, over three times the limit. Put the path rules, decoder, resolver and cross-origin rule in new classes (a CredentialResolver wrapping the current one at line 386); keep only the Builder method and thin calls in Auth.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:386"
+  },
+  {
+   "issue": 72,
+   "text": "Conditionals run only for GET and HEAD, and FR-STATIC-009 AC-2 fixes that. If-Match for app PUT and DELETE handlers must therefore be a separate helper, not a side effect of res.file.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:74"
+  },
+  {
+   "issue": 72,
+   "text": "noneMatch() uses weak comparison and splits on every comma, including commas inside a quoted tag. If-Match needs strong comparison and a quote-aware parser; share that parser with #69.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:161"
+  },
+  {
+   "issue": 72,
+   "text": "Evaluation order must become If-Match, else If-Unmodified-Since, then If-None-Match, else If-Modified-Since, then Range. A 412 must be decided before open() so nothing is read.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:78"
+  },
+  {
+   "issue": 72,
+   "text": "Last-Modified has whole seconds while the ETag uses milliseconds; If-Unmodified-Since must compare truncated seconds like the existing checks.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:72"
+  },
+  {
+   "issue": 72,
+   "text": "A helper only checks state at call time; it cannot make check-then-write atomic. The docs must tell apps to hold their own lock.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:99"
+  },
+  {
+   "issue": 73,
+   "text": "abort() changes state without notifying anyone, and the copy loop only checks state after a read. A throttled wait needs its own wake-up on abort; Thread.sleep would run to the end.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java:858"
+  },
+  {
+   "issue": 73,
+   "text": "Shutdown does not end the wait at once: the engine waits the whole grace period and only then closes sockets and interrupts workers. An immediate end needs a BEFORE_WAIT participant, and the SRS must say whether shutdown aborts throttled transfers or lets them use the grace.",
+   "evidence": "/Users/beom/work/git/TinyHttpd/core/src/main/java/com/snoworca/tinyhttpd/server/HttpServer.java:472"
+  },
+  {
+   "issue": 73,
+   "text": "Interrupts are not enough: the copy may run on an app thread when the response is sent after the handler returned, and the engine interrupts only its own workers.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java:715"
+  },
+  {
+   "issue": 73,
+   "text": "writeTimeout covers one socket write, and minBodyRate counts only time blocked in a socket read. Waiting between calls in core trips neither, so 3.1.1 suffices. Never wait inside out.write or while holding the exchange monitor.",
+   "evidence": "/Users/beom/work/git/TinyHttpd/core/src/main/java/com/snoworca/tinyhttpd/server/Connection.java:313"
+  },
+  {
+   "issue": 73,
+   "text": "A client that disconnects during a wait is noticed only at the next read or write, so long waits must be split into short slices.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/HttpExchange.java:109"
+  },
+  {
+   "issue": 73,
+   "text": "bytesWritten counts bytes handed to the engine, which buffers 8 KiB, not bytes the client received. Progress must be documented that way; low rates need chunks smaller than 8192.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java:758"
+  },
+  {
+   "issue": 73,
+   "text": "Each throttled transfer holds a worker for its whole duration; above 75% busy workers the engine shortens keep-alive idle timeouts.",
+   "evidence": "/Users/beom/work/git/TinyHttpd/core/src/main/java/com/snoworca/tinyhttpd/server/HttpServer.java:396"
+  },
+  {
+   "issue": 73,
+   "text": "Throttle and progress must run outside the DefaultResponse and rawLock monitors, and callback exceptions must be caught in the loop: runTransfer turns any RuntimeException into an abort.",
+   "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java:769"
+  }
+ ],
+ "shared_files": [
+  {
+   "path": "NaruServe-tinyhttpd/src/main/java/com/snoworca/naruserve/tinyhttpd/TinyHttpdExchange.java",
+   "issues": [
+    67,
+    73
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+   "issues": [
+    67,
+    68,
+    73
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+   "issues": [
+    67,
+    71
+   ]
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/docs/WaveFiveDocsTest.java",
+   "issues": [
+    67,
+    68
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+   "issues": [
+    68,
+    73
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+   "issues": [
+    68,
+    73
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawRequestDocsKotlinTest.kt",
+   "issues": [
+    68,
+    73
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "issues": [
+    69,
+    72
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+   "issues": [
+    69,
+    73
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+   "issues": [
+    69,
+    72,
+    73
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/StaticHandler.java",
+   "issues": [
+    69,
+    72
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/StaticConditionalTest.java",
+   "issues": [
+    69,
+    72
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+   "issues": [
+    69,
+    72,
+    73
+   ]
+  },
+  {
+   "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawResponseDocsKotlinTest.kt",
+   "issues": [
+    69,
+    73
+   ]
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java",
+   "issues": [
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73
+   ]
+  },
+  {
+   "path": "docs/api/defaults.md",
+   "issues": [
+    67,
+    68,
+    70
+   ]
+  },
+  {
+   "path": "docs/api/en/defaults.md",
+   "issues": [
+    67,
+    68,
+    70
+   ]
+  },
+  {
+   "path": "docs/api/auth.md",
+   "issues": [
+    67,
+    71
+   ]
+  },
+  {
+   "path": "docs/api/en/auth.md",
+   "issues": [
+    67,
+    71
+   ]
+  },
+  {
+   "path": "docs/api/request.md",
+   "issues": [
+    68,
+    72,
+    73
+   ]
+  },
+  {
+   "path": "docs/api/en/request.md",
+   "issues": [
+    68,
+    72,
+    73
+   ]
+  },
+  {
+   "path": "docs/api/response.md",
+   "issues": [
+    69,
+    72,
+    73
+   ]
+  },
+  {
+   "path": "docs/api/en/response.md",
+   "issues": [
+    69,
+    72,
+    73
+   ]
+  },
+  {
+   "path": "docs/api/static.md",
+   "issues": [
+    69,
+    72
+   ]
+  },
+  {
+   "path": "docs/api/en/static.md",
+   "issues": [
+    69,
+    72
+   ]
+  },
+  {
+   "path": "docs/api/express-migration.md",
+   "issues": [
+    67,
+    69,
+    71,
+    72,
+    73
+   ]
+  },
+  {
+   "path": "docs/api/en/express-migration.md",
+   "issues": [
+    67,
+    69,
+    71,
+    72,
+    73
+   ]
+  }
+ ],
+ "tinyhttpd_3_1_1_sufficient": {
+  "67": true,
+  "68": true,
+  "69": true,
+  "70": true,
+  "71": true,
+  "72": true,
+  "73": true
+ }
+}

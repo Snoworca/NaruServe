@@ -78,9 +78,6 @@ This update changes the public API: typed attribute reads use `attributeAs`; `at
 - `res.render`: excluded from v1 because the specification has no template engine; `res.html(...)` sends HTML.
 - Low-end Android tuning of `maxSseStreams`, `maxUpgradedConnections` and `sendQueueSize` (D-347): post-v1 because
   Android device verification is outside the v1 scope, so it is not a manual release check.
-- TLS/WSS on the TinyHttpd adapter: post-v1 because no sub-issue of epic #20 covers it, and because `object.md`
-  §14.3 and §20.3 require separate API 21 TLS provider and certificate testing, which v1 does not run since Android
-  device verification is outside the v1 scope; run behind a TLS-terminating reverse proxy with `app.trustProxy(true)`.
 - Kotlin `suspend` handlers: post-v1 because a non-blocking coroutine adapter needs its own design and v1 handlers are
   synchronous.
 - A `jakarta.servlet` module: post-v1 because v1 ships only the `javax.servlet` 3.1 adapter.

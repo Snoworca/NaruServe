@@ -1,0 +1,155 @@
+{
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-11",
+ "wave": "wave-11",
+ "status": "complete",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-11",
+ "base_sha": "188f0106a5bbdf3d90d2956ef1e4841518fada9f",
+ "head_sha": "ab2caed875ac9cd71313a908ef28e9c75e0ae234",
+ "commits": [
+  {
+   "sha": "e6e61c08272fe12cc6ee3adbbfcdb934e9d05d8c",
+   "subject": "test(auth): Basic beside Bearer, API-key and cookie credentials in every mode",
+   "req": "SEC-FLOW-016",
+   "kind": "test"
+  },
+  {
+   "sha": "4aa1ec3d02af5c92bdcd493fdb6d820b504f4506",
+   "subject": "test(auth): ask for routed paths only outside the Basic prefix",
+   "req": "SEC-FLOW-016",
+   "kind": "test"
+  },
+  {
+   "sha": "5ff0ee8459ab93817a3f15150486f82e2ae757ec",
+   "subject": "feat(auth): refuse Basic beside a naru_at cookie that the transport reads",
+   "req": "SEC-FLOW-016",
+   "kind": "implementation"
+  },
+  {
+   "sha": "7f73fcd278a58462d0dd6d0c55923905aba2c7d2",
+   "subject": "test(auth): one app serves cookie pages and a Basic path, uploads over TLS included",
+   "req": "FR-FLOW-010",
+   "kind": "test"
+  },
+  {
+   "sha": "3e43e82cd8091be8c7b60f96ed3d63ce8c913243",
+   "subject": "test(auth): the transport WARN and the auth pages name the adapter's own TLS",
+   "req": "OPS-AUTH-034",
+   "kind": "test"
+  },
+  {
+   "sha": "d2ded29b79ec4cf3eb7c18e59db8c8e6185ff93e",
+   "subject": "test(docs): expect the PROD TLS example among the appended examples",
+   "req": "OPS-AUTH-034",
+   "kind": "test"
+  },
+  {
+   "sha": "8b01ed5beff4c0afc3890844994b015ed4b6e7fa",
+   "subject": "feat(auth): name the adapter's own TLS as a way out of insecure_transport",
+   "req": "OPS-AUTH-034",
+   "kind": "implementation"
+  },
+  {
+   "sha": "391f301f2f9857dcffec79595111c2858a8ae2be",
+   "subject": "test(auth): Basic on named paths from Kotlin and in both auth pages",
+   "req": "OPS-AUTH-035",
+   "kind": "test"
+  },
+  {
+   "sha": "ff86bdb8996d5fd77679db394b6ea6da30c0394a",
+   "subject": "test(docs): expect Basic on named paths inside the API key section",
+   "req": "OPS-AUTH-035",
+   "kind": "test"
+  },
+  {
+   "sha": "93b34352c3ffec73ce2aab7313b9b28063b41f81",
+   "subject": "docs(auth): describe Basic on named paths and the CSRF rule of every unsafe method",
+   "req": "OPS-AUTH-035",
+   "kind": "implementation"
+  },
+  {
+   "sha": "ab2caed875ac9cd71313a908ef28e9c75e0ae234",
+   "subject": "refactor(auth): wrap the transport WARN and tighten the key pattern of the docs test",
+   "req": "OPS-AUTH-034",
+   "kind": "review"
+  }
+ ],
+ "requirements": {
+  "landed": [
+   "SEC-FLOW-016",
+   "FR-FLOW-010",
+   "OPS-AUTH-034",
+   "OPS-AUTH-035"
+  ],
+  "failed": null,
+  "held": []
+ },
+ "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-11/.kiwi/deferred-srs-mutations.jsonl",
+ "reports": [
+  "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-11/.kiwi/sessions/2026-12-27.NaruServe.large-file-server-wave-11/lanes/w11s4l1/reports/pm-2026-12-28.md"
+ ],
+ "red_evidence": [
+  {
+   "req": "SEC-FLOW-016",
+   "test": "BasicCombinationTest",
+   "red_output": "at e6e61c0: 11 tests, 4 failed: AC2_basicBesideAnAccessCookieIs400 (COOKIE GET, Basic valid, cookie valid: expected 400 but was 200), AC2_severalCredentialsPrecedeTheLimit (expected 400 but was 429), AC2_theRuleEndsAtThePrefix (/dav expected 400 but was 200), AC7_severalCredentialsOnAPublicPath (expected anon but was kim). AC-1, 3, 4, 5, 6 and the Origin half of AC-7 already held; mutants of the product code for AC-4, 6 and 7 turned their tests red."
+  },
+  {
+   "req": "FR-FLOW-010",
+   "test": "CookieAndBasicAppTest",
+   "red_output": "never red on unmutated code: green at its first run, after SEC-FLOW-016 landed; no product change, so there is a test commit only (Test-Only trailer). Mutants of the product code turned each of AC-1 to AC-4 red (no CSRF for cookies, challenge everywhere or nowhere, Basic not read, cookie rule off, adapter not secure)."
+  },
+  {
+   "req": "OPS-AUTH-034",
+   "test": "TlsWayOutTest, AuthTlsAndBasicDocsTest",
+   "red_output": "at 3e43e82: AC1_oneWarnNamesFourWaysOut and the three AC3 page tests failed. The AC-2 tests and AC3_bothPagesQuoteTheWarnAsLogged were green there (behaviour that must not change); mutants (header in the WARN, adapter unnamed) turned both red. The NaruServe-api constant-pool test was not mutated."
+  },
+  {
+   "req": "OPS-AUTH-035",
+   "test": "AuthTlsAndBasicDocsTest, BasicAuthKotlinTest, KotlinDocsMarkersTest",
+   "red_output": "at 391f301: six page tests (AC-1, 2, 3, 4, 5, 7) and two marker tests (auth.md#59 names no block) failed. The AC-6 Kotlin tests ran green at once, since basicAuth landed in an earlier wave; a mutant that keeps only the first prefix made the class fail. AC5_noRealLookingKey was green at once and red with a key put into the page."
+  }
+ ],
+ "review_outcome": {
+  "status": "TASK_DONE",
+  "kept_findings": 0,
+  "detail": "Two rounds by the implementing agent itself, inline, not by an independent reviewer. No functional defect found; three clean-code points fixed in the review commit (overlong line, import order, secret pattern of the docs test). The hunk-anchor coverage check and check_review_round of the skill were not run."
+ },
+ "intentionally_empty": null,
+ "design_refuted": [],
+ "srs_deltas": [],
+ "out_of_lease_paths": [
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ApiKeyCredentials.java",
+   "reason": "Basic is verified here; the 400 beside naru_at must come before its limit and lookup, and shares the check of the key scheme. A leased file could hold it only as a copy."
+  },
+  {
+   "path": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java",
+   "reason": "New class for the statements of both languages. The leased DocsExamplesCompileTest only compiles blocks; it needed no change."
+  }
+ ],
+ "test_sufficiency": {
+  "gaps": 0,
+  "detail": "speckiwi coverage --tests --ids SEC-FLOW-016,FR-FLOW-010,OPS-AUTH-034,OPS-AUTH-035: passed, every criterion cited; every cited test passed in the full build"
+ },
+ "regression": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build --max-workers=2",
+  "tests": 5212,
+  "failures": 0,
+  "skipped": 0,
+  "exit_code": 0,
+  "head_sha": "ab2caed875ac9cd71313a908ef28e9c75e0ae234",
+  "duration": "8m 32s"
+ },
+ "java8": "BasicCombinationTest, TlsWayOutTest, BasicAuthKotlinTest, CookieAndBasicAppTest: 22 tests, 0 failures on Zulu 8, run at 93b3435 before the review commit",
+ "bootstrap": "not-applicable",
+ "notes": [
+  "kiwi-coder, the review and the fixes ran inline instead of as subagents, as the task asked.",
+  "Mutants that survived, judged equivalent: the CSRF exemption of keys in csrfRequired (a key beside naru_at is 400 before it) and the two-header check in ApiKeyCredentials.resolve (TransportCredentials.resolve refuses them too).",
+  "The TLS example is Java only: the Kotlin tests of NaruServe-api cannot compile TinyHttpdAdapter. OPS-ENGINE-003 can link the app page to and from it.",
+  "Basic is a subsection of \"API key authentication\" and its examples stand at the end of the page (Kotlin block 59), because existing docs tests pin the block counts and the parts of every second-level section."
+ ],
+ "host_followups": [
+  "docs/api/defaults.md:134 (and its English page) still says the TinyHttpd adapter opens no TLS listener. It contradicts the auth pages until OPS-ENGINE-003 lands; out of lease, not changed.",
+  "AuthDocsExamplesKotlinTest.kt (about line 466, marker 42, adapted) still uses the reason text \"LAN device server; TLS adapter pending\"."
+ ]
+}

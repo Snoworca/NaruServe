@@ -1,0 +1,67 @@
+{
+  "wave": "wave-13",
+  "round": 5,
+  "verifier": "loop-p-wave-13-r5",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13R5Test.java::REL_HTTP_001_AC9_aShutdownEndsTheWaitsOfTransfersThatBeganTogether",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation (b) in NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ThrottleWaits.java: `synchronized boolean enter(TransferThrottle throttle)` -> `boolean enter(TransferThrottle throttle)`. No existing test turns red: with the change alone the test tasks ran (result XML deleted first, then rewritten) and stayed green: TransferThrottleTest, TransferProgressTest, TransferCoverageTest, SseShutdownTest, TransferApiTest, HttpApiSurfaceTest, HttpApiKotlinTest, ProxyTransferTest (130 tests), and ThrottleSocketTest plus ThrottleServletTest (16 tests, real TinyHttpd and Jetty). These are all test classes that name throttle, TransferThrottle or ThrottleWaits. Test: 8 transfers begin their waits at the same moment on one ThrottleWaits, then end(); red with the change: java.lang.NullPointerException: Cannot invoke TransferThrottle.release() because \"throttle\" is null (thrown by end(), so the running waits are not ended). The same test is green on the unchanged code of 7301989.",
+      "note": "The HashSet is shared by all transfers of the app. Existing tests start at most a few transfers one after the other (ThrottleCases waits for each to be held), so no two threads are in enter at once."
+    },
+    {
+      "id": "LP-2",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13R5Test.java::REL_HTTP_001_AC9_aShutdownEndsTheWaitsAfterManyShortOnes",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation (b) in NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ThrottleWaits.java: `synchronized void leave(TransferThrottle throttle)` -> `void leave(TransferThrottle throttle)`. No existing test turns red: with the change alone the test tasks ran (result XML deleted first, then rewritten) and stayed green: TransferThrottleTest, TransferProgressTest, TransferCoverageTest, SseShutdownTest, TransferApiTest, HttpApiSurfaceTest, HttpApiKotlinTest, ProxyTransferTest (130 tests), and ThrottleSocketTest plus ThrottleServletTest (16 tests, real TinyHttpd and Jetty). These are all test classes that name throttle, TransferThrottle or ThrottleWaits. Test: 8 transfers enter and leave 20000 short waits side by side, then all wait and end() comes, 60 rounds; red with the change: org.junit.runners.model.TestTimedOutException: test timed out after 90000 milliseconds. The same test is green on the unchanged code of 7301989. There it ends well inside the limit.",
+      "note": "Same gap as LP-1, on the other method. Not analysed further which corruption makes the test hang; a stale entry would also make enter return false and so end the limit of a transfer without a shutdown."
+    },
+    {
+      "id": "LP-3",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13R5Test.java::REL_HTTP_001_AC9_aWaitThatBeginsWhileTheShutdownRunsEndsToo",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation (b) in NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ThrottleWaits.java, end(): the line `ended = true;` moved from the start of the synchronized block to directly after it (snapshot first, flag later, outside the lock). No existing test turns red: with the change alone the test tasks ran (result XML deleted first, then rewritten) and stayed green: TransferThrottleTest, TransferProgressTest, TransferCoverageTest, SseShutdownTest, TransferApiTest, HttpApiSurfaceTest, HttpApiKotlinTest, ProxyTransferTest (130 tests), and ThrottleSocketTest plus ThrottleServletTest (16 tests, real TinyHttpd and Jetty). These are all test classes that name throttle, TransferThrottle or ThrottleWaits. Test: a transfer begins its wait at varying moments of the end() call, up to 300000 rounds; red with the change: java.lang.AssertionError: a transfer that waits on after the shutdown expected:<0> but was:<1>. The same test is green on the unchanged code of 7301989.",
+      "note": "A throttle that enters between the snapshot and the flag is neither released nor refused. REL_HTTP_001_AC9_aThrottleMadeDuringTheShutdownDoesNotWait enters only during the release loop, after the flag."
+    },
+    {
+      "id": "LP-4",
+      "cites": "PRD-52",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13R5ProbeTest.java::real",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Print-only measurement, no assertion. Real time, rates 5 to 21, 1000 and 1048576 bytes/s over 5 s: ratio 0.91 to 1.02, lowest 0.9106 at 19. Residual: on the background-timer model of TransferThrottleTest rates 9 to 19 fall below 0.9 (0.63 at 19), because a burst of one byte keeps no credit for a late timer. No criterion names these rates and real time never went below 0.9, so not kept."
+    },
+    {
+      "id": "LP-5",
+      "cites": "PERF-HTTP-001 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW13R5SocketTest.java::PERF_HTTP_001_AC2_everyReadBufferKeepsTheRate",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Six concurrent 5.5 MiB uploads, Content-Length and chunked, read buffers 1, 7, 1460, 8192 bytes and 1 MiB, and skip: ratios 1.009 to 1.018."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-ENGINE-003 AC-5",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW13R5SocketTest.java::FR_ENGINE_003_AC5_aDripFedBodyThatIsSkippedIsCutOffToo",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A drip-fed body that the app skips under a throttle is answered 408."
+    }
+  ],
+  "summary": {
+    "tests_written": 6,
+    "kept": 3,
+    "mutations": "About 115 one-line mutations over TransferThrottle, TransferProgress, TransferMeter, TransferSettings, ThrottleWaits, DefaultResponse, DefaultRequest, DefaultRestApp, Dispatcher, HttpExecution and TinyHttpdBodyStream. Survivors other than LP-1 to LP-3 were judged equivalent or not forbidden by a criterion of this wave: the lateness constants, chunk/await of a finished meter, the unused result of TransferMeter.await, left() in awaitSome (at most half a burst longer at the end), the order in closeBody, ensureOpen after the wait, finish() without the completed check or inside the monitor, meter kept after the copy, meter.abort inside the response monitor, and synchronized on spend, chunk and awaitSome (one transferring thread).",
+    "limits": "Mutations that made a run hang past the 45 s limit (for example a wait that nothing ends) count as caught without a named failing test. The complete NaruServe-api suite does not fit in one foreground command and was not run; mutations ran against the affected classes."
+  }
+}

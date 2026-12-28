@@ -1,0 +1,63 @@
+{
+ "run_id": "2026-12-27.NaruServe.large-file-server",
+ "wave": "wave-5",
+ "wave_number": 5,
+ "stage": 2,
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-5",
+ "lane_index": 2,
+ "worktree": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-5",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-5",
+ "base_sha": "b55c89947ece1e96e846054d5399e81a415bed30",
+ "lane_plan": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/stage-2/lanes.lock.json",
+ "write_set": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/MultipartOptions.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/RestApp.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/JsonApiTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/MultipartApiTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/RawBodyLimitTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java",
+  "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawBodyLimitKotlinTest.kt",
+  "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/Proxy.java",
+  "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyLargeBodyLongRunningTest.java",
+  "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyOptionsTest.java",
+  "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java",
+  "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LargeBodyLongRunningTest.java"
+ ],
+ "requirements": [
+  "IR-APP-010",
+  "FR-HTTP-038",
+  "FR-PROXY-023",
+  "IR-MULTIPART-003"
+ ],
+ "node_title": "Raw body, proxy and multipart maxima of 1 TiB",
+ "done_when": [
+  {
+   "id": "DW-1",
+   "text": "Every live acceptance criterion of IR-APP-010, FR-HTTP-038, FR-PROXY-023, IR-MULTIPART-003 is cited by a test that was red before its implementation commit and is green now."
+  },
+  {
+   "id": "DW-2",
+   "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+  }
+ ],
+ "verification_cmd": "./gradlew -PtinyHttpdFromMaven=true build",
+ "regression_baseline": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json",
+ "queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-5/.kiwi/deferred-srs-mutations.jsonl",
+ "manifest": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-5/.kiwi/lane-manifest.json",
+ "trailers": {
+  "Orch-Run": "2026-12-27.NaruServe.large-file-server",
+  "Orch-Wave": "5",
+  "Orch-Stage": "2",
+  "Orch-Lane": "lane-2026-12-27.NaruServe.large-file-server-wave-5"
+ },
+ "kiwi_pm_args": "--req-filter IR-APP-010,FR-HTTP-038,FR-PROXY-023,IR-MULTIPART-003 --run-id 2026-12-27.NaruServe.large-file-server-wave-5 --session-suffix w5s2l2 --no-final --no-pipeline-emit --commit-lane-work --defer-srs-mutation /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-5/.kiwi/deferred-srs-mutations.jsonl --regression-baseline /Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json --loops 20",
+ "review_args": "--base b55c89947ece1e96e846054d5399e81a415bed30 --head HEAD --req-filter IR-APP-010,FR-HTTP-038,FR-PROXY-023,IR-MULTIPART-003 --no-pipeline-emit --keep-clean-code --loops 20",
+ "prd": "/Users/beom/work/git/NaruServe/docs/prd/2026-12-27.large-file-server.prd.md",
+ "design": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/design/00.design.md",
+ "brief": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/00.worker-brief.md"
+}

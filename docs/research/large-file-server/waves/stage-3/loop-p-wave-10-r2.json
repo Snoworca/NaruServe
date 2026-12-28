@@ -1,0 +1,57 @@
+{
+  "wave": "wave-10",
+  "round": 2,
+  "verifier": "loop-p-wave-10-r2",
+  "head": "01b7389aed381670dc5c0b1d40d87394a33f4234",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "REL-STATIC-001 AC-6",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-10-r2.LpW10R2Test.java::ac6_appDisposition_unhandled, ac6_appDisposition_handled",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: expected null, but was:<inline; filename=\"a.pdf\"> (LpW10R2Test.java:37 for the default 404 page, :44 for the 500 of an onError handler; red on the default JDK and on Java 8)",
+      "note": "The handler sets Content-Disposition: inline; filename=\"a.pdf\" and calls res.file(source, type); open throws. The error answer still carries that Content-Disposition of the failed response. ETag set by the app is dropped on the same path (dropFileHeaders), but dropDisposition only removes a header that res.download set (DefaultResponse.answer/dropDisposition), and FinalHandler does not clear it. The existing AC-6 test covers res.download only. Interpretation: 'of the failed response' is read to include a header the app set on it, as the existing test does for ETag."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-STATIC-012 AC-6",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-10-r2.LpW10R2Test.java::ac6_unreadableFileIsStill412",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Test gap; the unmutated code is correct and this test is green on it. Mutation /private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-10-r2.mut.patch opens the file before the preconditions are evaluated in the FileResourceResolver branch of FileResponder.respond and closes it again on the 412. Full :NaruServe-api:test with the mutation: 3344 tests, the only failures are this verifier's own (LpW10R2Test.java:112 plus the two of LP-1); every committed test is green.",
+      "note": "FR_STATIC_012_AC6_a412OpensNoFile installs a proxy ResourceResolver, so FileResponder.respond takes the else branch that only a ResolverTap wrapper reaches. Production always takes the 'r instanceof FileResourceResolver' branch, where nothing checks that a 412 opens no file. A file with read permission removed separates the two: it answers 412 when nothing is opened and an error when it is."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-STATIC-012 AC-5",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-10-r2.LpW10R2Test.java::ac5_the412CarriesTheTagWeakAndEpoch",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Validators of the 412 equal those of the 200 for files dated -1 ms, before and after the epoch; weak source tag, '*' and If-Range with a weak tag."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-STATIC-012 AC-4",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-10-r2.LpW10R2Test.java::ac4_spaIndexListingAndCachePolicy412",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Directory index, SPA fallback and a mount cache pattern: 412 with the validators and without the file's Cache-Control."
+    },
+    {
+      "id": "LP-5",
+      "cites": "OPS-DX-013 AC-7",
+      "test": "/private/tmp/claude-501/s/175328957255/scratchpad/lp-wave-10-r2.docs-mut.patch (guide mutation; docs tests stay green)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Java BlobSource.open ignoring offset and the SAF example without position(offset), in both languages, leave :test and ContentSourceDocsKotlinTest green. Not kept: AC-7 asks only that the Java blocks compile and AC-5 that the SAF block is shown and skipped; the published examples are correct by inspection and the Kotlin twin is run with a range."
+    }
+  ],
+  "summary": {
+    "tests_written": 5,
+    "kept": 2
+  }
+}

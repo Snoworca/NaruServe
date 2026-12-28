@@ -1,0 +1,23 @@
+{
+  "pass": "tdd-review",
+  "req": "CON-BUILD-023",
+  "kept": [
+    {
+      "axis": "S1",
+      "evidence": "LongRunningTestTaskTest.java:72-125 executes longRunningTest only in modules that hold a probe *LongRunningTest class; the root request (line 116) is a dry run. So a task that selects its classes with filter { includeTestsMatching '*LongRunningTest'; includeTestsMatching '*LongRunningTest$*' } (Gradle default failOnNoMatchingTests=true) passes all 4 tests, yet fails in every module without such a class, so a real `./gradlew longRunningTest` at the root fails (AC-1; also AC-5).",
+      "proof": "Scratch copy of the worktree, that filter registered in configure(naruProjects), test excluding the same patterns: `./gradlew -PtinyHttpdFromMaven=true --offline :test --tests '*LongRunningTestTaskTest*'` = 4 tests, BUILD SUCCESSFUL. Same build, `./gradlew -PtinyHttpdFromMaven=true --offline --continue longRunningTest` = exit 1, all 10 modules FAILED with 'No tests found for given includes: [*LongRunningTest$*, *LongRunningTest](filter.includeTestsMatching)'. With include '**/*LongRunningTest.class', '**/*LongRunningTest$*.class' the root run is BUILD SUCCESSFUL.",
+      "suggestion": "In con_BUILD_023_AC3_aFailingLongRunningTestFailsTheTask add \":\" + LOGCAT + \":longRunningTest\" to the runner arguments (logcat has no probe class there; --continue is already set) and assert its outcome is NO_SOURCE or SUCCESS. Accept both: Gradle can report SUCCESS instead of NO_SOURCE when an earlier case left outputs of the task. Tried in the scratch copy: passes with the include patterns, fails at the new assertion with the filter version."
+    }
+  ],
+  "dropped": [
+    "S2 stale XML results between methods making ranClasses order dependent: not real; failing probe run, then removed and another probe run, left only the current classes in test-results/longRunningTest and test-results/test.",
+    "S2 isolation from BuildChecksTest: both classes run together in one :test (47 + 4 tests) pass; each @BeforeClass recreates the copy and @AfterClass deletes it.",
+    "S2 real multi-GiB tests in the default build: only slf4j and logcat tasks are executed; other modules appear only in dry runs. A real *LongRunningTest class in slf4j or logcat would run and break the exact-set assertions, but nothing shows a later wave adding one there.",
+    "S2 con_BUILD_023_AC1_everyLongRunningTestSourceIsInAModuleTestSourceSet with later real classes: classes under a module's src/test pass; only misplaced ones fail, as intended.",
+    "S2 accidental match of 'longRunningTest' in build/check dry-run output: not observed; both dry runs pass with the task registered.",
+    "S1 over-broad patterns ('*LongRunningTest*'), missing nested or Kotlin classes, missing exclusion in test, ignoreFailures, check/build dependency: by reading, each is caught by an existing assertion; not run as mutants.",
+    "S1 test exclusion verified by execution only in slf4j and logcat: an implementation excluding in only some modules is possible but not plausible with one registration in configure(naruProjects).",
+    "S1 module-specific test settings (naruserve.apiJar, NARU_TEST_AUTH_SECRET, naruserve.bootstrapJar) not carried to longRunningTest: no AC requires it and no long-running class needs it yet.",
+    "S1 long-running class in extra test srcDirs (gradle/release-tools, examples/java, examples/kotlin) escapes the placement check: contrived location."
+  ]
+}

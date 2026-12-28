@@ -1,0 +1,354 @@
+{
+ "resolved_findings": [
+  "FND-201"
+ ],
+ "findings": [
+  {
+   "id": "FND-301",
+   "axis": "P5",
+   "verdict": "residual",
+   "evidence": {
+    "command": "JUnitCore on REL_HTTP_001_AC6_anAbortWhileTheBodyStreamIsMadeIsNotLost with DefaultRequest.newTransferMeter mutated (transferAborted read before transferMeter is written), 12 busy processes on 10 cores; the same with leastRounds = 4000 as before this commit",
+    "output": "30000 rounds: mutant survived 2 of 20 runs ('1 run 0 failed 8100 ms', '1 run 0 failed 7677 ms'); 4000 rounds: 4 of 22 runs. Idle: caught in 3 of 3 (17, 27, 16 late deliveries). Unmutated code: always green, 0.5 s idle, 6 to 9 s under load, also at nice 19.",
+    "intent_output": "The test cites REL-HTTP-001 AC-6 and should catch the lost abort on every run."
+   },
+   "drop_reason": "",
+   "title": "FND-202 is reduced, not resolved: the abort race test still misses its mutant under load",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+    "line_range": "573-625"
+   },
+   "description": "More rounds do not make the race certain to be met: a caught run under load often has only 1 to 6 hits. Residual, because the miss existed before this commit (more often then) and an idle run catches the mutant, so the commit weakened nothing. Not tried: 40 busy processes (limit of this review). The difference between 2/20 and 4/22 is too small to prove an improvement by itself.",
+   "suggested_fix": "Meet the moment deterministically: a package-private hook between the two accesses in newTransferMeter (or a small hand-over object of meter and abort flag tested in both orders) and one abort from it; keep the random race as an addition.",
+   "is_behavioral": false,
+   "tags": [
+    "FND-202",
+    "flaky-detection",
+    "REL-HTTP-001"
+   ]
+  }
+ ],
+ "clean_code": [
+  {
+   "id": "CC-301",
+   "principle": "Readable conditions: no nested ternary mixed with || and &&",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+    "line_range": "2150-2155"
+   },
+   "description": "csrfRefusal decides a security rule in one expression of two ternaries with !, || and && without parentheses. Early returns (Basic refusal; not required or passed: null; else csrfFailure) say the same and can be reviewed at a glance."
+  },
+  {
+   "id": "CC-302",
+   "principle": "A failed assertion names its subject",
+   "location": {
+    "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TestSupport.java",
+    "line_range": "54-61"
+   },
+   "description": "The magic-number assertion lost the file or class name that BuildLayoutTest.majorVersion and RequestBodyStreamLimitsTest gave it. BuildLayoutTest walks the class files of all modules, so a broken one is reported without saying which. Pass a name to classFileMajorVersion(InputStream)."
+  }
+ ],
+ "coverage_rows": [
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Dispatcher.java",
+   "hunks_total": 3,
+   "anchors": [
+    "-        DefaultResponse res=new DefaultResponse(ex,method==Method.HEAD,codec);",
+    "+    private DefaultResponse wiredResponse(HttpExchange ex, boolean head, DefaultRequest req, String rid, long start) {",
+    "+        DefaultResponse res = wiredResponse(ex, method == Method.HEAD, req, rid, start);"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferMeter.java",
+   "hunks_total": 2,
+   "anchors": [
+    "+    void await(long bytes) {",
+    "-        return !aborted;"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+   "hunks_total": 5,
+   "anchors": [
+    "+        String refusal = csrfRefusal(req, c);",
+    "-    /** SEC-FLOW-006/007: true unless {@code c} is a cookie write whose CSRF token or Origin does not match. */",
+    "+    /** SEC-FLOW-006/007/019: why a write with {@code c} is refused (Basic: Origin; cookie: CSRF, Origin), or null. */",
+    "-    private boolean csrfPasses(Request req, Credential c) {",
+    "+            if (c != null && csrfRefusal(req, c) == null) {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+   "hunks_total": 7,
+   "anchors": [
+    "+import com.snoworca.naruserve.RequestBodyStreamLimitsTest.CountingInput;",
+    "-import com.snoworca.naruserve.spi.HttpExchange;",
+    "InvocationTargetException",
+    "-    private static final class CountingInput extends ByteArrayInputStream {",
+    "+        ex.requestBody = input;",
+    "-                CountingInput input = new CountingInput(body);",
+    "-        dispatch(app, delete, new CountingInput(new byte[0]));"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "+import com.snoworca.naruserve.testing.TestSupport;",
+    "-            assertEquals(name, 52, (b[6] & 0xff) << 8 | b[7] & 0xff);"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "+import com.snoworca.naruserve.testing.MadeUpBytes;",
+    "-                        assertTrue(\"asked for \" + len + \" bytes\", len > 0);"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CrossModuleAuthCompatTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "+import com.snoworca.naruserve.testing.TestSupport;",
+    "-        assertEquals(52, probe[7]); // Java 8 class file"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java",
+   "hunks_total": 6,
+   "anchors": [
+    "+import com.snoworca.naruserve.testing.MadeUpBytes;",
+    "+import com.snoworca.naruserve.testing.TestSupport;",
+    "-import java.io.DataInputStream;",
+    "-    private static final class VirtualBody extends InputStream {",
+    "+        CountingExchange ex = new CountingExchange(new MadeUpBytes(bodyLength), headerPairs);",
+    "-                assertEquals(name, 0xCAFEBABE, data.readInt());"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferCoverageTest.java",
+   "hunks_total": 17,
+   "anchors": [
+    "+import com.snoworca.naruserve.testing.MadeUpBytes;",
+    "+import com.snoworca.naruserve.testing.TestSupport;",
+    "-                TransferCoverageTest.<RuntimeException>raise(failure);",
+    "-    private static <T extends Throwable> void raise(Throwable failure) throws T {",
+    "-            Asked source = new Asked(SIZE, true);",
+    "-            assertEquals(SIZE - 1, source.left);",
+    "-        handle(post(new Asked(0, false), \"Content-Length\", \"0\"), (req, res) -> {",
+    "-        handle(post(new Asked(15000, false), \"Content-Length\", \"15000\"), (req, res) -> {",
+    "-        handle(post(new Asked(50, false), \"Content-Length\", \"100\"), (req, res) -> {",
+    "-        RecordingExchange ex = handle(post(new Asked(SIZE, false), \"Content-Length\", \"\" + SIZE), (req, res) -> {",
+    "-    private static final class Asked extends InputStream {",
+    "-        Asked relayed = new Asked(SIZE, true);",
+    "-        Asked upload = new Asked(SIZE, true);",
+    "-        Asked declared = new Asked(SIZE, true);",
+    "-            handle(post(new Asked(SIZE, false), \"Transfer-Encoding\", \"chunked\"), (req, res) -> {",
+    "-                    .relay(new Asked(FIVE_GIB, false), total));",
+    "-        handle(post(new Asked(FIVE_GIB, false), \"Content-Length\", \"\" + FIVE_GIB), (req, res) -> {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java",
+   "hunks_total": 3,
+   "anchors": [
+    "+import com.snoworca.naruserve.testing.TestSupport;",
+    "-    private static <T extends Throwable> void sneak(Throwable t) throws T {",
+    "+                AppStarter.start(app, 0, a -> TestSupport.<RuntimeException>raise(failure), JVM, hooks);"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartFailureCleanupTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "+import com.snoworca.naruserve.testing.TestSupport;",
+    "+            assertEquals(c.getName(), 52, TestSupport.classFileMajorVersion(c));"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartParserTest.java",
+   "hunks_total": 3,
+   "anchors": [
+    "+import com.snoworca.naruserve.testing.MadeUpBytes;",
+    "-        InputStream zeros = new InputStream() {",
+    "+                new SequenceInputStream(new MadeUpBytes(length),"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferProgressTest.java",
+   "hunks_total": 4,
+   "anchors": [
+    "+import com.snoworca.naruserve.testing.TestSupport;",
+    "+                        TestSupport.<RuntimeException>raise(failure);",
+    "+        ends.put(\"read failure\", () -> TestSupport.<RuntimeException>raise(new IOException(\"x\")));",
+    "-    private static <T extends Throwable> void raise(Throwable failure) throws T {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+   "hunks_total": 4,
+   "anchors": [
+    "-    /** The bound that TransferMeter.chunk documents: no chunk is awaited whole when fewer bytes are left. */",
+    "+        int leastRounds = 30000;",
+    "+        } finally {",
+    "-        done.set(true);"
+   ],
+   "findings": [
+    "FND-301"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/testing/HelperThreadsTest.java",
+   "hunks_total": 7,
+   "anchors": [
+    "+import static org.junit.Assert.assertEquals;",
+    "+import java.util.Arrays;",
+    "+import java.util.concurrent.TimeUnit;",
+    "+import org.junit.runners.model.MultipleFailureException;",
+    "+    private static Throwable outcome(HelperThreads threads, HelperThreads.Task test) {",
+    "+    private static List<Throwable> failures(Throwable outcome) {",
+    "aFailureOfTheTestBodyDoesNotHideThatOfAHelper"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCredentialsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "+    static String message(ClientResponse r) {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicPathsTest.java",
+   "hunks_total": 4,
+   "anchors": [
+    "+import static com.snoworca.naruserve.utils.auth.BasicCredentialsTest.message;",
+    "-import java.util.Map;",
+    "+        basic = BasicCredentialsTest.basic(\"kim\", key);",
+    "-    private static String message(ClientResponse r) {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/ClosingSource.java",
+   "hunks_total": 6,
+   "anchors": [
+    "+    private static void raiseIfSet(@Nullable Throwable failure) throws IOException {",
+    "+            TestSupport.<IOException>raise(failure);",
+    "openFailure",
+    "closeFailure",
+    "readFailure",
+    "streamCloseFailure"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/HelperThreads.java",
+   "hunks_total": 15,
+   "anchors": [
+    "+import java.util.concurrent.TimeUnit;",
+    "-import org.junit.rules.Verifier;",
+    "+ * also when the code under test caught what {@code run} threw, and beside a failure of the test body.",
+    "+public final class HelperThreads implements TestRule {",
+    "+    private static final long WAIT_MILLIS_AFTER_A_FAILURE = 1000;",
+    "+        Helper helper = (Helper) create(name, task);",
+    "+        Throwable failure = failureOf(helper, System.nanoTime(), waitMillis);",
+    "-    private static <T extends Throwable> void finish(Helper helper, long waitMillis) throws T {",
+    "-            helper.join(waitMillis);",
+    "-            throw new AssertionError(\"interrupted while \" + helper.getName() + \" ran\", e);",
+    "-            throw new AssertionError(helper.getName() + \" still runs after \" + waitMillis + \" ms\");",
+    "+        return helper.failure.get();",
+    "-    protected void verify() {",
+    "+        boolean bodyFailed = !failures.isEmpty();",
+    "+            if (failure != null && failures.stream().noneMatch(known -> known == failure)) {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/MadeUpBytes.java",
+   "hunks_total": 1,
+   "anchors": [
+    "+public final class MadeUpBytes extends InputStream {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TestSupport.java",
+   "hunks_total": 4,
+   "anchors": [
+    "+import java.io.DataInputStream;",
+    "+import org.junit.Assert;",
+    "+            Assert.assertEquals(\"the magic number of a class file\", 0xCAFEBABE, in.readInt());",
+    "+    public static <T extends Throwable> void raise(Throwable failure) throws T {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TransferRoutes.java",
+   "hunks_total": 9,
+   "anchors": [
+    "+                compare(client, \"GET\", target, 200, kind.known ? whole : unknown, WAIT_NANOS);",
+    "+                compare(client, \"HEAD\", target, 200, none, 0);",
+    "+                    compare(client, \"GET\", target, 304, none, 0, \"If-None-Match\", \"*\");",
+    "+                    compare(client, \"GET\", target + \"?status=204\", 204, none, 0);",
+    "+                    compare(client, \"GET\", target, 206, Collections.singletonList(\"1000/1000\"), 0,",
+    "+        compare(client, \"GET\", \"/events\", 200, none, 0);",
+    "-            int status, List<String> calls, long wait, String... headers) throws Exception {",
+    "+        Answer plain = client.send(method, target, null, false, headers);",
+    "+        Answer paced = client.send(method, target + (target.indexOf('?') < 0 ? \"?\" : \"&\") + \"paced\", null, false,"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyOptionsTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "-import java.io.DataInputStream;",
+    "+        assertEquals(52, TestSupport.classFileMajorVersion(Proxy.class));"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+   "hunks_total": 5,
+   "anchors": [
+    "+import com.snoworca.naruserve.testing.TestSupport;",
+    "-import java.io.DataInputStream;",
+    "-    private static int majorVersion(File classFile) throws IOException {",
+    "+                                TestSupport.classFileMajorVersion(new FileInputStream(classFile)));",
+    "+            assertEquals(classFile.getPath(), 52, TestSupport.classFileMajorVersion(new FileInputStream(classFile)));"
+   ],
+   "findings": []
+  }
+ ],
+ "summary": {
+  "keep": 0,
+  "drop": 0,
+  "residual": 1,
+  "clean_code": 2,
+  "files": 24,
+  "hunks": 116,
+  "prior_findings": {
+   "FND-201": "resolved: mutants that skip helper failures after a failed body, or stop at the first helper, each fail 2 tests of HelperThreadsTest",
+   "FND-202": "not resolved, see FND-301"
+  },
+  "product_behaviour": "unchanged by reading: same setters on both request paths, their new order has no effect because they only store values; same order and messages of the CSRF and Origin checks; csrfFailure now also runs on refused public-path requests but has no side effect; the only product caller of TransferMeter.await ignored its result",
+  "tests": "changed test classes, BasicOriginTest, CSRF and Dispatcher tests, ProxyOptionsTest and BuildLayoutTest pass; no full build was run",
+  "weakened_tests": "none found; MadeUpBytes and classFileMajorVersion assert at least what the removed helpers did"
+ }
+}

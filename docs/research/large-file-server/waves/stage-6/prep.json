@@ -1,0 +1,44 @@
+{
+ "base": {
+  "wave-14": "de04e071f5e21e7708daf0f5d24ccb2185d3444d"
+ },
+ "lock_digest": "15c076221c9f026d3fecd80872d02bda17727f42fd9f50c96179231ed84c301a",
+ "lock_commit": "28d133f8cd1feb339206f6de2a6c45c36a85f5dc",
+ "lanes": [
+  {
+   "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-14",
+   "stage": 1,
+   "wave": "2026-12-27.NaruServe.large-file-server-wave-14",
+   "sds": null,
+   "writeSet": [
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpDocsTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawRequestDocsKotlinTest.kt",
+    "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyDocsKotlinTest.kt",
+    "README.ko.md",
+    "README.md",
+    "build.gradle",
+    "docs/api/app.md",
+    "docs/api/defaults.md",
+    "docs/api/en/app.md",
+    "docs/api/en/defaults.md",
+    "docs/api/en/express-migration.md",
+    "docs/api/en/proxy.md",
+    "docs/api/en/request.md",
+    "docs/api/en/response.md",
+    "docs/api/en/servlet.md",
+    "docs/api/en/static.md",
+    "docs/api/express-migration.md",
+    "docs/api/proxy.md",
+    "docs/api/request.md",
+    "docs/api/response.md",
+    "docs/api/servlet.md",
+    "docs/api/static.md",
+    "docs/release/0.13.0-release-notes.ko.md",
+    "docs/release/0.13.0-release-notes.md",
+    "docs/release/release-notes.md",
+    "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java"
+   ]
+  }
+ ]
+}

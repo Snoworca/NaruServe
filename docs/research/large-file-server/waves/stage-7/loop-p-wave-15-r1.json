@@ -1,0 +1,101 @@
+{
+  "wave": "wave-15",
+  "round": 1,
+  "verifier": "loop-p-wave-15-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-REL-018 AC-5",
+      "kind": "a",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpFlushedHeadTest.java::OPS_REL_018_AC5_anErrorAnswerBehindAFlushedHeadIsUnchangedOrNamed",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: 0.12.0 sent the body 'bad', now: HTTP/1.1 200 OK|Connection: close|Date: ...|Server: Jetty(9.4.58.v20250814)||; named in the notes: false. Same probe against the published 0.12.0 jars: GET /n, /missing and /boom behind a filter that calls res.flushBuffer() before chain.doFilter each end as 'HTTP/1.1 200 OK|Transfer-Encoding: chunked||3|bad|0||' (whole body, keep-alive connection still usable); at c7f3a04 the client gets the head only, no body and no last chunk, and the connection is closed.",
+      "note": "ServletExchange.commit (commit 5252010) throws IOException when status >= 400 and the head was already committed with another status. This happens inside the handler, for every ordinary error answer (404, res.status(400).send). Both notes only name a response that fails after the handler returned and a request aborted before it was answered; docs/api/servlet.md and en/servlet.md do not describe the case either. Fix: one more bullet in both notes (and the statements file): an answer of 400 or above behind a head that a filter already sent is cut; 0.12.0 sent the error page behind the 200."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-REL-019 AC-12",
+      "kind": "b",
+      "test": "src/test/java/com/snoworca/naruserve/docs/ReleaseReadinessTest.java::LP_aFailedRunWithZeroFailedTestsIsFound",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: expected:<1> but was:<0> for runProblems of the row './gradlew build, 2026-12-29, exit status 1, 5400 tests, 0 failed, 0 skipped, <40-hex commit>'.",
+      "note": "The pattern \\bexit\\b[^|]*?\\b0\\b accepts any later 0, such as '0 failed' or '0 skipped', which a row of AC-1 or AC-3 normally holds, so the exit status is not checked for the rows it matters for. theCheckFindsWhatARunLacks passes only because its row has no other 0. Fix: bind the 0 to the status, e.g. \\bexit(?: status| code)?[ :=]*0\\b, and add the case to the self-test."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-REL-019 AC-12",
+      "kind": "c",
+      "test": "src/test/java/com/snoworca/naruserve/docs/ReleaseReadinessTest.java::LP_aRowOfOneTestRun",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "expected:<[]> but was:<[VE-1 lacks \\d+ tests]> for a row that says '1 test'.",
+      "note": "Red, but not kept: the state is not reachable, because the long-running classes hold 11 tests and the other runs far more."
+    },
+    {
+      "id": "LP-4",
+      "cites": "OPS-REL-018 AC-5",
+      "kind": "a",
+      "test": "scratch probe on the 0.12.0 jars and on c7f3a04",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Confirmed on both versions: 412 for If-Match and If-Unmodified-Since (GET file, HEAD download); res.file and res.download on a started response; second app on a TinyHttpd and on a servlet adapter; slow upload read with a 16 KiB buffer 200 then 408; PROPFIND behind auth 500 then 401; late failing stream whole then cut. The other bullets were checked by reading the code only."
+    },
+    {
+      "id": "LP-5",
+      "cites": "OPS-REL-018 AC-5",
+      "kind": "a",
+      "test": "scratch probe on both versions",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Not counted, for the host to know: the message text of a 401 changed for an Authorization value that merely contains nk_ (API-key hint in 0.12.0, Bearer hint now). Status and error code are equal."
+    },
+    {
+      "id": "LP-6",
+      "cites": "OPS-REL-018 AC-3",
+      "kind": "a",
+      "test": "scratch run of PublicApi on the published 0.12.0 jars",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "public-api-0.12.0.txt equals the API of the ten 0.12.0 jars (1555 lines, no difference); nothing was removed since, and every added type and member is in the notes."
+    },
+    {
+      "id": "LP-7",
+      "cites": "OPS-REL-018 AC-1",
+      "kind": "b",
+      "test": "mutation: the five body-limit defaults raised by a few bytes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "JsonApiTest, MultipartApiTest, RawBodyLimitTest and others turn red. A wrong scope in the TLS section of the English notes turns LargeFileDocsTest red."
+    },
+    {
+      "id": "LP-8",
+      "cites": "OPS-REL-018 AC-7",
+      "kind": "a",
+      "test": "scratch probe: container async timeout of 1 s",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A response sent after the handler returned is cut at the async timeout, one sent by the handler is not, as the guide says."
+    },
+    {
+      "id": "LP-9",
+      "cites": "OPS-REL-019 AC-11",
+      "kind": "c",
+      "test": "ReleaseNotesDocsTest and ReleaseReadinessTest at later valid states",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Green with version 0.13.0, both requirements verified with run rows, and a new planned requirement of target 0.13.0. Both classes, LargeFileFeaturesServletTest and StartKotlinTest are green on Java 8. LargeFileFeaturesServletTest was green in three more runs."
+    }
+  ],
+  "summary": {
+    "tests_written": 3,
+    "kept": 2
+  }
+}

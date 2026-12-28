@@ -1,0 +1,147 @@
+{
+  "wave": "wave-5",
+  "round": 5,
+  "verifier": "loop-p-wave-5-r5",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-HTTP-038 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave5Test.java::declaredLengthsOverOneTebibyteAre413",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Over a socket: 1 TiB + 1 and an 18-digit length give 413; 1 TiB and 4294967297 with a truncated body give 400."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-HTTP-038 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave5Test.java::oddDeclaredLengthsAre400",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Signed, empty, hexadecimal, overflowing and disagreeing Content-Length values give 400."
+    },
+    {
+      "id": "LP-3",
+      "cites": "IR-APP-010 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave5Test.java::raisedRawLimitLeavesJsonAndFormBounded",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "With rawBodyLimit at 1 TiB, JSON and form bodies declared from 1048577 to 1 TiB still give 413."
+    },
+    {
+      "id": "LP-4",
+      "cites": "IR-MULTIPART-003 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave5Test.java::multipartTotalIsExactBeyondIntAndTextStaysBounded",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "maxRequestSize 5 GiB refuses 5 GiB + 1 and not 5 GiB; an in-memory text part stays under formLimit."
+    },
+    {
+      "id": "LP-5",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave5RangeTest.java::firstByteBetweenTwoAndFourGibIsSatisfiable",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The code is right. An int cast of \"first >= length\" in FileResponder.range alone survives the default tests, though both sides of the 416 boundary are tested: single expression, not a finding."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-PROXY-023 AC-7",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java::lpWave5Limit0",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "bodyLimit 4294967295. The code is right; an int cast of \"bodyLimit == NO_BODY_LIMIT\" alone survives: single expression, not a finding."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-PROXY-023 AC-7",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java::lpWave5Limit1",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "bodyLimit 4294967297, length 2147483647. The code is right; an int cast in the second 413 guard of bodyFraming alone survives; req.bodyStream(n) enforces the same rule before it."
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-PROXY-023 AC-7",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java::lpWave5Limit2",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "bodyLimit 4294967296, length 5."
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-PROXY-023 AC-7",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java::lpWave5Refused",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "bodyLimit 4294967295 refuses 4294967296 with 413 and no backend connection."
+    }
+  ],
+  "con_build_023_ac4": [
+    {
+      "rule": "declared request body ends at its exact length (LargeBodyLongRunningTest)",
+      "default_build_tests": "RequestBodyStreamLimitsTest.FR_HTTP_038_AC4_AC5_aBodyBeyondOneAndFourGibibytesEndsAtItsExactLength, RequestBodyStreamLimitsTest.con_BUILD_023_AC4_aDeclaredLengthBetweenTwoAndFourGibibytesIsExact",
+      "boundary": "lengths 1073741825, 3221225472, 4294967297"
+    },
+    {
+      "rule": "undeclared (chunked) request body ends at its exact length (LargeBodyLongRunningTest)",
+      "default_build_tests": "RequestBodyStreamLimitsTest.FR_HTTP_038_AC4_AC5_aBodyBeyondOneAndFourGibibytesEndsAtItsExactLength",
+      "boundary": "lengths 1073741825, 4294967297"
+    },
+    {
+      "rule": "raised bodyStream limit on an undeclared body (LargeBodyLongRunningTest)",
+      "default_build_tests": "RequestBodyStreamLimitsTest.FR_HTTP_038_AC3_theReadAfterARaisedLimitThrows",
+      "boundary": "accepts exactly 1073741826, 4294967297 and 1 TiB bytes; refuses the next byte of each"
+    },
+    {
+      "rule": "in= of the access log (LargeBodyLongRunningTest)",
+      "default_build_tests": "RequestBodyStreamLimitsTest.nextReadAfter, used by the tests above",
+      "boundary": "same lengths"
+    },
+    {
+      "rule": "bodyLimit of a mount and the forwarded Content-Length (ProxyLargeBodyLongRunningTest)",
+      "default_build_tests": "ProxyRequestBodyTest.fr_PROXY_023_AC7_declaredLengthOfExactlyARaisedLimitReachesTheBackend, fr_PROXY_023_AC7_declaredLengthOverARaisedLimitAnswers413WithoutConnecting; ProxyOptionsTest.fr_PROXY_023_AC1_bodyLimitRangeIsOneToOneTebibyte",
+      "boundary": "accepts length 5368709120, refuses 5368709121; setter accepts 1 TiB, refuses 1 TiB + 1"
+    },
+    {
+      "rule": "declared upload copied in full by the proxy (ProxyLargeBodyLongRunningTest)",
+      "default_build_tests": "RequestBodyCopierTest.con_BUILD_023_AC4_aDeclaredLengthBeyondIntIsCopiedInFull, ProxyRequestBodyTest.con_BUILD_023_AC4_aDeclaredLengthBeyondIntIsNotCutShort",
+      "boundary": "length 4294967297"
+    },
+    {
+      "rule": "chunked upload through a mount (ProxyLargeBodyLongRunningTest)",
+      "default_build_tests": "RequestBodyStreamLimitsTest.FR_HTTP_038_AC3_theReadAfterARaisedLimitThrows; ProxyRequestBodyTest declared-length tests for the limit handed to bodyStream",
+      "boundary": "the proxy keeps no total for a chunked copy; the count is that of bodyStream"
+    },
+    {
+      "rule": "app rawBodyLimit inherited by a mount (ProxyLargeBodyLongRunningTest)",
+      "default_build_tests": "RequestBodyStreamLimitsTest.FR_HTTP_038_AC2_aDeclaredLengthOneOverFiveGibibytesIsRefusedBeforeAnyRead; RawBodyLimitTest.IR_APP_010_AC1/AC2; ProxyRequestBodyTest.fr_PROXY_023_AC3_*",
+      "boundary": "accepts 5368709120, refuses 5368709121; setter accepts 1 TiB, refuses 1 TiB + 1"
+    },
+    {
+      "rule": "Content-Length, ranges, copy and out= of a ContentSource (ContentSourceLongRunningTest)",
+      "default_build_tests": "ContentSourceRangeTest.con_BUILD_023_AC4_bodiesAndRangesBeyondIntAreCopiedInFull, ContentSourceRangeTest.FR_STATIC_013_AC6_offsetsBeyondTwoGibAreExact",
+      "boundary": "lengths 4294967298 and range bytes=1-; first byte 5368709119 answered, 5368709120 refused with 416"
+    }
+  ],
+  "checks": [
+    "74 int-narrowing mutants of the length and limit paths against 5 api and 4 proxy test classes: 69 killed, 5 survived. Survivors: the three single expressions noted in LP-5 to LP-7; \"contentLength == 0\" in BodyFraming (whether a request may be retried; no test written); and \"left < 0\" in DefaultResponse.runTransfer (no difference found by reading: remaining bytes exceed the buffer whenever the cast is negative).",
+    "longRunningTest of NaruServe-tinyhttpd and NaruServe-proxy: exit 0, 10 tests, slowest 9.3 s.",
+    "New default-build tests: 6 passing runs with 2 busy loops per CPU, and 15 passing runs of the proxy FR-PROXY-023 and CON-BUILD-023 tests without load.",
+    "animalsnifferMain of api and proxy, WaveFiveDocsTest and LongRunningTestTaskTest passed. The full default build was not run.",
+    "con_BUILD_023_AC4_aDeclaredLengthBeyondIntIsNotCutShort has a 3 s socket timeout at its backend: only a stall of over 3 s inside one loopback exchange could fail it; not seen under load.",
+    "A first form of LP-6 to LP-9 mounted several proxies on one app in one method and failed on that; LP-1, LP-3 and LP-4 first failed with 421 for a wrong Host header. Both were errors of these tests and were corrected."
+  ],
+  "summary": {
+    "tests_written": 9,
+    "kept": 0
+  }
+}

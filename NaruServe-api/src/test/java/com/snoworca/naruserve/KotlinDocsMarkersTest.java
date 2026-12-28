@@ -21,11 +21,12 @@ public final class KotlinDocsMarkersTest {
 
     /**
      * The Kotlin test source roots that may hold docs-example markers; a missing one holds none. The proxy root holds
-     * the marked runs of the proxy.md Kotlin blocks (OPS-DX-010 AC-12).
+     * the marked runs of the proxy.md Kotlin blocks (OPS-DX-010 AC-12), the bootstrap root the TLS run of app.md
+     * (OPS-ENGINE-003 AC-3).
      */
     static final List<String> KOTLIN_ROOTS = Collections.unmodifiableList(Arrays.asList(
         "NaruServe-api/src/test/kotlin", "NaruServe-kotlin/src/test/kotlin", "NaruServe-servlet/src/test/kotlin",
-        "NaruServe-proxy/src/test/kotlin"));
+        "NaruServe-proxy/src/test/kotlin", "NaruServe/src/test/kotlin"));
 
     private static File root() {
         return new File(System.getProperty("user.dir")).getParentFile();
@@ -197,6 +198,24 @@ public final class KotlinDocsMarkersTest {
             }
         }
         assertTrue("a Kotlin source of NaruServe-proxy marks the proxy.md blocks", markers > 0);
+    }
+
+    // OPS-DX-013 AC-7: the ContentSource example of both response pages has exactly one compiled, run marker
+    @Test
+    public void OPS_DX_013_AC7_theContentSourceKotlinBlockHasItsMarker() throws IOException {
+        Map<String, String> docs = docs();
+        for (String page : new String[] {"response.md", "en/response.md"}) {
+            int blocks = 0;
+            for (String part : docs.get(page).split("```kotlin\n")) {
+                if (part.substring(0, Math.max(0, part.indexOf("```"))).contains(") : ContentSource {")) blocks++;
+            }
+            assertEquals(page + " ContentSource blocks", 1, blocks);
+        }
+        List<String> failures = new ArrayList<>();
+        for (String f : KotlinDocsMarkers.failures(docs, kotlinSources())) {
+            if (f.startsWith("response.md#") || f.startsWith("en/response.md#")) failures.add(f);
+        }
+        assertEquals(String.join("\n", failures), Collections.<String>emptyList(), failures);
     }
 
     @Test

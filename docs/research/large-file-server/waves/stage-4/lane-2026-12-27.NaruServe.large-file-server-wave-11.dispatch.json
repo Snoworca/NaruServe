@@ -1,0 +1,59 @@
+{
+ "run_id": "2026-12-27.NaruServe.large-file-server",
+ "wave": "wave-11",
+ "wave_number": 11,
+ "stage": 4,
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-11",
+ "lane_index": 1,
+ "worktree": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-11",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-11",
+ "base_sha": "188f0106a5bbdf3d90d2956ef1e4841518fada9f",
+ "lane_plan": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/stage-4/lanes.lock.json",
+ "write_set": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/BasicCredentials.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/TransportCredentials.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java",
+  "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/utils/auth/BasicAuthKotlinTest.kt",
+  "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+  "docs/api/auth.md",
+  "docs/api/en/auth.md",
+  "docs/api/en/express-migration.md",
+  "docs/api/express-migration.md",
+  "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java"
+ ],
+ "requirements": [
+  "SEC-FLOW-016",
+  "FR-FLOW-010",
+  "OPS-AUTH-034",
+  "OPS-AUTH-035"
+ ],
+ "node_title": "Auth: Basic beside other credentials, auth pages",
+ "done_when": [
+  {
+   "id": "DW-1",
+   "text": "Every live acceptance criterion of SEC-FLOW-016, FR-FLOW-010, OPS-AUTH-034, OPS-AUTH-035 is cited by a test that was red before its implementation commit and is green now."
+  },
+  {
+   "id": "DW-2",
+   "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+  }
+ ],
+ "verification_cmd": "./gradlew -PtinyHttpdFromMaven=true build",
+ "regression_baseline": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json",
+ "queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-11/.kiwi/deferred-srs-mutations.jsonl",
+ "manifest": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-11/.kiwi/lane-manifest.json",
+ "trailers": {
+  "Orch-Run": "2026-12-27.NaruServe.large-file-server",
+  "Orch-Wave": "11",
+  "Orch-Stage": "4",
+  "Orch-Lane": "lane-2026-12-27.NaruServe.large-file-server-wave-11"
+ },
+ "kiwi_pm_args": "--req-filter SEC-FLOW-016,FR-FLOW-010,OPS-AUTH-034,OPS-AUTH-035 --run-id 2026-12-27.NaruServe.large-file-server-wave-11 --session-suffix w11s4l1 --no-final --no-pipeline-emit --commit-lane-work --defer-srs-mutation /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-11/.kiwi/deferred-srs-mutations.jsonl --regression-baseline /Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json --loops 20",
+ "review_args": "--base 188f0106a5bbdf3d90d2956ef1e4841518fada9f --head HEAD --req-filter SEC-FLOW-016,FR-FLOW-010,OPS-AUTH-034,OPS-AUTH-035 --no-pipeline-emit --keep-clean-code --loops 20",
+ "prd": "/Users/beom/work/git/NaruServe/docs/prd/2026-12-27.large-file-server.prd.md",
+ "design": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/design/00.design.md",
+ "brief": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/00.worker-brief.md"
+}

@@ -1,0 +1,2 @@
+build.gradle 4 4 0
+src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java 4 7 0

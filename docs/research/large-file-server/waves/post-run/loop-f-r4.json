@@ -1,0 +1,136 @@
+{
+  "scope": "final",
+  "round": 4,
+  "verifier": "loop-f-r4",
+  "head": "e4ca1b7d597389d27b1a38ad5d22a91ccf02ddb3",
+  "rows": [
+    {
+      "id": "LF-1",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR4AuthTest.java::IR_AUTH_006_AC1_aRefusedCredentialKeepsTheContentLanguageOfAMiddleware",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: refused credential expected:<ko> but was:<null>",
+      "note": "Regression against 0.12.0: the same test is green on the 0.12.0 classes. ResponseValues.errorHeaders removes Content-Type, Content-Encoding, Content-Language and Content-Range whoever set them. Auth.respond(req, res, AuthRejection) also calls it for a credential refused by the auth middleware itself, before any handler ran. So a Content-Language that an app middleware sets for the whole app stays on the 401 without a credential and is missing on the 401 for a bad token. The criterion drops only what the failed handler set and keeps the other headers of the response. The probe shows the same loss for exceptions of handlers, in memory, on TinyHttpd and on the Servlet adapter, and that a custom AuthResponses that calls res.send now answers text/plain where 0.12.0 kept the application/problem+json of a middleware."
+    },
+    {
+      "id": "LF-2",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR4AuthTest.java::IR_AUTH_006_AC3_renameKeepsTheHeadersOfTheStoresDuplicate",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: {\"error\":{\"code\":\"duplicate_user\",\"message\":\"the username is taken\",\"requestId\":\"bd666f60cb6d01a1\"},\"applied\":[]} expected:<race> but was:<null>",
+      "note": "PATCH /auth/admin/users/:id with a username the UserStore refuses by a DuplicateUserException with a header. AdminEndpoints.step turns the exception into a StepFailure and writeApplied writes the 409 without the headers. POST /auth/admin/users keeps them (LF-3). 0.12.0 dropped them in both places."
+    },
+    {
+      "id": "LF-3",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR4AuthTest.java::IR_AUTH_006_AC3_createKeepsTheHeadersOfTheStoresDuplicate",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The same exception on POST /auth/admin/users."
+    },
+    {
+      "id": "LF-4",
+      "cites": "OPS-REL-018 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LfR4DocsTest.java::OPS_REL_018_AC5_theNotesNameTheBodyHeadersThatAuthErrorsNoLongerSend",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: en: no Content-Language under Behaviour changes",
+      "note": "The JSON error answers of auth no longer send the Content-Language, Content-Encoding and Content-Range set before the exception, and a custom AuthResponses no longer sees a Content-Type set before. An app can notice this without a code change (LF-1), and neither release note names it; they name only the added exception headers. The change is not in the list of examples in the criterion, but it is a behaviour change of the kind the criterion asks for."
+    },
+    {
+      "id": "LF-5",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LfR4IntegrationTest.java::IR_AUTH_006_AC3_aRefusedLoginKeepsItsHeadersOnRealAdapters",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "beforeLogin rejection with headers, Servlet adapter and TinyHttpd over TLS."
+    },
+    {
+      "id": "LF-6",
+      "cites": "INT-32",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LfR4IntegrationTest.java::INT_32_sourceErrorsBehindAuth",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "412, HEAD 412, 416 and 404 of a ContentSource through auth's PROD error layer, Servlet and TLS."
+    },
+    {
+      "id": "LF-7",
+      "cites": "INT-37",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LfR4IntegrationTest.java::INT_37_rangeOfAThrottledSourceBehindBasic",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "206 with If-Match, If-Range, throttle and progress behind Basic, Servlet and TLS."
+    },
+    {
+      "id": "LF-8",
+      "cites": "INT-14",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LfR4IntegrationTest.java::INT_14_basicWritesCheckOriginThenPrecondition",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Basic PUT and MOVE: foreign Origin 403, failed precondition 412, 2 MB throttled upload, Servlet and TLS."
+    },
+    {
+      "id": "LF-9",
+      "cites": "INT-26",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LfR4IntegrationTest.java::INT_26_aShortThrottledSourceIsCut",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Servlet and TLS."
+    },
+    {
+      "id": "LF-10",
+      "cites": "INT-40",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LfR4IntegrationTest.java::INT_40_aDisconnectClosesTheSourceOnce",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Client leaves during a throttled download, Servlet and TLS."
+    },
+    {
+      "id": "LF-11",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LfR4IntegrationTest.java::REL_HTTP_001_AC9_shutdownFinishesAThrottledTlsDownload",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A 60 s download over TLS ends complete within 5 s of the shutdown."
+    },
+    {
+      "id": "LF-12",
+      "cites": "INT-20",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LfR4IntegrationTest.java::INT_20_multipartOverTheLimitBehindBasic",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "JSON 413 and an empty tempDirectory, Servlet and TLS."
+    },
+    {
+      "id": "LF-13",
+      "cites": "INT-22",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LfR4IntegrationTest.java::INT_22_tlsProxyInFrontOfTheServletAdapter",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A TLS front relays a throttled upload, a range, a 412 with ETag and the Basic challenge of a Servlet backend with trustProxyHops(1). The first run was red because the test had not set trustProxyHops; that was a test error."
+    }
+  ],
+  "summary": {
+    "tests_written": 13,
+    "kept": 3,
+    "areas_examined": [
+      "commits c437f47, 8d66576, 4174b30: code, tests, auth.md, middleware.md and release notes",
+      "auth error answers of 0.12.0 and head compared: 25 routes, GET and HEAD, DEV and PROD, with and without app.cors, default body and two custom AuthResponses, on the in-memory, TinyHttpd and Servlet adapters (1800 answers each; a print-out, not counted as a test)",
+      "every place in utils.auth that catches or rewrites AuthRejection and DuplicateUserException",
+      "ContentSource, preconditions, throttle, progress, Basic, multipart and proxy together on the Servlet adapter and on TinyHttpd over TLS",
+      "shutdown and disconnect during throttled transfers"
+    ]
+  }
+}

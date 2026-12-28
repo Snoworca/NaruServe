@@ -8,7 +8,7 @@ Response corresponds to Express's res. status, header, addCookie and cache retur
 res.status(201).header("X-Request-ID", id).json(created);
 ```
 
-The common HTTP behavior below targets NaruServe 0.12.0.
+The common HTTP behavior below targets NaruServe 0.13.0.
 
 ## Method summary
 
@@ -41,12 +41,16 @@ Header values use ISO-8859-1, one byte per character. Names must be HTTP tokens:
 | `relay(in, contentLength)` | The app's value; none added or changed | None; in Express set Content-Length and `stream.pipe(res)` | Send a stream framed by its known length; owns the input as stream does; see [relaying a stream](#relaying-a-stream-with-its-length) |
 | `file(File)` | File extension | res.sendFile | Range/conditional requests; no Content-Disposition |
 | `download(File, filename)` | File extension | res.download | Content-Disposition: attachment |
+| `file(ContentSource, contentType)` | Argument | None; the nearest is `res.sendFile` | Send content that is not a file the way a file is sent; see [content that is not a file](#sending-content-that-is-not-a-file) |
+| `download(ContentSource, filename)` | Extension of `filename` | None; the nearest is `res.download` | As above with Content-Disposition: attachment |
 | `end()` | — | res.end | No body |
 | `redirect([status,] url)` | — | `res.redirect([status,] url)` | Default `302` with `Location`; only 301, 302, 303, 307 and 308 |
 | `sendStatus(code)` | text/plain; charset=UTF-8 | `res.sendStatus(code)` | Status with its reason text; empty body for 204, 304 and HEAD |
 | `sse()` | text/event-stream | — | Return SseClient; see [SSE](sse.md) |
 | `abort(error)` | — | res.destroy | Abort connection; harmless after completion/abort |
 | `onAbort(listener)` | — | `res.on('close', ...)` with a `!res.writableFinished` check | Register a listener that runs once when the response ends abnormally; returns void; see [abort notification](#abort-notification) |
+| `throttle(bytesPerSecond)` | — | None; `pipe` through a transform stream | Limit the transfer rate of the body; returns Response; see [transfer rate and progress](#transfer-rate-and-progress) |
+| `onProgress(listener)` | — | None; `pipe` through a transform stream | Set the listener that hears the progress while the body is sent; returns Response; see [transfer rate and progress](#transfer-rate-and-progress) |
 
 Binary sends default to application/octet-stream as Express Buffer sends do. stream transfers input ownership; the caller must not close it before transmission.
 
@@ -115,6 +119,8 @@ app.get("/export", (req, res) -> {
 
 - Large files stream without loading them into memory.
 - A satisfiable single Range receives 206; an out-of-bounds start receives 416. Invalid or multiple ranges are ignored with a full 200. Conditional ETag/Last-Modified requests can return 304. See [ranges](static.md#range-and-conditional-requests).
+- When `If-Match` or `If-Unmodified-Since` of a `GET` or `HEAD` request fails, `res.file` and `res.download` answer `412` without opening the file. The error reaches `app.onError` as an `HttpException` with status `412`. For other methods the two methods do not look at these headers, so use [`req.checkPreconditions`](request.md#checking-preconditions-before-a-change) in a request that changes a file.
+- Content that is not a `File` goes out through a `ContentSource`; see [content that is not a file](#sending-content-that-is-not-a-file).
 - Do not construct file paths directly from user input: only staticFiles enforces a mount root.
 - file/download reject a supplied path that is itself a symbolic link, missing, a directory or not a regular file with an HTTP 404 error entering the ordered error path; the unhandled common HTTP result is HTML.
 - file leaves Content-Disposition unset so the browser may display it; download requests an attachment and sanitizes filename header-injection characters.
@@ -287,4 +293,200 @@ app.get("/echo") { req, res ->
         res.header("X-Echo", value).send("ok")
     }
 }
+```
+
+## Sending content that is not a file
+
+`ContentSource` is the interface for sending content that is not a `java.io.File` the way a file is sent: a database value, an object in remote storage, an Android document, or any other bytes that can be read from a given position. The app implements it and passes it to `res.file(source, contentType)` or `res.download(source, filename)`.
+
+| NaruServe | Express | `Content-Type` | `Content-Disposition` |
+|---|---|---|---|
+| `res.file(file)` | `res.sendFile(path)` | From the file extension | None |
+| `res.file(source, contentType)` | None; the nearest is `res.sendFile` | Argument | None |
+| `res.download(file, filename)` | `res.download(path, name)` | From the file extension | `attachment` |
+| `res.download(source, filename)` | None; the nearest is `res.download` | From the extension of `filename` | `attachment` |
+
+Express `res.sendFile` and `res.download` take only a path. For content without a path an Express app handles `Range` and conditional requests itself; NaruServe applies the rules of a `File` to a `ContentSource` too.
+
+```java
+import java.nio.charset.StandardCharsets;
+
+byte[] data = "id,total\n1,42\n".getBytes(StandardCharsets.UTF_8);   // for example a value read from a database
+
+class BlobSource implements ContentSource {
+    private final byte[] data;
+    private final long version;
+
+    BlobSource(byte[] data, long version) {
+        this.data = data;
+        this.version = version;
+    }
+
+    @Override
+    public long length() {
+        return data.length;
+    }
+
+    @Override
+    public long lastModified() {
+        return -1;                          // the modification time is not known
+    }
+
+    @Override
+    public String etag() {
+        return "\"v" + version + "\"";      // must change whenever the content changes
+    }
+
+    @Override
+    public InputStream open(long offset) {
+        int from = (int) offset;            // reads from offset, not from the start
+        return new ByteArrayInputStream(data, from, data.length - from);
+    }
+}
+
+app.get("/report", (req, res) -> res.file(new BlobSource(data, 1), "text/csv; charset=UTF-8"));
+app.get("/report.csv", (req, res) -> res.download(new BlobSource(data, 1), "report.csv"));
+```
+
+Kotlin:
+
+```kotlin
+class BlobSource(private val data: ByteArray, private val version: Long) : ContentSource {
+    override fun length() = data.size.toLong()
+    override fun lastModified() = -1L
+    override fun etag() = "\"v$version\""
+    override fun open(offset: Long): InputStream =
+        ByteArrayInputStream(data, offset.toInt(), data.size - offset.toInt())
+}
+
+val data = "id,total\n1,42\n".toByteArray()
+app.get("/report") { req, res -> res.file(BlobSource(data, 1), "text/csv; charset=UTF-8") }
+app.get("/report.csv") { req, res -> res.download(BlobSource(data, 1), "report.csv") }
+```
+
+### What a `ContentSource` must keep
+
+| Method | Returns | When unknown |
+|---|---|---|
+| `length()` | The whole size in bytes | `-1`: the response has no `Content-Length` and no `Accept-Ranges`, and `Range` is ignored in favor of the whole content |
+| `lastModified()` | The modification time in epoch milliseconds | `-1`: the response has no `Last-Modified`, and date conditions are ignored |
+| `etag()` | A complete entity tag with its quotes: `"v1"`, or the weak tag `W/"v1"` with the prefix `W/`. US-ASCII characters only | `null`: the response has no `ETag`, and none is derived from length and time |
+| `open(offset)` | A stream that reads from position `offset` | — |
+| `close()` | Releases what the source itself holds. The default does nothing | — |
+
+- When `length()` or `lastModified()` is below `-1`, or `etag()` is not a complete entity tag, the `res.file` or `res.download` call throws `IllegalArgumentException` before anything is sent.
+- `open(offset)` is called at most once per response, with the position of the first byte to send. It is never called for a `HEAD` request or for a `304`, `412` or `416` response.
+- NaruServe never reads or skips a byte before `offset`, so `open` must return a stream that is already positioned at `offset`.
+- When `open` throws `FileNotFoundException`, an `HttpException` with status `404` enters the error path; any other `IOException` gives status `500`. A `Content-Disposition` that the app set itself is then removed too, so the error answer is not saved as the file.
+
+### What NaruServe guarantees
+
+- However the response ends, it closes the opened stream once and then calls `source.close()` exactly once. That includes a refused call and an answer without a body (`HEAD`, `304`, `412`, `416`), where the source is closed although no stream was opened. So a source object serves one response: create a new one for each request.
+- An exception from closing is only written to the app logger; it does not change the response.
+- The closing thread may be another one than the request thread: the thread that aborts a response may close it.
+- A stream that ends before `length()` aborts the response by closing the connection. Surplus bytes of a longer stream are not sent.
+- A single range gives `206`, an unsatisfiable one `416`, a matching `If-None-Match` or `If-Modified-Since` condition `304`, and several ranges the full `200`. A weak tag never satisfies `If-Range`.
+- A failed `If-Match` or `If-Unmodified-Since` gives `412` without opening the source.
+
+`app.staticFiles` serves `java.io.File` directories only and takes no `ContentSource`.
+
+### Example: an Android document (SAF)
+
+A document picked through the Storage Access Framework has no `File` path. The class below is code of the application; NaruServe ships no such class. Pass it as `res.file(new DocumentSource(resolver, uri), "video/mp4")`. A document that cannot be positioned (for example from a provider that answers with a pipe) throws `IOException` in `position`, which gives `500`.
+
+```java
+import android.content.ContentResolver;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract.Document;
+
+public final class DocumentSource implements ContentSource {
+    private final ContentResolver resolver;
+    private final Uri uri;
+    private long length = -1;
+    private long modified = -1;
+
+    public DocumentSource(ContentResolver resolver, Uri uri) {
+        this.resolver = resolver;
+        this.uri = uri;
+        String[] columns = {Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED};
+        try (Cursor row = resolver.query(uri, columns, null, null, null)) {
+            if (row != null && row.moveToFirst()) {
+                length = row.isNull(0) ? -1 : row.getLong(0);
+                modified = row.isNull(1) ? -1 : row.getLong(1);
+            }
+        }
+    }
+
+    @Override
+    public long length() {
+        return length;
+    }
+
+    @Override
+    public long lastModified() {
+        return modified;
+    }
+
+    @Override
+    public String etag() {
+        return null;                        // conditions compare the modification time only
+    }
+
+    @Override
+    public InputStream open(long offset) throws IOException {
+        ParcelFileDescriptor document = resolver.openFileDescriptor(uri, "r");
+        if (document == null) {
+            throw new FileNotFoundException("no document");
+        }
+        FileInputStream in = new ParcelFileDescriptor.AutoCloseInputStream(document);
+        try {
+            in.getChannel().position(offset);   // moves without reading what comes before
+            return in;
+        } catch (IOException | RuntimeException e) {
+            in.close();
+            throw e;
+        }
+    }
+}
+```
+
+## Transfer rate and progress
+
+`res.throttle(bytesPerSecond)` limits how fast the response body is sent, and `res.onProgress(listener)` reports the progress while it is sent. Express has no methods for them; an Express app uses `pipe` through a transform stream. For the request body use [`req.throttle` and `req.onProgress`](request.md#upload-rate-and-progress).
+
+- **Range**: `bytesPerSecond` takes `1..1099511627776` (1 TiB per second); a value outside throws `IllegalArgumentException`.
+- **Defaults**: without a call there is neither a limit nor a listener. When you call a method again, the last call replaces the earlier one.
+- **When you may call them**: before the response is committed. A call after the commit throws `IllegalStateException`.
+- **Which bodies**: every response body, from `send`, `html`, `json`, `stream`, `relay`, `file` and `download` to static files. For static files, set them in a middleware in front, as in the example below. They do not apply to SSE and WebSocket.
+- **Accuracy**: when the source and the peer are faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
+- **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
+- **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (`res.stream`, or `res.relay` without a length).
+- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. It is not called after an abort, nor for a response without a body (`HEAD`, `204`, `304`). Any other response calls it once at the end even when its body has 0 bytes, as with `res.end()`; `transferred` is then 0.
+- **Which thread calls it**: the thread that copies the body, so a slow listener slows the transfer. An exception from the listener is written to the app logger once per transfer, and the transfer goes on.
+- **What `transferred` counts**: the bytes handed to the HTTP engine. The engine buffers, so this is not the number of bytes the client received.
+- **Disconnects**: a connection that breaks during a wait of the throttle may be noticed only at the next write.
+- **Worker thread**: a throttled transfer holds one worker (`maxWorkers`, 64 by default) until it ends.
+- **Shutdown**: when the app shuts down, the transfer continues without the throttle and has to end within the shutdown timeout.
+
+```java
+app.use("/downloads", (req, res, next) -> {
+    res.throttle(5L * 1024 * 1024)                                 // 5 MiB per second
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    next.run();
+});
+app.staticFiles("/downloads", new File("./public"));               // applies to the files of this mount
+```
+
+Kotlin:
+
+```kotlin
+app.use("/downloads") { _, res, next ->
+    res.throttle(5L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    next.run()
+}
+app.staticFiles("/downloads", File("./public"))
 ```

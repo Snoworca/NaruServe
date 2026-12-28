@@ -1,0 +1,1004 @@
+{
+  "round": 2,
+  "verifier": "design-verifier-r2",
+  "frozen_denominator": {
+    "open_questions": 49,
+    "implementability": 105,
+    "constraints": 13
+  },
+  "open_questions": [
+    {
+      "id": "Q-1",
+      "resolved_by": "D-006",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-2",
+      "resolved_by": "D-011",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-3",
+      "resolved_by": "D-009",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-4",
+      "resolved_by": "D-008",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-5",
+      "resolved_by": "D-013",
+      "verdict": "resolved",
+      "note": "D-014 keeps naruserve at runtime scope."
+    },
+    {
+      "id": "Q-6",
+      "resolved_by": "D-017",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-7",
+      "resolved_by": "D-009",
+      "verdict": "resolved",
+      "note": "Core carries no other TLS notion, so nothing is exposed."
+    },
+    {
+      "id": "Q-8",
+      "resolved_by": "D-019",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-9",
+      "resolved_by": "D-020",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-10",
+      "resolved_by": "D-021",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-11",
+      "resolved_by": "D-025",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-12",
+      "resolved_by": "D-026",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-13",
+      "resolved_by": "D-033",
+      "verdict": "resolved",
+      "note": "D-032 fixes when open is called."
+    },
+    {
+      "id": "Q-14",
+      "resolved_by": "D-031",
+      "verdict": "resolved",
+      "note": "The offset contract leaves skipping to the source."
+    },
+    {
+      "id": "Q-15",
+      "resolved_by": "D-039",
+      "verdict": "resolved",
+      "note": "D-040 fixes weak tags."
+    },
+    {
+      "id": "Q-16",
+      "resolved_by": "D-038",
+      "verdict": "resolved",
+      "note": "D-037 covers the unknown time."
+    },
+    {
+      "id": "Q-17",
+      "resolved_by": "D-035",
+      "verdict": "resolved",
+      "note": "D-030 fixes one metadata read."
+    },
+    {
+      "id": "Q-18",
+      "resolved_by": "D-041",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-19",
+      "resolved_by": "D-042",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-20",
+      "resolved_by": "D-045",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-21",
+      "resolved_by": "D-047",
+      "verdict": "resolved",
+      "note": "Parts still spool; bodyStream is the documented alternative."
+    },
+    {
+      "id": "Q-22",
+      "resolved_by": "D-048",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-23",
+      "resolved_by": "D-050",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-24",
+      "resolved_by": "D-049",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-25",
+      "resolved_by": "D-049",
+      "verdict": "resolved",
+      "note": "D-048 adds a credential type only."
+    },
+    {
+      "id": "Q-26",
+      "resolved_by": "D-061",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-27",
+      "resolved_by": "D-061",
+      "verdict": "resolved",
+      "note": "The realm is a fixed literal."
+    },
+    {
+      "id": "Q-28",
+      "resolved_by": "D-054",
+      "verdict": "resolved",
+      "note": "D-052 fixes the decoding."
+    },
+    {
+      "id": "Q-29",
+      "resolved_by": "D-053",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-30",
+      "resolved_by": "D-058",
+      "verdict": "resolved",
+      "note": "D-057 and D-059 cover the other cases."
+    },
+    {
+      "id": "Q-31",
+      "resolved_by": "D-063",
+      "verdict": "resolved",
+      "note": "D-064 covers a missing Origin."
+    },
+    {
+      "id": "Q-32",
+      "resolved_by": "D-051",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-33",
+      "resolved_by": "D-062",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-34",
+      "resolved_by": "D-066",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-35",
+      "resolved_by": "D-067",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-36",
+      "resolved_by": "D-071",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-37",
+      "resolved_by": "D-072",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-38",
+      "resolved_by": "D-073",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-39",
+      "resolved_by": "D-074",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-40",
+      "resolved_by": "D-069",
+      "verdict": "resolved",
+      "note": "D-068 covers strong comparison."
+    },
+    {
+      "id": "Q-41",
+      "resolved_by": "D-076",
+      "verdict": "resolved",
+      "note": "D-077 is the request side."
+    },
+    {
+      "id": "Q-42",
+      "resolved_by": "D-078",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-43",
+      "resolved_by": "D-085",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-44",
+      "resolved_by": "D-087",
+      "verdict": "resolved",
+      "note": "D-085 fixes the thread."
+    },
+    {
+      "id": "Q-45",
+      "resolved_by": "D-084",
+      "verdict": "resolved",
+      "note": "D-079 fixes the range."
+    },
+    {
+      "id": "Q-46",
+      "resolved_by": "D-081",
+      "verdict": "resolved",
+      "note": "Answered by the list; its gap is reported once, at D-081."
+    },
+    {
+      "id": "Q-47",
+      "resolved_by": "D-080",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-48",
+      "resolved_by": "D-088",
+      "verdict": "resolved",
+      "note": ""
+    },
+    {
+      "id": "Q-49",
+      "resolved_by": "D-090",
+      "verdict": "resolved",
+      "note": ""
+    }
+  ],
+  "implementability": [
+    {
+      "id": "D-001",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-002",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-003",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-004",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-005",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-006",
+      "verdict": "implementable",
+      "evidence": "/Users/beom/work/git/TinyHttpd/core/src/main/java/com/snoworca/tinyhttpd/TinyHttpd.java:412",
+      "note": ""
+    },
+    {
+      "id": "D-007",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-008",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-009",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/HttpAdapter.java:9",
+      "note": ""
+    },
+    {
+      "id": "D-010",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ServerUrls.java:22; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/AppStarter.java:144",
+      "note": ""
+    },
+    {
+      "id": "D-011",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": "Updates FR-DX-012 under D-003."
+    },
+    {
+      "id": "D-012",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/spi/AppFactory.java",
+      "note": ""
+    },
+    {
+      "id": "D-013",
+      "verdict": "implementable",
+      "evidence": "build.gradle:65-67",
+      "note": "Updates CON-BUILD-009 and CON-BUILD-016 under D-003."
+    },
+    {
+      "id": "D-014",
+      "verdict": "implementable",
+      "evidence": "build.gradle:72",
+      "note": ""
+    },
+    {
+      "id": "D-015",
+      "verdict": "implementable",
+      "evidence": "build.gradle:539-541",
+      "note": "The rule changes together with D-013."
+    },
+    {
+      "id": "D-016",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-017",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java:805-808",
+      "note": ""
+    },
+    {
+      "id": "D-018",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2029; NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/AuthCookies.java:58-70",
+      "note": ""
+    },
+    {
+      "id": "D-019",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/LimitedInputStream.java:89",
+      "note": ""
+    },
+    {
+      "id": "D-020",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/JsonBodyReader.java:26",
+      "note": ""
+    },
+    {
+      "id": "D-021",
+      "verdict": "implementable",
+      "evidence": "NaruServe-proxy/src/main/java/com/snoworca/naruserve/proxy/Proxy.java:54",
+      "note": ""
+    },
+    {
+      "id": "D-022",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-023",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-024",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-025",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-026",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-027",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-028",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+      "note": ""
+    },
+    {
+      "id": "D-029",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-030",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-031",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-032",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-033",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-034",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-035",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-036",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-037",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-038",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-039",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-040",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-041",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-042",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/MultipartSettings.java",
+      "note": ""
+    },
+    {
+      "id": "D-043",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-044",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-045",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SpoolingBuffer.java",
+      "note": ""
+    },
+    {
+      "id": "D-046",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultUploadFile.java",
+      "note": "FR-MULTIPART-005 does not cover a failed copy."
+    },
+    {
+      "id": "D-047",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-048",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-049",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-050",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2373",
+      "note": ""
+    },
+    {
+      "id": "D-051",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2244",
+      "note": ""
+    },
+    {
+      "id": "D-052",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-053",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ApiKeyCredentials.java:88",
+      "note": "The existing key procedure can be reused on the decoded password."
+    },
+    {
+      "id": "D-054",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-055",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java (methodToken); NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java:641",
+      "note": "The public Request.methodToken() returns the wire token."
+    },
+    {
+      "id": "D-056",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-057",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-058",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-059",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-060",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-061",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2622-2627",
+      "note": ""
+    },
+    {
+      "id": "D-062",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-063",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/internal/Origins.java:89",
+      "note": ""
+    },
+    {
+      "id": "D-064",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-065",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-066",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-067",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Dispatcher.java:518",
+      "note": ""
+    },
+    {
+      "id": "D-068",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-069",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-070",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-071",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-072",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-073",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-074",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-075",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-076",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-077",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-078",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-079",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-080",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-081",
+      "verdict": "needs-decision",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java:115; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java:551; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/StaticHandler.java:272; NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java:141-143",
+      "note": "Problem: the list of covered bodies (send, json, stream, relay, file, download) and the list of exclusions (SSE, WebSocket) both leave out res.html and static-file mounts. Evidence: Response declares html(String) as its own body method, and static mounts send their bodies through FileResponder.answer and DefaultResponse.sendBody, not through res.file. One implementer follows the list, so a throttle or listener set in middleware before app.staticFiles or res.html is silently ignored; another puts it in the shared write and copy path, so it applies. A file server user sees the difference. Recommended resolution: state that the settings apply to every response body the app or a static mount sends, naming html and static files, except SSE and WebSocket."
+    },
+    {
+      "id": "D-082",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-083",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-084",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-085",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-086",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-087",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-088",
+      "verdict": "implementable",
+      "evidence": "/Users/beom/work/git/TinyHttpd/core/src/main/java/com/snoworca/tinyhttpd/server/Connection.java:293-303",
+      "note": "The engine counts only time blocked in socket reads and single writes."
+    },
+    {
+      "id": "D-089",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-090",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ShutdownParticipants.java:22",
+      "note": "The BEFORE_WAIT phase is the hook."
+    },
+    {
+      "id": "D-091",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-092",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-093",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-094",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-095",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-096",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-097",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "D-098",
+      "verdict": "implementable",
+      "evidence": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/TestCertificates.java",
+      "note": ""
+    },
+    {
+      "id": "D-099",
+      "verdict": "implementable",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java:2208-2217",
+      "note": "Extends SEC-FLOW-006 under D-003."
+    },
+    {
+      "id": "I-001",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "I-002",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "I-003",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "I-004",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "I-005",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    },
+    {
+      "id": "I-006",
+      "verdict": "implementable",
+      "evidence": "",
+      "note": ""
+    }
+  ],
+  "constraints": [
+    {
+      "id": "C-001",
+      "verdict": "holds",
+      "note": "D-094."
+    },
+    {
+      "id": "C-002",
+      "verdict": "holds",
+      "note": "The new Core types use java.io and java.lang only."
+    },
+    {
+      "id": "C-003",
+      "verdict": "holds",
+      "note": "D-097 adds a task, not a module build file."
+    },
+    {
+      "id": "C-004",
+      "verdict": "holds",
+      "note": ""
+    },
+    {
+      "id": "C-005",
+      "verdict": "holds",
+      "note": "D-091."
+    },
+    {
+      "id": "C-006",
+      "verdict": "holds",
+      "note": ""
+    },
+    {
+      "id": "C-007",
+      "verdict": "holds",
+      "note": ""
+    },
+    {
+      "id": "C-008",
+      "verdict": "holds",
+      "note": "New logic goes to new classes (D-005)."
+    },
+    {
+      "id": "C-009",
+      "verdict": "holds",
+      "note": "D-021 needs its own constant in the proxy."
+    },
+    {
+      "id": "C-010",
+      "verdict": "holds",
+      "note": "The engine already offers tls(TlsConfig) in 3.1.1."
+    },
+    {
+      "id": "C-011",
+      "verdict": "holds",
+      "note": ""
+    },
+    {
+      "id": "C-012",
+      "verdict": "holds",
+      "note": "Every new size and rate is capped at 1 TiB or 1 TiB/s."
+    },
+    {
+      "id": "C-013",
+      "verdict": "holds",
+      "note": "D-009 exposes only a boolean in Core."
+    }
+  ]
+}

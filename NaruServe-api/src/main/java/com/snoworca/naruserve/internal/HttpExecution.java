@@ -25,6 +25,7 @@ final class HttpExecution {
         this.request=request; this.response=response; this.lifecycle=lifecycle; this.errors=errors;
         this.finalHandler=finalHandler; this.terminalLog=terminalLog; this.root=new RouterCursor(router,null,null);
         response.listenerLogger(errors.logger); // FR-HTTP-035 AC-4: a failing onAbort listener logs to the app
+        request.listenerLogger(errors.logger);
         response.onDone(this::responseDone);
     }
     void start(com.snoworca.naruserve.spi.HttpExchange exchange) {
@@ -38,7 +39,7 @@ final class HttpExecution {
     /** Terminal cancellation revokes leases and queued callbacks; active user code keeps its ownership. */
     void cancel() {
         synchronized(state) { if(cancelled)return;cancelled=true;leases.clear();queued.clear(); }
-        try { response.abort(null); } finally { cleanupIfIdle(); }
+        try { response.abortByExchange(); } finally { cleanupIfIdle(); }
     }
     private void responseDone() {
         synchronized(state) {

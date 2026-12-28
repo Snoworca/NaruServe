@@ -1,0 +1,110 @@
+{
+  "wave": "wave-2",
+  "round": 1,
+  "verifier": "loop-p-wave-2-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-HTTP-039 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2Test.java::repeatedIfUnmodifiedSinceIsNotAValidDate",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: two lines expected:<204> but was:<412> (LpWave2Test.java:31)",
+      "note": "Preconditions.require reads req.header(\"If-Unmodified-Since\"), i.e. only the first line, so a repeated field is evaluated as one date. RFC 9110 13.1.4 (cited by the requirement rationale for AC-8) says the header is ignored when the value is not a valid HTTP-date, including when it appears to be a list of dates. The same two dates joined in one line are ignored (LP-3)."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-HTTP-039 AC-8",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave2SocketTest.java::repeatedDatesOverASocket",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: HTTP/1.1 412 Precondition Failed ... (LpWave2SocketTest.java:83), expected 204",
+      "note": "Same root cause as LP-1, reached through the real TinyHttpd engine."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-HTTP-039 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2Test.java::listOfDatesInOneLineIsIgnored",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Date list in one line, impossible day and impossible hour are ignored."
+    },
+    {
+      "id": "LP-4",
+      "cites": "IR-HTTP-017 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2Test.java::missingFileWithATooLongName",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "300-character missing name is a missing resource."
+    },
+    {
+      "id": "LP-5",
+      "cites": "IR-HTTP-017 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2Test.java::missingFileUnderAFileAndRelative",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Path below a regular file, relative path, a/../b."
+    },
+    {
+      "id": "LP-6",
+      "cites": "IR-HTTP-017 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2Test.java::unusualFilesRoundTripTheirTag",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Dotfile, comma, Korean and quoted names; times 0, 999, 1000 and 2100."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-HTTP-039 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2Test.java::ifNoneMatchOfAFileTagAnswersAs0120",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "2,000,000 random If-None-Match values against a copy of the 0.12.0 algorithm, no star inside quotes: no difference."
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-HTTP-039 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2Test.java::fileConditionalsUnchanged",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "res.file If-None-Match, If-Modified-Since and If-Range statuses; the expected values were written from reading the 0.12.0 code, not by running it."
+    },
+    {
+      "id": "LP-9",
+      "cites": "IR-HTTP-017 AC-9",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave2SocketTest.java::failingPutOverASocket",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "412 over TinyHttpd, file bytes and time unchanged."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-HTTP-039 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave2SocketTest.java::repeatedLinesOverASocket",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Repeated If-Match lines over TinyHttpd are one list."
+    },
+    {
+      "id": "LP-11",
+      "cites": "IR-HTTP-017 AC-10",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave2SocketTest.java::moveOverASocket",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "MOVE over TinyHttpd is a write."
+    }
+  ],
+  "summary": {
+    "tests_written": 11,
+    "kept": 2
+  }
+}

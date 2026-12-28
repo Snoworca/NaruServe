@@ -1,0 +1,177 @@
+{
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-3",
+ "wave": "wave-3",
+ "status": "complete",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-3",
+ "base_sha": "8b7f6271f9a7893b62d1253926dca2e7c5913e19",
+ "head_sha": "b14c92a58d750b33b1572a5d2c4d2423ece1a22b",
+ "commits": [
+  {
+   "sha": "7e967c30af3858ee9fb386ea14333b02922bfc82",
+   "subject": "test(auth): extension methods behind app.use(auth)",
+   "req": "FR-AUTH-011",
+   "kind": "test"
+  },
+  {
+   "sha": "deb9c26772ef8fa62df3bd1a67f4e1c60cc4c8e6",
+   "subject": "fix(auth): read the request method as a token, so extension methods pass through auth",
+   "req": "FR-AUTH-011",
+   "kind": "implementation"
+  },
+  {
+   "sha": "30cb90880e16c73d36bc20fb2086cae74a7d99b5",
+   "subject": "test(auth): cookie CSRF and Origin check over every method token",
+   "req": "SEC-FLOW-018",
+   "kind": "test"
+  },
+  {
+   "sha": "33e22dde63155c69f4c7f4e19098aa05ca509f4a",
+   "subject": "fix(auth): check cookie requests of every method but GET, HEAD and OPTIONS for CSRF",
+   "req": "SEC-FLOW-018",
+   "kind": "implementation"
+  },
+  {
+   "sha": "4b443b76ef72b58f3804298778c105723f252a61",
+   "subject": "test(auth): the basicAuth option and what build() refuses",
+   "req": "IR-APIKEY-006",
+   "kind": "test"
+  },
+  {
+   "sha": "85dce21f2f200e7e24c1149536993a14d86b50ff",
+   "subject": "feat(auth): name the paths that accept HTTP Basic with basicAuth(prefixes)",
+   "req": "IR-APIKEY-006",
+   "kind": "implementation"
+  },
+  {
+   "sha": "635db039ae9e9b208963488bbf805eb0453471b5",
+   "subject": "test(auth): HTTP Basic is a credential only on named paths",
+   "req": "SEC-APIKEY-012",
+   "kind": "test"
+  },
+  {
+   "sha": "4b5d3d141598f286a99da4a59f82de9f1c23752b",
+   "subject": "test(auth): read the nested error message and cover malformed Basic values",
+   "req": "SEC-APIKEY-012",
+   "kind": "test"
+  },
+  {
+   "sha": "14578bede593aab3af2a2fd10449f62e8d6a4777",
+   "subject": "feat(auth): accept HTTP Basic with an API key on the named paths only",
+   "req": "SEC-APIKEY-012",
+   "kind": "implementation"
+  },
+  {
+   "sha": "811db338dda680c31ab203c2252aa00c80b1d7c2",
+   "subject": "docs(auth): list basicAuth in the builder table",
+   "req": "IR-APIKEY-006",
+   "kind": "implementation"
+  },
+  {
+   "sha": "b14c92a58d750b33b1572a5d2c4d2423ece1a22b",
+   "subject": "refactor(auth): keep only the auth mount in BasicPaths, which already holds the admin path",
+   "req": "SEC-APIKEY-012",
+   "kind": "review"
+  }
+ ],
+ "requirements": {
+  "landed": [
+   "FR-AUTH-011",
+   "SEC-FLOW-018",
+   "IR-APIKEY-006",
+   "SEC-APIKEY-012"
+  ],
+  "failed": null,
+  "held": []
+ },
+ "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-3/.kiwi/deferred-srs-mutations.jsonl",
+ "reports": [],
+ "red_evidence": [
+  {
+   "req": "FR-AUTH-011",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/ExtensionMethodAuthTest.java",
+   "red_output": "10 tests completed, 10 failed (500 or no answer instead of 401/405/200, e.g. FR_AUTH_011_AC1 AssertionError)"
+  },
+  {
+   "req": "SEC-FLOW-018",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/CookieCsrfMethodsTest.java",
+   "red_output": "6 tests completed, 6 failed: COOKIE MOVE: user expected:<403> but was:<200>"
+  },
+  {
+   "req": "IR-APIKEY-006",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicAuthOptionTest.java",
+   "red_output": "compileTestJava FAILED: BasicAuthOptionTest.java:53: error: cannot find symbol (basicAuth, BasicPaths)"
+  },
+  {
+   "req": "SEC-APIKEY-012",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicPathsTest.java",
+   "red_output": "9 tests completed, 9 failed: /dav: 401 unauthenticated where 200 is expected"
+  }
+ ],
+ "review_outcome": {
+  "status": "TASK_DONE",
+  "kept_findings": 0,
+  "rounds": 1,
+  "coverage": "38/38 hunk groups of Auth.java and 1/1 of the five other files anchored",
+  "dropped": [
+   "R1-D1 route patterns accepted by basicAuth (see srs_deltas)",
+   "R1-D2 every prefix refused under mountPath(\"/\")"
+  ],
+  "clean_code": {
+   "fixed": [
+    "R1-C3 redundant admin path"
+   ],
+   "dismissed": [
+    "R1-C1 formProblem beside pathProblem: other rules and messages (escapes refused, null reported)",
+    "R1-C2 resolver inside BasicPaths: BasicCredentials.java is outside this lease and planned for wave-8",
+    "R1-C4 package-private accessor basicPaths(): kept for the option tests"
+   ]
+  },
+  "not_rereviewed": [
+   "b14c92a refactor and 811db33 docs rows were made after the review round; covered by the full build only"
+  ]
+ },
+ "intentionally_empty": null,
+ "design_refuted": [],
+ "srs_deltas": [
+  {
+   "req": "IR-APIKEY-006",
+   "text": "No criterion refuses a route pattern: basicAuth(\"/dav/*\") and basicAuth(\"/dav/:id\") build and then cover no ordinary path, while permitPrefix, protectOnly and mountPath refuse the same text. Fails closed (401).",
+   "evidence": "review probe R1-D1: \"build /dav/* accepted\", GET /dav/a with a valid credential -> 401, 0 lookups"
+  },
+  {
+   "req": "SEC-APIKEY-012 AC-7",
+   "text": "The criterion covers every other scheme, but a header that contains nk_ under another scheme (Token nk_...) keeps the older OPS-AUTH-022 hint naming the API-key scheme, not Authorization: Bearer. Left as in 0.12.0.",
+   "evidence": "by reading Auth.unauthenticatedMessage (keyLike branch); not run"
+  }
+ ],
+ "out_of_lease_paths": [
+  {
+   "path": "docs/api/auth.md",
+   "reason": "AuthGuideCompletenessDocsTest (OPS-DX-006 AC-1) fails the build until the builder table lists every Auth.Builder method; one row added. Wave-11 owns the full text."
+  },
+  {
+   "path": "docs/api/en/auth.md",
+   "reason": "AuthGuideCompletenessDocsTest (OPS-DX-006 AC-1) fails the build until the builder table lists every Auth.Builder method; one row added. Wave-11 owns the full text."
+  }
+ ],
+ "test_sufficiency": {
+  "gaps": 0,
+  "detail": "speckiwi coverage --tests: every AC of the four requirements is cited"
+ },
+ "regression": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build",
+  "tests": 4884,
+  "failures": 0,
+  "skipped": 0,
+  "exit_code": 0,
+  "note": "The first full build failed 2 tests of AuthGuideCompletenessDocsTest (basicAuth missing from the builder table); fixed by 811db33, the second build passed, reusing up-to-date tasks."
+ },
+ "bootstrap": "not-applicable",
+ "notes": [
+  "kiwi-pm and kiwi-coder steps were run inline by the worker, without a kiwi-coder subagent or a separate TDD verifier: the Agent tool here has no foreground mode. The one reviewer was a separate subagent whose result was awaited in the foreground. The clean-code fix was made by the worker itself.",
+  "The run id given to kiwi-pm holds upper-case letters, which its run_id pattern does not allow; used as given by the card. No kiwi-pm session state or report bundle was written.",
+  "Until wave-8 (SEC-APIKEY-013, IR-FLOW-004, SEC-FLOW-019) Basic on a named path accepts a valid key with any user name, sends no Basic challenge and has no Origin check. Do not release between the waves.",
+  "4b5d3d1 is a second SEC-APIKEY-012 test commit: it corrects a helper that read the message from the wrong JSON level; confirmed red without the resolver.",
+  "Trace links to Auth.java and BasicPaths.java already exist in the SRS, so none are queued."
+ ]
+}

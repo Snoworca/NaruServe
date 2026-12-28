@@ -1,0 +1,17 @@
+{
+  "items": [
+    {
+      "from": "wave-1",
+      "round": 4,
+      "finding": "CON-BUILD-023 AC-3 (placement clause) and AC-4",
+      "cites": "CON-BUILD-023 AC-4",
+      "test": null,
+      "evidence": "no *LongRunningTest class exists after stage 1",
+      "carried_into": "wave-9",
+      "owner_requirement": "CON-BUILD-023",
+      "reason_class": "cross-wave-carry-forward",
+      "note": "the first wave that adds a *LongRunningTest class also adds and cites the default-build test of its boundary arithmetic; then CON-BUILD-023 is promoted",
+      "resolved": "wave-9, loop P round 4; CON-BUILD-023 verified"
+    }
+  ]
+}

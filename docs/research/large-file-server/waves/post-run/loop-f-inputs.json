@@ -1,0 +1,385 @@
+{
+ "run_id": "2026-12-27.NaruServe.large-file-server",
+ "target": "0.13.0",
+ "base": "bd89368cb265ec2c405c52ed0d4e0707dc381014",
+ "requirements": [
+  "CON-BUILD-022",
+  "CON-BUILD-023",
+  "FR-AUTH-011",
+  "FR-DX-015",
+  "FR-DX-016",
+  "FR-ENGINE-015",
+  "FR-ENGINE-016",
+  "FR-FLOW-010",
+  "FR-HTTP-038",
+  "FR-HTTP-039",
+  "FR-HTTP-040",
+  "FR-HTTP-041",
+  "FR-MULTIPART-007",
+  "FR-PROXY-023",
+  "FR-STATIC-012",
+  "FR-STATIC-013",
+  "FR-STATIC-014",
+  "IR-APIKEY-006",
+  "IR-APP-010",
+  "IR-AUTH-006",
+  "IR-FLOW-004",
+  "IR-HTTP-015",
+  "IR-HTTP-016",
+  "IR-HTTP-017",
+  "IR-HTTP-018",
+  "IR-MULTIPART-003",
+  "OPS-AUTH-034",
+  "OPS-AUTH-035",
+  "OPS-DX-012",
+  "OPS-DX-013",
+  "OPS-DX-014",
+  "OPS-DX-015",
+  "OPS-ENGINE-003",
+  "OPS-MULTIPART-002",
+  "OPS-REL-018",
+  "OPS-REL-019",
+  "PERF-HTTP-001",
+  "REL-HTTP-001",
+  "REL-STATIC-001",
+  "SEC-APIKEY-012",
+  "SEC-APIKEY-013",
+  "SEC-FLOW-016",
+  "SEC-FLOW-017",
+  "SEC-FLOW-018",
+  "SEC-FLOW-019"
+ ],
+ "waves": {
+  "wave-1": [
+   "CON-BUILD-022",
+   "CON-BUILD-023"
+  ],
+  "wave-2": [
+   "FR-HTTP-039",
+   "IR-HTTP-017"
+  ],
+  "wave-3": [
+   "FR-AUTH-011",
+   "SEC-FLOW-018",
+   "IR-APIKEY-006",
+   "SEC-APIKEY-012"
+  ],
+  "wave-4": [
+   "IR-HTTP-015",
+   "FR-ENGINE-015",
+   "FR-ENGINE-016",
+   "SEC-FLOW-017"
+  ],
+  "wave-5": [
+   "IR-APP-010",
+   "FR-HTTP-038",
+   "FR-PROXY-023",
+   "IR-MULTIPART-003"
+  ],
+  "wave-6": [
+   "FR-DX-015",
+   "FR-DX-016"
+  ],
+  "wave-7": [
+   "IR-HTTP-016",
+   "FR-STATIC-013",
+   "FR-STATIC-014"
+  ],
+  "wave-8": [
+   "SEC-APIKEY-013",
+   "IR-FLOW-004",
+   "SEC-FLOW-019"
+  ],
+  "wave-9": [
+   "FR-MULTIPART-007",
+   "OPS-MULTIPART-002"
+  ],
+  "wave-10": [
+   "REL-STATIC-001",
+   "FR-STATIC-012",
+   "OPS-DX-013"
+  ],
+  "wave-11": [
+   "SEC-FLOW-016",
+   "FR-FLOW-010",
+   "OPS-AUTH-034",
+   "OPS-AUTH-035"
+  ],
+  "wave-12": [
+   "IR-HTTP-018",
+   "FR-HTTP-040"
+  ],
+  "wave-13": [
+   "PERF-HTTP-001",
+   "FR-HTTP-041",
+   "REL-HTTP-001"
+  ],
+  "wave-14": [
+   "OPS-ENGINE-003",
+   "OPS-DX-012",
+   "OPS-DX-014",
+   "OPS-DX-015"
+  ],
+  "wave-15": [
+   "OPS-REL-018",
+   "OPS-REL-019"
+  ]
+ },
+ "integration_items": [
+  {
+   "id": "INT-1",
+   "from": "wave-1",
+   "to": "wave-4",
+   "reason": "FR-ENGINE-015 depends on CON-BUILD-022"
+  },
+  {
+   "id": "INT-2",
+   "from": "wave-1",
+   "to": "wave-5",
+   "reason": "FR-HTTP-038 depends on CON-BUILD-023; FR-PROXY-023 depends on CON-BUILD-023"
+  },
+  {
+   "id": "INT-3",
+   "from": "wave-1",
+   "to": "wave-7",
+   "reason": "FR-STATIC-013 depends on CON-BUILD-023"
+  },
+  {
+   "id": "INT-4",
+   "from": "wave-1",
+   "to": "wave-9",
+   "reason": "FR-MULTIPART-007 depends on CON-BUILD-023"
+  },
+  {
+   "id": "INT-5",
+   "from": "wave-1",
+   "to": "wave-14",
+   "reason": "OPS-ENGINE-003 depends on CON-BUILD-022"
+  },
+  {
+   "id": "INT-6",
+   "from": "wave-1",
+   "to": "wave-15",
+   "reason": "OPS-REL-019 depends on CON-BUILD-023"
+  },
+  {
+   "id": "INT-7",
+   "from": "wave-2",
+   "to": "wave-5",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "id": "INT-8",
+   "from": "wave-2",
+   "to": "wave-7",
+   "reason": "FR-STATIC-013 depends on FR-HTTP-039"
+  },
+  {
+   "id": "INT-9",
+   "from": "wave-2",
+   "to": "wave-10",
+   "reason": "FR-STATIC-012 depends on FR-HTTP-039"
+  },
+  {
+   "id": "INT-10",
+   "from": "wave-2",
+   "to": "wave-12",
+   "reason": "IR-HTTP-018 depends on IR-HTTP-017"
+  },
+  {
+   "id": "INT-11",
+   "from": "wave-2",
+   "to": "wave-14",
+   "reason": "OPS-DX-014 depends on IR-HTTP-017"
+  },
+  {
+   "id": "INT-12",
+   "from": "wave-2",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on IR-HTTP-017"
+  },
+  {
+   "id": "INT-13",
+   "from": "wave-3",
+   "to": "wave-8",
+   "reason": "SEC-APIKEY-013 depends on SEC-APIKEY-012; IR-FLOW-004 depends on SEC-APIKEY-012; SEC-FLOW-019 depends on FR-AUTH-011"
+  },
+  {
+   "id": "INT-14",
+   "from": "wave-3",
+   "to": "wave-11",
+   "reason": "SEC-FLOW-016 depends on SEC-APIKEY-012; FR-FLOW-010 depends on SEC-FLOW-018; FR-FLOW-010 depends on FR-AUTH-011; OPS-AUTH-035 depends on IR-APIKEY-006; OPS-AUTH-035 depends on SEC-FLOW-018"
+  },
+  {
+   "id": "INT-15",
+   "from": "wave-4",
+   "to": "wave-6",
+   "reason": "FR-DX-015 depends on IR-HTTP-015; FR-DX-016 depends on IR-HTTP-015; FR-DX-016 depends on FR-ENGINE-015"
+  },
+  {
+   "id": "INT-16",
+   "from": "wave-4",
+   "to": "wave-11",
+   "reason": "FR-FLOW-010 depends on FR-ENGINE-016; OPS-AUTH-034 depends on FR-ENGINE-015"
+  },
+  {
+   "id": "INT-17",
+   "from": "wave-4",
+   "to": "wave-14",
+   "reason": "OPS-ENGINE-003 depends on FR-ENGINE-015"
+  },
+  {
+   "id": "INT-18",
+   "from": "wave-4",
+   "to": "wave-15",
+   "reason": "OPS-REL-019 depends on SEC-FLOW-017"
+  },
+  {
+   "id": "INT-19",
+   "from": "wave-5",
+   "to": "wave-6",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "id": "INT-20",
+   "from": "wave-5",
+   "to": "wave-9",
+   "reason": "FR-MULTIPART-007 depends on IR-MULTIPART-003; OPS-MULTIPART-002 depends on IR-MULTIPART-003; OPS-MULTIPART-002 depends on FR-HTTP-038"
+  },
+  {
+   "id": "INT-21",
+   "from": "wave-5",
+   "to": "wave-11",
+   "reason": "FR-FLOW-010 depends on FR-HTTP-038"
+  },
+  {
+   "id": "INT-22",
+   "from": "wave-5",
+   "to": "wave-14",
+   "reason": "OPS-DX-012 depends on IR-APP-010; OPS-DX-012 depends on FR-HTTP-038; OPS-DX-012 depends on FR-PROXY-023"
+  },
+  {
+   "id": "INT-23",
+   "from": "wave-6",
+   "to": "wave-12",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "id": "INT-24",
+   "from": "wave-6",
+   "to": "wave-14",
+   "reason": "OPS-ENGINE-003 depends on FR-DX-016"
+  },
+  {
+   "id": "INT-25",
+   "from": "wave-7",
+   "to": "wave-6",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "id": "INT-26",
+   "from": "wave-7",
+   "to": "wave-10",
+   "reason": "REL-STATIC-001 depends on IR-HTTP-016; REL-STATIC-001 depends on FR-STATIC-013; REL-STATIC-001 depends on FR-STATIC-014; OPS-DX-013 depends on IR-HTTP-016; OPS-DX-013 depends on FR-STATIC-013; OPS-DX-013 depends on FR-STATIC-014"
+  },
+  {
+   "id": "INT-27",
+   "from": "wave-7",
+   "to": "wave-12",
+   "reason": "IR-HTTP-018 depends on IR-HTTP-016"
+  },
+  {
+   "id": "INT-28",
+   "from": "wave-8",
+   "to": "wave-11",
+   "reason": "SEC-FLOW-016 depends on SEC-APIKEY-013; SEC-FLOW-016 depends on SEC-FLOW-019; FR-FLOW-010 depends on IR-FLOW-004; OPS-AUTH-035 depends on IR-FLOW-004; OPS-AUTH-035 depends on SEC-FLOW-019"
+  },
+  {
+   "id": "INT-29",
+   "from": "wave-9",
+   "to": "wave-14",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "id": "INT-30",
+   "from": "wave-9",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on OPS-MULTIPART-002"
+  },
+  {
+   "id": "INT-31",
+   "from": "wave-10",
+   "to": "wave-11",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "id": "INT-32",
+   "from": "wave-10",
+   "to": "wave-12",
+   "reason": "FR-HTTP-040 depends on REL-STATIC-001"
+  },
+  {
+   "id": "INT-33",
+   "from": "wave-10",
+   "to": "wave-14",
+   "reason": "OPS-DX-014 depends on FR-STATIC-012"
+  },
+  {
+   "id": "INT-34",
+   "from": "wave-10",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on FR-STATIC-012; OPS-REL-018 depends on OPS-DX-013"
+  },
+  {
+   "id": "INT-35",
+   "from": "wave-11",
+   "to": "wave-14",
+   "reason": "serialised: the nodes edit the same files"
+  },
+  {
+   "id": "INT-36",
+   "from": "wave-11",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on OPS-AUTH-035; OPS-REL-019 depends on FR-FLOW-010; OPS-REL-019 depends on OPS-AUTH-034"
+  },
+  {
+   "id": "INT-37",
+   "from": "wave-12",
+   "to": "wave-13",
+   "reason": "PERF-HTTP-001 depends on FR-HTTP-040; FR-HTTP-041 depends on FR-HTTP-040"
+  },
+  {
+   "id": "INT-38",
+   "from": "wave-12",
+   "to": "wave-14",
+   "reason": "OPS-DX-015 depends on IR-HTTP-018; OPS-DX-015 depends on FR-HTTP-040"
+  },
+  {
+   "id": "INT-39",
+   "from": "wave-12",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on IR-HTTP-018"
+  },
+  {
+   "id": "INT-40",
+   "from": "wave-13",
+   "to": "wave-14",
+   "reason": "OPS-DX-015 depends on PERF-HTTP-001; OPS-DX-015 depends on FR-HTTP-041; OPS-DX-015 depends on REL-HTTP-001"
+  },
+  {
+   "id": "INT-41",
+   "from": "wave-13",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on REL-HTTP-001; OPS-REL-018 depends on FR-HTTP-041"
+  },
+  {
+   "id": "INT-42",
+   "from": "wave-14",
+   "to": "wave-15",
+   "reason": "OPS-REL-018 depends on OPS-ENGINE-003; OPS-REL-018 depends on OPS-DX-012; OPS-REL-019 depends on OPS-DX-014; OPS-REL-019 depends on OPS-DX-015"
+  }
+ ],
+ "added_after_the_waves": [
+  "IR-AUTH-006"
+ ]
+}

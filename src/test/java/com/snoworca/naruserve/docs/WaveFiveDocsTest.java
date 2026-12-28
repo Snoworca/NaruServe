@@ -98,7 +98,7 @@ public final class WaveFiveDocsTest {
 
     // --- defaults.md table parsing ---
 
-    private static final Pattern VALUE = Pattern.compile("([0-9]+)\\s*(KiB|MiB|GiB|B/s|B|초|시간)?");
+    private static final Pattern VALUE = Pattern.compile("([0-9]+)\\s*(KiB|MiB|GiB|TiB|B/s|B|초|시간)?");
 
     /** A cell such as {@code 16 KiB}, {@code 8190 B}, {@code 10초} or {@code 1시간} in bytes, milliseconds or units. */
     static long value(String cell) {
@@ -113,6 +113,8 @@ public final class WaveFiveDocsTest {
                 return n * 1024L * 1024L;
             case "GiB":
                 return n * 1024L * 1024L * 1024L;
+            case "TiB":
+                return n * 1024L * 1024L * 1024L * 1024L;
             case "초":
                 return n * 1000L;
             case "시간":
@@ -389,6 +391,7 @@ public final class WaveFiveDocsTest {
     public void valueCellsParse() {
         assertEquals(16384, value("16 KiB"));
         assertEquals(1073741824L, value("1 GiB"));
+        assertEquals(1099511627776L, value("1 TiB"));
         assertEquals(8190, value("8190 B"));
         assertEquals(10000, value("10초"));
         assertEquals(3600000, value("1시간"));
@@ -429,7 +432,7 @@ public final class WaveFiveDocsTest {
         settled("express-migration.md", "`cors()` 대신");
     }
 
-    // SDS-AC-9 of docs/sds/2026-10-19.naruserve.naruserve-v1-wave-8-12.sds.md; OPS-REL-006 AC-3: TLS 리스너 line
+    // SDS-AC-9 of docs/sds/2026-10-19.naruserve.naruserve-v1-wave-8-12.sds.md; OPS-ENGINE-003 AC-1: TLS line
     // SDS-AC-2; OPS-ENGINE-002 AC-2, AC-3
     @Test
     public void defaultsStatesNoUnlimitedBindProxyRejectionsAndTls() throws IOException {
@@ -446,7 +449,7 @@ public final class WaveFiveDocsTest {
         contains("defaults.md", rejections, "`400`", "`408`", "`414`", "`417`", "`431`", "`501`", "`505`", "`503`",
                 "평문", "접근 로그", "공통 HTML");
         contains("defaults.md", lineWith(d, "`421`"), "표준 오류");
-        contains("defaults.md", lineWith(d, "TLS 리스너"), "v1");
+        contains("defaults.md", lineWith(d, "- **TLS**"), "`new TinyHttpdAdapter(tls)`");
     }
 
     // SDS-AC-3; OPS-ENGINE-002 AC-5

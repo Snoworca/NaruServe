@@ -3,6 +3,7 @@ package com.snoworca.naruserve.proxy
 import com.snoworca.naruserve.HttpException
 import com.snoworca.naruserve.RestApp
 import com.snoworca.naruserve.spi.JsonCodec
+import com.snoworca.naruserve.testing.TestCertificates
 import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest
@@ -273,9 +274,9 @@ class ProxyDocsKotlinTest {
             en = listOf("`false` (the target host is sent as `Host`)", anyEn,
                 "`changeOrigin: false` (the http-proxy-middleware default). The NaruServe default corresponds to `changeOrigin: true`")),
         OptionRow("`bodyLimit(long)`",
-            ko = listOf("앱의 `rawBodyLimit`(기본 1 MiB)", "`1..1073741824`(1 GiB). 밖이면 `IllegalArgumentException`",
+            ko = listOf("앱의 `rawBodyLimit`(기본 1 MiB)", "`1..1099511627776`(1 TiB). 밖이면 `IllegalArgumentException`",
                 "대응 옵션 없음"),
-            en = listOf("The app's `rawBodyLimit` (default 1 MiB)", "`1..1073741824` (1 GiB). Outside it throws `IllegalArgumentException`",
+            en = listOf("The app's `rawBodyLimit` (default 1 MiB)", "`1..1099511627776` (1 TiB). Outside it throws `IllegalArgumentException`",
                 "No counterpart")),
         OptionRow("`maxConcurrent(int)`",
             ko = listOf("한도 없음", "1 이상. 0 이하는 `IllegalArgumentException`",
@@ -374,16 +375,16 @@ class ProxyDocsKotlinTest {
         assertTrue(p.rewriteLocation())
         assertEquals(Proxy.NO_CONCURRENCY_LIMIT, p.maxConcurrent())
         assertEquals(Proxy.NO_BODY_LIMIT, p.bodyLimit())
-        assertEquals(1073741824L, Proxy.MAX_BODY_LIMIT)
+        assertEquals(1099511627776L, Proxy.MAX_BODY_LIMIT) // FR-PROXY-023 AC-1
         // the lower and upper ends of each stated range are accepted
         assertEquals(0, p.retries(0).retries())
         assertEquals(0L, p.retryDelay(0, TimeUnit.MILLISECONDS).retryDelayNanos())
         assertEquals(1, p.maxConcurrent(1).maxConcurrent())
         assertEquals(1L, p.bodyLimit(1).bodyLimit())
-        assertEquals(Proxy.MAX_BODY_LIMIT, p.bodyLimit(1073741824).bodyLimit())
+        assertEquals(Proxy.MAX_BODY_LIMIT, p.bodyLimit(1099511627776L).bodyLimit())
         assertEquals(1L, p.connectTimeout(1, TimeUnit.NANOSECONDS).connectTimeoutNanos())
         for (bad in listOf<() -> Any>({ p.connectTimeout(0, TimeUnit.SECONDS) }, { p.retries(-1) },
-                { p.retryDelay(-1, TimeUnit.MILLISECONDS) }, { p.bodyLimit(0) }, { p.bodyLimit(1073741825) },
+                { p.retryDelay(-1, TimeUnit.MILLISECONDS) }, { p.bodyLimit(0) }, { p.bodyLimit(1099511627777L) },
                 { p.maxConcurrent(0) }, { p.requestHeader("host", "h") }, { p.responseHeader("Content-Length", "1") })) {
             try {
                 bad()

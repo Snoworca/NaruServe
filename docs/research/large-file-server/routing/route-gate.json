@@ -1,0 +1,26 @@
+{
+ "schema_version": "1.0.0",
+ "run_id": "2026-12-27.NaruServe.large-file-server",
+ "probe_path": "docs/research/large-file-server/routing/probe.json",
+ "probe_digest": "sha256:57210e1e82bcfd321d9998912cc41cd428678069d4930e627c20e18601d21a9f",
+ "decided_at": "2026-12-27T01:01:12Z",
+ "gates": [
+  {
+   "gate_id": "route-proposal",
+   "severity": "business-decision",
+   "selected": "proposed",
+   "decided_by": null,
+   "options": [
+    "R-ORCH",
+    "abort"
+   ],
+   "recommended": true,
+   "withheld_because": [],
+   "resolution": {
+    "rule": "recommended-fastpath",
+    "committee_size": 0,
+    "marked_by": "kiwi-orchestrator \u00a74.6; --auto"
+   }
+  }
+ ]
+}

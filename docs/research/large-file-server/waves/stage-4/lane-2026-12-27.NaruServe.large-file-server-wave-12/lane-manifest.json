@@ -1,0 +1,191 @@
+{
+  "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-12",
+  "wave": "wave-12",
+  "status": "complete",
+  "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-12",
+  "base_sha": "dcdf0ad382d08380abad9413b063b5cecea3b02a",
+  "head_sha": "cec3d1bb31d897380047dffe2228be1285fb63f5",
+  "commits": [
+    {
+      "sha": "e7164ec2ce359875218c6b79efe5e48edab2f744",
+      "subject": "test(api): throttle and onProgress on Request and Response, and ProgressListener",
+      "req": "IR-HTTP-018",
+      "kind": "test"
+    },
+    {
+      "sha": "abb827ac991a2192ecfa69c23278e70762994d79",
+      "subject": "feat(api): add throttle and onProgress to Request and Response, and ProgressListener",
+      "req": "IR-HTTP-018",
+      "kind": "implementation"
+    },
+    {
+      "sha": "c692d1c345e843bd07bd6ec2790f79b6dfc4f689",
+      "subject": "test(api): what throttle and onProgress cover and what they leave alone",
+      "req": "FR-HTTP-040",
+      "kind": "test"
+    },
+    {
+      "sha": "51807370cf85b192541dfc5eb584425a6e837550",
+      "subject": "feat(api): pace and report every response body with throttle or onProgress",
+      "req": "FR-HTTP-040",
+      "kind": "implementation"
+    },
+    {
+      "sha": "cec3d1bb31d897380047dffe2228be1285fb63f5",
+      "subject": "test(api): close the gaps that mutated transfer code showed",
+      "req": "FR-HTTP-040",
+      "kind": "review"
+    }
+  ],
+  "requirements": {
+    "landed": [
+      "IR-HTTP-018",
+      "FR-HTTP-040"
+    ],
+    "failed": null,
+    "held": []
+  },
+  "deferred_queue": ".kiwi/deferred-srs-mutations.jsonl",
+  "reports": [],
+  "red_evidence": [
+    {
+      "req": "IR-HTTP-018",
+      "test": "TransferApiTest, HttpApiSurfaceTest, CallbackMatrixKotlinTest, HttpApiKotlinTest",
+      "red_output": "69 tests completed, 9 failed, with the bare interfaces in place; the AC-1, AC-9 and AC-10 set tests were red only as compile errors before the interfaces existed"
+    },
+    {
+      "req": "FR-HTTP-040",
+      "test": "TransferCoverageTest, HttpApiKotlinTest",
+      "red_output": "40 tests completed, 10 failed (response side not wired yet)"
+    },
+    {
+      "req": "FR-HTTP-040",
+      "test": "TransferCoverageTest AC-4, ProxyTransferTest AC-5",
+      "red_output": "the request side came with the IR-HTTP-018 commit because the callback matrix must reach the listener, so AC-4 was green at once; with the request meter temporarily removed both failed"
+    },
+    {
+      "req": "FR-HTTP-040",
+      "test": "TransferSocketTest, TransferServletTest",
+      "red_output": "1 of 1 failed in each module, with the request meter also removed"
+    },
+    {
+      "req": "FR-HTTP-040",
+      "test": "TransferCoverageTest AC-3, AC-8, AC-10 and the body stream rules of AC-7; TransferThrottleTest",
+      "red_output": "not seen red before the implementation: they keep existing behaviour or test classes of the IR-HTTP-018 commit"
+    },
+    {
+      "req": "FR-HTTP-040",
+      "test": "mutation checks",
+      "red_output": "39 mutants of the transfer code: 5 survived at first (last call after an abort, missing notify, empty upload, doubled last call, truncated upload) and turn red with the tests of the review commit; two mutants show as a hang that the runner stopped"
+    }
+  ],
+  "review_outcome": {
+    "status": "TASK_DONE",
+    "kept_findings": 0,
+    "detail": "inline self-review by the implementer, no independent reviewer; the kiwi-pm, kiwi-coder and kiwi-review-fix-loop steps were done inline, without subagents. The findings were test gaps only, closed in the review commit"
+  },
+  "intentionally_empty": null,
+  "design_refuted": [],
+  "srs_deltas": [],
+  "out_of_lease_paths": [
+    {
+      "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Dispatcher.java",
+      "reason": "hands the app logger to the request for a failing listener (retained path)"
+    },
+    {
+      "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/HttpExecution.java",
+      "reason": "hands the app logger to the request for a failing listener"
+    },
+    {
+      "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/SafeLogger.java",
+      "reason": "one shared console fallback instead of a second copy"
+    },
+    {
+      "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferMeter.java",
+      "reason": "new small class for pacing and counting, shared by request and response"
+    },
+    {
+      "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferProgress.java",
+      "reason": "new small class for pacing and counting, shared by request and response"
+    },
+    {
+      "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferSettings.java",
+      "reason": "new small class for pacing and counting, shared by request and response"
+    },
+    {
+      "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferThrottle.java",
+      "reason": "new small class for pacing and counting, shared by request and response"
+    },
+    {
+      "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferTime.java",
+      "reason": "new small class for pacing and counting, shared by request and response"
+    },
+    {
+      "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferApiTest.java",
+      "reason": "new test of the two requirements"
+    },
+    {
+      "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferProgressTest.java",
+      "reason": "new test of the two requirements"
+    },
+    {
+      "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+      "reason": "new test of the two requirements"
+    },
+    {
+      "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/CallbackMatrix.kt",
+      "reason": "the callback matrix must hold every functional interface"
+    },
+    {
+      "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/CallbackMatrixKotlinTest.kt",
+      "reason": "the callback matrix must hold every functional interface"
+    },
+    {
+      "path": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/internal/FakeTransferTime.java",
+      "reason": "shared test fixture"
+    },
+    {
+      "path": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/RecordingExchange.java",
+      "reason": "shared test fixture"
+    },
+    {
+      "path": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TransferRoutes.java",
+      "reason": "shared test fixture"
+    },
+    {
+      "path": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyTransferTest.java",
+      "reason": "new test of the two requirements"
+    },
+    {
+      "path": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/TransferServletTest.java",
+      "reason": "new test of the two requirements"
+    },
+    {
+      "path": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TransferSocketTest.java",
+      "reason": "new test of the two requirements"
+    }
+  ],
+  "decisions": [
+    "a chunk is at most 100 ms of the rate and at least 1 byte; the first chunk is free",
+    "error answers are response bodies, so settings apply to them",
+    "an empty body that is not bodyless calls the listener once with (0,0); HEAD, 204 and 304 never do",
+    "abort, timeout and shutdown do not end a waiting throttle yet: TransferThrottle.release() exists and is tested, wave-13 (REL-HTTP-001) has to call it",
+    "docs/api is not changed; the guide pages belong to wave-14"
+  ],
+  "notes": [
+    "the harness moved one mutation run and the full build to the background after 180 s; both were waited for in the same turn"
+  ],
+  "java8": "the new Transfer test classes ran on Java 8 (api, proxy, tinyhttpd, servlet): 34 tests, 0 failures",
+  "test_sufficiency": {
+    "gaps": 0,
+    "detail": "check_test_sufficiency for both requirements: passed, no gap"
+  },
+  "regression": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true build --max-workers=2",
+    "tests": 5219,
+    "failures": 0,
+    "skipped": 0,
+    "exit_code": 0
+  },
+  "bootstrap": "not-applicable"
+}

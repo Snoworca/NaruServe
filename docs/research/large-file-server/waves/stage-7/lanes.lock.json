@@ -1,0 +1,40 @@
+{
+  "lane_cap": 4,
+  "depends": {
+    "2026-12-27.NaruServe.large-file-server-wave-15": []
+  },
+  "declaration": "docs/research/large-file-server/waves/waves.json",
+  "declaration_digests": {
+    "2026-12-27.NaruServe.large-file-server-wave-15": "ca91eb5ebc080c735c1347c9d73c5ba3a62e2b4fe86ed00a537f10d1ae88b022"
+  },
+  "sds_digests": {},
+  "lane_count": 1,
+  "stage_count": 1,
+  "lanes": [
+    {
+      "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-15",
+      "stage": 1,
+      "wave": "2026-12-27.NaruServe.large-file-server-wave-15",
+      "sds": null,
+      "writeSet": [
+        "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LargeFileFeaturesServletTest.java",
+        "THIRD-PARTY-LICENSES.md",
+        "docs/api/en/servlet.md",
+        "docs/api/servlet.md",
+        "docs/release/0.13.0-release-notes.ko.md",
+        "docs/release/0.13.0-release-notes.md",
+        "src/test/java/com/snoworca/naruserve/docs/ReleaseNotesDocsTest.java",
+        "src/test/java/com/snoworca/naruserve/docs/ReleaseReadinessTest.java"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "index": 1,
+      "laneIds": [
+        "lane-2026-12-27.NaruServe.large-file-server-wave-15"
+      ]
+    }
+  ],
+  "conflicts": []
+}

@@ -1,0 +1,83 @@
+{
+  "wave": "wave-1",
+  "round": 4,
+  "verifier": "loop-p-wave-1-r4",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "CON-BUILD-022 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R4Test.java::coreThroughTheModulesOwnFixtureDependencyOnTheAdapterPasses",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Suspected false violation when the module's adapter dependency sits in its own test fixtures; not real."
+    },
+    {
+      "id": "LP-2",
+      "cites": "CON-BUILD-022 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R4Test.java::coreThroughACompileOnlyDependencyOnTheAdapterPasses",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "compileOnlyApi and testCompileOnly adapter dependencies are accepted."
+    },
+    {
+      "id": "LP-3",
+      "cites": "CON-BUILD-022 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R4Test.java::aTestDependencyOnTheAdapterExcusesNoCoreOnTheMainClasspath",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A test-scope adapter dependency does not excuse core leaked onto compileClasspath."
+    },
+    {
+      "id": "LP-4",
+      "cites": "CON-BUILD-022 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R4Test.java::routerOnACustomResolvableClasspathFails",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A resolvable configuration with an arbitrary name is covered."
+    },
+    {
+      "id": "LP-5",
+      "cites": "CON-BUILD-022 AC-6",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R4Test.java::everyKindOfReferenceIsFound",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Annotation, throws, multi-dimensional array, wildcard signature, instanceof, local variable and nested class references are all reported."
+    },
+    {
+      "id": "LP-6",
+      "cites": "CON-BUILD-023 AC-2",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R4Test.java::noTaskOfTheDefaultBuildRunsALongRunningClassOfTheAdapterModule",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "isolatedTest also leaves out a *LongRunningTest class that matches its own include pattern."
+    },
+    {
+      "id": "LP-7",
+      "cites": "CON-BUILD-023 AC-1",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R4Test.java::longRunningTestOfTheApiModuleSeesItsTestSourceSetClasspath",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A long-running class with an inherited test method runs, with the common Test configuration."
+    },
+    {
+      "id": "LP-8",
+      "cites": "PRD-61",
+      "test": "src/test/java/com/snoworca/naruserve/build/LpWave1R4Test.java::theDependencyRulesPassAndLongRunningStaysSelectableInAReleaseBuild",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "checkDependencyRules passes under -Prelease and a -Prelease build dry run lists no longRunningTest."
+    }
+  ],
+  "summary": {
+    "tests_written": 8,
+    "kept": 0
+  }
+}

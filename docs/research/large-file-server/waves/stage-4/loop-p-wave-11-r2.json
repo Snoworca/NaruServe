@@ -1,0 +1,35 @@
+{
+  "wave": "wave-11",
+  "round": 2,
+  "verifier": "loop-p-wave-11-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-AUTH-034 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWarnHeaderTest.java::OPS_AUTH_034_AC2_noHeaderValueInTheWarn",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Kind (b), surviving mutation. In Auth.insecureTransportWarning, the last operand of the insecure_transport WARN, + \"Logged once\", was changed to + (req.header(\"Origin\") == null ? \"\" : \"The request came from \" + req.header(\"Origin\") + \". \") + \"Logged once\". The WARN then holds a header value, which AC-2 forbids. Existing tests executed on the mutant and all green: :NaruServe-api:test --tests '*utils.auth*' (1462 tests, 0 failures, TlsWayOutTest included), :test --tests '*docs*Auth*' (131 tests, 0 failures), :NaruServe-tinyhttpd:test --tests '*Auth*' --tests '*CookieAndBasic*' (task executed, no failure). The new test, a refused login with Origin, Referer, X-CSRF-Token and X-API-Key, is red on the mutant: LpWarnHeaderTest > OPS_AUTH_034_AC2_noHeaderValueInTheWarn FAILED java.lang.AssertionError at LpWarnHeaderTest.java:16.",
+      "note": "The product itself is correct: the new test is green on unmodified 53d3e6a. TlsWayOutTest.login() sends secrets only in the query, body, Authorization, Cookie and User-Agent, so another header value in the WARN goes unnoticed. Comparing the whole WARN for a request that carries more headers (Origin, Referer, X-CSRF-Token, X-API-Key, Host) would close the gap."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-AUTH-035 AC-1",
+      "test": "docs/api/auth.md and docs/api/en/auth.md, .basicAuth builder row (mutation, no test written)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Row changed to say that under \"/\" the auth mount and every upgrade accept Basic; :test --tests '*docs*' executed and stayed green. Not kept: AC-1 constrains the section, which is pinned, and AC-3 only asks that the row exists."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-AUTH-035 AC-2",
+      "test": "docs/api/en/auth.md, Basic section (mutation, no test written)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "'there is no challenge' (403 insecure_transport) and 'on a public path the 400 becomes an anonymous request' turned into their opposites; :test --tests '*docs*' executed and stayed green. Not kept: AC-2 requires neither sentence."
+    }
+  ],
+  "summary": {"tests_written": 1, "kept": 1}
+}

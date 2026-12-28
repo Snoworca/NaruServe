@@ -1,0 +1,74 @@
+{
+  "wave": "wave-12",
+  "round": 3,
+  "verifier": "loop-p-wave-12-r3",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-HTTP-040 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpR3Test.java::frameworkAnswers",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "404, HEAD 404, OPTIONS, unrouted method, 500, error middleware, 416, 412 and a suffix range: status, headers, length, body and finish/abort counts equal with and without settings; listener ends at the body length"
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-HTTP-040 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpR3Test.java::abortWhileCommitting",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "abort inside exchange.commit of res.send, with and without settings: one abort, state ABORTED, no body and no listener call when paced"
+    },
+    {
+      "id": "LP-3",
+      "cites": "IR-HTTP-018 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpR3Test.java::committedStateRefusesBoth",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "both setters refuse while exchange.commit runs"
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-HTTP-040 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpR3Test.java::byteWiseChunkedUploadWithResponseSettings",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "byte-wise and offset reads of a chunked upload with settings on both sides. A first version was red only because it allowed one call with the full count; the interval call plus the final call are right for an unknown length, so the test was corrected"
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-HTTP-040 AC-7",
+      "test": "existing tests of the module (mutation)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "41 single mutations of DefaultResponse, DefaultRequest, TransferMeter, TransferProgress and TransferThrottle, each run with the Transfer*, HttpApiSurface and HttpApiKotlin tests (test task executed). 34 were red there; the offset mutation of RawBodyStream.read was green there and red in ProxyTransferTest, startStreaming without its state check was green there and red in ContentSourceCloseTest"
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-HTTP-040 AC-1",
+      "test": "existing tests of the module (mutation)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "green, not counted: TransferMeter.chunk without \"|| finished\" (equivalent: the source is at its end); TransferThrottle.await with \"if\" for \"while\" (an early wake-up is repaid by later waits; rate accuracy is PERF-HTTP-001); DefaultResponse.afterFailure dropping the settings (an added statement, only on the retained path of upgrade requests)"
+    },
+    {
+      "id": "LP-7",
+      "cites": "IR-HTTP-018 AC-7",
+      "test": "existing tests of the module (mutation)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "green, not counted: requireNew skipped in throttle or in onProgress for the state COMMITTED alone. The criterion forbids it and no existing test sets a value in that window, but such a break has to name that one state on purpose, so it was judged not plausible; removing or weakening the check to COMPLETED is red"
+    }
+  ],
+  "summary": {
+    "tests_written": 4,
+    "kept": 0
+  }
+}

@@ -110,7 +110,7 @@ public class ServletBuildTest {
     }
 
     // CON-SVL-001 AC-4 records the historical wave-8 untouched-source checkpoint.
-    // CON-APP-010 AC-5; IR-HTTP-009 AC-1; FR-APP-023 AC-8; FR-ENGINE-012:
+    // CON-APP-010 AC-5; IR-HTTP-009 AC-1; FR-APP-023 AC-8; FR-ENGINE-012; IR-HTTP-015 AC-3:
     // version that checkpoint with precise additive defaults and retained SPI/Servlet/Tiny isolation.
     @Test
     public void originalSpiDeclarationsAndIsolationSurviveOptionalLifetimeHooks() throws Exception {
@@ -162,6 +162,12 @@ public class ServletBuildTest {
             stripped = removeOptionalDefault(stripped, "default\\s+Runnable\\s+retainRequest\\s*\\(\\s*\\)");
             stripped = removeOptionalDefault(stripped, "default\\s+int\\s+responseStatus\\s*\\(\\s*\\)");
             stripped = removeOptionalDefault(stripped, "default\\s+long\\s+responseBytesWritten\\s*\\(\\s*\\)");
+        }
+        if (fileName.equals("HttpAdapter.java")) {
+            stripped = removeOptionalDefault(stripped, "default\\s+boolean\\s+isSecure\\s*\\(\\s*\\)");
+        }
+        if (fileName.equals("AppFactory.java")) {
+            stripped = removeOptionalDefault(stripped, "default\\s+RestApp\\s+create\\s*\\(\\s*HttpAdapter\\s+adapter\\s*\\)");
         }
         return fileName.equals("StreamDrain.java") ? originalDrainDeclarations(stripped)
                 : normalizedJavaSource(stripped);
@@ -238,6 +244,45 @@ public class ServletBuildTest {
                 permitted.replace("void finish()", "default int responseCount() { return 0; } void finish()")}) {
             assertFalse(changed, originalSpiDeclarations(original).equals(originalSpiDeclarations(changed)));
         }
+    }
+
+    // IR-HTTP-015 AC-3; CON-SVL-001 AC-4:
+    // only the exact TLS observation and adapter-taking factory DEFAULTS are admitted, each on its own interface.
+    @Test
+    public void optionalTlsDefaultsRejectMandatoryWrongTypesAndWrongOwners() {
+        assertOnlyOptionalDefaultAdmitted("HttpAdapter.java",
+                "interface HttpAdapter { void stop(); }",
+                "default boolean isSecure() { return false; }",
+                "boolean isSecure();",
+                "default Boolean isSecure() { return false; }",
+                "default boolean isSecure(int port) { return false; }",
+                "default boolean isSecured() { return false; }");
+        assertOnlyOptionalDefaultAdmitted("AppFactory.java",
+                "interface AppFactory { RestApp create(); }",
+                "default RestApp create(HttpAdapter adapter) { throw new UnsupportedOperationException(); }",
+                "RestApp create(HttpAdapter adapter);",
+                "default Object create(HttpAdapter adapter) { return null; }",
+                "default RestApp create(Object adapter) { return null; }",
+                "default RestApp create(HttpAdapter adapter, int port) { return null; }");
+    }
+
+    private static void assertOnlyOptionalDefaultAdmitted(String owner, String original, String permitted,
+                                                          String... rejected) {
+        String declarations = originalSpiDeclarations(original, owner);
+        assertEquals(declarations, originalSpiDeclarations(withMember(original, permitted), owner));
+        for (String other : new String[] {"HttpAdapter.java", "AppFactory.java", "HttpExchange.java", "StreamDrain.java"}) {
+            if (!other.equals(owner)) {
+                assertFalse(other, originalSpiDeclarations(original, other)
+                        .equals(originalSpiDeclarations(withMember(original, permitted), other)));
+            }
+        }
+        for (String member : rejected) {
+            assertFalse(member, declarations.equals(originalSpiDeclarations(withMember(original, member), owner)));
+        }
+    }
+
+    private static String withMember(String source, String member) {
+        return source.substring(0, source.lastIndexOf('}')) + member + " }";
     }
 
     // CON-SVL-001 AC-4; CON-APP-010 AC-5: retained defaults are behavioral source,

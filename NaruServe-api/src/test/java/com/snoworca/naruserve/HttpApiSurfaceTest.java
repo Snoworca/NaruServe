@@ -88,7 +88,8 @@ public class HttpApiSurfaceTest {
     // SDS-AC-1; IR-HTTP-001 AC-1; IR-APP-004 AC-3 adds application and service from wave 4; SDS-AC-11 of
     // docs/sds/2026-10-19.naruserve.naruserve-v1-wave-5-3.sds.md; FR-COOKIE-002 AC-8 adds the cookie readers; IR-MULTIPART-002 AC-6 adds
     // form, file, files and parts; IR-HTTP-010 AC-2 adds socketAddress and requestId; IR-HTTP-013 AC-4 adds bodyStream,
-    // bodyStream(long), headerNames, rawHeaders and isFromTrustedProxy with every earlier signature unchanged
+    // bodyStream(long), headerNames, rawHeaders and isFromTrustedProxy with every earlier signature unchanged;
+    // IR-HTTP-017 AC-1 adds the two checkPreconditions overloads; IR-HTTP-018 AC-10 adds throttle and onProgress
     @Test
     public void sdsAc1_IR_HTTP_001_AC1_requestDeclaresTheWave3Methods() throws Exception {
         assertTrue(Request.class.isInterface());
@@ -115,7 +116,11 @@ public class HttpApiSurfaceTest {
                 "socketAddress()->String", "requestId()->String",
                 // 0.12.0: IR-HTTP-013 AC-4 (re-points IR-HTTP-010 AC-2)
                 "bodyStream()->InputStream", "bodyStream(long)->InputStream", "headerNames()->Set",
-                "rawHeaders()->List", "isFromTrustedProxy()->boolean"),
+                "rawHeaders()->List", "isFromTrustedProxy()->boolean",
+                // 0.13.0: IR-HTTP-017 AC-1
+                "checkPreconditions(String,long)->void", "checkPreconditions(File)->void",
+                // 0.13.0: IR-HTTP-018 AC-10 (restates IR-HTTP-013 AC-4)
+                "throttle(long)->Request", "onProgress(ProgressListener)->Request"),
                 signatures(Request.class));
         for (String name : new String[] {"queries", "headers"}) {
             assertEquals(name, "java.util.List<java.lang.String>",
@@ -139,7 +144,9 @@ public class HttpApiSurfaceTest {
     }
 
     // SDS-AC-2; IR-HTTP-001 AC-2; SDS-AC-11 (wave 5-3); FR-COOKIE-002 AC-8 adds addCookie; IR-STATIC-002 AC-5 adds
-    // cache, file and download; IR-HTTP-014 AC-3 adds append, onAbort and relay with every earlier signature unchanged
+    // cache, file and download; IR-HTTP-014 AC-3 adds append, onAbort and relay with every earlier signature unchanged;
+    // IR-HTTP-016 AC-7 adds the ContentSource overloads of file and download; IR-HTTP-018 AC-9 adds throttle and
+    // onProgress
     @Test
     public void sdsAc2_IR_HTTP_001_AC2_responseStatusAndHeaderReturnReceiverWritersReturnVoid() throws Exception {
         assertTrue(Response.class.isInterface());
@@ -161,7 +168,11 @@ public class HttpApiSurfaceTest {
                 "cookie(String,String)->Response", "cookie(String,String,Configurer)->Response",
                 "clearCookie(String)->Response", "clearCookie(String,Configurer)->Response",
                 // 0.12.0: IR-HTTP-014 AC-3
-                "append(String,String)->Response", "onAbort(Runnable)->void", "relay(InputStream,long)->void"),
+                "append(String,String)->Response", "onAbort(Runnable)->void", "relay(InputStream,long)->void",
+                // 0.13.0: IR-HTTP-016 AC-7
+                "file(ContentSource,String)->void", "download(ContentSource,String)->void",
+                // 0.13.0: IR-HTTP-018 AC-9 (restates IR-HTTP-014 AC-3)
+                "throttle(long)->Response", "onProgress(ProgressListener)->Response"),
                 signatures(Response.class));
         assertEquals(InputStream.class, Response.class.getMethod("stream", InputStream.class, String.class)
                 .getParameterTypes()[0]);
@@ -251,6 +262,7 @@ public class HttpApiSurfaceTest {
     // SDS-AC-3; IR-HTTP-001 AC-4; IR-HTTP-005 AC-5; SDS-AC-11 (wave 5-3); FR-COOKIE-002 AC-8; IR-MULTIPART-002 AC-6;
     // IR-STATIC-002 AC-5: the parameter of defaultCache is the only new RestApp @Nullable position;
     // IR-APP-009 AC-5: rawBodyLimit adds no @Nullable position, so RestApp still has exactly defaultCache p0
+    // FR-DX-016 AC-10: nor do create(HttpAdapter) and start(int, HttpAdapter, Configurer)
     @Test
     public void sdsAc3_IR_HTTP_001_AC4_packageNullMarkedAndNullableOnlyOnListedPositions() throws Exception {
         assertNotNull(Request.class.getPackage().getAnnotation(NullMarked.class));
@@ -274,9 +286,13 @@ public class HttpApiSurfaceTest {
                 // wave 6: IR-MULTIPART-002 AC-6
                 "Request.form[class java.lang.String]#return",
                 "Request.file[class java.lang.String]#return",
+                // 0.13.0: IR-HTTP-017 AC-11
+                "Request.checkPreconditions[class java.lang.String, long]#p0",
+                // 0.13.0: IR-HTTP-016 AC-7
+                "ContentSource.etag[]#return",
                 "UploadFile.filename[]#return",
                 "UploadFile.contentType[]#return"),
-                nullablePositions(Request.class, Response.class, UploadFile.class));
+                nullablePositions(Request.class, Response.class, ContentSource.class, UploadFile.class));
         assertEquals(setOf("RestApp.defaultCache[class com.snoworca.naruserve.CachePolicy]#p0"),
                 nullablePositions(RestApp.class, RouteBuilder.class, RouteHandler.class));
     }
@@ -336,7 +352,8 @@ public class HttpApiSurfaceTest {
     // SDS-AC-6; IR-HTTP-005 AC-1, AC-2, AC-3, AC-5; IR-APP-002 AC-2 (wave 4 SDS-AC-5: re-pointed to the wave 4 set);
     // SDS-AC-3 of docs/sds/2026-10-19.naruserve.naruserve-v1-wave-5-4.sds.md; IR-ENGINE-001 AC-7: the wave 5 set;
     // IR-STATIC-002 AC-5: the wave 6 set; IR-APP-008 AC-5 and IR-ENGINE-003 AC-5: the 0.11.0 set;
-    // IR-APP-009 AC-5: the 0.11.0 set plus rawBodyLimit(long)->RestApp
+    // IR-APP-009 AC-5: the 0.11.0 set plus rawBodyLimit(long)->RestApp;
+    // FR-DX-016 AC-1, AC-10: the 0.12.0 set plus create(HttpAdapter) and start(int, HttpAdapter, Configurer)
     @Test
     public void sdsAc6_IR_HTTP_005_AC1_AC2_AC3_AC5_IR_APP_002_AC2_restAppDeclaresExactlyTheWave4Methods() {
         assertTrue(RestApp.class.isInterface());
@@ -391,7 +408,10 @@ public class HttpApiSurfaceTest {
                 "trustProxyHops(int)->RestApp", "trustProxyCidrs(String[])->RestApp", "trustProxy()->boolean",
                 "trustProxyHops()->int", "trustProxyCidrs()->List",
                 // 0.12.0: IR-APP-009 AC-5
-                "rawBodyLimit(long)->RestApp"), signatures(RestApp.class));
+                "rawBodyLimit(long)->RestApp",
+                // 0.13.0: FR-DX-016 AC-10
+                "create(HttpAdapter)->RestApp", "start(int,HttpAdapter,Configurer)->ServerHandle"),
+                signatures(RestApp.class));
         // CON-APP-010 AC-5; FR-APP-021 AC-3: inherited methods are checked exhaustively below.
         assertEquals(Arrays.<Class<?>>asList(HttpRoutes.class), Arrays.asList(RestApp.class.getInterfaces()));
         assertEquals("com.snoworca.naruserve.HttpRoutes<com.snoworca.naruserve.RestApp>",
@@ -403,7 +423,7 @@ public class HttpApiSurfaceTest {
             }
         }
         java.util.Collections.sort(statics);
-        assertEquals(Arrays.asList("builder", "create", "start"), statics);
+        assertEquals(Arrays.asList("builder", "create", "create", "start", "start"), statics);
     }
 
     // SDS-AC-6; IR-HTTP-005 AC-3
@@ -478,8 +498,8 @@ public class HttpApiSurfaceTest {
     // SDS-AC-5 of docs/sds/2026-10-19.naruserve.naruserve-v1-wave-4-3.sds.md; FR-APP-002 AC-5 (re-points FR-HTTP-008 AC-6)
     @Test
     public void sdsAc5_FR_APP_002_AC5_builderAndCreateAreTheOnlyPublicStaticRestAppFactoriesOfRestApp() {
-        // FR-DX-012: start(int, Configurer) is a public static too but returns a ServerHandle, not a RestApp or its
-        // builder, so the AC (the only statics that return a RestApp or its Builder) stays true.
+        // FR-DX-012, FR-DX-016: both start methods are public statics too but return a ServerHandle, not a
+        // RestApp or its builder, so the AC (the only statics that return a RestApp or its Builder) stays true.
         Set<String> factories = new TreeSet<>();
         for (java.lang.reflect.Method m : RestApp.class.getDeclaredMethods()) {
             if (Modifier.isPublic(m.getModifiers()) && Modifier.isStatic(m.getModifiers())
@@ -669,6 +689,114 @@ public class HttpApiSurfaceTest {
                 KotlinContractChecks.keywordFailures(Collections.<Class<?>>singletonList(Request.class)));
         for (java.lang.reflect.Method m : requestAMethods()) {
             assertTrue(m.getName(), m.getName().matches("[a-z][A-Za-z]*"));
+        }
+    }
+
+    // IR-HTTP-017 AC-1: default methods throwing UnsupportedOperationException naming the implementing class, the
+    // MinimalRequest test double compiles unchanged, and DefaultRequest overrides both publicly
+    @Test
+    public void IR_HTTP_017_AC1_checkPreconditionsDefaultsThrowAndDefaultRequestOverrides() throws Exception {
+        Request minimal = new RequestIdAndSocketAddressTest.MinimalRequest();
+        String expected = RequestIdAndSocketAddressTest.MinimalRequest.class.getName() + " has no ";
+        Object[][] calls = {{new Class<?>[] {String.class, long.class}, new Object[] {null, -1L}},
+            {new Class<?>[] {java.io.File.class}, new Object[] {new java.io.File("f")}}};
+        for (Object[] c : calls) {
+            Class<?>[] parameters = (Class<?>[]) c[0];
+            java.lang.reflect.Method m = Request.class.getMethod("checkPreconditions", parameters);
+            assertTrue(m.toString(), m.isDefault());
+            assertEquals(m.toString(), void.class, m.getReturnType());
+            try {
+                m.invoke(minimal, (Object[]) c[1]);
+                fail(m + " of a bare Request returned");
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                assertEquals(m.toString(), UnsupportedOperationException.class, e.getCause().getClass());
+                assertTrue(e.getCause().getMessage(), e.getCause().getMessage().startsWith(expected));
+            }
+            java.lang.reflect.Method override = com.snoworca.naruserve.internal.DefaultRequest.class
+                    .getDeclaredMethod("checkPreconditions", parameters);
+            assertTrue(override.toString(), Modifier.isPublic(override.getModifiers()));
+        }
+    }
+
+    @Test
+    public void IR_HTTP_018_AC1_progressListenerIsAFunctionalInterface() throws Exception { // IR-HTTP-018 AC-1
+        assertTrue(ProgressListener.class.isInterface());
+        assertTrue(Modifier.isPublic(ProgressListener.class.getModifiers()));
+        assertNotNull(ProgressListener.class.getAnnotation(FunctionalInterface.class));
+        assertEquals(setOf("onProgress(long,long)->void"), signatures(ProgressListener.class));
+        java.lang.reflect.Method call = ProgressListener.class.getMethod("onProgress", long.class, long.class);
+        assertTrue(Modifier.isAbstract(call.getModifiers()));
+        assertEquals(Arrays.<Class<?>>asList(Exception.class), Arrays.asList(call.getExceptionTypes()));
+        String source = read(new java.io.File(System.getProperty("user.dir"),
+                "src/main/java/com/snoworca/naruserve/ProgressListener.java"));
+        String javadoc = source.substring(source.lastIndexOf("/**"), source.lastIndexOf("*/"))
+                .replaceAll("(?m)^\\s*(/\\*\\*|\\*)", "").replaceAll("\\s+", " ").trim();
+        assertEquals("{@code transferred} body bytes were handed to or taken from the HTTP engine so far; it buffers, so the "
+                + "peer may have received fewer. {@code total} is -1 when the length is unknown. An exception is logged and "
+                + "the transfer goes on.", javadoc);
+    }
+
+    // IR-HTTP-018 AC-2, IR-HTTP-018 AC-3: the bare test doubles compile unchanged and inherit the four defaults
+    @Test
+    public void IR_HTTP_018_AC2_AC3_transferSettingsThrowByDefaultAndTheCoreOverridesThem() throws Exception {
+        ProgressListener listener = (transferred, total) -> { };
+        Object[][] types = {
+            {Response.class, new BareResponse(), com.snoworca.naruserve.internal.DefaultResponse.class},
+            {Request.class, new RequestIdAndSocketAddressTest.MinimalRequest(),
+                com.snoworca.naruserve.internal.DefaultRequest.class}};
+        Object[][] calls = {{"throttle", long.class, 1L}, {"onProgress", ProgressListener.class, listener}};
+        for (Object[] t : types) {
+            for (Object[] c : calls) {
+                java.lang.reflect.Method m = ((Class<?>) t[0]).getMethod((String) c[0], (Class<?>) c[1]);
+                assertTrue(m.toString(), m.isDefault());
+                assertEquals(m.toString(), t[0], m.getReturnType());
+                try {
+                    m.invoke(t[1], c[2]);
+                    fail(m + " of a bare implementation returned");
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    assertEquals(m.toString(), UnsupportedOperationException.class, e.getCause().getClass());
+                    assertTrue(e.getCause().getMessage(),
+                            e.getCause().getMessage().startsWith(t[1].getClass().getName() + " has no "));
+                }
+                java.lang.reflect.Method override = ((Class<?>) t[2])
+                        .getDeclaredMethod((String) c[0], (Class<?>) c[1]);
+                assertTrue(override.toString(), Modifier.isPublic(override.getModifiers()));
+            }
+        }
+    }
+
+    @Test
+    public void IR_HTTP_018_AC9_AC10_noStreamLengthOverloadAndNoLaterWaveName() { // IR-HTTP-018 AC-9; IR-HTTP-018 AC-10
+        try {
+            Response.class.getMethod("stream", InputStream.class, long.class);
+            fail("relay is the one writer with a length");
+        } catch (NoSuchMethodException expected) {
+            // as the requirement says
+        }
+        for (String name : new String[] {"form", "file", "files", "parts", "throttle", "onProgress",
+            "checkPreconditions"}) {
+            assertFalse(name, LATER_WAVE_NAMES.contains(name));
+        }
+    }
+
+    @Test
+    public void IR_HTTP_016_AC2_sourceOverloadsThrowByDefaultAndTheCoreOverridesThem() throws Exception { // IR-HTTP-016 AC-2
+        ContentSource source = new ContentSourceApiTest.RecordingSource(1, 0, null);
+        for (String name : new String[] {"file", "download"}) {
+            java.lang.reflect.Method m = Response.class.getMethod(name, ContentSource.class, String.class);
+            assertTrue(m.toString(), m.isDefault());
+            assertEquals(m.toString(), void.class, m.getReturnType());
+            try {
+                m.invoke(new BareResponse(), source, "a.txt");
+                fail(m + " of a bare Response returned");
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                assertEquals(m.toString(), UnsupportedOperationException.class, e.getCause().getClass());
+                assertTrue(e.getCause().getMessage(),
+                        e.getCause().getMessage().startsWith(BareResponse.class.getName() + " has no "));
+            }
+            java.lang.reflect.Method override = com.snoworca.naruserve.internal.DefaultResponse.class
+                    .getDeclaredMethod(name, ContentSource.class, String.class);
+            assertTrue(override.toString(), Modifier.isPublic(override.getModifiers()));
         }
     }
 

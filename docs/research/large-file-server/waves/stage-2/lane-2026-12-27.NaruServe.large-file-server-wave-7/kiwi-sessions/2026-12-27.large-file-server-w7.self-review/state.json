@@ -1,0 +1,109 @@
+{
+ "run_id": "2026-12-27.large-file-server-w7.self-review",
+ "skill": "kiwi-review-fix-loop",
+ "mode": "self",
+ "phase": "8",
+ "guarantee_scope": "IR-HTTP-016, FR-STATIC-013 and FR-STATIC-014, and unchanged File answers",
+ "declared_limits": [
+  {
+   "id": "R1-3",
+   "reason": "hole in a test only, the product meets the criterion; fixed all the same",
+   "evidence": "review-1.json"
+  },
+  {
+   "id": "R2-1",
+   "reason": "hole in a test only, the product meets the criterion; fixed all the same",
+   "evidence": "review-2.json"
+  }
+ ],
+ "limits": {
+  "round_cap": 20,
+  "token_budget": null
+ },
+ "clean_code_round": 1,
+ "clean_code_dismissed": [
+  {
+   "id": "C-2",
+   "reason": "seven parameters, fewer than the ten before this change"
+  }
+ ],
+ "rounds": [
+  {
+   "round": 1,
+   "tree_sha": "664b2c621ea236cfed509a01d9b99abf39735ede",
+   "head_sha": "189a2370aa533eb7420aabfe0b3b6d7b91604168",
+   "scope": "full",
+   "scope_widen_reason": null,
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/ContentSource.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/Response.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceMetadataTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceLongRunningTest.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceSocketTest.java"
+   ],
+   "tokens_used": 159652,
+   "residual_count": 0,
+   "coverage_passed": true,
+   "findings": [
+    {
+     "id": "R1-1",
+     "tier": "block",
+     "family": "metadata-check",
+     "introduced_by_round": null
+    },
+    {
+     "id": "R1-2",
+     "tier": "block",
+     "family": "unknown-time",
+     "introduced_by_round": null
+    },
+    {
+     "id": "R1-3",
+     "tier": "record",
+     "family": "android-scan",
+     "introduced_by_round": null
+    }
+   ]
+  },
+  {
+   "round": 2,
+   "tree_sha": "3729f8346133851e59abc89d51d99e9df95289bd",
+   "head_sha": "7e9aac8957d8b78193a7528c7e3d8aa688f0a3df",
+   "scope": "since-prev",
+   "scope_widen_reason": null,
+   "files": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceMetadataTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java"
+   ],
+   "tokens_used": 100149,
+   "residual_count": 0,
+   "coverage_passed": true,
+   "findings": [
+    {
+     "id": "R2-1",
+     "tier": "record",
+     "family": "android-scan",
+     "introduced_by_round": 1
+    }
+   ]
+  }
+ ],
+ "clean_code_unresolved": [
+  {
+   "id": "C-1",
+   "reason": "the range check resembles Preconditions.check; sharing it needs Preconditions.java, outside the lease"
+  },
+  {
+   "id": "C-3",
+   "reason": "shared answer handling is in DefaultResponse (1242 lines) and FileResponder, not in a new class as the implementation note asks"
+  }
+ ]
+}

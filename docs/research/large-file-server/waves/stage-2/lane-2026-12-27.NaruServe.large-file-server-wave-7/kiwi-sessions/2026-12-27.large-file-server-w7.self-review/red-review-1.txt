@@ -1,0 +1,13 @@
+> Task :NaruServe-api:test FAILED
+
+ContentSourceMetadataTest > FR_STATIC_014_AC6_onlyACompleteEntityTagIsAccepted FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:161
+--
+ContentSourceRangeTest > FR_STATIC_013_AC8_aFileModifiedAtMinusOneKeepsItsDate FAILED
+    java.lang.AssertionError at ContentSourceRangeTest.java:236
+--
+173 tests completed, 2 failed
+
+--
+BUILD FAILED in 4s
+9 actionable tasks: 3 executed, 6 up-to-date

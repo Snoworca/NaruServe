@@ -1,0 +1,110 @@
+{
+  "wave": "wave-2",
+  "round": 3,
+  "verifier": "loop-p-wave-2-r3",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "IR-HTTP-017 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R3Test.java::veryLongPath",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "ComparisonFailure: expected:<[204 204 412 204] > but was:<[500 500 500 500] > (no header | If-None-Match: * | If-Match: * | old If-Unmodified-Since; expected = checkPreconditions(null, -1)). Cause: java.io.IOException: File name too long",
+      "note": "Preconditions.check(Request, File) maps every IOException of forFile/stat other than FileNotFoundException to HttpException(500), without asking file.exists(). File.exists() is false here. A 5000-character name (getCanonicalPath throws). A 300-character name, equally impossible to create, is treated as missing. Reading used: a file is missing when File.exists() is false. res.file also answers 500 for this path, so a narrower reading of 'missing file' is possible."
+    },
+    {
+      "id": "LP-2",
+      "cites": "IR-HTTP-017 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R3Test.java::nulName",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "ComparisonFailure: expected:<[204 204 412 204] > but was:<[500 500 500 500] > (no header | If-None-Match: * | If-Match: * | old If-Unmodified-Since; expected = checkPreconditions(null, -1)). Cause: java.io.IOException: Invalid file path",
+      "note": "Same root cause as LP-1, reached with a NUL in the name (a %00 capture reaches handlers as data). Same caveat about res.file."
+    },
+    {
+      "id": "LP-3",
+      "cites": "IR-HTTP-017 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R3Test.java::longName",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "300-character name"
+    },
+    {
+      "id": "LP-4",
+      "cites": "IR-HTTP-017 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R3Test.java::linkLoop",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "symbolic link loop"
+    },
+    {
+      "id": "LP-5",
+      "cites": "IR-HTTP-017 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R3Test.java::childOfRegularFile",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "child path of a regular file"
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-HTTP-039 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWave2R3Test.java::fileTagAnswersUnchanged",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "2,000,000 random If-None-Match values against the former comma-splitting reader for a file tag; values holding * were excluded from the comparison"
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-HTTP-039 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave2R3SocketTest.java::twoLines",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "two If-Match lines over a TinyHttpd socket"
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-HTTP-039 AC-8",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave2R3SocketTest.java::twoDates",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "empty line plus a date line over a TinyHttpd socket"
+    },
+    {
+      "id": "LP-9",
+      "cites": "IR-HTTP-017 AC-10",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave2R3SocketTest.java::move",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "MOVE over a TinyHttpd socket"
+    },
+    {
+      "id": "LP-10",
+      "cites": "IR-HTTP-017 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave2R3SocketTest.java::obsTextLatin1Bytes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "obs-text tag sent as its ISO-8859-1 byte"
+    },
+    {
+      "id": "LP-11",
+      "cites": "",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave2R3SocketTest.java::obsText",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "ComparisonFailure: expected:<[204]> but was:<[412]>",
+      "note": "Not kept: no wave criterion covers it. A non-ASCII ETag set by the app is written to the socket as UTF-8 but request headers are read as ISO-8859-1, so a client repeating the received ETag bytes in If-Match gets 412. The header encoding is outside this wave's diff; the evaluator compares what it is given correctly."
+    }
+  ],
+  "summary": {
+    "tests_written": 11,
+    "kept": 2
+  }
+}

@@ -2,9 +2,11 @@ package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.CachePolicy;
 import com.snoworca.naruserve.ConsoleLogger;
+import com.snoworca.naruserve.ContentSource;
 import com.snoworca.naruserve.Cookie;
 import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.Method;
+import com.snoworca.naruserve.ProgressListener;
 import com.snoworca.naruserve.ResourceResolver;
 import com.snoworca.naruserve.Response;
 import com.snoworca.naruserve.SseClient;
@@ -12,6 +14,7 @@ import com.snoworca.naruserve.common.AbortListeners;
 import com.snoworca.naruserve.common.SafeCallbacks;
 import com.snoworca.naruserve.spi.HttpExchange;
 import com.snoworca.naruserve.spi.JsonCodec;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -50,6 +53,9 @@ import org.jspecify.annotations.Nullable;
 // @req IR-SSE-001
 // @req FR-SSE-001
 // @req IR-HTTP-014
+// @req IR-HTTP-016
+// @req IR-HTTP-018
+// @req FR-HTTP-040
 public final class DefaultResponse implements Response {
 
     private static final int CHUNK = 8192;
@@ -88,6 +94,12 @@ public final class DefaultResponse implements Response {
     private boolean sessionOpen;
     private final AbortListeners abortListeners = new AbortListeners();
     private @Nullable SafeLogger listenerLogger;
+    /** What throttle and onProgress set; null without a setting. */
+    private @Nullable TransferSettings transfer;
+    private TransferTime transferTime = TransferTime.SYSTEM;
+    private @Nullable ThrottleWaits throttleWaits;
+    /** Of the running copy; null without one and without a setting. */
+    private @Nullable TransferMeter meter;
 
     /** Status 200, no headers, state NEW; {@code headRequest} makes every body bodyless. */
     // @req FR-HTTP-013
@@ -119,19 +131,26 @@ public final class DefaultResponse implements Response {
         this.sseRegistry = registry;
     }
 
-    /** The app logger an onAbort listener's RuntimeException goes to; unset means a console logger. */
+    /** The app logger for a failing listener or ContentSource close; unset means a console logger. */
     // @req FR-HTTP-035
     synchronized void listenerLogger(SafeLogger logger) {
         this.listenerLogger = logger;
     }
 
     private synchronized SafeLogger listenerLogger() {
-        SafeLogger logger = listenerLogger;
-        if (logger == null) {
-            logger = new SafeLogger(new ConsoleLogger());
-            listenerLogger = logger;
-        }
-        return logger;
+        return SafeLogger.orConsole(listenerLogger);
+    }
+
+    /** The app's waits, which its shutdown ends. */
+    // @req REL-HTTP-001
+    synchronized void throttleWaits(ThrottleWaits waits) {
+        this.throttleWaits = waits;
+    }
+
+    /** The test hook for the clock and the waits of a body with settings. */
+    // @req FR-HTTP-040
+    synchronized void transferTime(TransferTime time) {
+        this.transferTime = time;
     }
 
     /**
@@ -298,33 +317,106 @@ public final class DefaultResponse implements Response {
         answerFile(Objects.requireNonNull(file, "file"), disposition(filename));
     }
 
+    /** As {@link #file(File)} for bytes that are not a file, with the given Content-Type. */
+    // @req IR-HTTP-016
+    // @req REL-STATIC-001
+    @Override
+    public void file(ContentSource source, String contentType) {
+        try (FileResponder.OwnedSource owned = own(source)) {
+            checkHeader("Content-Type", contentType);
+            answerSource(owned, contentType, null);
+        }
+    }
+
+    /** As {@link #download(File, String)}; the name is the only one a type can come from. */
+    // @req IR-HTTP-016
+    // @req REL-STATIC-001
+    @Override
+    public void download(ContentSource source, String filename) {
+        try (FileResponder.OwnedSource owned = own(source)) {
+            Objects.requireNonNull(filename, "filename");
+            answerSource(owned, mimeType(filename), disposition(filename));
+        }
+    }
+
+    // @req REL-STATIC-001
+    private FileResponder.OwnedSource own(ContentSource source) {
+        return new FileResponder.OwnedSource(Objects.requireNonNull(source, "source"), listenerLogger());
+    }
+
     // @req FR-STATIC-011
     private void answerFile(File file, @Nullable String disposition) {
-        DefaultMimeTypes m = mimeTypes != null ? mimeTypes : new DefaultMimeTypes(new AppLifecycle());
-        String type = m.lookup(file.getName(), Collections.<String, String>emptyMap());
-        DefaultRequest req = request;
-        if (req == null) {
-            Method method;
-            try {
-                method = Method.valueOf(ex.methodToken());
-            } catch (IllegalArgumentException e) {
-                method = Method.GET;
-            }
-            req = new DefaultRequest(ex, headRequest ? Method.HEAD : method, Collections.<String, String>emptyMap());
-        }
-        try {
+        String type = mimeType(file.getName());
+        answer(disposition != null, req -> {
             ResourceResolver r = FileResponder.tapped(FileResourceResolver.forFile(file), tap);
-            if (disposition != null) {
-                header("Content-Disposition", disposition);
-            }
+            attach(disposition);
             FileResponder.respond(req, this, r, file.getName(), type, null);
+        });
+    }
+
+    // @req IR-HTTP-016
+    // @req FR-STATIC-013
+    private void answerSource(FileResponder.OwnedSource source, String type, @Nullable String disposition) {
+        answer(true, req -> {
+            attach(disposition);
+            FileResponder.respond(req, this, source, type);
+        });
+    }
+
+    private String mimeType(String filename) {
+        DefaultMimeTypes m = mimeTypes != null ? mimeTypes : new DefaultMimeTypes(new AppLifecycle());
+        return m.lookup(filename, Collections.<String, String>emptyMap());
+    }
+
+    private void attach(@Nullable String disposition) {
+        if (disposition != null) {
+            header("Content-Disposition", disposition);
+        }
+    }
+
+    /** One {@link FileResponder} answer for the request of this response. */
+    private interface Answer {
+        void send(DefaultRequest req) throws IOException;
+    }
+
+    /**
+     * Runs {@code answer}: missing content is a 404 and any other I/O failure a 500 for the error path. With
+     * {@code dropDisposition} a failure also takes away Content-Disposition, whoever set it, so an onError answer is
+     * not saved as the file.
+     */
+    // @req FR-STATIC-011
+    // @req IR-HTTP-016
+    // @req REL-STATIC-001
+    private void answer(boolean dropDisposition, Answer answer) {
+        boolean answered = false;
+        try {
+            synchronized (this) {
+                requireNew(); // before the content is evaluated, read or opened for an answer that cannot be sent
+            }
+            answer.send(answeredRequest());
+            answered = true;
         } catch (FileNotFoundException e) {
-            dropDisposition(disposition);
             throw new HttpException(404, null, e);
         } catch (IOException e) {
-            dropDisposition(disposition);
             throw new HttpException(500, null, e);
+        } finally {
+            if (!answered && dropDisposition) {
+                dropDisposition();
+            }
         }
+    }
+
+    private DefaultRequest answeredRequest() {
+        if (request != null) {
+            return request;
+        }
+        Method method;
+        try {
+            method = Method.valueOf(ex.methodToken());
+        } catch (IllegalArgumentException e) {
+            method = Method.GET;
+        }
+        return new DefaultRequest(ex, headRequest ? Method.HEAD : method, Collections.<String, String>emptyMap());
     }
 
     /**
@@ -344,9 +436,8 @@ public final class DefaultResponse implements Response {
         }
     }
 
-    /** A failed download keeps no attachment header, so an onError answer is not saved as a file. */
-    private synchronized void dropDisposition(@Nullable String disposition) {
-        if (disposition != null && state == ResponseState.NEW) {
+    private synchronized void dropDisposition() {
+        if (state == ResponseState.NEW) {
             remove("Content-Disposition");
         }
     }
@@ -445,6 +536,24 @@ public final class DefaultResponse implements Response {
         } else {
             abortListeners.onAbort(logged);
         }
+    }
+
+    // @req IR-HTTP-018
+    @Override
+    public synchronized Response throttle(long bytesPerSecond) {
+        TransferSettings.checkRate(bytesPerSecond);
+        requireNew();
+        transfer = TransferSettings.withRate(transfer, bytesPerSecond);
+        return this;
+    }
+
+    // @req IR-HTTP-018
+    @Override
+    public synchronized Response onProgress(ProgressListener listener) {
+        Objects.requireNonNull(listener, "listener");
+        requireNew();
+        transfer = TransferSettings.withListener(transfer, listener);
+        return this;
     }
 
     /** Records only framework CORS grants, which the standard error response must keep. */
@@ -703,13 +812,8 @@ public final class DefaultResponse implements Response {
             throw e;
         }
         synchronized (this) {
-            if (state != ResponseState.COMMITTED) {
-                return; // aborted meanwhile; abort closed the input
-            }
-            pendingOut = out;
-            state = ResponseState.STREAMING;
-            if (!handlerDone) {
-                return; // the Dispatcher runs or aborts the copy when the handler finishes
+            if (!startStreaming(out) || !handlerDone) {
+                return; // aborted, or the Dispatcher runs or aborts the copy when the handler finishes
             }
         }
         // Called from another thread after the handler finished: the Dispatcher already passed, so this call owns it.
@@ -724,13 +828,28 @@ public final class DefaultResponse implements Response {
         }
     }
 
-    /** Copies the pending stream to the exchange in 8192-byte reads; never throws to the adapter. */
+    /** COMMITTED to STREAMING into {@code out}; false when aborted meanwhile, which closed the input. */
+    private synchronized boolean startStreaming(OutputStream out) {
+        if (state != ResponseState.COMMITTED) {
+            return false;
+        }
+        pendingOut = out;
+        state = ResponseState.STREAMING;
+        return true;
+    }
+
+    /**
+     * Copies the pending stream to the exchange in 8192-byte reads; never throws to the adapter. With settings a
+     * chunk is no larger than the rate allows at once and waits between its read and its write, outside every lock.
+     */
     // @req FR-HTTP-014
     // @req FR-HTTP-016
+    // @req FR-HTTP-040
     public void runTransfer() {
         InputStream in;
         OutputStream out;
         long left;
+        TransferMeter pace;
         synchronized (this) {
             if (state != ResponseState.STREAMING || pendingIn == null || pendingOut == null) {
                 return;
@@ -740,16 +859,22 @@ public final class DefaultResponse implements Response {
             left = pendingLimit;
             pendingOut = null; // claims the copy: a second runTransfer finds nothing to run
             copying = true;
+            pace = transfer == null ? null : transfer.meter(left, transferTime, listenerLogger(), throttleWaits);
+            meter = pace;
         }
         try {
             byte[] buf = new byte[CHUNK];
             while (left != 0) {
-                int n = in.read(buf, 0, left < 0 ? buf.length : (int) Math.min(buf.length, left));
+                int wanted = left < 0 ? buf.length : (int) Math.min(buf.length, left);
+                int n = in.read(buf, 0, pace == null ? wanted : (int) pace.chunk(wanted));
                 if (n == -1) {
                     if (left > 0) {
                         throw new IOException("the source ended " + left + " bytes before the committed length");
                     }
                     break;
+                }
+                if (pace != null) {
+                    pace.await(n);
                 }
                 if (state() != ResponseState.STREAMING) {
                     return; // aborted meanwhile
@@ -759,12 +884,20 @@ public final class DefaultResponse implements Response {
                 if (left > 0) {
                     left -= n;
                 }
+                if (pace != null) {
+                    pace.passed(n);
+                }
             }
             ex.finish();
+            boolean completed;
             synchronized (this) {
-                if (state == ResponseState.STREAMING) {
+                completed = state == ResponseState.STREAMING;
+                if (completed) {
                     state = ResponseState.COMPLETED;
                 }
+            }
+            if (completed && pace != null) {
+                pace.finish();
             }
         } catch (IOException | RuntimeException e) {
             abort(e);
@@ -775,6 +908,7 @@ public final class DefaultResponse implements Response {
             closeInput();
             synchronized (this) {
                 copying = false;
+                meter = null;
             }
             fireDone();
         }
@@ -826,7 +960,8 @@ public final class DefaultResponse implements Response {
     /**
      * No-op once COMPLETED or ABORTED; otherwise ABORTED, the exchange aborted and a pending stream closed. Safe from
      * any thread: a running copy keeps the input and closes it itself once its read returns, so the input is never
-     * closed under a read. An SSE stream ends with cause error, and runs its listeners here when no drain started.
+     * closed under a read, and its throttle wait ends at once. An SSE stream ends with cause error, and runs its
+     * listeners here when no drain started.
      * The onAbort listeners run once here, on the aborting thread, after the exchange abort and, unless a running
      * copy closes the input itself, the input close, also when that cleanup throws.
      */
@@ -840,17 +975,23 @@ public final class DefaultResponse implements Response {
 
     /**
      * The exchange's onAbort hook: {@link #abort} with no error, a no-op once {@link #openSession} handed the
-     * connection to the session, decided under the same lock.
+     * connection to the session, decided under the same lock. A handler that reads its upload after it answered
+     * waits no more either.
      */
     // @req FR-HTTP-035
     // @req FR-APP-019
+    // @req REL-HTTP-001
     void abortByExchange() {
+        if (request != null) {
+            request.abortTransfer();
+        }
         abort(null, true);
     }
 
     private void abort(@Nullable Throwable error, boolean byExchange) {
         boolean copyRunning;
         DefaultSseClient sse;
+        TransferMeter running;
         synchronized (this) {
             if (state == ResponseState.COMPLETED || state == ResponseState.ABORTED || (byExchange && sessionOpen)) {
                 return;
@@ -858,17 +999,27 @@ public final class DefaultResponse implements Response {
             state = ResponseState.ABORTED;
             copyRunning = copying;
             sse = sseClient;
+            running = meter;
+        }
+        if (running != null) {
+            running.abort();
+        }
+        if (request != null) {
+            request.abortTransfer();
         }
         try {
             if (sse != null) {
                 sse.endBy("error"); // wakes a waiting drain, which writes what is queued and ends
             }
             ex.abort();
-            if (!copyRunning) {
-                closeInput();
-            }
         } finally {
-            abortListeners.abort(); // on this thread, also when the cleanup threw; no listener stops the rest
+            try {
+                if (!copyRunning) {
+                    closeInput();
+                }
+            } finally {
+                abortListeners.abort(); // on this thread, also when the cleanup threw; no listener stops the rest
+            }
         }
         fireDone(); // a running copy fires it when it ends
         if (sse != null && !sse.drainStarted()) {
@@ -892,8 +1043,7 @@ public final class DefaultResponse implements Response {
     synchronized void restoreCorsHeaders() {
         if(!corsApplied)return;
         for(java.util.Iterator<Map.Entry<String,String>> it=headers.iterator();it.hasNext();) {
-            String name=it.next().getKey();
-            if(name.regionMatches(true,0,"Access-Control-",0,15))it.remove();
+            if(isAccessControl(it.next().getKey()))it.remove();
         }
         for(Map.Entry<String,String> header:corsHeaders)put(header.getKey(),header.getValue());
     }
@@ -902,16 +1052,56 @@ public final class DefaultResponse implements Response {
     synchronized void prepareFinalErrorHeaders(@Nullable Throwable error) {
         requireNew();
         if(corsApplied)headers.clear();
-        remove("Content-Encoding");remove("Content-Language");remove("Content-Range");
+        removeEncodingHeaders();
+        remove("Content-Language");
         applyErrorHeaders(error);
+    }
+
+    /** How an earlier body was encoded or cut does not describe the body of the error answer. */
+    private void removeEncodingHeaders() {
+        remove("Content-Encoding");
+        remove("Content-Range");
+    }
+
+    /**
+     * Prepares the headers for an error answer that a caller outside Core writes: the headers that describe the format
+     * of an earlier body go, those of an {@link HttpException} come, and the others stay. The caller's body has its own
+     * Content-Type, and app.cors, once it ran for the request, decides the CORS headers and Vary.
+     */
+    // @req IR-AUTH-006
+    public synchronized void errorHeaders(@Nullable Throwable error) {
+        requireNew();
+        remove("Content-Type");
+        removeEncodingHeaders();
+        if (!(error instanceof HttpException)) {
+            return;
+        }
+        List<Map.Entry<String, String>> extra = new ArrayList<>();
+        for (Map.Entry<String, String> header : ((HttpException) error).headers()) {
+            String name = header.getKey();
+            boolean ofCors = corsApplied && (isAccessControl(name) || name.equalsIgnoreCase("Vary"));
+            if (!ofCors && !name.equalsIgnoreCase("Content-Type")) {
+                extra.add(header);
+            }
+        }
+        replaceHeaders(extra);
+    }
+
+    private void replaceHeaders(List<Map.Entry<String, String>> replacements) {
+        for (Map.Entry<String, String> header : replacements) {
+            remove(header.getKey());
+        }
+        headers.addAll(replacements);
+    }
+
+    private static boolean isAccessControl(String name) {
+        return name.regionMatches(true, 0, "Access-Control-", 0, 15);
     }
 
     /** One exception-header/CORS policy shared by retained JSON and common HTML final responses. */
     private void applyErrorHeaders(@Nullable Throwable error) {
         if(error instanceof HttpException) {
-            List<Map.Entry<String,String>> extra=((HttpException)error).headers();
-            for(Map.Entry<String,String> header:extra)remove(header.getKey());
-            headers.addAll(extra);
+            replaceHeaders(((HttpException)error).headers());
         }
         restoreCorsHeaders();
     }
@@ -1078,10 +1268,20 @@ public final class DefaultResponse implements Response {
         return new Commit(status, new ArrayList<>(headers), length, body);
     }
 
-    /** Runs the exchange calls of a prepared commit outside the lock; COMMITTED to COMPLETED, or ABORTED. */
+    /**
+     * Runs the exchange calls of a prepared commit outside the lock; COMMITTED to COMPLETED, or ABORTED. The body
+     * goes out in one write, or with settings through {@link #runTransfer}, which paces and reports it.
+     */
+    // @req FR-HTTP-040
     private void deliver(Commit c) {
         try {
             OutputStream out = ex.commit(c.status, c.headers, c.length);
+            if (metered(c.body)) {
+                if (startStreaming(out)) {
+                    runTransfer();
+                }
+                return;
+            }
             if (c.body.length > 0) {
                 out.write(c.body);
                 bytesWritten.addAndGet(c.body.length);
@@ -1100,6 +1300,16 @@ public final class DefaultResponse implements Response {
             }
         }
         fireDone();
+    }
+
+    /** Whether settings apply to {@code body}, which then is the pending input; a bodyless answer has none. */
+    private synchronized boolean metered(byte[] body) {
+        if (transfer == null || bodyless()) {
+            return false;
+        }
+        pendingIn = new ByteArrayInputStream(body);
+        pendingLimit = body.length;
+        return true;
     }
 
     /** Closes the stream's input at most once, whichever of success, failure or abort gets here first. */

@@ -1,0 +1,33 @@
+== length == UNKNOWN_LENGTH || !ifRangeHolds -> !ifRangeHolds
+ContentSourceMetadataTest > FR_STATIC_014_AC5_unknownLengthIgnoresRangesButNotConditions FAILED
+BUILD FAILED in 1s
+== ims != Long.MIN_VALUE && modified != Preconditions.UNKNOWN_TIME -> ims != Long.MIN_VALUE
+ContentSourceMetadataTest > FR_STATIC_014_AC2_unknownTimeHasNoLastModifiedAndNoDateCondition FAILED
+BUILD FAILED in 1s
+== d != Long.MIN_VALUE && modified != Preconditions.UNKNOWN_TIME -> d != Long.MIN_VALUE
+ContentSourceMetadataTest > FR_STATIC_014_AC2_unknownTimeHasNoLastModifiedAndNoDateCondition FAILED
+BUILD FAILED in 1s
+== "*".equals(tag) ||  -> 
+ContentSourceMetadataTest > FR_STATIC_014_AC6_onlyACompleteEntityTagIsAccepted FAILED
+BUILD FAILED in 1s
+== source.open(e.first()) -> source.open(0)
+ContentSourceRangeTest > FR_STATIC_013_AC6_offsetsBeyondTwoGibAreExact FAILED
+ContentSourceRangeTest > FR_STATIC_013_AC4_theSourceIsOpenedAtTheFirstRequestedByte FAILED
+ContentSourceRangeTest > FR_STATIC_013_AC1_sourceAndFileGiveTheSameAnswers FAILED
+BUILD FAILED in 1s
+== "HEAD".equals(req.methodToken()) ? -> false ?
+ContentSourceRangeTest > FR_STATIC_013_AC5_openIsNeverCalledForABodylessAnswer FAILED
+ContentSourceRangeTest > FR_STATIC_013_AC6_offsetsBeyondTwoGibAreExact FAILED
+BUILD FAILED in 1s
+== length < UNKNOWN_LENGTH -> length < 0
+ContentSourceMetadataTest > FR_STATIC_014_AC5_unknownLengthIgnoresRangesButNotConditions FAILED
+ContentSourceMetadataTest > FR_STATIC_014_AC4_unknownLengthSendsTheWholeBodyUnframed FAILED
+BUILD FAILED in 1s
+==                 dropDisposition(disposition); -> 
+ContentSourceMetadataTest > FR_STATIC_014_AC6_onlyACompleteEntityTagIsAccepted FAILED
+ContentSourceMetadataTest > FR_STATIC_014_AC7_valuesBelowMinusOneAreRefusedAndZeroIsValid FAILED
+ContentSourceRangeTest > FR_STATIC_013_AC8_theFileAndStaticAssertionsStillPass FAILED
+BUILD FAILED in 6s
+==         checkHeader("Content-Type", contentType); -> 
+ContentSourceApiTest > IR_HTTP_016_AC5_nullAndInvalidArgumentsAreRefusedBeforeTheCommit FAILED
+BUILD FAILED in 1s

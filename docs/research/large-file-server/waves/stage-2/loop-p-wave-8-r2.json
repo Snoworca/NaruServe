@@ -1,0 +1,227 @@
+{
+  "wave": "wave-8",
+  "round": 2,
+  "verifier": "loop-p-wave-8-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "SEC-APIKEY-013 AC-7",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::parser",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: about 40 malformed or non-key values (password, access token, overlong UTF-8, Latin-1, NUL, extra colons, 4000 characters, doubled values) give one identical 401; scheme case and extra spaces accepted"
+    },
+    {
+      "id": "LP-2",
+      "cites": "IR-FLOW-004 AC-6",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::repeatedAuthorization",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: two Authorization lines: 400 invalid_request, no challenge, route not run"
+    },
+    {
+      "id": "LP-3",
+      "cites": "C-011",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::nothingLogged",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: DEV and PROD: no key, header value or password in logs, audit events or answers"
+    },
+    {
+      "id": "LP-4",
+      "cites": "IR-FLOW-004 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::pathBoundary",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: encoded, dotted, doubled-slash, trailing-slash, case and semicolon spellings with GET, HEAD, OPTIONS and PROPFIND, both directions; mounted router"
+    },
+    {
+      "id": "LP-5",
+      "cites": "IR-FLOW-004 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::challengeByTransport",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: PROD in all token transports, trusted and untrusted proxy headers, local peer, allowInsecureTransport; guards on public paths, in a mounted router and after an asynchronous next. TLS was simulated with X-Forwarded-Proto behind a trusted hop"
+    },
+    {
+      "id": "LP-6",
+      "cites": "SEC-FLOW-019 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::origins",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: eight write methods in three token transports: foreign, null, empty, joined and repeated Origin; own and trusted origins; safe methods; key scheme exempt"
+    },
+    {
+      "id": "LP-7",
+      "cites": "SEC-FLOW-019 AC-8",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::cookieAndBearerUnchanged",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: cookie writes keep the CSRF and Origin rules with and without basicAuth; Bearer writes exempt. Expected values were asserted; the diff base was not run"
+    },
+    {
+      "id": "LP-8",
+      "cites": "SEC-APIKEY-013 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::keyRulesApply",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: scope 403, revocation, rename, shared failure limit, disabled owner, /auth ignored; with and without statelessAccess"
+    },
+    {
+      "id": "LP-9",
+      "cites": "SEC-APIKEY-013 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::namesAsAtLogin",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: 13 names that normalisation changes or that are not ASCII"
+    },
+    {
+      "id": "LP-10",
+      "cites": "IR-FLOW-004 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::customAnswersAndSchemes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: custom AuthResponses and key scheme name keep the exact single header"
+    },
+    {
+      "id": "LP-11",
+      "cites": "SEC-APIKEY-013 AC-9",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::ownerStoreFailureIs503AndUncounted",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: failure of the owner lookup: 503, not counted, nothing leaked"
+    },
+    {
+      "id": "LP-12",
+      "cites": "SEC-APIKEY-013 AC-7",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave8TinyTest.java::refusalHeadersAlike",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TinyHttpd: wrong name, expired key, deleted owner, password, empty and unknown key: same body and headers"
+    },
+    {
+      "id": "LP-13",
+      "cites": "SEC-APIKEY-013 AC-7",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::parser",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: about 40 malformed or non-key values (password, access token, overlong UTF-8, Latin-1, NUL, extra colons, 4000 characters, doubled values) give one identical 401; scheme case and extra spaces accepted"
+    },
+    {
+      "id": "LP-14",
+      "cites": "IR-FLOW-004 AC-6",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::repeatedAuthorization",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: two Authorization lines: 400 invalid_request, no challenge, route not run"
+    },
+    {
+      "id": "LP-15",
+      "cites": "C-011",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::nothingLogged",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: DEV and PROD: no key, header value or password in logs, audit events or answers"
+    },
+    {
+      "id": "LP-16",
+      "cites": "IR-FLOW-004 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::pathBoundary",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: encoded, dotted, doubled-slash, trailing-slash, case and semicolon spellings with GET, HEAD, OPTIONS and PROPFIND, both directions; mounted router"
+    },
+    {
+      "id": "LP-17",
+      "cites": "IR-FLOW-004 AC-4",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::challengeByTransport",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: PROD in all token transports, trusted and untrusted proxy headers, local peer, allowInsecureTransport; guards on public paths, in a mounted router and after an asynchronous next. TLS was simulated with X-Forwarded-Proto behind a trusted hop"
+    },
+    {
+      "id": "LP-18",
+      "cites": "SEC-FLOW-019 AC-3",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::origins",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: eight write methods in three token transports: foreign, null, empty, joined and repeated Origin; own and trusted origins; safe methods; key scheme exempt"
+    },
+    {
+      "id": "LP-19",
+      "cites": "SEC-FLOW-019 AC-8",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::cookieAndBearerUnchanged",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: cookie writes keep the CSRF and Origin rules with and without basicAuth; Bearer writes exempt. Expected values were asserted; the diff base was not run"
+    },
+    {
+      "id": "LP-20",
+      "cites": "SEC-APIKEY-013 AC-3",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::keyRulesApply",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: scope 403, revocation, rename, shared failure limit, disabled owner, /auth ignored; with and without statelessAccess"
+    },
+    {
+      "id": "LP-21",
+      "cites": "SEC-APIKEY-013 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::namesAsAtLogin",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: 13 names that normalisation changes or that are not ASCII"
+    },
+    {
+      "id": "LP-22",
+      "cites": "IR-FLOW-004 AC-2",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::customAnswersAndSchemes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: custom AuthResponses and key scheme name keep the exact single header"
+    },
+    {
+      "id": "LP-23",
+      "cites": "SEC-APIKEY-013 AC-9",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::ownerStoreFailureIs503AndUncounted",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: failure of the owner lookup: 503, not counted, nothing leaked"
+    },
+    {
+      "id": "LP-24",
+      "cites": "SEC-APIKEY-013 AC-7",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave8JettyTest.java::refusalHeadersAlike",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Jetty: wrong name, expired key, deleted owner, password, empty and unknown key: same body and headers"
+    }
+  ],
+  "summary": {
+    "tests_written": 24,
+    "kept": 0
+  }
+}

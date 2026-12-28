@@ -1,0 +1,64 @@
+{
+ "run_id": "2026-12-27.NaruServe.large-file-server-wave-2",
+ "base_sha": "1fcc92deced2c1994f30ae42b428f0cf1365640a",
+ "sds_path": null,
+ "sds_sha256": null,
+ "target_slug": "0.13.0",
+ "req_ids": [
+  "FR-HTTP-039",
+  "IR-HTTP-017"
+ ],
+ "req_filter": [
+  "FR-HTTP-039",
+  "IR-HTTP-017"
+ ],
+ "write_set": [
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/Request.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+  "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+  "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+  "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt"
+ ],
+ "started_at": "2026-12-27T01:50:55Z",
+ "last_updated_at": "2026-12-27T02:06:27Z",
+ "pm_version": "0.1",
+ "run": {
+  "status": "done",
+  "started_at": "2026-12-27T01:50:55Z",
+  "attempts": 1,
+  "commits": [
+   {
+    "req_id": "FR-HTTP-039",
+    "test_sha": "3372ce3893aa1c566551cf138f2e9d3c1c9e290e",
+    "implementation_sha": "e3889a3894062c401638a963d014e4c23033c7b9"
+   },
+   {
+    "req_id": "IR-HTTP-017",
+    "test_sha": "530bfd06290213e46902b3e15ab07836acb50b88",
+    "implementation_sha": "883d013bb5a4227e5d9ad9c2a0ee64d0d0ca61e0"
+   }
+  ],
+  "ended_at": "2026-12-27T02:06:27Z",
+  "changed": true,
+  "commit_sha": "883d013bb5a4227e5d9ad9c2a0ee64d0d0ca61e0",
+  "coder_run_id": "2026-12-27.NaruServe.large-file-server-wave-2",
+  "regression_baseline_path": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json"
+ },
+ "lifecycle_gate_state": {
+  "evaluated_at": "2026-12-27T01:50:55Z",
+  "blocked_req_ids": [],
+  "stability_snapshot": {
+   "FR-HTTP-039": "evolving",
+   "IR-HTTP-017": "evolving"
+  },
+  "status_snapshot": {
+   "FR-HTTP-039": "planned",
+   "IR-HTTP-017": "planned"
+  }
+ },
+ "final_mutations": [],
+ "pending_mutations": []
+}

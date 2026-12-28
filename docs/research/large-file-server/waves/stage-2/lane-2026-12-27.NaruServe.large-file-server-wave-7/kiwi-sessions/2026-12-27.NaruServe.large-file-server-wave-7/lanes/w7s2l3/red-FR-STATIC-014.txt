@@ -1,0 +1,36 @@
+> Task :NaruServe-tinyhttpd:test FAILED
+
+ContentSourceSocketTest > FR_STATIC_014_AC4_unknownLengthIsChunkedForHttp11 FAILED
+    java.lang.AssertionError at ContentSourceSocketTest.java:70
+--
+1 test completed, 1 failed
+
+--
+> Task :NaruServe-api:test FAILED
+
+ContentSourceMetadataTest > FR_STATIC_014_AC3_nullTagHasNoEtagAndMatchesOnlyTheStar FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:40
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC5_unknownLengthIgnoresRangesButNotConditions FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:40
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC6_onlyACompleteEntityTagIsAccepted FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:161
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC4_unknownLengthSendsTheWholeBodyUnframed FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:141
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC7_valuesBelowMinusOneAreRefusedAndZeroIsValid FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:174
+--
+ContentSourceMetadataTest > FR_STATIC_014_AC2_unknownTimeHasNoLastModifiedAndNoDateCondition FAILED
+    java.lang.AssertionError at ContentSourceMetadataTest.java:106
+--
+8 tests completed, 6 failed
+
+--
+FAILURE: Build completed with 2 failures.
+
+--
+BUILD FAILED in 1s
+13 actionable tasks: 4 executed, 9 up-to-date

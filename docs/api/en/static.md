@@ -2,7 +2,7 @@
 
 [한국어](../static.md) | [API index](README.md)
 
-> **Version scope:** This page describes NaruServe 0.12.0, published on Maven Central (see [installation](README.md)).
+> **Version scope:** This page describes NaruServe 0.13.0, which is not released yet; the latest release on Maven Central is 0.12.0 (see [installation](README.md)).
 
 ## staticFiles
 
@@ -24,7 +24,7 @@ Directory requests without the slash receive 301 to the slash form, preserving t
 
 ### Routes and methods
 
-- In the 0.12.0 common HTTP stack, `staticFiles` adds a service **at its registration position**. An earlier route or middleware that answers wins; a successful earlier static service stops later routes/middleware. Put authentication before the static registration. There is no universal “all routes, then static” pass.
+- In the 0.13.0 common HTTP stack, `staticFiles` adds a service **at its registration position**. An earlier route or middleware that answers wins; a successful earlier static service stops later routes/middleware. Put authentication before the static registration. There is no universal “all routes, then static” pass.
 - A miss continues to the next registered layer with the request view intact. A different-method route does not reserve the ordinary HTTP path: `GET`/`HEAD` can reach a later static service, and an unanswered method/path falls through to common HTML `404`, not that route's global `405`.
 - A real retained WebSocket-only footprint remains reserved regardless of static registration order. A file or SPA fallback cannot replace its `426`/legacy OPTIONS/method behavior. A common HTTP route sharing that pathname still follows common stack order. See [WebSocket](websocket.md).
 - A reached static service answers real files, directory indexes/listings and slash redirects for `GET`/`HEAD`. For another token, including `OPTIONS`, `TRACE`, `CONNECT` or `COPY`, a real filesystem resource yields `405` with `Allow: GET, HEAD`; an absent resource continues to later layers. Common HTTP has no earlier unknown-method/TRACE/CONNECT `501` guard. The separate WS/strict profile retains its guards.
@@ -165,10 +165,14 @@ Use noStore for authenticated REST, noCache plus automatic ETag for HTML, public
 
 ## Range and conditional requests
 
-staticFiles, res.file and res.download support resumable downloads and media seeking:
+staticFiles, res.file and res.download support resumable downloads and media seeking.
+
+Conditional headers are evaluated in the order of the table: `If-Match`, else `If-Unmodified-Since`, then `If-None-Match`, else `If-Modified-Since`, then `Range` with `If-Range`.
 
 | Request | Response |
 |---|---|
+| If-Match without the current ETag | 412. The comparison is strong, so a weak ETag (W/...) never matches; * matches any existing file. Next to If-Match, If-Unmodified-Since is ignored |
+| Modified after If-Unmodified-Since (no If-Match) | 412 |
 | Matching If-None-Match | 304 without body; precedes If-Modified-Since |
 | Not modified since If-Modified-Since | 304 |
 | One valid Range, bytes=0-1023 | 206 with Content-Range |
@@ -177,4 +181,5 @@ staticFiles, res.file and res.download support resumable downloads and media see
 | Multiple ranges, bytes=0-1,5-9 | Ignore Range and send full 200 |
 | If-Range differs | Full 200 |
 
-Responses include Accept-Ranges: bytes, ETag and Last-Modified. Weak ETags (W/...) do not satisfy If-Range. Files stream without loading the complete contents into memory.
+Responses include Accept-Ranges: bytes, ETag and Last-Modified. Weak ETags (W/...) do not satisfy If-Range.
+Files stream without loading the complete contents into memory.

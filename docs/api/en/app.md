@@ -4,7 +4,7 @@
 
 `RestApp` corresponds to Express's `app`. Use it to register routes, middleware and configuration, then start and stop a server. Examples below are API fragments; use the [quick start](README.md#quick-start) for imports and an executable entry point. Application-specific types such as `Database` and `UserService` stand for your own implementations.
 
-This page describes common HTTP in **NaruServe 0.12.0**. Follow the [installation guide](README.md) to add the dependency. TinyHttpd is pinned to 3.1.1 with raw request-target delivery; default Gson remains 2.14.0. Core APIs target Java 8/API 21; this is not a device performance claim.
+This page describes common HTTP in **NaruServe 0.13.0**. Follow the [installation guide](README.md) to add the dependency. TinyHttpd is pinned to 3.1.1 with raw request-target delivery; default Gson remains 2.14.0. Core APIs target Java 8/API 21; this is not a device performance claim.
 
 ## Create an app
 
@@ -15,7 +15,7 @@ RestApp app = RestApp.create();
 `create()` assembles TinyHttpd, Gson 2.14.0 and a console logger through the bootstrap module `NaruServe`. Add that module, or use `NaruServe-kotlin` or `NaruServe-android`, which include it. On Android, `NaruServe-android` selects the Logcat logger.
 
 ```groovy
-implementation 'com.snoworca.naruserve:naruserve:0.12.0'
+implementation 'com.snoworca.naruserve:naruserve:0.13.0'
 ```
 
 Use the builder to select implementations yourself, including when depending only on `NaruServe-api`. Supply `new GsonJsonCodec()` as the codec to use Gson. `NaruServe` includes this type; when assembling without that module, add `com.snoworca.naruserve:naruserve-gson` yourself. See [Gson configuration](json.md#default-gson-configuration).
@@ -27,7 +27,7 @@ RestApp app = RestApp.builder()
     .build();
 ```
 
-`httpAdapter(HttpAdapter)` and `jsonCodec(JsonCodec)` are required; `build()` throws `IllegalStateException` if either is missing. `logger(Logger)` is optional and defaults to a new `ConsoleLogger`. Setters return the builder. Every `build()` creates a new app in `NEW` state. The name follows the usual Java and Kotlin builder convention and makes explicit assembly easy to find alongside `create()`.
+`httpAdapter(HttpAdapter)` and `jsonCodec(JsonCodec)` are required; `build()` throws `IllegalStateException` if either is missing. `logger(Logger)` is optional and defaults to a new `ConsoleLogger`. Setters return the builder. Every `build()` creates a new app in `NEW` state. One adapter instance serves one app: `listen` on an adapter that another app uses, or that an ended app used, throws `AdapterInUseException` (a subtype of `IllegalStateException`), and the app that started first keeps serving. The name follows the usual Java and Kotlin builder convention and makes explicit assembly easy to find alongside `create()`.
 
 `create()` discovers one `com.snoworca.naruserve.spi.AppFactory` with `ServiceLoader`. The bootstrap module provides the factory and engine dependencies. No provider produces the following `IllegalStateException`; multiple providers produce an `IllegalStateException` naming their classes.
 
@@ -40,6 +40,10 @@ The factory SPI lets the API expose `create()` without compiling against TinyHtt
 ```java
 public interface AppFactory {   // com.snoworca.naruserve.spi
     RestApp create();
+
+    default RestApp create(HttpAdapter adapter) {
+        throw new UnsupportedOperationException();   // thrown unless the provider overrides this
+    }
 }
 ```
 
@@ -94,7 +98,7 @@ See [middleware and errors](middleware.md).
 | `jsonCodec(codec)` | Replace the JSON engine | [JSON](json.md) |
 | `jsonLimit(bytes)` | JSON body limit; default 1 MiB, maximum 1 GiB | [Limits](json.md#limits) |
 | `formLimit(bytes)` | Urlencoded body and aggregate multipart text limit; default 1 MiB, maximum 1 GiB | [Forms](request.md#forms-and-files) |
-| `rawBodyLimit(bytes)` | Default raw body limit of `req.bodyStream()`; default 1 MiB, maximum 1 GiB | [Raw body limit](#raw-body-limit) |
+| `rawBodyLimit(bytes)` | Default raw body limit of `req.bodyStream()`; default 1 MiB, maximum 1 TiB | [Raw body limit](#raw-body-limit) |
 | `cors(options -> ...)` | HTTP allowed origins and preflight | [CORS](middleware.md#http-cors) |
 | `group(prefix, configurer)` | Routes sharing a prefix and middleware | [Groups](middleware.md#route-groups) |
 | `server(options -> ...)` | Bind address, allowed hosts, size, time and connection limits | [Server options](#server-options) |
@@ -219,6 +223,7 @@ app.routerPolicy(RouterPolicy.builder().ignoreTrailingSlash(true).build())
 | `onStop(ctx -> ...)` | Runs once during normal shutdown, while services are still available |
 | `listen(port)` | Start and return a ServerHandle |
 | `RestApp.start(port, routes)` | Create, configure, listen, log and install a JVM shutdown hook; return a ServerHandle |
+| `RestApp.start(port, adapter, routes)` | The same on the adapter you pass; a TLS app uses this form ([Serving over TLS](#serving-over-tls)) |
 | `shutdown(timeout, unit)` | Graceful shutdown |
 | `state()` | NEW, STARTING, RUNNING, STOPPING, FAILED or TERMINATED |
 
@@ -397,9 +402,10 @@ for (r in app.registrations()) println("${r.kind} ${r.method} ${r.path}")
 
 | Setting | Default | Range | Express |
 |---|---|---|---|
-| `rawBodyLimit(bytes)` | 1048576 (1 MiB) | `1..1073741824` (1 GiB) | `express.raw({ limit })` |
+| `rawBodyLimit(bytes)` | 1048576 (1 MiB) | `1..1099511627776` (1 TiB) | `express.raw({ limit })` |
 
-- The default is 1 MiB. A value outside the range throws `IllegalArgumentException`.
+- The default is 1 MiB. A value outside the range throws `IllegalArgumentException`, and no value means unlimited.
+- The maximum of `jsonLimit` and `formLimit` is 1 GiB, because those bodies are held in memory.
 - It is accepted only while the app is configurable (`NEW`), like `jsonLimit`; a call after `listen` throws `IllegalStateException` and changes nothing.
 - The limit applies to every route that calls `bodyStream()`. When one route takes large bodies, raise the limit in that call with `req.bodyStream(maxBytes)` rather than raising the limit for the whole app. `bodyStream(maxBytes)` applies to that call only and leaves the app's limit unchanged.
 
@@ -427,4 +433,58 @@ app.put("/archive") { req, res ->
     val bytes = req.bodyStream(8L * 1024 * 1024).use { it.readBytes() }
     res.send("stored ${bytes.size} bytes")
 }
+```
+
+## Serving over TLS
+
+An app on a TinyHttpd adapter that got a `TlsConfig` serves HTTPS, WSS and SSE over TLS itself. This corresponds to Express `https.createServer(options, app).listen(port)`.
+
+| Method | Meaning |
+|---|---|
+| `RestApp.start(port, adapter, routes)` | Works in the same order as [start](#start) but serves on `adapter`. With a TLS adapter the address in the start log and in `handle.url()` begins with `https://`. |
+| `RestApp.create(adapter)` | Creates an app with the same JSON codec and logger as `create()` that serves on `adapter`. |
+
+- A TLS app must declare `com.snoworca.naruserve:naruserve-tinyhttpd` itself in addition to `com.snoworca.naruserve:naruserve`. `naruserve` brings that module at runtime scope only, so without the declaration `TinyHttpdAdapter` and `TlsConfig` do not compile.
+- One app serves one listener, and that listener is either plain HTTP or TLS. A plain HTTP request sent to the TLS port reaches no route.
+- A redirect from HTTP to HTTPS needs a second app that serves plain HTTP on another port.
+- The app supplies and renews its certificate. `TlsConfig` reads the certificate when it is built, so a renewed certificate takes effect when you start an app built with a new `TlsConfig` and a new adapter.
+- Create a new `TinyHttpdAdapter` object for each app. Starting on an adapter that was already used throws `AdapterInUseException`.
+- Size limits and timeouts are the same as over plain HTTP, but a connection over the connection limits is closed without a `503` ([Transport-level rejection](defaults.md#transport-level-rejection)).
+- TLS on Android devices has not been tested separately.
+
+```java
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.File;
+
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+TlsConfig tls = TlsConfig.builder().keyStore(new File("server.p12"), "PKCS12", password).build();   // the certificate and its private key
+
+ServerHandle server = RestApp.start(8443, new TinyHttpdAdapter(tls), app ->
+    app.get("/hello", (req, res) -> res.send("hello")));
+System.out.println(server.url());                            // https://127.0.0.1:8443
+
+RestApp admin = RestApp.create(new TinyHttpdAdapter(tls));   // a new adapter for each app
+admin.get("/status", (req, res) -> res.send("ok"));
+admin.listen(8444);
+```
+
+Kotlin:
+
+```kotlin
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter
+import com.snoworca.tinyhttpd.TlsConfig
+import java.io.File
+
+val password = System.getenv("KEYSTORE_PASSWORD").toCharArray()
+val tls = TlsConfig.builder().keyStore(File("server.p12"), "PKCS12", password).build()
+
+val server = RestApp.start(8443, TinyHttpdAdapter(tls)) { app ->
+    app.get("/hello") { _, res -> res.send("hello") }
+}
+println(server.url())
+
+val admin = RestApp.create(TinyHttpdAdapter(tls))
+admin.get("/status") { _, res -> res.send("ok") }
+admin.listen(8444)
 ```

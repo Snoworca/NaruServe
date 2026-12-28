@@ -1,0 +1,209 @@
+{
+ "wave": "wave-6",
+ "round": 3,
+ "verifier": "loop-p-wave-6-r3",
+ "rows": [
+  {
+   "id": "LP-1",
+   "cites": "FR-DX-015 AC-1",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::urlKeepsTheZoneAsGiven",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "On unmodified b94005e: ComparisonFailure: expected:<https://[fe80::1%25v[E]th0]:8080> but was:<https://[fe80::1%25v[e]th0]:8080>",
+   "note": "Product defect. ServerUrls.bracketed lower-cases the whole literal including the zone id, so bind address fe80::1%vEth0 does not give %25<zone>. Interface names are case-sensitive on Linux/Android, so the returned and printed URL names another interface. The lower-casing predates this wave (3ef8976); AC-2 is affected the same way with http://."
+  },
+  {
+   "id": "LP-2",
+   "cites": "FR-DX-015 AC-4",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpMutTest.java::loopbackLine",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "Mutation in AppStarter.java log(): DefaultRestApp.isLoopback(address) -> address.startsWith(\"127.\"). Applied alone: green (exit 0) for the full :NaruServe:test plus the AppStarter/AdapterInUse/StartApi/DefaultRestApp/AppFactory/Lifecycle/StartKotlin tests of NaruServe-api and ServletAdapterTest (139 tests). Applied together with the other four AppStarter.java mutations: the full test tasks of NaruServe-api, NaruServe, NaruServe-servlet, NaruServe-tinyhttpd and NaruServe-kotlin stay green (3822 tests, 0 failures). The named verifier test is green on b94005e and red with the mutations: the ::1 line loses ' (this device only)'.",
+   "note": "Test gap, not a product defect. The start-line tests use only 127.0.0.1 as loopback bind; ::1 and localhost are never asserted. AC-5 has the same gap."
+  },
+  {
+   "id": "LP-3",
+   "cites": "FR-DX-015 AC-4",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpMutTest.java::wildcardLine",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "Mutation in AppStarter.java log(): ServerUrls.isWildcard(address) -> (address.equals(\"0.0.0.0\") || address.equals(\"::\")). Applied alone: green (exit 0) for the full :NaruServe:test plus the AppStarter/AdapterInUse/StartApi/DefaultRestApp/AppFactory/Lifecycle/StartKotlin tests of NaruServe-api and ServletAdapterTest (139 tests). Applied together with the other four AppStarter.java mutations: the full test tasks of NaruServe-api, NaruServe, NaruServe-servlet, NaruServe-tinyhttpd and NaruServe-kotlin stay green (3822 tests, 0 failures). The named verifier test is green on b94005e and red with the mutations: a bind on ::0 prints only https://localhost:8080 and no '<this-device-ip>' part.",
+   "note": "Test gap, not a product defect. The start line is asserted for two of the four wildcard spellings that AC-1 lists. AC-5 has the same gap."
+  },
+  {
+   "id": "LP-4",
+   "cites": "FR-DX-016 AC-4",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpMutTest.java::errorInLambda",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "Mutation in AppStarter.java start(): the first catch (Throwable e) -> catch (RuntimeException e). Applied alone: green (exit 0) for the full :NaruServe:test plus the AppStarter/AdapterInUse/StartApi/DefaultRestApp/AppFactory/Lifecycle/StartKotlin tests of NaruServe-api and ServletAdapterTest (139 tests). Applied together with the other four AppStarter.java mutations: the full test tasks of NaruServe-api, NaruServe, NaruServe-servlet, NaruServe-tinyhttpd and NaruServe-kotlin stay green (3822 tests, 0 failures). The named verifier test is green on b94005e and red with the mutations: after a lambda that throws an Error the app is not TERMINATED.",
+   "note": "Test gap, not a product defect. Every failing-lambda test throws IllegalStateException; an Error, or a checked exception from a Kotlin lambda, is not covered."
+  },
+  {
+   "id": "LP-5",
+   "cites": "FR-DX-016 AC-4",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpMutTest.java::appEndedBeforeTheHookIsRegisteredLeavesNoHook",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "Mutation in AppStarter.java start(): the check after hooks.add, if (app.state() != AppState.RUNNING), -> if (false). Applied alone: green (exit 0) for the full :NaruServe:test plus the AppStarter/AdapterInUse/StartApi/DefaultRestApp/AppFactory/Lifecycle/StartKotlin tests of NaruServe-api and ServletAdapterTest (139 tests). Applied together with the other four AppStarter.java mutations: the full test tasks of NaruServe-api, NaruServe, NaruServe-servlet, NaruServe-tinyhttpd and NaruServe-kotlin stay green (3822 tests, 0 failures). The named verifier test is green on b94005e and red with the mutations: an app that ends between listen and the hook registration leaves its hook registered.",
+   "note": "Test gap, not a product defect. The hook-removal branch for an app that ended before the hook was registered has no test."
+  },
+  {
+   "id": "LP-6",
+   "cites": "FR-DX-016 AC-4",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpMutTest.java::lineBeforeHookAndEndedAppKeepsNoHook",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "Mutation in AppStarter.java start(): log(app, handle, jvm) moved from before the hook registration to just before return handle. Applied alone: green (exit 0) for the full :NaruServe:test plus the AppStarter/AdapterInUse/StartApi/DefaultRestApp/AppFactory/Lifecycle/StartKotlin tests of NaruServe-api and ServletAdapterTest (139 tests). Applied together with the other four AppStarter.java mutations: the full test tasks of NaruServe-api, NaruServe, NaruServe-servlet, NaruServe-tinyhttpd and NaruServe-kotlin stay green (3822 tests, 0 failures). The named verifier test is green on b94005e and red with the mutations: the hook is already registered when the start line is written.",
+   "note": "Test gap, not a product defect; minor. AC-4 states listen, start line, hook in this order; tests assert only lambda, onStart, bind, hook."
+  },
+  {
+   "id": "LP-7",
+   "cites": "FR-DX-016 AC-6",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultAppFactoryTest.java::sdsAc7_FR_ENGINE_009_AC4_jarHoldsTheConsumerRulesAndTheServicesFile",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "Mutation in naruserve-bootstrap.pro: '-keep class ...DefaultAppFactory {...}' -> '# -keep class ...'. Full :NaruServe:test (jar rebuilt) and ConsumerRulesTest stay green. The same with '#-keepnames ...AppFactory' and '#-keep class ...LogcatLogger ...', each alone: full :NaruServe:test green.",
+   "note": "Test gap, not a product defect. The test uses rules.contains(rule), which a commented-out line satisfies, so the jar can hold no active rule. ConsumerRulesTest of NaruServe-api compares whole lines."
+  },
+  {
+   "id": "LP-8",
+   "cites": "FR-DX-015 AC-4",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::realTlsOnEveryLoopbackAndWildcard",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on b94005e",
+   "note": "Real TinyHttpd TLS sockets on 127.0.0.1, ::1, localhost, 0.0.0.0 and ::; url(), start line and an HTTPS 200 each."
+  },
+  {
+   "id": "LP-9",
+   "cites": "FR-DX-016 AC-11",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::refusedAppsNeverHurtTheTlsAppWhileItStartsServesOrStops",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on b94005e",
+   "note": "20 rounds, three refused apps each, on a TLS adapter that is already serving. Mutations noticed by existing tests: unsynchronized TinyHttpdAdapter.bind, ServletAdapter.keep without its lock, a refused app left not TERMINATED."
+  },
+  {
+   "id": "LP-10",
+   "cites": "FR-DX-016 AC-4",
+   "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpProbeTest.java::anErrorOrACheckedFailureOfTheLambdaEndsTheApp",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on b94005e",
+   "note": "The product handles both; see LP-4 for the missing test."
+  },
+  {
+   "id": "LP-11",
+   "cites": "FR-DX-016 AC-11",
+   "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpMutTest.java::busyPortStopsAndReleases",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "green on b94005e",
+   "note": "The mutation that skips stop/release after an IOException of bind is noticed by StartFailureTest (FR-APP-010 AC-3)."
+  },
+  {
+   "id": "LP-12",
+   "cites": "FR-DX-015 AC-2",
+   "test": "(existing tests and inspection; no new test)",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "existing tests green on b94005e",
+   "note": "Existing test asserts every form over listen and start; dropping the %25 escape turns it red. The upper-case zone defect of LP-1 applies here too."
+  },
+  {
+   "id": "LP-13",
+   "cites": "FR-DX-015 AC-3",
+   "test": "(existing tests and inspection; no new test)",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "existing tests green on b94005e",
+   "note": "Members and the http default are asserted."
+  },
+  {
+   "id": "LP-14",
+   "cites": "FR-DX-015 AC-5",
+   "test": "(existing tests and inspection; no new test)",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "existing tests green on b94005e",
+   "note": "Holds; shares the test gaps of LP-2 and LP-3."
+  },
+  {
+   "id": "LP-15",
+   "cites": "FR-DX-016 AC-1",
+   "test": "(existing tests and inspection; no new test)",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "existing tests green on b94005e",
+   "note": "Exactly two create methods asserted by reflection."
+  },
+  {
+   "id": "LP-16",
+   "cites": "FR-DX-016 AC-2",
+   "test": "(existing tests and inspection; no new test)",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "existing tests green on b94005e",
+   "note": "Two start methods, banned names and the getenv scan are asserted."
+  },
+  {
+   "id": "LP-17",
+   "cites": "FR-DX-016 AC-3",
+   "test": "(existing tests and inspection; no new test)",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "existing tests green on b94005e",
+   "note": "Adapter identity, defaultGson behaviour, logger rule and the null check before the lookup are asserted."
+  },
+  {
+   "id": "LP-18",
+   "cites": "FR-DX-016 AC-5",
+   "test": "(existing tests and inspection; no new test)",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "existing tests green on b94005e",
+   "note": "None, two and create()-only providers run in an isolated loader."
+  },
+  {
+   "id": "LP-19",
+   "cites": "FR-DX-016 AC-7",
+   "test": "(existing tests and inspection; no new test)",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "existing tests green on b94005e",
+   "note": "A new plain TinyHttpdAdapter for both old forms is asserted."
+  },
+  {
+   "id": "LP-20",
+   "cites": "FR-DX-016 AC-8",
+   "test": "(existing tests and inspection; no new test)",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "existing tests green on b94005e",
+   "note": "Real HTTPS request over the TLS adapter is asserted."
+  },
+  {
+   "id": "LP-21",
+   "cites": "FR-DX-016 AC-9",
+   "test": "(existing tests and inspection; no new test)",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "existing tests green on b94005e",
+   "note": "Kotlin run through a provider and class file version are asserted; Configurer<@Nullable RestApp> on the new start breaks the Kotlin test compile. The animal-sniffer task itself was not run separately."
+  },
+  {
+   "id": "LP-22",
+   "cites": "FR-DX-016 AC-10",
+   "test": "(existing tests and inspection; no new test)",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "existing tests green on b94005e",
+   "note": "Exact method set and nullable positions are asserted. The Korean and English app.md say the same about AdapterInUseException as the code; the pages for the new create/start forms belong to a later requirement."
+  }
+ ],
+ "summary": {
+  "tests_written": 10,
+  "kept": 7
+ }
+}

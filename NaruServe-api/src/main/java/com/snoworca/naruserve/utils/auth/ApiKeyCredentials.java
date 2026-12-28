@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicLong;
 import org.jspecify.annotations.Nullable;
 
@@ -57,6 +58,13 @@ final class ApiKeyCredentials implements CredentialResolver {
         return (sp < 0 ? h : h.substring(0, sp)).equalsIgnoreCase(scheme);
     }
 
+    /** True when the {@code Authorization} value is an {@code nk_} key, bare or after a scheme; not when it only contains one. */
+    // @req SEC-APIKEY-012 AC-7
+    static boolean holdsKey(String header) {
+        String h = header.trim();
+        return h.substring(h.indexOf(' ') + 1).trim().startsWith("nk_");
+    }
+
     // @req SEC-APIKEY-001
     @Override
     public @Nullable Credential resolve(Request req) throws Exception {
@@ -66,12 +74,19 @@ final class ApiKeyCredentials implements CredentialResolver {
         }
         if (authorization.size() == 1 && isScheme(authorization.get(0), auth.apiKeyScheme())) {
             req.attribute(Auth.KEY_REQUEST, Boolean.TRUE);
-            if (auth.transport() != TokenTransport.HEADER && Auth.accessCookieCount(req) > 0) {
-                throw TransportCredentials.multiple();
-            }
+            refuseBesideAccessCookie(req);
             return verifyHeader(req, authorization.get(0));
         }
         return tokens.resolve(req);
+    }
+
+    /** 400 when a {@code naru_at} cookie that the transport reads comes with the key or Basic header of {@code req}. */
+    // @req SEC-APIKEY-002
+    // @req SEC-FLOW-016
+    private void refuseBesideAccessCookie(Request req) {
+        if (auth.transport() != TokenTransport.HEADER && Auth.accessCookieCount(req) > 0) {
+            throw TransportCredentials.multiple();
+        }
     }
 
     /**
@@ -83,6 +98,39 @@ final class ApiKeyCredentials implements CredentialResolver {
     // @req SEC-APIKEY-004
     // @req SEC-APIKEY-005
     Credential verifyHeader(Request req, String header) throws Exception {
+        return counted(req, () -> {
+            String h = header.trim();
+            int sp = h.indexOf(' ');
+            return verify(sp < 0 ? "" : h.substring(sp + 1).trim(), null);
+        });
+    }
+
+    /**
+     * The credential of one Basic {@code Authorization} value of {@code req}: a user name and an API key of that user as
+     * the password, in the order and with the per-IP limit of {@link #verifyHeader}. Beside a cookie access token that
+     * the transport reads it is 400 before that limit and any lookup. Every 401 has the same message, so the answer
+     * tells neither whether the user exists nor whether the key was valid.
+     */
+    // @req SEC-APIKEY-013
+    // @req SEC-FLOW-016
+    Credential verifyBasic(Request req, String header) throws Exception {
+        refuseBesideAccessCookie(req);
+        return counted(req, () -> {
+            BasicCredentials basic = BasicCredentials.parse(header);
+            if (basic == null) {
+                throw invalidBasic();
+            }
+            try {
+                return verify(basic.password(), basic.userName());
+            } catch (AuthRejection refused) {
+                throw isInvalidKey(refused) ? invalidBasic() : refused; // the message of an invalid key names the reason
+            }
+        });
+    }
+
+    /** Runs {@code verification} under the key-only per-IP limit, counting its {@code invalid_api_key}. */
+    // @req SEC-APIKEY-005
+    private Credential counted(Request req, Callable<Credential> verification) throws Exception {
         LoginThrottle throttle = auth.loginThrottle();
         String ip;
         try {
@@ -98,9 +146,9 @@ final class ApiKeyCredentials implements CredentialResolver {
             throw DefaultAuthUsers.tooMany(wait);
         }
         try {
-            return verify(header);
+            return verification.call();
         } catch (AuthRejection r) {
-            if (AuthErrorCode.INVALID_API_KEY.getCode().equals(r.getCode())) {
+            if (isInvalidKey(r)) {
                 throttle.recordFailure(counter, max, window);
             }
             throw r;
@@ -113,16 +161,15 @@ final class ApiKeyCredentials implements CredentialResolver {
      * through the principal cache, its {@code enabled} flag and ver: equal authenticates, smaller is a stale key whose
      * deletion is scheduled off the request, greater re-reads the owner once and, still greater, is an invariant
      * violation (ERROR once a minute, deleted off the request under {@code SINGLE_INSTANCE}). The key row is read from
-     * the store on every request; only the owner goes through the cache.
+     * the store on every request; only the owner goes through the cache. {@code userName}, when given, must be the
+     * owner's normalised user name; it is compared last, before the use of the key is recorded.
      */
     // @req SEC-APIKEY-004
     // @req SEC-APIKEY-006
     // @req REL-APIKEY-001
     // @req FR-APIKEY-002
-    private Credential verify(String header) throws Exception {
-        String h = header.trim();
-        int sp = h.indexOf(' ');
-        String value = sp < 0 ? "" : h.substring(sp + 1).trim();
+    // @req SEC-APIKEY-013
+    private Credential verify(String value, @Nullable String userName) throws Exception {
         ApiKeyFormat.Key key = isToken68(value) ? ApiKeyFormat.parse(value) : null;
         if (key == null) { // OPS-AUTH-028 AC-4: the format is public, so naming it reveals nothing
             throw invalid("the API key is not valid: an API key has the form nk_<8-character prefix>_<32-character "
@@ -167,6 +214,9 @@ final class ApiKeyCredentials implements CredentialResolver {
         }
         if (k.getOwnerVer() > s.getTokenVersion()) {
             invariantViolation(k, s.getTokenVersion());
+            throw invalid();
+        }
+        if (userName != null && !userName.equals(s.getUsername())) {
             throw invalid();
         }
         ApiKeyUsage usage = auth.apiKeyUsage();
@@ -228,6 +278,10 @@ final class ApiKeyCredentials implements CredentialResolver {
         return i == n;
     }
 
+    private static boolean isInvalidKey(AuthRejection r) {
+        return AuthErrorCode.INVALID_API_KEY.getCode().equals(r.getCode());
+    }
+
     private static AuthRejection invalid() {
         return invalid("the API key is not valid");
     }
@@ -235,6 +289,13 @@ final class ApiKeyCredentials implements CredentialResolver {
     private static AuthRejection invalid(String why) {
         return new AuthRejection(AuthErrorCode.INVALID_API_KEY.getStatus(), AuthErrorCode.INVALID_API_KEY.getCode(),
                 why);
+    }
+
+    /** The one answer to every refused Basic credential. */
+    // @req SEC-APIKEY-013
+    private static AuthRejection invalidBasic() {
+        return invalid("the user name or the API key is not valid; Basic takes a user name and an API key of that user as "
+                + "the password");
     }
 
     /** OPS-AUTH-024 AC-9: a key whose owner's tokens were revoked after it was issued. */

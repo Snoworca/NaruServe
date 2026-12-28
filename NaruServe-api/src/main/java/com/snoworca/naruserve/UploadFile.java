@@ -31,7 +31,11 @@ public interface UploadFile extends AutoCloseable {
 
     /**
      * Writes the content to {@code destination}, replacing it, and releases the temporary copy;
-     * {@link IllegalStateException}, with {@code destination} untouched, once the request has ended.
+     * {@link IllegalStateException}, with {@code destination} untouched, once the request has ended. When the copy
+     * fails, the exception is rethrown, a {@code destination} that did not exist before the call is deleted, one that
+     * existed stays as the copy left it, and the content can still be read until the request ends. For a symbolic link to
+     * a missing file the file created there is deleted and the link stays.
+     * Two saves must not write the same {@code destination} at the same time: one that fails may delete the other's file.
      */
     void save(File destination) throws IOException;
 

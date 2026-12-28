@@ -1,0 +1,380 @@
+{
+  "wave": "wave-6",
+  "round": 6,
+  "verifier": "loop-p-wave-6-r6",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "FR-DX-015 AC-1",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LoopP6Test.java::secureUrlsOpen",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Real TLS sockets, both start(0, adapter, ..) and create(adapter)+listen(0), 10 bind spellings (loopback, four wildcards, IPv6, zone id fe80::1%lo0, localhost): curl to handle.url()+/x answers 200 ok over https. Lines printed by the start form were read and match AC-4."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-DX-015 AC-2",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LoopP6Test.java::plainUrlsOpen",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The same over plain HTTP; the printed start lines match AC-5."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-DX-016 AC-11",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LoopP6Test.java::otherAppsNeverStopATlsAdapterInUse",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "An idle app shut down, a failing lambda and a refused start on a TLS adapter in use all leave the first app serving; the refused start writes no start line."
+    },
+    {
+      "id": "LP-4",
+      "cites": "FR-DX-016 AC-4",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LoopP6Test.java::failureAfterBindStopsAndReleases",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "boundPort() failing after bind: same exception, stop then release, TERMINATED."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-DX-016 AC-4",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LoopP6Test.java::shutdownDuringBindEndsTheStart",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "shutdown requested during bind: AppStartException, stop then release, TERMINATED, no start line."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-DX-015 AC-1",
+      "test": "mutation: ServerUrls zone id written raw as %",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. AppStarterTest FR_DX_015_AC2, StartApiTest FR_DX_015_AC3 and others"
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-DX-015 AC-1",
+      "test": "mutation: listen handle calls isSecure() again after start",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "full api, bootstrap, servlet, tinyhttpd and kotlin tests green; equivalent, because isSecure() is specified never to change"
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-DX-015 AC-2",
+      "test": "mutation: handle reports the requested port instead of boundPort()",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. ServletLifecycleTest FR_SVL_001_AC4"
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-DX-015 AC-3",
+      "test": "mutation: ServerHandle.url() default concatenates address and port",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. StartApiTest FR_DX_015_AC3"
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-DX-015 AC-4",
+      "test": "mutation: <this-device-ip> URL with a fixed http://",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. AppStarterTest FR_DX_015_AC4"
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-DX-015 AC-4",
+      "test": "mutation: start line at WARN",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. AppStarterTest FR_DX_015_AC4, FR_DX_016_AC4"
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-DX-015 AC-5",
+      "test": "mutation: Ctrl+C text also on Android",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. AppStarterTest FR_DX_015_AC5, FR_DX_014_AC1_AC4"
+    },
+    {
+      "id": "LP-13",
+      "cites": "FR-DX-016 AC-3",
+      "test": "mutation: create(adapter) without the bootstrap logger rule",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. DefaultLoggerTest FR_DX_016_AC3"
+    },
+    {
+      "id": "LP-14",
+      "cites": "FR-DX-016 AC-3",
+      "test": "mutation: null adapter checked after the provider lookup",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. StartApiTest FR_DX_016_AC3_AC4"
+    },
+    {
+      "id": "LP-15",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: adapter form only listens (no routes, line or hook)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. DefaultAppFactoryTest FR_DX_016_AC4, AC8"
+    },
+    {
+      "id": "LP-16",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: lambda/listen clean-up only for RuntimeException",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. AppStarterTest FR_DX_016_AC4"
+    },
+    {
+      "id": "LP-17",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: refused hook registration does not end the app",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. AppStarterTest FR_DX_014_AC7"
+    },
+    {
+      "id": "LP-18",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: late hook removal only for TERMINATED, not STOPPING",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. AppStarterTest FR_DX_014_AC5"
+    },
+    {
+      "id": "LP-19",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: hook removal failure during JVM shutdown not swallowed",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. AppStarterTest FR_DX_014_AC5, StartBootstrapTest FR_DX_016_AC4"
+    },
+    {
+      "id": "LP-20",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: shutdown requested during bind ignored",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. ShutdownStatesTest FR_APP_012_AC3"
+    },
+    {
+      "id": "LP-21",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: shutdown requested during bind ends without stop/release",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. one failing test in the full NaruServe-api run; its name was not recorded"
+    },
+    {
+      "id": "LP-22",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: no adapter stop/release when boundPort() throws after a successful bind",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "unnoticed by the full test tasks of api, bootstrap, servlet, tinyhttpd and kotlin. Not kept: AC-11 promises stop/release for failures of bind, and AC-4 the state and exception, which still hold; no criterion of this wave states the clean-up after a failing boundPort(). The product itself is right (failureAfterBindStopsAndReleases is green)."
+    },
+    {
+      "id": "LP-23",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: Android detection of the adapter form through the thread context class loader",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "unnoticed by the same full test tasks. Not kept: the RestApp class loader rule is FR-DX-014 AC-4, outside this wave; the line and hook results named by FR-DX-015 AC-4/AC-5 and FR-DX-016 AC-4 still hold on JVM and Android."
+    },
+    {
+      "id": "LP-24",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: the starter's onStop registered before the lambda",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "green in the same full test tasks; no criterion orders it"
+    },
+    {
+      "id": "LP-25",
+      "cites": "FR-DX-016 AC-4",
+      "test": "mutation: clean-up shutdown with 5 s instead of 0 s",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "green in the same full test tasks; no criterion states the timeout"
+    },
+    {
+      "id": "LP-26",
+      "cites": "FR-DX-016 AC-5",
+      "test": "mutation: AppFactory.create(HttpAdapter) default falls back to create()",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. AppFactoryLoaderTest FR_DX_016_AC5"
+    },
+    {
+      "id": "LP-27",
+      "cites": "FR-DX-016 AC-6",
+      "test": "mutation: keep rule without create(HttpAdapter)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. DefaultAppFactoryTest sdsAc7 reads the built jar"
+    },
+    {
+      "id": "LP-28",
+      "cites": "FR-DX-016 AC-6",
+      "test": "mutation: -keepnames rule commented out",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. DefaultAppFactoryTest sdsAc7 reads the built jar"
+    },
+    {
+      "id": "LP-29",
+      "cites": "FR-DX-016 AC-7",
+      "test": "mutation: create() shares one static adapter",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. DefaultAppFactoryTest FR_DX_016_AC7"
+    },
+    {
+      "id": "LP-30",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: TinyHttpdAdapter.bind not synchronized",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. StartOnAdapterTest FR_DX_016_AC11 (two starts)"
+    },
+    {
+      "id": "LP-31",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: TinyHttpdAdapter reusable after stop",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. StartOnAdapterTest FR_DX_016_AC11"
+    },
+    {
+      "id": "LP-32",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: TinyHttpdAdapter throws a plain IllegalStateException",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. StartOnAdapterTest FR_DX_016_AC11"
+    },
+    {
+      "id": "LP-33",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: refused TinyHttpd bind replaces the logger",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. StartOnAdapterTest FR_DX_016_AC11"
+    },
+    {
+      "id": "LP-34",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: ServletAdapter reusable after stop",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. ServletAdapterTest FR_DX_016_AC11"
+    },
+    {
+      "id": "LP-35",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: ServletAdapter throws a plain IllegalStateException",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. ServletAdapterTest FR_DX_016_AC11"
+    },
+    {
+      "id": "LP-36",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: listen wraps AdapterInUseException",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. AdapterInUseTest, ServletAdapterTest, StartOnAdapterTest FR_DX_016_AC11"
+    },
+    {
+      "id": "LP-37",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: failed bind stops but does not release",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "caught: existing tests go red. AdapterInUseTest FR_DX_016_AC11"
+    },
+    {
+      "id": "LP-38",
+      "cites": "FR-DX-016 AC-11",
+      "test": "mutation: refused app does not close its owned resources",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "green in the same full test tasks. Not kept: AC-11 states only TERMINATED and the untouched adapter"
+    }
+  ],
+  "criteria": {
+    "FR-DX-015 AC-1": "met",
+    "FR-DX-015 AC-2": "met",
+    "FR-DX-015 AC-3": "met",
+    "FR-DX-015 AC-4": "met",
+    "FR-DX-015 AC-5": "met",
+    "FR-DX-016 AC-1": "met",
+    "FR-DX-016 AC-2": "met",
+    "FR-DX-016 AC-3": "met",
+    "FR-DX-016 AC-4": "met",
+    "FR-DX-016 AC-5": "met",
+    "FR-DX-016 AC-6": "met",
+    "FR-DX-016 AC-7": "met",
+    "FR-DX-016 AC-8": "met",
+    "FR-DX-016 AC-9": "met",
+    "FR-DX-016 AC-10": "met",
+    "FR-DX-016 AC-11": "met"
+  },
+  "criteria_notes": {
+    "FR-DX-016 AC-1": "judged by reading StartApiTest and HttpApiSurfaceTest, green in the full NaruServe-api run; no mutation",
+    "FR-DX-016 AC-2": "as AC-1",
+    "FR-DX-016 AC-8": "StartOnATls test read and green; own real-socket tests cover the same path",
+    "FR-DX-016 AC-9": "Kotlin tests read and green; animalsnifferMain rerun green on api, bootstrap and tinyhttpd; class files major 52",
+    "FR-DX-016 AC-10": "as AC-1",
+    "docs": "docs/api/app.md and docs/api/en/app.md state the one-adapter-one-app rule alike and as the code does; the two new entry points are not in docs/api yet, which another 0.13.0 requirement (depends_on FR-DX-016, docs/spec/06.engine-adapter.srs.md) covers"
+  },
+  "summary": {
+    "tests_written": 5,
+    "kept": 0,
+    "mutations": 33
+  }
+}

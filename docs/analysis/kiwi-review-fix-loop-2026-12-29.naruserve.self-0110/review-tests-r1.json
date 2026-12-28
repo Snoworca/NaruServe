@@ -1,0 +1,1415 @@
+{
+ "findings": [
+  {
+   "id": "FND-101",
+   "axis": "P7",
+   "verdict": "keep",
+   "evidence": {
+    "command": "In DefaultResponse.runTransfer, 'catch (Error e) { abort(e); throw e; }' changed to 'throw new AssertionError(\"another error\", e);', then './gradlew -PtinyHttpdFromMaven=true --max-workers=2 --offline :NaruServe-api:test' for the whole module in runs split by --tests package filters",
+    "output": "BUILD SUCCESSFUL in every run: 0 failures over all packages of the module (1806 tests of the root, internal, spi and testing packages, 1661 of common, routing and utils.**, 24 in the last run with jsondocs and ContentSourceCloseTest again). ContentSourceCloseTest is green, while its own XML report holds: Exception in thread \"content-source-close\" java.lang.AssertionError: READ java.lang.AssertionError: step late expected same:<java.lang.AssertionError: step> was not:<java.lang.AssertionError: another error> (the same for WRITE)",
+    "intent_output": "The test asserts assertSame(name, failure, expected) for every broken step of a call made after the handler returned; the mutation makes that assertion fail and the test must be red."
+   },
+   "drop_reason": "",
+   "title": "The assertion on the error of a late res.file(source) runs on a helper thread and can never fail the test",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceCloseTest.java",
+    "line_range": "83-91,313-319"
+   },
+   "description": "REL_STATIC_001_AC3_everyBrokenStepClosesOnceInTheHandlerAndAfterIt checks inside onThread(...) that the error a late call throws is the one the source threw. onThread runs the task on a plain thread and only joins it, so an AssertionError (or any other failure) of the task ends that thread and is printed, and the test stays green. It also ignores a join that timed out after 10 s and an interrupt. No other test of the module checks which error a late call throws. REL-STATIC-001 AC-3 itself (abort, one close each) is still checked on the test thread, so the gap is the identity of the error only. Every other user of onThread in this class has the same blind spot.",
+   "suggested_fix": "Let onThread catch Throwable into an AtomicReference, assert after join(10000) that the thread ended, and rethrow what it caught on the test thread. A swallowed error (no throw at all) should fail too: record what the call threw and compare it on the test thread with what each step is expected to throw.",
+   "is_behavioral": true,
+   "tags": [
+    "bug",
+    "test"
+   ]
+  },
+  {
+   "id": "FND-102",
+   "axis": "P7",
+   "verdict": "residual",
+   "evidence": {
+    "command": "Both methods run through JUnitCore in a 'nice -n 19' JVM together with N spinning threads (machine with 10 cores)",
+    "output": "REL_HTTP_001_AC6_anAbortWhileTheBodyStreamIsMadeIsNotLost: 383 ms with N=0, 1690 ms with N=10, 46033 ms with N=40. FR_DX_016_AC11_ofTwoBindsAtTheSameTimeOneIsRefused: 108 ms with N=0, 990 ms with N=10, 17324 ms with N=40. No run failed; the limit of both is 60000 ms.",
+    "intent_output": "A run in which the test fails on correct code."
+   },
+   "drop_reason": "",
+   "title": "Two race tests with fixed round counts come near their 60 s limit on an overloaded machine",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+    "line_range": "555-594"
+   },
+   "description": "The test makes 60000 hand-overs between two threads, and NaruServe-servlet ServletAdapterTest lines 154-188 makes 20000 that spin without yielding. Their time depends on both threads having a core at once. With four times more runnable threads than cores the first took 46 of its 60 seconds. A failure was not reached, so this is not proven.",
+   "suggested_fix": "Bound the rounds by time (for example stop after 2 s, with a minimum number of rounds) and yield in the wait loop of ServletAdapterTest.",
+   "is_behavioral": false,
+   "tags": [
+    "flaky-risk"
+   ]
+  },
+  {
+   "id": "FND-103",
+   "axis": "P7",
+   "verdict": "residual",
+   "evidence": {
+    "command": "TransferMeter.left changed to return 'wanted'; the 27 transfer, content source, precondition, multipart and response test classes of NaruServe-api run through JUnitCore",
+    "output": "All 412 tests ran and none caught it (only the two class-path checks of ContentSourceApiTest failed, as they do in this runner without the mutation). The whole module was not run with this mutation.",
+    "intent_output": "A test fails when a throttled transfer waits for bytes past the end of a known length."
+   },
+   "drop_reason": "",
+   "title": "No test sees a throttled upload wait for bytes past its declared end",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+    "line_range": "1-975"
+   },
+   "description": "TransferMeter.chunk documents that it waits for no byte past the end. Without that bound the last read of an upload waits for up to a whole chunk, at most about 50 ms at rates of 20 bytes per second and more. No criterion of FR-HTTP-040 or PERF-HTTP-001 names this, so no citing test fails its claim.",
+   "suggested_fix": "With FakeTransferTime, read an upload whose last chunk is short with a large buffer and assert the exact time waited.",
+   "is_behavioral": true,
+   "tags": [
+    "coverage"
+   ]
+  },
+  {
+   "id": "FND-104",
+   "axis": "P7",
+   "verdict": "residual",
+   "evidence": {
+    "command": "ServletExchange.abort: 'refuse = !started && !finished && (async != null || asyncStarting)' changed to 'refuse = !started && !finished'; all *Test classes of NaruServe-servlet run through JUnitCore",
+    "output": "209 tests ran and none caught it (nine set-up failures appear in this runner without the mutation too, among them SseJettyTest and four tests of ServletLifecycleTest, so those tests did not judge it).",
+    "intent_output": "A test fails when an exchange aborted without an answer and without async processing announces the adapter's own 500."
+   },
+   "drop_reason": "",
+   "title": "The exclusion of non-async requests from the adapter's own 500 after an abort is not covered",
+   "location": {
+    "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ServletAbortConnectionTest.java",
+    "line_range": "1-677"
+   },
+   "description": "When the handler aborts before any answer and the request is not async, the container answers. With the mutation the exchange would still report its own 500 and body length to the access log (IR-HTTP-009 AC-8). The wrong log line was reasoned from the code, not observed, and no test claims this case.",
+   "suggested_fix": "Abort inside the handler without an answer and compare the access log status and byte count with what the client received.",
+   "is_behavioral": true,
+   "tags": [
+    "coverage"
+   ]
+  }
+ ],
+ "clean_code": [
+  {
+   "id": "CC-101",
+   "principle": "DRY",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+    "line_range": "259-271"
+   },
+   "description": "The class-file major version is read by hand here, in RequestBodyStreamLimitsTest.java 727-741, internal/MultipartFailureCleanupTest.java 518-528 and NaruServe-proxy ProxyOptionsTest.java 188-197, while this diff also adds TestSupport.classFileMajorVersion(Class), which four other new tests use. Use it, with an overload for a class-file stream or name."
+  },
+  {
+   "id": "CC-102",
+   "principle": "DRY",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferCoverageTest.java",
+    "line_range": "509-512"
+   },
+   "description": "The generic sneaky-throw helper is written again in internal/TransferProgressTest.java 594-597, in testFixtures ClosingSource.java 76-81 and as 'sneak' in internal/AppStarterTest.java 284. One method in TestSupport would do."
+  },
+  {
+   "id": "CC-103",
+   "principle": "DRY",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+    "line_range": "260-302"
+   },
+   "description": "A counting request input and a reflective HttpExchange proxy are built only to replace the request body. RequestBodyStreamLimitsTest already has CountingInput, and RecordingExchange.requestBody became assignable in this diff, so the proxy is not needed."
+  },
+  {
+   "id": "CC-104",
+   "principle": "KISS: dead parameters",
+   "location": {
+    "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TransferRoutes.java",
+    "line_range": "277-297,319-326"
+   },
+   "description": "compare(...) takes 'body' and 'chunked', but all nine callers pass null and false. Remove both parameters."
+  },
+  {
+   "id": "CC-105",
+   "principle": "DRY: tests run twice",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java",
+    "line_range": "305-311"
+   },
+   "description": "FR_STATIC_013_AC8 runs four test classes through JUnitCore and StaticPreconditionTest.java 339-343 runs two of them again, although the same build runs all of them anyway. A failure shows up two or three times and under a wrong name. Cite the criterion at the existing tests instead."
+  },
+  {
+   "id": "CC-106",
+   "principle": "DRY",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java",
+    "line_range": "615-638"
+   },
+   "description": "A stream of N made-up bytes is written anew in TransferCoverageTest.java 656-691, ContentSourceRangeTest.java 246-269 and internal/MultipartParserTest.java 194-212. One fixture (length, optional read recorder) would replace the four."
+  },
+  {
+   "id": "CC-107",
+   "principle": "DRY",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicPathsTest.java",
+    "line_range": "56,202-204"
+   },
+   "description": "The Basic header is encoded by hand although the package shares BasicCredentialsTest.basic(name, password), which BasicChallengeTest uses, and message(ClientResponse) is copied word for word from BasicCredentialsTest.java 468-470."
+  },
+  {
+   "id": "CC-108",
+   "principle": "DRY: one source for each sentence",
+   "location": {
+    "file": "src/test/resources/docs-statements/large-file-server-repeated.txt",
+    "line_range": "1-478"
+   },
+   "description": "478 lines copy whole documentation lines, many without a criterion number, to show that no second place contradicts the first. Every rewording of the documents needs the same edit here, and a new contradicting line is still not found. Assert the few values that matter (limits, status codes) per page instead."
+  }
+ ],
+ "coverage_rows": [
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "CheckPreconditionsTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ContentSourceApiTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceCloseTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ContentSourceCloseTest"
+   ],
+   "findings": [
+    "FND-101"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceMetadataTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ContentSourceMetadataTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ContentSourceRangeTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/HttpApiSurfaceTest.java",
+   "hunks_total": 12,
+   "anchors": [
+    "// IR-HTTP-017 AC-1 adds the two checkPreconditions overloads; IR-HTTP-018 AC-10 adds throttle and onProgress",
+    "\"checkPreconditions(String,long)->void\", \"checkPreconditions(File)->void\",",
+    "// IR-HTTP-016 AC-7 adds the ContentSource overloads of file and download; IR-HTTP-018 AC-9 adds throttle and",
+    "\"file(ContentSource,String)->void\", \"download(ContentSource,String)->void\",",
+    "// FR-DX-016 AC-10: nor do create(HttpAdapter) and start(int, HttpAdapter, Configurer)",
+    "\"Request.checkPreconditions[class java.lang.String, long]#p0\",",
+    "nullablePositions(Request.class, Response.class, ContentSource.class, UploadFile.class));",
+    "// FR-DX-016 AC-1, AC-10: the 0.12.0 set plus create(HttpAdapter) and start(int, HttpAdapter, Configurer)",
+    "\"create(HttpAdapter)->RestApp\", \"start(int,HttpAdapter,Configurer)->ServerHandle\"),",
+    "assertEquals(Arrays.asList(\"builder\", \"create\", \"create\", \"start\", \"start\"), statics);",
+    "// FR-DX-012, FR-DX-016: both start methods are public statics too but return a ServerHandle, not a",
+    "IR_HTTP_017_AC1_checkPreconditionsDefaultsThrowAndDefaultRequestOverrides"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java",
+   "hunks_total": 3,
+   "anchors": [
+    "* (OPS-ENGINE-003 AC-3).",
+    "\"NaruServe-proxy/src/test/kotlin\", \"NaruServe/src/test/kotlin\"));",
+    "OPS_DX_013_AC7_theContentSourceKotlinBlockHasItsMarker"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/MultipartApiTest.java",
+   "hunks_total": 10,
+   "anchors": [
+    "RawBodyLimitTest.assertRefused(message, () -> app().multipart(setter));",
+    "IR_MULTIPART_003_AC1_sizeLimitsAcceptOneToOneTebibyte",
+    "IR_MULTIPART_003_AC2_sizeLimitsRefuseEveryOtherValue",
+    "IR_MULTIPART_003_AC3_theOtherSettingsKeepTheirRanges",
+    "rejected(\"maxParts must be in 1..10000: \" + bad, o -> o.maxParts(bad));",
+    "rejected(\"memoryThreshold must be in 1..16777216: \" + bad, o -> o.memoryThreshold(bad));",
+    "ok.multipart(o -> o.maxParts(1).memoryThreshold(1));",
+    "// SDS-AC-2; IR-MULTIPART-003 AC-3",
+    "sdsAc2_IR_MULTIPART_003_AC3_tempDirectoryNullThrowsNullPointerException",
+    "// SDS-AC-4; IR-MULTIPART-001 AC-2; IR-MULTIPART-003 AC-4"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/RawBodyLimitTest.java",
+   "hunks_total": 11,
+   "anchors": [
+    "import com.snoworca.naruserve.spi.JsonCodec;",
+    "import java.io.Reader;",
+    "import java.lang.reflect.Type;",
+    "import org.jspecify.annotations.Nullable;",
+    "private static final long TIB = 1099511627776L;",
+    "// IR-APP-010 AC-1: 1, 1073741824, 1073741825 and 1099511627776 are accepted and each returns the receiver",
+    "IR_APP_010_AC1_rawBodyLimitAcceptsOneToOneTebibyte",
+    "IR_APP_010_AC2_rawBodyLimitRefusesEveryOtherValueAndKeepsTheLimit",
+    "public void encode(@Nullable Object value, Writer writer) {",
+    "assertEquals(1L, app.rawBodyLimit());",
+    "for (long value : new long[] {5L, 0L, TIB + 1}) {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java",
+   "hunks_total": 19,
+   "anchors": [
+    "import static org.junit.Assert.assertSame;",
+    "import com.snoworca.naruserve.testing.RecordingLogger;",
+    "import java.io.DataInputStream;",
+    "private static final long TIB = 1099511627776L;",
+    "// FR-HTTP-038 AC-1: 0, -1, 1099511627777 and Long.MAX_VALUE throw IllegalArgumentException",
+    "FR_HTTP_038_AC1_outOfRangeLimitsThrowIllegalArgumentException",
+    "for (long bad : new long[] {0L, -1L, TIB + 1, Long.MAX_VALUE}) {",
+    "assertEquals(4, seen.size());",
+    "assertTrue(m, m != null && m.contains(\"1..1099511627776 bytes\"));",
+    "// FR-HTTP-038 AC-1: 1, 1073741824, 1073741825 and 1099511627776 are accepted",
+    "FR_HTTP_038_AC1_theRangeUpToOneTebibyteIsAccepted",
+    "for (long limit : new long[] {1073741824L, 1073741825L, TIB}) {",
+    "final InputStream source;",
+    "CountingInput(InputStream source) {",
+    "public int read() throws IOException {",
+    "public int read(byte[] b, int off, int len) throws IOException {",
+    "public long skip(long n) throws IOException {",
+    "CountingExchange(InputStream body, String... headerPairs) {",
+    "FR_HTTP_038_AC2_aDeclaredLengthOneOverFiveGibibytesIsRefusedBeforeAnyRead"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/StartApiTest.java",
+   "hunks_total": 8,
+   "anchors": [
+    "import com.snoworca.naruserve.spi.HttpAdapter;",
+    "// FR-DX-012 AC-1; FR-DX-016 AC-2: the second start method takes the adapter",
+    "Method onAdapter = RestApp.class.getDeclaredMethod(\"start\", int.class, HttpAdapter.class, Configurer.class);",
+    "assertEquals(\"exactly two start methods, both with a port\", 2, named);",
+    "|| m.equals(onAdapter));",
+    "// FR-DX-012 AC-1; FR-DX-016 AC-2: no Core class reads the environment (0.10.0 check: no Core class file holds the",
+    "FR_DX_016_AC1_createHasExactlyTheTwoForms",
+    "FR_DX_015_AC3_theHandleGainsNoMemberAndACustomHandleKeepsTheHttpDefault"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/StaticPreconditionTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "StaticPreconditionTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferApiTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TransferApiTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferCoverageTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TransferCoverageTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AdapterInUseTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "AdapterInUseTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppFactoryLoaderTest.java",
+   "hunks_total": 5,
+   "anchors": [
+    "import static org.junit.Assert.assertEquals;",
+    "import com.snoworca.naruserve.testing.SettingsCapturingAdapter;",
+    "import java.util.ArrayList;",
+    "private static File servicesRoot(File root, Class<?>... providers) throws IOException {",
+    "callWithProviders"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/AppStarterTest.java",
+   "hunks_total": 6,
+   "anchors": [
+    "volatile long stopMillis = -1;",
+    "stopMillis = unit.toMillis(timeout);",
+    "FR_DX_016_AC4_anyThrowableOfTheLambdaTerminatesTheAppAndIsRethrown",
+    "long grace = adapter.stopMillis;",
+    "FR_DX_012_AC3_aLoggerThatThrowsOnTheStartLineDoesNotFailTheStart",
+    "FR_DX_015_AC1_aSecureAdapterGivesHttpsUrlsForEveryBindForm"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/DefaultRestAppTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "// factories of a RestApp or its builder (FR-APP-002 AC-5, FR-APP-001 AC-1); create() has the form with an",
+    "\"com.snoworca.naruserve.RestApp.create\", \"com.snoworca.naruserve.RestApp.create\"), offenders);"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LimitedInputStreamTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "con_BUILD_023_AC4_bulkReadsUnderALimitBeyondIntReachTheEnd"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartFailureCleanupTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "MultipartFailureCleanupTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/MultipartParserTest.java",
+   "hunks_total": 3,
+   "anchors": [
+    "import static org.junit.Assert.assertTrue;",
+    "import java.io.SequenceInputStream;",
+    "FR_MULTIPART_007_AC1_partSizeCountIsExactBeyondTheIntRange"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/PreconditionsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "PreconditionsTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/SseShutdownTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "assertEquals(\"SSE closeAll, the throttle waits (REL-HTTP-001), WebSocket closeAll\", beforeWait + 3,",
+    "before.get(beforeWait + 1).run();"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferHarness.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TransferHarness"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferProgressTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TransferProgressTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TransferThrottleTest"
+   ],
+   "findings": [
+    "FND-102",
+    "FND-103"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/spi/HttpAdapterSpiTest.java",
+   "hunks_total": 11,
+   "anchors": [
+    "import com.snoworca.naruserve.RestApp;",
+    "import com.snoworca.naruserve.testing.StubJsonCodec;",
+    "import org.junit.Rule;",
+    "import org.junit.rules.TemporaryFolder;",
+    "public final TemporaryFolder temp = new TemporaryFolder();",
+    "out.addAll(signatures(m));",
+    "// IR-HTTP-015 AC-3 (re-states IR-HTTP-007 AC-4), IR-WS-002 AC-5; SDS-AC-1",
+    "\"HttpAdapter.isSecure()->boolean\",",
+    "assertTrue(m + \" is a default method\", m.isDefault());",
+    "// IR-HTTP-015 AC-3 (re-states IR-HTTP-007 AC-4); SDS-AC-2",
+    "IR_HTTP_015_AC1_anAdapterWithoutTheOverrideReportsNotSecure"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicAuthOptionTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "BasicAuthOptionTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicChallengeTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "BasicChallengeTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "BasicCombinationTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCredentialsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "BasicCredentialsTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicOriginTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "BasicOriginTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicPathsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "BasicPathsTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/CookieCsrfMethodsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "CookieCsrfMethodsTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/ExtensionMethodAuthTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ExtensionMethodAuthTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TlsWayOutTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/CallbackMatrix.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "ProgressListener::class.java,"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/CallbackMatrixKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "hit(ProgressListener::class.java)"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/ContentSourceDocsKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "ContentSourceDocsKotlinTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/HttpApiKotlinTest.kt",
+   "hunks_total": 3,
+   "anchors": [
+    "import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest",
+    "import java.io.File",
+    "fun `IR-HTTP-017 AC-11 Kotlin route lambdas call both checkPreconditions overloads`() {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/LargeFileDocsKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "LargeFileDocsKotlinTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawBodyLimitKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "// IR-APP-010 AC-1: Kotlin sets the 1 TiB maximum"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/RawRequestDocsKotlinTest.kt",
+   "hunks_total": 5,
+   "anchors": [
+    "\"`bodyStream()`의 한도는 `app.rawBodyLimit(bytes)`\", \"`1..1099511627776`\", \"`IllegalArgumentException`\",",
+    "\"the limit of `bodyStream()` is `app.rawBodyLimit(bytes)`\", \"`1..1099511627776`\", \"`IllegalArgumentException`\",",
+    "\"Express `express.raw({ limit })`\", \"`1..1099511627776`\", \"기본값은 1 MiB\", \"`IllegalArgumentException`\",",
+    "\"Express `express.raw({ limit })`\", \"`1..1099511627776`\", \"default is 1 MiB\", \"`IllegalArgumentException`\",",
+    "has(where, lines[raw], \"1 MiB\", \"1 TiB\", \"bodyStream\")"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/StartKotlinTest.kt",
+   "hunks_total": 9,
+   "anchors": [
+    "import com.snoworca.naruserve.internal.AppFactoryLoaderTest",
+    "import com.snoworca.naruserve.spi.AppFactory",
+    "import com.snoworca.naruserve.spi.ServerSettings",
+    "import com.snoworca.naruserve.testing.TestSupport",
+    "import org.junit.Assert.assertThrows",
+    "import org.junit.Rule",
+    "import org.junit.rules.TemporaryFolder",
+    "KotlinStartFactory",
+    "val temp = TemporaryFolder()"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/WaveSixKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "// docs-example: multipart.md#2"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/spi/TlsSpiKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "TlsSpiKotlinTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/utils/auth/BasicAuthKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "BasicAuthKotlinTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/internal/FakeTransferTime.java",
+   "hunks_total": 1,
+   "anchors": [
+    "FakeTransferTime"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/ClosingSource.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ClosingSource"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/ExchangeTap.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ExchangeTap"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/InMemoryHttpAdapter.java",
+   "hunks_total": 2,
+   "anchors": [
+    "import com.snoworca.naruserve.AdapterInUseException;",
+    "throw new AdapterInUseException(\"already bound\");"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/RecordingExchange.java",
+   "hunks_total": 9,
+   "anchors": [
+    "import java.util.concurrent.atomic.AtomicLong;",
+    "public final AtomicInteger flushes = new AtomicInteger();",
+    "public Runnable onFinish = () -> { };",
+    "public volatile boolean keepBody = true;",
+    "public volatile InputStream requestBody = new ByteArrayInputStream(new byte[0]);",
+    "return requestBody;",
+    "bodyBytes.addAndGet(len);",
+    "onFinish.run();",
+    "onAbort.run();"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TestCertificates.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TestCertificates"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TestSupport.java",
+   "hunks_total": 1,
+   "anchors": [
+    "classFileMajorVersion"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/ThrottleCases.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ThrottleCases"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TransferRoutes.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TransferRoutes"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/FramingListsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "fr_PROXY_023_AC4_elementsAreComparedBeyondInt"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/GatewayEndToEndTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "import com.snoworca.naruserve.testing.TestCertificates;"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyApiTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "import com.snoworca.naruserve.testing.TestCertificates;"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyLargeBodyLongRunningTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ProxyLargeBodyLongRunningTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyOptionsTest.java",
+   "hunks_total": 5,
+   "anchors": [
+    "import java.io.DataInputStream;",
+    "// FR-PROXY-023 AC-1: bodyLimit accepts 1, 1073741824, 1073741825 and 1099511627776 and refuses every value outside",
+    "fr_PROXY_023_AC1_bodyLimitRangeIsOneToOneTebibyte",
+    "// FR-PROXY-023 AC-2: maxConcurrent(0) throws IllegalArgumentException while maxConcurrent(1) is accepted",
+    "fr_PROXY_023_AC2_maxConcurrentRange"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyRequestBodyTest.java",
+   "hunks_total": 16,
+   "anchors": [
+    "import static org.junit.Assert.assertNotEquals;",
+    "import java.net.URI;",
+    "import java.util.concurrent.FutureTask;",
+    "import java.util.function.UnaryOperator;",
+    "/** The body size and limit of FR-PROXY-007 AC-7, 1 GiB. */",
+    "assertForwarded(GIB, forwardHugeBody(\"chunked\", GIB, \"mount\", GIB));",
+    "assertForwarded(GIB, forwardHugeBody(\"length\", GIB, \"mount\", GIB));",
+    "static void assertForwarded(long total, String text) {",
+    "HugeBodyMain.class.getName(), framing, Long.toString(total), limitedBy, Long.toString(limit));",
+    "return text;",
+    "final List<String> heads = Collections.synchronizedList(new ArrayList<>());",
+    "heads.add(head);",
+    "* The child JVM of the large-body tests: a TinyHttpd app with the proxy at /api, a sink backend that decodes and",
+    "String limitedBy = args[2];",
+    "Proxy proxy = Proxy.to(\"http://127.0.0.1:\" + sinkServer.getLocalPort());",
+    "for (String line : head.split(\"\\r\\n\")) {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyTransferTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ProxyTransferTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/ProxyTrustCertificatesTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "import com.snoworca.naruserve.testing.TestCertificates;"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/RequestBodyCopierTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "import static org.junit.Assert.assertEquals;",
+    "con_BUILD_023_AC4_aDeclaredLengthBeyondIntIsCopiedInFull"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/LargeTransferProxyDocsKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "LargeTransferProxyDocsKotlinTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyDocsKotlinTest.kt",
+   "hunks_total": 6,
+   "anchors": [
+    "import com.snoworca.naruserve.testing.TestCertificates",
+    "ko = listOf(\"앱의 `rawBodyLimit`(기본 1 MiB)\", \"`1..1099511627776`(1 TiB). 밖이면 `IllegalArgumentException`\",",
+    "en = listOf(\"The app's `rawBodyLimit` (default 1 MiB)\", \"`1..1099511627776` (1 TiB). Outside it throws `IllegalArgumentException`\",",
+    "assertEquals(1099511627776L, Proxy.MAX_BODY_LIMIT) // FR-PROXY-023 AC-1",
+    "assertEquals(Proxy.MAX_BODY_LIMIT, p.bodyLimit(1099511627776L).bodyLimit())",
+    "{ p.retryDelay(-1, TimeUnit.MILLISECONDS) }, { p.bodyLimit(0) }, { p.bodyLimit(1099511627777L) },"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-proxy/src/test/kotlin/com/snoworca/naruserve/proxy/ProxyTrustCertificatesKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "import com.snoworca.naruserve.testing.TestCertificates"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ContentSourceCloseServletTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ContentSourceCloseServletTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LargeFileFeaturesServletTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "LargeFileFeaturesServletTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ServletAbortConnectionTest.java",
+   "hunks_total": 14,
+   "anchors": [
+    "import static org.junit.Assert.assertEquals;",
+    "import com.snoworca.naruserve.ContentSource;",
+    "import java.io.PrintWriter;",
+    "import java.util.Arrays;",
+    "private static final String LAST_CHUNK = \"\\r\\n0\\r\\n\\r\\n\";",
+    "if (n >= length) {",
+    "int k = Math.min(len, length - n);",
+    "}, \"application/octet-stream\")));",
+    "private static ContentSource source(int length, boolean whole) {",
+    "s.connect(new InetSocketAddress(\"127.0.0.1\", port), 5000);",
+    "s.getOutputStream().write((method + \" \" + path + \" HTTP/1.1\\r\\nHost: x\\r\\n\\r\\n\")",
+    "if (new String(buf, 0, n, StandardCharsets.ISO_8859_1).endsWith(end)) {",
+    "return new String(all.toByteArray(), StandardCharsets.ISO_8859_1);",
+    "assertFalse(\"a well-formed chunked terminator was sent\", text.endsWith(LAST_CHUNK));"
+   ],
+   "findings": [
+    "FND-104"
+   ]
+  },
+  {
+   "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ServletAdapterTest.java",
+   "hunks_total": 7,
+   "anchors": [
+    "import static org.junit.Assert.assertNotNull;",
+    "import com.snoworca.naruserve.AdapterInUseException;",
+    "import java.util.Arrays;",
+    "import java.util.Map;",
+    "import java.util.concurrent.Callable;",
+    "import java.util.concurrent.atomic.AtomicInteger;",
+    "FR_DX_016_AC11_aRefusedSecondAppLeavesTheFirstOneServing"
+   ],
+   "findings": [
+    "FND-102"
+   ]
+  },
+  {
+   "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ServletDeferredSpiTest.java",
+   "hunks_total": 3,
+   "anchors": [
+    "private final AtomicReference<Runnable> afterFlush = new AtomicReference<>();",
+    "Runnable hook=afterFlush.getAndSet(null);if(hook!=null)hook.run();",
+    "abortDuringTheFlushOfFinishKeepsTheEmptyAnswer"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ThrottleServletTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ThrottleServletTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/TransferServletTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TransferServletTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/AdapterSurfaceTest.java",
+   "hunks_total": 11,
+   "anchors": [
+    "import com.snoworca.tinyhttpd.TlsConfig;",
+    "import java.util.Arrays;",
+    "import java.util.HashSet;",
+    "// FR-ENGINE-015 AC-1 (re-states FR-ENGINE-011 AC-1): the one engine type in a public signature is the TlsConfig",
+    "Constructor<?> tlsConstructor = TinyHttpdAdapter.class.getConstructor(TlsConfig.class);",
+    "if (exposed(k.getModifiers()) && !k.equals(tlsConstructor)) {",
+    "static File moduleRoot() {",
+    "// FR-ENGINE-015 AC-7 (re-states FR-ENGINE-011 AC-5): only TinyHttpdAdapter references TlsConfig; SDS-AC-3",
+    "sdsAc3_FR_ENGINE_011_AC5_onlyTheAdapterReferencesTlsConfig",
+    "assertEquals(Collections.singletonList(\"TinyHttpdAdapter.class\"), hits);",
+    "File root = moduleRoot();"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceCloseSocketTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ContentSourceCloseSocketTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceLongRunningTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ContentSourceLongRunningTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceSocketTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ContentSourceSocketTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "CookieAndBasicAppTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/GeneratedBody.java",
+   "hunks_total": 1,
+   "anchors": [
+    "GeneratedBody"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LargeBodyLongRunningTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "LargeBodyLongRunningTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LimitsSocketTest.java",
+   "hunks_total": 4,
+   "anchors": [
+    "import java.io.InputStream;",
+    "FR_ENGINE_003_AC5_aLargeReadBufferDoesNotSwitchTheRateGuardOff",
+    "private static void assertDripFedBodyIsCutOff(int port, int length) throws Exception {",
+    "try (Socket s = openBody(port, length, \"\")) {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/MultipartLongRunningTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "MultipartLongRunningTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/PreconditionSocketTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "PreconditionSocketTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/RawWebSocketClient.java",
+   "hunks_total": 1,
+   "anchors": [
+    "static RawWebSocketClient over(Socket s, String request) throws IOException {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ThrottleSocketTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ThrottleSocketTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TinyAbortNotificationTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "transportAborts"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TlsAdapterTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TlsAdapterTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TlsAuthSocketTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TlsAuthSocketTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TlsSocketTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TlsSocketTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/TransferSocketTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "TransferSocketTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-tinyhttpd/src/test/kotlin/com/snoworca/naruserve/tinyhttpd/TlsAdapterKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "TlsAdapterKotlinTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultAppFactoryTest.java",
+   "hunks_total": 12,
+   "anchors": [
+    "import static org.junit.Assert.fail;",
+    "import com.snoworca.naruserve.ServerHandle;",
+    "import com.snoworca.naruserve.spi.ExchangeHandler;",
+    "import com.snoworca.tinyhttpd.TlsConfig;",
+    "import java.io.StringReader;",
+    "import java.net.URL;",
+    "import java.util.Arrays;",
+    "import javax.net.ssl.HttpsURLConnection;",
+    "assertSame(TinyHttpdAdapter.class, adapterOf(app).getClass());",
+    "private static HttpAdapter adapterOf(RestApp app) {",
+    "// Whole lines, so a rule that is commented out does not count.",
+    "assertTrue(rules.toString(), rules.contains("
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/DefaultLoggerTest.java",
+   "hunks_total": 6,
+   "anchors": [
+    "import com.snoworca.naruserve.spi.HttpAdapter;",
+    "* The logger class name of an app from {@code DefaultAppFactory.create()}, or with {@code onAdapter} from",
+    "private String loggerThroughFakeAndroid(boolean withLogcat, boolean onAdapter) throws Exception {",
+    "Object provider = factory.getConstructor().newInstance();",
+    "assertEquals(\"com.snoworca.naruserve.logcat.LogcatLogger\", loggerThroughFakeAndroid(true, false));",
+    "assertEquals(ConsoleLogger.class.getName(), loggerThroughFakeAndroid(false, false));"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/StartBootstrapTest.java",
+   "hunks_total": 10,
+   "anchors": [
+    "import com.snoworca.naruserve.Configurer;",
+    "import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;",
+    "import java.util.Arrays;",
+    "/** Child JVM: start() is the whole main, on a given adapter with an argument; the app records onStop. */",
+    "Configurer<RestApp> routes = app -> {",
+    "ServerHandle h = args.length == 0 ? RestApp.start(0, routes)",
+    "private static Process startChild(File output, String... args) throws IOException {",
+    "command.addAll(Arrays.asList(args));",
+    "FR_DX_016_AC4_sigtermRunsTheHookOfAStartOnAGivenAdapter",
+    "Process child = startChild(output, args);"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/StartOnAdapterTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "StartOnAdapterTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe/src/test/kotlin/com/snoworca/naruserve/bootstrap/TlsDocsKotlinTest.kt",
+   "hunks_total": 1,
+   "anchors": [
+    "TlsDocsKotlinTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "docs/analysis/kiwi-srs-2026-12-27.NaruServe.large-file-server/eval_iter1.json",
+   "hunks_total": 1,
+   "anchors": [
+    "\"evaluator\": \"verify-pass-1\","
+   ],
+   "findings": []
+  },
+  {
+   "file": "docs/analysis/kiwi-srs-2026-12-27.NaruServe.large-file-server/eval_iter2.json",
+   "hunks_total": 1,
+   "anchors": [
+    "\"evaluator\": \"verify-pass-2\","
+   ],
+   "findings": []
+  },
+  {
+   "file": "docs/analysis/kiwi-srs-2026-12-27.NaruServe.large-file-server/eval_iter3.json",
+   "hunks_total": 1,
+   "anchors": [
+    "\"evaluator\": \"verify-pass-3\","
+   ],
+   "findings": []
+  },
+  {
+   "file": "docs/analysis/kiwi-srs-2026-12-27.NaruServe.large-file-server/eval_iter4.json",
+   "hunks_total": 1,
+   "anchors": [
+    "\"evaluator\": \"verify-pass-4\","
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/BuildChecksTest.java",
+   "hunks_total": 10,
+   "anchors": [
+    "import static org.junit.Assume.assumeTrue;",
+    "* LongRunningTestTaskTest drives the same copy through the package-private members.",
+    "static File work;",
+    "void addSource(String path, String text) throws IOException {",
+    "static GradleRunner runner(String... args) {",
+    "/** The environment of this process without the variables that name an Android SDK. */",
+    "env.remove(\"ANDROID_HOME\");",
+    "env.remove(\"ANDROID_SDK_ROOT\");",
+    "// SDS-AC-17; CON-BUILD-009 AC-2, CON-BUILD-009 AC-3, CON-BUILD-009 AC-4, CON-BUILD-022 AC-5",
+    "con_BUILD_022_AC4_coreThroughAnAdapterDependencyPasses"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+   "hunks_total": 6,
+   "anchors": [
+    "// CON-BUILD-006 AC-5, CON-BUILD-006 AC-9, CON-BUILD-022 AC-3, CON-BUILD-022 AC-4 (supersedes CON-BUILD-016 AC-1)",
+    "// against GsonJsonCodec and Gson. tinyhttpd-core reaches NaruServe through its adapter dependency only, and",
+    "assertEquals(module, module.equals(\"NaruServe\") ? set(\"com.snoworca:tinyhttpd-core:3.1.1\") : set(),",
+    "private static Set<String> tinyHttpdArtifacts(Set<String> components) {",
+    "// CON-BUILD-019 AC-3, CON-BUILD-019 AC-5, CON-BUILD-022 AC-1, CON-BUILD-022 AC-3: the main dependencies of every module, NaruServe-proxy on NaruServe-api only",
+    "expected.put(\":NaruServe-tinyhttpd\", \"[api:[':NaruServe-api','com.snoworca:tinyhttpd-core:3.1.1'],\""
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/LongRunningTestTaskTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "LongRunningTestTaskTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/PublishedPomTest.java",
+   "hunks_total": 3,
+   "anchors": [
+    "// CON-BUILD-018 AC-1 AC-2; SDS-AC-6; FR-REL-005 AC-2; CON-BUILD-022 AC-2, CON-BUILD-022 AC-3",
+    "assertEquals(t+\" remains implementation-scope\", \"runtime\", d.scope);",
+    "assertEquals(\"tinyhttpd-core is api\", \"compile\", tiny.get(\"com.snoworca:tinyhttpd-core\").scope);"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/ServletBuildTest.java",
+   "hunks_total": 3,
+   "anchors": [
+    "// CON-APP-010 AC-5; IR-HTTP-009 AC-1; FR-APP-023 AC-8; FR-ENGINE-012; IR-HTTP-015 AC-3:",
+    "if (fileName.equals(\"HttpAdapter.java\")) {",
+    "optionalTlsDefaultsRejectMandatoryWrongTypesAndWrongOwners"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/docs/ApiMarkersDocsTest.java",
+   "hunks_total": 10,
+   "anchors": [
+    "/** What the two former reasons for a post-v1 TLS cited; no page gives them any more (OPS-ENGINE-003 AC-5). */",
+    "static final List<String> POST_V1_KEYS = Collections.unmodifiableList(Arrays.asList(\"`res.render`\", \"D-347\", \"`suspend`\",",
+    "contains(\"release-notes.md post-v1 entry\", entries.get(i), POST_V1_KEYS.get(i));",
+    "// OPS-ENGINE-003 AC-1 (in place of OPS-REL-006 AC-1): the TLS line names the TLS constructor and the reverse proxy,",
+    "OPS_ENGINE_003_AC1_tlsLine",
+    "contains(\"defaults.md\", tls, \"`new TinyHttpdAdapter(tls)`\", \"HTTPS\", \"WSS\", \"SSE\", \"평문 HTTP\", \"리버스 프록시\",",
+    "// OPS-ENGINE-003 AC-5 (in place of OPS-REL-006 AC-2): neither document keeps a reason for TLS being post-v1 or Q-3",
+    "OPS_ENGINE_003_AC5_noPostV1TlsReasonIsLeft",
+    "assertFalse(e, e.contains(\"TLS\") || e.contains(\"WSS\"));",
+    "assertFalse(\"defaults.md still gives \" + token, tls.contains(token));"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "AuthTlsAndBasicDocsTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/docs/DocsExamplesCompileTest.java",
+   "hunks_total": 3,
+   "anchors": [
+    "skip(\"response.md\", \"import android.content.ContentResolver;\",",
+    "OPS_ENGINE_003_AC3_theTlsBlocksCompileWithoutASkipEntry",
+    "OPS_DX_013_AC5_AC7_contentSourceJavaBlocksCompileExceptTheAndroidOne"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/docs/DocsStatements.java",
+   "hunks_total": 1,
+   "anchors": [
+    "DocsStatements"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "LargeFileDocsTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/docs/MultipartDocsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "MultipartDocsTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/docs/PublicApi.java",
+   "hunks_total": 1,
+   "anchors": [
+    "PublicApi"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/docs/ReleaseNotesDocsTest.java",
+   "hunks_total": 5,
+   "anchors": [
+    "import static org.junit.Assert.assertThrows;",
+    "import com.snoworca.naruserve.RestApp;",
+    "import java.util.TreeSet;",
+    "* docs/release/release-notes.md: Android scope, recorded deviations, API 21 checks and the platform matrix; and the",
+    "private static final long TIB = 1L << 40;"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/docs/ReleaseReadinessTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "ReleaseReadinessTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/docs/WaveFiveDocsTest.java",
+   "hunks_total": 5,
+   "anchors": [
+    "private static final Pattern VALUE = Pattern.compile(\"([0-9]+)\\\\s*(KiB|MiB|GiB|TiB|B/s|B|초|시간)?\");",
+    "case \"TiB\":",
+    "assertEquals(1099511627776L, value(\"1 TiB\"));",
+    "// SDS-AC-9 of docs/sds/2026-10-19.naruserve.naruserve-v1-wave-8-12.sds.md; OPS-ENGINE-003 AC-1: TLS line",
+    "contains(\"defaults.md\", lineWith(d, \"- **TLS**\"), \"`new TinyHttpdAdapter(tls)`\");"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/docs/WaveSixDocsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "contains(\"multipart.md\", lineWith(m, \"| `maxFileSize`\"), \"1099511627776\");"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/resources/docs-statements/auth-tls-and-basic.txt",
+   "hunks_total": 1,
+   "anchors": [
+    "@ OPS-AUTH-034 AC-3 auth.md"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/resources/docs-statements/large-file-server-repeated.txt",
+   "hunks_total": 1,
+   "anchors": [
+    "@ OPS-ENGINE-003 app.md"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/resources/docs-statements/large-file-server.txt",
+   "hunks_total": 1,
+   "anchors": [
+    "@ OPS-ENGINE-003 AC-1 defaults.md"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/resources/docs-statements/release-0.13.0.txt",
+   "hunks_total": 1,
+   "anchors": [
+    "@ OPS-REL-018 AC-1 docs/release/0.13.0-release-notes.md"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/resources/release-readiness/public-api-0.12.0.txt",
+   "hunks_total": 1,
+   "anchors": [
+    "com/snoworca/naruserve/AccessLogOptions"
+   ],
+   "findings": []
+  }
+ ],
+ "summary": {
+  "total": 4,
+  "by_verdict": {
+   "keep": 1,
+   "drop": 0,
+   "residual": 3
+  },
+  "by_axis": {
+   "P7": 4
+  },
+  "clean_code": 8,
+  "files": 123,
+  "hunks": 347,
+  "executed": [
+   "Baseline of the whole NaruServe-api module through Gradle: 3472 tests, 0 failures, 3 min 42 s",
+   "About 105 mutations of product code in NaruServe-api, NaruServe-servlet and NaruServe-tinyhttpd against the related test classes; most were caught by a failing test, five made the run hang past the runner limit (40 to 110 s) and were counted as caught without seeing the failure, and the survivors not listed above were judged equivalent, caught in another module, or not named by any criterion",
+   "Selected classes of NaruServe-proxy and NaruServe through Gradle: 0 failures"
+  ],
+  "not_executed": [
+   "longRunningTest (disk space)",
+   "the root project tests (TestKit builds, documentation tests): read only",
+   "the complete NaruServe-proxy, NaruServe-tinyhttpd and NaruServe modules"
+  ],
+  "notes": [
+   "The large documentation-statement resources and eval_iter1..3.json were skimmed for structure and secrets, not compared line by line",
+   "The changed 0.12.0 assertions have their reason in the SRS as expired criteria (for example IR-APP-009 AC-3, FR-HTTP-031 AC-3, FR-ENGINE-011 AC-1 and AC-5, OPS-REL-006)",
+   "The titles of three findings of the product review of this round were seen by mistake; none of them is used here"
+  ]
+ }
+}

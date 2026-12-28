@@ -1,0 +1,16 @@
+{
+ "verdict": "pass",
+ "scope": "44 requirements of target 0.13.0 at 939abf6",
+ "gaps": [],
+ "filled": [],
+ "nonTest": [
+  "CON-BUILD-023 AC-5",
+  "OPS-REL-019 AC-1",
+  "OPS-REL-019 AC-2",
+  "OPS-REL-019 AC-3",
+  "OPS-REL-019 AC-4",
+  "OPS-REL-019 AC-5",
+  "OPS-REL-019 AC-8"
+ ],
+ "nonTestUnevidenced": []
+}

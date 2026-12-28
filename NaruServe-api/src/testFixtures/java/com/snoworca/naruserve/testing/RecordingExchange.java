@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -35,20 +36,31 @@ public final class RecordingExchange implements HttpExchange {
     public final AtomicInteger finishes = new AtomicInteger();
     public final AtomicInteger aborts = new AtomicInteger();
     public final AtomicInteger sendFiles = new AtomicInteger();
+    /** The flush calls on the body stream. */
+    public final AtomicInteger flushes = new AtomicInteger();
     public volatile int status;
     /** The length passed to commit; -2 before any commit. */
     public volatile long contentLength = -2;
     public long failWriteAfter = Long.MAX_VALUE;
     public Runnable onWrite = () -> { };
     public Runnable onCommit = () -> { };
+    /** Runs in {@link #finish} after it is counted; may throw. */
+    public Runnable onFinish = () -> { };
+    /** Runs in {@link #abort} after it is counted; may throw. */
+    public Runnable onAbort = () -> { };
     public volatile List<Map.Entry<String, String>> headers = Collections.emptyList();
     public final ByteArrayOutputStream body = new ByteArrayOutputStream();
+    /** False only counts the response body in {@link #bodyBytes}, for a body too long to hold. */
+    public volatile boolean keepBody = true;
+    public final AtomicLong bodyBytes = new AtomicLong();
     /** Thrown by {@link #eventStream} when set (an IOException or a RuntimeException). */
     public volatile @Nullable Exception eventStreamFailure;
     /** Thrown by {@link #finish} after it is counted, when set. */
     public volatile @Nullable IOException finishFailure;
     /** Replaces {@link #webSocket} when set; without it {@code webSocket} is unsupported. */
     public volatile @Nullable WebSocketScript webSocketScript;
+    /** The request body that the core reads; empty unless a test sets it. */
+    public volatile InputStream requestBody = new ByteArrayInputStream(new byte[0]);
     private volatile @Nullable StreamDrain drain;
 
     /** What {@link #webSocket} does when a test scripts it. */
@@ -103,7 +115,7 @@ public final class RecordingExchange implements HttpExchange {
 
     @Override
     public InputStream requestBody() {
-        return new ByteArrayInputStream(new byte[0]);
+        return requestBody;
     }
 
     @Override
@@ -135,7 +147,15 @@ public final class RecordingExchange implements HttpExchange {
                 if (body.size() >= failWriteAfter) {
                     throw new IOException("peer gone");
                 }
-                body.write(b, off, len);
+                bodyBytes.addAndGet(len);
+                if (keepBody) {
+                    body.write(b, off, len);
+                }
+            }
+
+            @Override
+            public void flush() {
+                flushes.incrementAndGet();
             }
         };
     }
@@ -143,6 +163,7 @@ public final class RecordingExchange implements HttpExchange {
     @Override
     public void finish() throws IOException {
         finishes.incrementAndGet();
+        onFinish.run();
         IOException failure = finishFailure;
         if (failure != null) {
             throw failure;
@@ -152,6 +173,7 @@ public final class RecordingExchange implements HttpExchange {
     @Override
     public void abort() {
         aborts.incrementAndGet();
+        onAbort.run();
     }
 
     @Override

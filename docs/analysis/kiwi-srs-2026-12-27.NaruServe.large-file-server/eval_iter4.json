@@ -1,0 +1,50 @@
+{
+ "evaluator": "verify-pass-4",
+ "iter": 4,
+ "partition": "delta",
+ "prd_items": [],
+ "srs_items": [
+  {
+   "id": "IR-APIKEY-005#AC-1",
+   "verdict": "grounded",
+   "basis": "PRD-38",
+   "note": "Not a 0.13.0 requirement; its wording was narrowed for IR-FLOW-004 (PRD-38). True for the present code: Auth.challenge returns Bearer plus the configured scheme on every 401 with keys on, and no basicAuth exists yet. Disjoint from IR-FLOW-004 AC-1/AC-2 (covered paths) and equal to AC-4/AC-5 elsewhere. Statement stays true: the scheme name is in every 401. Wave9KeyAuthTest#IR_APIKEY_005_AC1_theConfiguredSchemeNamesTheChallenge asserts both responses without basicAuth. Read by inspection; Gradle was not run."
+  },
+  {
+   "id": "FR-STATIC-013",
+   "verdict": "grounded",
+   "basis": "PRD-24",
+   "note": "The depends_on row to FR-HTTP-039 is correct: AC-3 needs a tag with a comma in If-None-Match, which FR-HTTP-039 AC-9 supplies (FileResponder splits at every comma today). FR-HTTP-039 has no requirement links. A DFS over the depends_on rows found no cycle among the 0.13.0 requirements or through any other requirement."
+  },
+  {
+   "id": "IR-FLOW-004",
+   "verdict": "grounded",
+   "basis": "PRD-38, PRD-41",
+   "note": "Every live criterion and statement naming WWW-Authenticate or a challenge in docs/spec was compared with it; none becomes false. Those with exact values concern keys disabled, the auth mount/admin endpoints (excluded by SEC-APIKEY-012), non-401 answers, or paths outside a named prefix."
+  }
+ ],
+ "findings": [
+  {
+   "id": "conflict-4-1",
+   "finding_hash": "a7a8856ac62fa94d4507078302f4386ff0c4dc42",
+   "disposition": "drop",
+   "evidence": {
+    "kind": "none",
+    "detail": "The criterion's behaviour stays true (POST /auth/me/apikeys is on the auth mount, where Basic is not accepted). Only its ownership pointer names IR-FLOW-001 AC-4, now expired; that criterion's marker leads to IR-FLOW-004, whose AC-5 restates the value."
+   },
+   "axis": "conflict",
+   "req_id": "FR-APIKEY-003",
+   "evidence_path": "docs/spec/21.auth-api-keys.srs.md:1497",
+   "description": "AC-7 credits the header to IR-FLOW-001 AC-4, which expired in favour of IR-FLOW-004. Stale cross-reference, no contradiction.",
+   "suggested_action": "fix_via_mcp"
+  }
+ ],
+ "summary": {
+  "kept": 0,
+  "dropped": 1,
+  "prd_fail": 0,
+  "prd_violated": 0,
+  "srs_drop": 0,
+  "srs_residual": 0
+ }
+}

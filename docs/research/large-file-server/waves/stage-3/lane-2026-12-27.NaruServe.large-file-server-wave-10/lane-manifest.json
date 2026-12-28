@@ -1,0 +1,135 @@
+{
+  "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-10",
+  "wave": "wave-10",
+  "status": "complete",
+  "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-10",
+  "base_sha": "fa45dfad29fd129c03bcfda776c1b697d07b564c",
+  "head_sha": "ec772ffebd0e5666af9cce6172b8a906f280fdbc",
+  "commits": [
+    {
+      "sha": "1e7da7dee85d9d349b01fb7d52cabe1cb16c12f3",
+      "subject": "test(static): close a ContentSource and its stream once on every outcome",
+      "req": "REL-STATIC-001",
+      "kind": "test"
+    },
+    {
+      "sha": "4224d901216659ddb7632e40da21fa3597a77109",
+      "subject": "feat(static): give a ContentSource one owner that closes the stream and then the source once",
+      "req": "REL-STATIC-001",
+      "kind": "implementation"
+    },
+    {
+      "sha": "392db1d45cacad90fcf025fac946020df31569f6",
+      "subject": "test(static): answer 412 for a failed If-Match or If-Unmodified-Since on files",
+      "req": "FR-STATIC-012",
+      "kind": "test"
+    },
+    {
+      "sha": "587a9f4051cbf689721f800f2f0736dad80f3dcf",
+      "subject": "feat(static): answer 412 for a failed If-Match or If-Unmodified-Since before a file or source is opened",
+      "req": "FR-STATIC-012",
+      "kind": "implementation"
+    },
+    {
+      "sha": "777d66224089c6e4ccd6c3e423de619800501624",
+      "subject": "test(docs): check the ContentSource section of the response guides",
+      "req": "OPS-DX-013",
+      "kind": "test"
+    },
+    {
+      "sha": "3fb0b30424f064e53337264055ba2b80853f29b5",
+      "subject": "docs(response): document ContentSource and the source forms of file and download",
+      "req": "OPS-DX-013",
+      "kind": "implementation"
+    },
+    {
+      "sha": "ec772ffebd0e5666af9cce6172b8a906f280fdbc",
+      "subject": "fix(static): refuse a file answer on a started response before its preconditions",
+      "req": "FR-STATIC-012",
+      "kind": "review"
+    }
+  ],
+  "requirements": {
+    "landed": [
+      "REL-STATIC-001",
+      "FR-STATIC-012",
+      "OPS-DX-013"
+    ],
+    "failed": null,
+    "held": []
+  },
+  "deferred_queue": ".kiwi/deferred-srs-mutations.jsonl",
+  "reports": [],
+  "red_evidence": [
+    {
+      "req": "REL-STATIC-001",
+      "test": "ContentSourceCloseTest",
+      "red_output": "16 tests completed, 16 failed"
+    },
+    {
+      "req": "REL-STATIC-001",
+      "test": "ContentSourceCloseSocketTest",
+      "red_output": "5 tests completed, 3 failed; the AC-9 and AC-10 socket cases were already green (existing framing)"
+    },
+    {
+      "req": "REL-STATIC-001",
+      "test": "ContentSourceCloseServletTest",
+      "red_output": "4 tests completed, 4 failed"
+    },
+    {
+      "req": "FR-STATIC-012",
+      "test": "StaticPreconditionTest",
+      "red_output": "11 tests completed, 8 failed; AC-3, AC-8 and AC-9 keep existing behaviour and were already green"
+    },
+    {
+      "req": "FR-STATIC-012",
+      "test": "PreconditionSocketTest",
+      "red_output": "2 tests completed, 2 failed"
+    },
+    {
+      "req": "FR-STATIC-012",
+      "test": "ContentSourceCloseServletTest.FR_STATIC_012_AC7",
+      "red_output": "5 tests completed, 1 failed (this one)"
+    },
+    {
+      "req": "FR-STATIC-012",
+      "test": "StaticPreconditionTest.FR_STATIC_012_AC4_aCallOnAStartedAnswerIsStillAnIllegalState",
+      "red_output": "AssertionError at StaticPreconditionTest.java:280 before the review fix"
+    },
+    {
+      "req": "OPS-DX-013",
+      "test": "ContentSourceDocsKotlinTest, KotlinDocsMarkersTest",
+      "red_output": "23 tests completed, 8 failed; the run of the Kotlin example itself was green before the page had it"
+    },
+    {
+      "req": "OPS-DX-013",
+      "test": "DocsExamplesCompileTest.OPS_DX_013_AC5_AC7",
+      "red_output": "32 tests completed, 1 failed"
+    }
+  ],
+  "review_outcome": {
+    "status": "pass",
+    "kept_findings": 0,
+    "detail": "inline self-review by the implementer, no independent reviewer subagent; one finding (412 instead of IllegalStateException on a started response) fixed in the review commit"
+  },
+  "intentionally_empty": null,
+  "design_refuted": [],
+  "srs_deltas": [],
+  "out_of_lease_paths": [
+    "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/ContentSourceDocsKotlinTest.kt",
+    "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/ClosingSource.java",
+    "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ContentSourceCloseServletTest.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ContentSourceCloseSocketTest.java"
+  ],
+  "test_sufficiency": {
+    "gaps": [],
+    "detail": "check_test_sufficiency for the three requirements: passed, no gap"
+  },
+  "regression": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true build --max-workers=2",
+    "tests": 5109,
+    "failures": 0,
+    "exit_code": 0
+  },
+  "bootstrap": "not-applicable"
+}
