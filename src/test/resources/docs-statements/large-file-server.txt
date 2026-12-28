@@ -362,6 +362,8 @@ Express 대응: http-proxy-middleware에는 `bodyLimit`과 `totalTimeout`에 해
 | `totalTimeout(long, TimeUnit)` | 5분 | 0보다 커야 합니다. 0 이하는 `IllegalArgumentException`, `unit`이 `null`이면 `NullPointerException` | 대응 옵션 없음(`timeout`은 들어오는 소켓의 유휴 제한입니다) |
 | `totalTimeout` | 5분 | 첫 시도부터 요청이 끝날 때까지(재시도와 재시도 대기 포함) | `TOTAL_TIMEOUT` |
 - 기본 전체 타임아웃 5분은 긴 다운로드도 자릅니다. 큰 파일을 넘기는 마운트는 `totalTimeout`을 늘리세요.
+- 본문은 버퍼에 모으지 않고 흘려 보냅니다. `bodyLimit(n)`이 있으면 `req.bodyStream(n)`, 없으면 `req.bodyStream()`(앱의 `rawBodyLimit`)으로 읽으므로, 선언한 길이가 한도를 넘으면 백엔드에 연결하기 전에 `413`입니다. chunked 본문이 넘기는 도중에 한도를 넘으면 백엔드 연결을 닫고 `413`이며, `onError`가 받는 예외는 원인(`getCause()`)이 `BodyTooLargeException`인 `HttpException`입니다. 앞선 미들웨어가 본문을 이미 읽었으면 연결하지 않고 `500`입니다.
+        .totalTimeout(2, TimeUnit.HOURS)               // 5분 기본값은 긴 다운로드를 자릅니다
 
 @ OPS-DX-012 AC-4 java proxy.md
 import com.snoworca.naruserve.proxy.Proxy;
@@ -385,6 +387,8 @@ Express counterpart: http-proxy-middleware has no option that corresponds to `bo
 | `totalTimeout(long, TimeUnit)` | 5 minutes | Must be above 0. 0 or less throws `IllegalArgumentException`, a `null` `unit` throws `NullPointerException` | No counterpart (`timeout` is the idle limit of the incoming socket) |
 | `totalTimeout` | 5 minutes | From the first attempt to the end of the request, retries and retry waits included | `TOTAL_TIMEOUT` |
 - The default 5-minute total timeout also cuts long downloads. Raise `totalTimeout` on mounts that relay large files.
+- The body is streamed, never buffered whole. It is read through `req.bodyStream(n)` with `bodyLimit(n)` and through `req.bodyStream()` (the app's `rawBodyLimit`) otherwise, so a declared length over the limit gets `413` before any backend connection. A chunked body that passes the limit while being forwarded closes the backend connection and gets `413`, and the exception `onError` receives is an `HttpException` whose cause (`getCause()`) is a `BodyTooLargeException`. A body an earlier middleware already read gets `500` without a backend connection.
+        .totalTimeout(2, TimeUnit.HOURS)               // the 5-minute default cuts long downloads
 
 @ OPS-DX-012 AC-4 java en/proxy.md
 import com.snoworca.naruserve.proxy.Proxy;

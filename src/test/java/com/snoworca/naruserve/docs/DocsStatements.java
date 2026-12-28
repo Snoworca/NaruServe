@@ -91,13 +91,22 @@ class DocsStatements {
         assertTrue(language, LANGUAGES.contains(language));
         List<String> blocks = ReadmeDocsTest.blocks(example, language);
         assertEquals(page + " " + language + " blocks", 1, blocks.size());
-        List<String> code = new ArrayList<>();
-        for (String line : blocks.get(0).split("\n")) {
+        assertEquals(page, sections().get(criterion + " " + language + " " + page), lines(blocks.get(0)));
+        return blocks.get(0);
+    }
+
+    /** {@code section} of {@code page} is what {@code criterion} has for the page: every line, in its order. */
+    final void assertWhole(String criterion, String page, String section) throws IOException {
+        assertEquals(page, sections().get(criterion + " " + page), lines(section));
+    }
+
+    private static List<String> lines(String text) {
+        List<String> lines = new ArrayList<>();
+        for (String line : text.split("\n")) {
             if (!line.trim().isEmpty()) {
-                code.add(line);
+                lines.add(line);
             }
         }
-        assertEquals(page, sections().get(criterion + " " + language + " " + page), code);
-        return blocks.get(0);
+        return lines;
     }
 }

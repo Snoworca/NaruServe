@@ -138,7 +138,9 @@ public final class ApiMarkersDocsTest {
         List<String> entries = postV1Entries();
         assertEquals(entries.toString(), POST_V1_KEYS.size(), entries.size());
         for (int i = 0; i < POST_V1_KEYS.size(); i++) {
-            contains("release-notes.md post-v1 entry", entries.get(i), POST_V1_KEYS.get(i), "because");
+            contains("release-notes.md post-v1 entry", entries.get(i), POST_V1_KEYS.get(i));
+            assertTrue(entries.get(i), entries.get(i).contains(": post-v1 because ")
+                    || entries.get(i).contains(": excluded from v1 because "));
         }
     }
 

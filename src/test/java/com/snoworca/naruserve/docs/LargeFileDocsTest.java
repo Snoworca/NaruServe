@@ -154,7 +154,10 @@ public final class LargeFileDocsTest {
     // OPS-DX-014 AC-1
     @Test
     public void OPS_DX_014_AC1_theConditionalRequestTable() throws IOException {
-        STATEMENTS.assertStated("OPS-DX-014 AC-1", "static.md", "en/static.md");
+        for (String page : new String[] {"static.md", "en/static.md"}) { // the order of the rows is that of the evaluation
+            STATEMENTS.assertWhole("OPS-DX-014 AC-1", page,
+                    section(page, "## Range와 조건부 요청", "## Range and conditional requests"));
+        }
     }
 
     // OPS-DX-014 AC-2
