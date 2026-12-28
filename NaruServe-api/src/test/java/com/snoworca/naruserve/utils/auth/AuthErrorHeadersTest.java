@@ -8,6 +8,7 @@ import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.utils.auth.user.AuthUser;
 import com.snoworca.naruserve.utils.auth.user.DuplicateUserException;
 import com.snoworca.naruserve.utils.auth.user.ForwardingUserStore;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.After;
@@ -97,5 +98,21 @@ public class AuthErrorHeadersTest {
             assertNull(name, r.header("Content-Encoding"));
             assertTrue(name + ": " + r.header("Content-Type"), r.header("Content-Type").startsWith("application/json"));
         }
+    }
+
+    // IR-AUTH-006 AC-1: the default body that replaces a failing AuthResponses is not labelled with its headers
+    @Test
+    public void IR_AUTH_006_AC1_theFallbackBodyDropsTheBodyHeadersOfTheFailedAuthResponses() {
+        f.start(b -> b.responses((req, res, status, code, text) -> {
+            res.type("application/xml").header("Content-Encoding", "gzip").header("X-App", "kept");
+            throw new IOException("compressing failed");
+        }));
+        ClientResponse r = f.get("/api/x");
+        assertEquals(401, r.status());
+        assertEquals("unauthenticated", W8.code(r));
+        assertNull(r.header("Content-Encoding"));
+        assertEquals("application/json; charset=utf-8", r.header("Content-Type"));
+        assertEquals("kept", r.header("X-App"));
+        assertEquals("Bearer", r.header("WWW-Authenticate"));
     }
 }

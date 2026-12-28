@@ -2660,6 +2660,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
                 return;
             } catch (Exception e) {
                 logger.error("auth: the AuthResponses implementation failed; writing the default error body", e);
+                ResponseValues.errorHeaders(res, null); // IR-AUTH-006 AC-1: what it set describes its own body
             }
         }
         ErrorBodies.write(req, res, status, code, text, retryAfterSeconds);
