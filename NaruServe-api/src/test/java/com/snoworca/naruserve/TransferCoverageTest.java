@@ -156,6 +156,27 @@ public class TransferCoverageTest {
         assertEquals(300000000L, time.waited());
     }
 
+    /** A read of no bytes is not the end of a body, also when its length is unknown. */
+    @Test
+    public void FR_HTTP_040_AC4_anEmptyReadEndsNothing() throws Exception { // FR-HTTP-040 AC-4
+        handle(post(new ByteArrayInputStream(new byte[SIZE]), "Transfer-Encoding", "chunked"), (req, res) -> {
+            req.throttle(50000).onProgress(listener());
+            InputStream in = req.bodyStream(SIZE);
+            assertEquals(0, in.read(new byte[0]));
+            assertEquals(0, in.read(new byte[5], 2, 0));
+            assertEquals(0, in.skip(0));
+            assertEquals(Collections.emptyList(), calls);
+            while (in.read(new byte[8192]) >= 0) {
+                assertTrue(calls.toString(), !calls.contains(SIZE + "/-1"));
+            }
+            res.send("ok");
+        });
+        assertEquals(null, thrown.get());
+        // 0.3 s for the bytes, and 0.1 s of the read that finds the end: it could have brought another 5000
+        assertEquals(400000000L, time.waited(), 100);
+        assertEquals(SIZE + "/-1", calls.get(calls.size() - 1));
+    }
+
     @Test
     public void FR_HTTP_040_AC4_theOtherBodyReadersAreNeitherLimitedNorReported() throws Exception { // FR-HTTP-040 AC-4
         String part = "--b\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a\"\r\n\r\ndata\r\n--b--\r\n";
@@ -309,6 +330,51 @@ public class TransferCoverageTest {
         calls.clear();
         assertEquals(200, get((req, res) -> res.onProgress(listener()).end()).status);
         assertEquals(Collections.singletonList("0/0"), calls);
+    }
+
+    /** Settings do not delay a sent body to the end of the handler: what fails after it changes nothing. */
+    @Test
+    public void FR_HTTP_040_AC7_aHandlerThatFailsAfterSendChangesNothing() { // FR-HTTP-040 AC-7
+        for (Body settings : settings()) {
+            thrown.set(null);
+            RecordingExchange ex = new RecordingExchange("GET", "/s");
+            handle(ex, (req, res) -> {
+                settings.on(req, res);
+                res.send(new byte[SIZE]);
+                assertEquals("sent before the handler returns", SIZE, ex.body.size());
+                throw new IllegalStateException("after send");
+            });
+            assertEquals("after send", thrown.get().getMessage());
+            assertEquals(200, ex.status);
+            assertEquals(SIZE, ex.body.size());
+            assertEquals(1, ex.finishes.get());
+            assertEquals(0, ex.aborts.get());
+        }
+    }
+
+    /** Each setting alone, both and none leave a longer source at the committed length. */
+    @Test
+    public void FR_HTTP_040_AC7_noByteBeyondTheLength() { // FR-HTTP-040 AC-7; FR-HTTP-040 AC-9
+        for (Body settings : settings()) {
+            RecordingExchange relayed = get((req, res) -> {
+                settings.on(req, res);
+                res.relay(new ByteArrayInputStream(new byte[SIZE]), 1000);
+            });
+            assertEquals(1000, relayed.body.size());
+            ClosingSource source = new ClosingSource(SIZE);
+            RecordingExchange range = handle(new RecordingExchange("GET", "/s", "Range", "bytes=100-1099"), (req, res) -> {
+                settings.on(req, res);
+                res.file(source, TYPE);
+            });
+            assertEquals(206, range.status);
+            assertEquals(1000, range.body.size());
+        }
+        assertEquals(Arrays.asList("1000/1000", "1000/1000", "1000/1000", "1000/1000"), calls);
+    }
+
+    private List<Body> settings() {
+        return Arrays.asList((req, res) -> { }, (req, res) -> res.throttle(50000), (req, res) -> res.onProgress(listener()),
+                (req, res) -> res.throttle(50000).onProgress(listener()));
     }
 
     /** Runs a transfer that breaks at one step; the stream and the source are closed once and nothing is final. */
