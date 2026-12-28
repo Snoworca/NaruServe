@@ -447,6 +447,30 @@ public class TransferThrottleTest {
         assertNothingWaits();
     }
 
+    /** An abort listener that takes its time does not prolong the wait: that is over before the first one runs. */
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC5_AC6_theWaitEndsBeforeTheAbortListenersRun() throws Exception {
+        http.time.hold = true;
+        for (boolean download : new boolean[] {true, false}) {
+            AtomicInteger waitingStill = new AtomicInteger(-1);
+            TransferHarness.Exchange ex = download ? http.get() : upload(1000);
+            Thread transfer = http.start(ex, false, (req, res) -> {
+                res.onAbort(() -> {
+                    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+                    while (!waiting().isEmpty() && System.nanoTime() < deadline) {
+                        Thread.yield();
+                    }
+                    waitingStill.set(waiting().size());
+                });
+                (download ? down(1000) : up()).on(req, res);
+            });
+            http.time.awaitHeld();
+            http.response.abort(null);
+            http.join(transfer);
+            assertEquals(download ? "download" : "upload", 0, waitingStill.get());
+        }
+    }
+
     private void abort(TransferHarness.Exchange ex, boolean byAdapter) {
         if (byAdapter) {
             ex.abort();
