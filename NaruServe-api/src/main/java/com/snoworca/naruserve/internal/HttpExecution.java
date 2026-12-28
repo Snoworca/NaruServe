@@ -39,7 +39,7 @@ final class HttpExecution {
     /** Terminal cancellation revokes leases and queued callbacks; active user code keeps its ownership. */
     void cancel() {
         synchronized(state) { if(cancelled)return;cancelled=true;leases.clear();queued.clear(); }
-        try { response.abort(null); } finally { cleanupIfIdle(); }
+        try { response.abortByExchange(); } finally { cleanupIfIdle(); }
     }
     private void responseDone() {
         synchronized(state) {

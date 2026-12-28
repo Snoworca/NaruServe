@@ -61,6 +61,7 @@ public final class DefaultRequest implements Request {
     /** The meter of {@link #raw}; read without rawLock, so that an abort waits for nobody. */
     private volatile @Nullable TransferMeter transferMeter;
     private volatile boolean transferAborted;
+    private volatile @Nullable ThrottleWaits throttleWaits;
     private volatile @Nullable SafeLogger listenerLogger;
     /** Set first by {@link #closeBody()}; a handed-out body stream reads no more after it. */
     private volatile boolean released;
@@ -322,8 +323,15 @@ public final class DefaultRequest implements Request {
         this.listenerLogger = logger;
     }
 
+    /** The app's waits, which its shutdown ends; the Dispatcher sets them before any middleware runs. */
+    // @req REL-HTTP-001
+    void throttleWaits(ThrottleWaits waits) {
+        this.throttleWaits = waits;
+    }
+
     /** The exchange was aborted or ended, on any thread: {@code bodyStream} reports and waits no more. */
     // @req FR-HTTP-041
+    // @req REL-HTTP-001
     void abortTransfer() {
         transferAborted = true; // before the read below, as rawStream writes the meter before it reads this
         TransferMeter meter = transferMeter;
@@ -338,7 +346,8 @@ public final class DefaultRequest implements Request {
         if (settings == null) {
             return null;
         }
-        TransferMeter meter = settings.meter(declared, transferTime, SafeLogger.orConsole(listenerLogger));
+        TransferMeter meter = settings.meter(declared, transferTime, SafeLogger.orConsole(listenerLogger),
+                throttleWaits);
         transferMeter = meter;
         if (transferAborted) {
             meter.abort();
@@ -417,8 +426,11 @@ public final class DefaultRequest implements Request {
                 return wanted;
             }
             long allowed = m.chunk(wanted);
-            m.await(allowed);
+            boolean passes = m.await(allowed);
             ensureOpen(); // the request may have ended during the wait
+            if (!passes) {
+                throw new java.io.IOException("request aborted");
+            }
             return allowed;
         }
 

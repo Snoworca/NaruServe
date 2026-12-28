@@ -97,6 +97,7 @@ public final class DefaultResponse implements Response {
     /** What throttle and onProgress set; null without a setting. */
     private @Nullable TransferSettings transfer;
     private TransferTime transferTime = TransferTime.SYSTEM;
+    private @Nullable ThrottleWaits throttleWaits;
     /** Of the running copy; null without one and without a setting. */
     private @Nullable TransferMeter meter;
 
@@ -138,6 +139,12 @@ public final class DefaultResponse implements Response {
 
     private synchronized SafeLogger listenerLogger() {
         return SafeLogger.orConsole(listenerLogger);
+    }
+
+    /** The app's waits, which its shutdown ends. */
+    // @req REL-HTTP-001
+    synchronized void throttleWaits(ThrottleWaits waits) {
+        this.throttleWaits = waits;
     }
 
     /** The test hook for the clock and the waits of a body with settings. */
@@ -852,7 +859,7 @@ public final class DefaultResponse implements Response {
             left = pendingLimit;
             pendingOut = null; // claims the copy: a second runTransfer finds nothing to run
             copying = true;
-            pace = transfer == null ? null : transfer.meter(left, transferTime, listenerLogger());
+            pace = transfer == null ? null : transfer.meter(left, transferTime, listenerLogger(), throttleWaits);
             meter = pace;
         }
         try {
@@ -953,7 +960,7 @@ public final class DefaultResponse implements Response {
     /**
      * No-op once COMPLETED or ABORTED; otherwise ABORTED, the exchange aborted and a pending stream closed. Safe from
      * any thread: a running copy keeps the input and closes it itself once its read returns, so the input is never
-     * closed under a read. An SSE stream ends with cause error, and runs its listeners here when no drain started.
+     * closed under a read, and its throttle wait ends at once. An SSE stream ends with cause error, and runs its listeners here when no drain started.
      * The onAbort listeners run once here, on the aborting thread, after the exchange abort and, unless a running
      * copy closes the input itself, the input close, also when that cleanup throws.
      */
@@ -967,11 +974,16 @@ public final class DefaultResponse implements Response {
 
     /**
      * The exchange's onAbort hook: {@link #abort} with no error, a no-op once {@link #openSession} handed the
-     * connection to the session, decided under the same lock.
+     * connection to the session, decided under the same lock. A handler that reads its upload after it answered
+     * waits no more either.
      */
     // @req FR-HTTP-035
     // @req FR-APP-019
+    // @req REL-HTTP-001
     void abortByExchange() {
+        if (request != null) {
+            request.abortTransfer();
+        }
         abort(null, true);
     }
 

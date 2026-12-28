@@ -43,10 +43,14 @@ final class TransferSettings {
         return new TransferSettings(earlier == null ? UNLIMITED : earlier.rate, Objects.requireNonNull(listener));
     }
 
-    /** The meter of a transfer that starts now; {@code total} is its body length, or -1 when unknown. */
-    TransferMeter meter(long total, TransferTime time, SafeLogger log) {
+    /**
+     * The meter of a transfer that starts now; {@code total} is its body length, or -1 when unknown, and {@code waits}
+     * are those of its app, null outside one.
+     */
+    TransferMeter meter(long total, TransferTime time, SafeLogger log, @Nullable ThrottleWaits waits) {
         ProgressListener reported = listener;
-        return new TransferMeter(total, rate == UNLIMITED ? null : new TransferThrottle(rate, time),
+        return new TransferMeter(total, rate == UNLIMITED ? null
+                : new TransferThrottle(rate, time, waits == null ? new ThrottleWaits() : waits),
                 reported == null ? null : new TransferProgress(reported, total, time, log));
     }
 }

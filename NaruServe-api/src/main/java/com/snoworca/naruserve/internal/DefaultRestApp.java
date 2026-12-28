@@ -1337,6 +1337,7 @@ public final class DefaultRestApp implements RestApp {
             // SSE first: its closeAll returns at once, while the WebSocket one waits for the closes.
             shutdownParticipants.add(ShutdownParticipants.Phase.BEFORE_WAIT,
                     (ShutdownParticipants.DeadlineParticipant) streams::closeAll);
+            shutdownParticipants.add(ShutdownParticipants.Phase.BEFORE_WAIT, dispatcher::endThrottleWaits);
             shutdownParticipants.add(ShutdownParticipants.Phase.BEFORE_WAIT,
                     (ShutdownParticipants.DeadlineParticipant) registry::closeAll);
             shutdownParticipants.add(ShutdownParticipants.Phase.FORCE_CLOSE, registry::terminate);

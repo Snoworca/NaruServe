@@ -7,6 +7,7 @@ package com.snoworca.naruserve.internal;
  */
 // @req FR-HTTP-040
 // @req PERF-HTTP-001
+// @req REL-HTTP-001
 final class TransferThrottle {
 
     private static final double NANOS_PER_SECOND = 1e9;
@@ -16,6 +17,7 @@ final class TransferThrottle {
     private final long rate;
     private final long burst;
     private final TransferTime time;
+    private final ThrottleWaits waits;
     // Guarded by this.
     private double credit;
     private long earnedUntil;
@@ -27,17 +29,24 @@ final class TransferThrottle {
      */
     private double lateness = MAX_LATENESS;
 
+    /** A throttle that no shutdown ends. */
     TransferThrottle(long bytesPerSecond, TransferTime time) {
+        this(bytesPerSecond, time, new ThrottleWaits());
+    }
+
+    /** A throttle whose waits {@code waits} may end. */
+    TransferThrottle(long bytesPerSecond, TransferTime time, ThrottleWaits waits) {
         this.rate = bytesPerSecond;
         this.burst = Math.max(1, bytesPerSecond / 10);
         this.time = time;
+        this.waits = waits;
         this.credit = burst;
         this.earnedUntil = time.nanoTime();
     }
 
-    /** The most bytes that may pass at once. */
-    long burst() {
-        return burst;
+    /** The most bytes that may pass at once; no bound once the limit ended. */
+    synchronized long burst() {
+        return released ? Long.MAX_VALUE : burst;
     }
 
     /**
@@ -51,14 +60,20 @@ final class TransferThrottle {
             if (missing < 0.5) { // less than the clock can tell
                 return;
             }
+            if (!waits.enter(this)) {
+                released = true;
+                return;
+            }
             try {
-                long asked = (long) Math.ceil(missing / lateness);
+                long asked = Math.max(1, Math.round(missing / lateness));
                 time.await(this, asked);
                 double late = (time.nanoTime() - earnedUntil) / (double) asked;
                 lateness = Math.max(1, Math.min(MAX_LATENESS, Math.max(1.5 * late, lateness / 2)));
             } catch (InterruptedException e) {
                 released = true;
                 Thread.currentThread().interrupt();
+            } finally {
+                waits.leave(this);
             }
         }
     }
