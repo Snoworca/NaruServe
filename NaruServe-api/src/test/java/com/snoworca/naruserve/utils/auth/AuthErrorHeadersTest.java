@@ -1,17 +1,20 @@
 package com.snoworca.naruserve.utils.auth;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
+import com.snoworca.naruserve.utils.auth.apikey.StoredApiKey;
 import com.snoworca.naruserve.utils.auth.user.AuthUser;
 import com.snoworca.naruserve.utils.auth.user.DuplicateUserException;
 import com.snoworca.naruserve.utils.auth.user.ForwardingUserStore;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.After;
 import org.junit.Test;
 
@@ -36,6 +39,11 @@ public class AuthErrorHeadersTest {
         public AuthUser create(AuthUser user) throws Exception {
             unique(user);
             return super.create(user);
+        }
+
+        @Override
+        public boolean setEnabled(String id, boolean enabled) {
+            throw unreachable();
         }
     });
 
@@ -141,5 +149,63 @@ public class AuthErrorHeadersTest {
         assertEquals("Bearer", denied.header("WWW-Authenticate"));
         assertEquals("denied", denied.header("X-Reason"));
         assertNull(denied.header("Content-Range"));
+    }
+
+    // IR-AUTH-006 AC-6: a store failure hidden behind the 503 of auth shows neither its message nor its headers
+    @Test
+    public void IR_AUTH_006_AC6_aHiddenStoreFailureSendsNoHeaders() throws Exception {
+        AtomicBoolean down = new AtomicBoolean();
+        f.users = new ForwardingUserStore(f.store) {
+            private void check() {
+                if (down.get()) {
+                    throw unreachable();
+                }
+            }
+
+            @Override
+            public AuthUser findById(String id) throws Exception {
+                check();
+                return super.findById(id);
+            }
+
+            @Override
+            public AuthUser findByUsername(String name) throws Exception {
+                check();
+                return super.findByUsername(name);
+            }
+        };
+        f.start(b -> b.userCacheTtl(0).apiKeys(new AdminFixture.ListKeys() {
+            @Override
+            public StoredApiKey findByPrefix(String prefix) {
+                throw unreachable();
+            }
+        }));
+        f.user("kim", W8.PW, "reader");
+        String token = "Bearer " + f.loginBody("kim", W8.PW).get("accessToken");
+        assertEquals(200, f.get("/api/x", "Authorization", token).status());
+        down.set(true);
+        assertHidden("middleware", f.get("/api/x", "Authorization", token));
+        assertHidden("API key", f.get("/api/x", "Authorization", "ApiKey nk_abcdefgh_abcdefghijklmnopqrstuvwxyz012345"));
+        assertHidden("login", f.post("/auth/login", W8.login("kim", W8.PW)));
+    }
+
+    // IR-AUTH-006 AC-6: the step after the password of PATCH fails, which auth answers with its own 503
+    @Test
+    public void IR_AUTH_006_AC6_aFailureAfterThePasswordStepSendsNoHeaders() throws Exception {
+        admin.start();
+        ClientResponse r = admin.call("PATCH", "/auth/admin/users/" + admin.user("kim"), admin.user("root", "admin"),
+                "{\"password\":\"long-password-2\",\"enabled\":false}");
+        assertHidden("PATCH", r);
+        assertTrue(r.text(), r.text().contains("\"applied\":[\"password\"]"));
+    }
+
+    private static HttpException unreachable() {
+        return new HttpException(502, "db-7.internal is down").withHeader("X-Backend", "db-7.internal");
+    }
+
+    private static void assertHidden(String name, ClientResponse r) {
+        assertEquals(name + r.text(), 503, r.status());
+        assertNull(name, r.header("X-Backend"));
+        assertFalse(name + r.text(), r.text().contains("db-7"));
     }
 }

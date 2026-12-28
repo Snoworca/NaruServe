@@ -538,6 +538,18 @@ public final class ReleaseNotesDocsTest {
                 + ".*`AuthResponses`.*`Content-Type`").matcher(korean).find());
     }
 
+    // IR-AUTH-006 AC-6: a store failure behind the 503 of auth shows nothing of the exception
+    @Test
+    public void IR_AUTH_006_AC6_theDocsSayWhatAHiddenStoreFailureShows() throws IOException {
+        assertTrue(read("docs/api/en/auth.md").contains("with this 503 of its own, neither the message nor the headers of"
+                + " the exception are sent"));
+        assertTrue(read("docs/api/auth.md").contains("이 503으로 바꿔 답할 때는 예외의 메시지도 헤더도 보내지 않고"));
+        assertTrue(read("docs/release/0.13.0-release-notes.md").contains("A store failure that auth hides behind its own"
+                + " `503` still sends none of them."));
+        assertTrue(read("docs/release/0.13.0-release-notes.ko.md").contains("auth가 자기 `503`으로 바꿔 답하는 store 실패는"
+                + " 여전히 이 헤더를 보내지 않습니다."));
+    }
+
     // IR-AUTH-006 AC-4: both pages show the method in Java and Kotlin and name the Express counterpart
     @Test
     public void IR_AUTH_006_AC4_theGuideShowsTheMethodInBothLanguages() throws IOException {
