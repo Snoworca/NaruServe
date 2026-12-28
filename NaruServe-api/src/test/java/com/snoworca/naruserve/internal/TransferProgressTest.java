@@ -18,8 +18,10 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import org.junit.Test;
 
 /** When a progress listener is called, with what, and what happens to its failures. */
@@ -102,6 +104,101 @@ public class TransferProgressTest {
             }));
             assertTrue(threads.size() > 2);
             assertEquals(new HashSet<>(upload.asked.threads), new HashSet<>(threads));
+        }
+        assertEquals(Collections.<Throwable>emptyList(), http.log.errors);
+    }
+
+    /** Waits until {@code thread} can go no further by itself, ended, or {@code or} holds. */
+    private static void awaitStop(Thread thread, BooleanSupplier or) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (thread.getState() != Thread.State.BLOCKED && thread.getState() != Thread.State.TERMINATED
+                && !or.getAsBoolean()) {
+            assertTrue("" + thread.getState(), System.nanoTime() < deadline);
+            Thread.yield();
+        }
+    }
+
+    /**
+     * Two threads that read one upload take turns, so a pause earns them one burst together and the listener runs in
+     * one of them at a time.
+     */
+    @Test(timeout = 60000)
+    public void PERF_HTTP_001_AC5_FR_HTTP_041_AC1_twoReadersOfOneUploadTakeTurns() throws Exception {
+        TransferHarness.Source source = http.new Source(1000);
+        Thread[] readers = new Thread[2];
+        AtomicInteger reads = new AtomicInteger();
+        CountDownLatch paused = new CountDownLatch(1);
+        source.beforeRead = () -> {
+            int read = reads.incrementAndGet();
+            if (read == 1) {
+                readers[1].start();
+                awaitStop(readers[1], () -> reads.get() > 1);
+                http.time.advance(TimeUnit.SECONDS.toNanos(2));
+                paused.countDown();
+            } else {
+                await(paused);
+            }
+        };
+        AtomicInteger inside = new AtomicInteger();
+        AtomicInteger most = new AtomicInteger();
+        http.run(http.post(source, "Content-Length", "1000"), (req, res) -> {
+            InputStream in = req.throttle(1000).onProgress((transferred, total) -> {
+                most.accumulateAndGet(inside.incrementAndGet(), Math::max);
+                awaitStop(readers[Thread.currentThread() == readers[0] ? 1 : 0], () -> inside.get() > 1);
+                inside.decrementAndGet();
+                http.listen(transferred, total);
+            }).bodyStream();
+            for (int i = 0; i < 2; i++) {
+                readers[i] = new Thread(() -> {
+                    try {
+                        drain(in);
+                    } catch (IOException e) {
+                        throw new AssertionError(e);
+                    }
+                }, "reader " + i);
+                readers[i].setDaemon(true);
+            }
+            readers[0].start();
+            readers[0].join();
+            readers[1].join();
+            res.send("ok");
+        });
+        assertEquals("listeners at once", 1, most.get());
+        assertEquals("1000/1000", last());
+        assertEquals(1, Collections.frequency(http.calls, last()));
+        Map<Long, Integer> passed = new LinkedHashMap<>();
+        for (int i = 0; i < source.asked.sizes.size(); i++) {
+            passed.merge(source.asked.at.get(i), source.asked.sizes.get(i), Integer::sum);
+        }
+        assertTrue("at one moment " + passed, Collections.max(passed.values()) <= 100);
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertTrue(latch.await(10, TimeUnit.SECONDS));
+        } catch (InterruptedException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** A listener that reads on in its last call hears nothing more. */
+    @Test
+    public void FR_HTTP_041_AC3_AC4_aReadInTheLastCallBringsNoOther() {
+        for (String framing : new String[] {"Content-Length", "Transfer-Encoding"}) {
+            http.calls.clear();
+            String length = framing.equals("Content-Length") ? "100" : "chunked";
+            http.run(http.post(http.new Source(100), framing, length), (req, res) -> {
+                InputStream[] in = new InputStream[1];
+                in[0] = req.onProgress((transferred, total) -> {
+                    http.listen(transferred, total);
+                    if (http.calls.size() < 5) {
+                        assertEquals(-1, in[0].read());
+                    }
+                }).bodyStream();
+                drain(in[0]);
+                res.send("ok");
+            });
+            assertEquals(http.calls.toString(), 1, http.calls.size());
         }
         assertEquals(Collections.<Throwable>emptyList(), http.log.errors);
     }

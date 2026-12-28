@@ -11,7 +11,7 @@ import java.util.List;
 final class ThrottleWaits {
 
     // Guarded by this; a throttle comes in holding its own monitor, so none is called while this one is held. It is
-    // here once for each of its waits: threads that read one upload together wait side by side.
+    // here once for each of its waits.
     private final List<TransferThrottle> waiting = new ArrayList<>();
     private boolean ended;
 

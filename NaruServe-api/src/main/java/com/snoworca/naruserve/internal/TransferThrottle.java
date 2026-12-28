@@ -3,7 +3,7 @@ package com.snoworca.naruserve.internal;
 /**
  * Keeps one transfer at a rate. Time earns credit in bytes, at most 100 ms worth and never less than one byte, and
  * bytes pass only against credit, so a pause earns no larger burst and a late wake-up is made good. One thread
- * transfers, and threads that read one upload together share its credit; any thread may {@link #release}.
+ * transfers at a time; any thread may {@link #release}.
  */
 // @req FR-HTTP-040
 // @req PERF-HTTP-001

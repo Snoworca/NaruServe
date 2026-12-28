@@ -425,9 +425,8 @@ public final class DefaultRequest implements Request {
 
         /** How many of {@code wanted} bytes may be taken now, after the wait for them. */
         // @req FR-HTTP-040
-        private long pace(long wanted) throws java.io.IOException {
-            TransferMeter m = meter;
-            if (m == null || wanted <= 0) {
+        private long pace(TransferMeter m, long wanted) throws java.io.IOException {
+            if (wanted <= 0) {
                 return wanted;
             }
             long allowed = m.awaitSome(wanted);
@@ -438,40 +437,45 @@ public final class DefaultRequest implements Request {
             return allowed;
         }
 
+        /** Notes what a read or skip did: it took {@code n} bytes, or met the end when that is negative. */
         // @req FR-HTTP-030
         // @req FR-HTTP-040
         private void took(long n) {
-            consumed = true;
             TransferMeter m = meter;
-            if (m != null) {
-                m.passed(n);
-                if (m.complete()) {
-                    m.finish();
+            if (n > 0) {
+                consumed = true;
+                if (m != null) {
+                    m.passed(n);
+                    if (m.complete()) {
+                        m.finish();
+                    }
                 }
-            }
-        }
-
-        // @req FR-HTTP-040
-        private void ended() {
-            TransferMeter m = meter;
-            if (m != null) {
+            } else if (n < 0 && m != null) {
                 m.sourceEnded();
             }
         }
 
-        /** Takes some of {@code wanted} bytes, as many as pass now; after a failure the listener hears no more. */
+        /**
+         * Takes some of {@code wanted} bytes, as many as pass now; after a failure the listener hears no more. With a
+         * meter, threads that read this stream together take turns, as they share its rate and its listener.
+         */
         // @req FR-HTTP-041
+        // @req PERF-HTTP-001
         private long take(long wanted, Taking taking) throws java.io.IOException {
-            ensureOpen();
-            long allowed = pace(wanted);
-            try {
-                return taking.take(allowed);
-            } catch (java.io.IOException | RuntimeException | Error e) {
-                TransferMeter m = meter;
-                if (m != null) {
+            TransferMeter m = meter;
+            if (m == null) {
+                ensureOpen();
+                return taking.take(wanted);
+            }
+            synchronized (m) { // only readers take this lock: an abort, a close and the shutdown wait for no read
+                ensureOpen();
+                long allowed = pace(m, wanted);
+                try {
+                    return taking.take(allowed);
+                } catch (java.io.IOException | RuntimeException | Error e) {
                     m.broke();
+                    throw e;
                 }
-                throw e;
             }
         }
 
@@ -485,35 +489,31 @@ public final class DefaultRequest implements Request {
         // @req FR-HTTP-030
         @Override
         public int read() throws java.io.IOException {
-            int b = (int) take(1, allowed -> in.read());
-            if (b >= 0) {
-                took(1);
-            } else {
-                ended();
-            }
-            return b;
+            return (int) take(1, allowed -> {
+                int b = in.read();
+                took(b < 0 ? -1 : 1);
+                return b;
+            });
         }
 
         // @req FR-HTTP-030
         @Override
         public int read(byte[] b, int off, int len) throws java.io.IOException {
-            int n = (int) take(len, allowed -> in.read(b, off, (int) allowed));
-            if (n > 0) {
+            return (int) take(len, allowed -> {
+                int n = in.read(b, off, (int) allowed);
                 took(n);
-            } else if (n < 0) {
-                ended();
-            }
-            return n;
+                return n;
+            });
         }
 
         // @req FR-HTTP-030
         @Override
         public long skip(long n) throws java.io.IOException {
-            long s = take(n, allowed -> in.skip(allowed));
-            if (s > 0) {
-                took(s);
-            }
-            return s;
+            return take(n, allowed -> {
+                long s = in.skip(allowed);
+                took(Math.max(0, s));
+                return s;
+            });
         }
 
         // @req FR-HTTP-030
