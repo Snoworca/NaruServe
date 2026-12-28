@@ -3,6 +3,7 @@ package com.snoworca.naruserve.tinyhttpd;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import com.snoworca.naruserve.ProgressListener;
 import com.snoworca.naruserve.Request;
 import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.testing.ExchangeTap;
@@ -15,6 +16,7 @@ import java.io.OutputStream;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.After;
 import org.junit.Test;
 
@@ -112,5 +114,32 @@ public class ThrottleSocketTest {
             assertEquals(5000, download(socket, 5000));
         }
         assertRate(1000, tap.written());
+    }
+
+    @Test(timeout = 60000)
+    public void FR_HTTP_041_AC10_aFailingListenerLeavesTheConnectionUsable() throws Exception { // FR-HTTP-041 AC-10
+        AtomicInteger calls = new AtomicInteger();
+        ProgressListener failing = (transferred, total) -> {
+            calls.incrementAndGet();
+            throw new IOException("listener");
+        };
+        app.get("/x", (req, res) -> res.throttle(100000).onProgress(failing).send(new byte[60000]));
+        app.post("/x", (req, res) -> {
+            req.throttle(100000).onProgress(failing);
+            res.send("" + drain(req));
+        });
+        try (Socket socket = request(app.listen(0).port(), "GET /x HTTP/1.1")) {
+            for (int i = 0; i < 2; i++) {
+                assertEquals(60000, download(socket, 60000));
+                socket.getOutputStream().write(("POST /x HTTP/1.1\r\nHost: a\r\nContent-Length: 40000\r\n\r\n"
+                        + new String(new char[40000])).getBytes(StandardCharsets.ISO_8859_1));
+                assertEquals(5, download(socket, 5));
+                socket.getOutputStream().write("GET /x HTTP/1.1\r\nHost: a\r\n\r\n"
+                        .getBytes(StandardCharsets.ISO_8859_1));
+            }
+            assertEquals(60000, download(socket, 60000));
+        }
+        assertTrue("" + calls, calls.get() > 5);
+        assertEquals("one entry per transfer", 5, log.errors.size());
     }
 }
