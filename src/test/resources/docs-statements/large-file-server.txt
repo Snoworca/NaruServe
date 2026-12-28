@@ -579,3 +579,181 @@ app.delete("/note") { req, res ->
 
 @ OPS-DX-014 AC-5 en/express-migration.md
 | None; the app compares `req.headers['if-match']` itself | `req.checkPreconditions(etag, lastModified)` / `req.checkPreconditions(file)` | Express has no method of its own for it; a failed condition gives `412`. See [Checking preconditions before a change](request.md#checking-preconditions-before-a-change) |
+
+@ OPS-DX-015 AC-1 response.md
+## 전송 속도와 진행 상황
+`res.throttle(bytesPerSecond)`는 응답 본문을 보내는 속도를 제한하고, `res.onProgress(listener)`는 보내는 동안 진행 상황을 알려 줍니다. Express에는 해당하는 메서드가 없고, Express 앱은 변환 스트림을 거쳐 `pipe`합니다. 요청 본문에는 [`req.throttle`과 `req.onProgress`](request.md#업로드-속도와-진행-상황)를 씁니다.
+| `throttle(bytesPerSecond)` | — | 없음. 변환 스트림을 거쳐 `pipe` | 본문의 전송 속도를 제한합니다. 반환은 `Response`. [전송 속도와 진행 상황](#전송-속도와-진행-상황) |
+| `onProgress(listener)` | — | 없음. 변환 스트림을 거쳐 `pipe` | 본문을 보내는 동안 진행 상황을 알려 줄 리스너를 정합니다. 반환은 `Response`. [전송 속도와 진행 상황](#전송-속도와-진행-상황) |
+- **범위**: `bytesPerSecond`는 `1..1099511627776`(초당 1 TiB)이고 밖이면 `IllegalArgumentException`입니다.
+- **기본값**: 부르지 않으면 속도 제한도 리스너도 없습니다. 다시 부르면 마지막 호출이 앞의 것을 대신합니다.
+- **부를 수 있는 때**: 응답을 커밋하기 전입니다. 커밋한 뒤에 부르면 `IllegalStateException`입니다.
+- **적용되는 본문**: `send`, `html`, `json`, `stream`, `relay`, `file`, `download`와 정적 파일까지 모든 응답 본문입니다. 정적 파일에는 아래 예제처럼 앞에 둔 미들웨어에서 정합니다. SSE와 WebSocket에는 적용되지 않습니다.
+
+@ OPS-DX-015 AC-1 java response.md
+app.use("/downloads", (req, res, next) -> {
+    res.throttle(5L * 1024 * 1024)                                 // 초당 5 MiB
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    next.run();
+});
+app.staticFiles("/downloads", new File("./public"));               // 이 마운트의 파일에 적용됩니다
+
+@ OPS-DX-015 AC-1 kotlin response.md
+app.use("/downloads") { _, res, next ->
+    res.throttle(5L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    next.run()
+}
+app.staticFiles("/downloads", File("./public"))
+
+@ OPS-DX-015 AC-3 response.md
+- **정확도**: 상대와 원본이 제한보다 빠르면, 5초 이상 걸리는 전송의 평균 속도는 정한 값의 10% 안에 듭니다. 한 번에 몰아 보내는 양은 많아야 100밀리초 분량입니다.
+- **시간 제한과의 관계**: 속도 제한 때문에 기다리는 시간은 `minBodyRate`나 `writeTimeout`에 걸리지 않습니다.
+
+@ OPS-DX-015 AC-4 response.md
+- **리스너의 인자**: `ProgressListener`는 `(transferred, total)`을 받습니다. `total`은 본문의 전체 길이이고, 길이를 모르면 `-1`입니다(`res.stream`이나 길이 없는 `res.relay`).
+- **부르는 때**: 많아야 200밀리초에 한 번, 그리고 정상으로 끝났을 때 한 번 더 부릅니다. 중단된 뒤에는 부르지 않고, 본문이 없는 응답(`HEAD`, `204`, `304`)에서도 부르지 않습니다.
+- **부르는 스레드**: 본문을 복사하는 스레드에서 부르므로 느린 리스너는 전송을 늦춥니다. 리스너가 던진 예외는 전송마다 한 번만 앱 로거에 기록하고, 전송은 계속합니다.
+
+@ OPS-DX-015 AC-5 response.md
+- **`transferred`의 뜻**: HTTP 엔진에 넘긴 바이트 수입니다. 엔진은 버퍼를 쓰므로 클라이언트가 받은 바이트 수와 다릅니다.
+- **연결 끊김**: 속도 제한 때문에 기다리는 동안 끊긴 연결은 다음 쓰기에서야 알게 될 수 있습니다.
+- **작업 스레드**: 속도를 제한한 전송은 끝날 때까지 작업 스레드(`maxWorkers`, 기본 64) 하나를 차지합니다.
+- **종료**: 앱을 종료하면 전송은 속도 제한 없이 계속되고, 종료 timeout 안에 끝나야 합니다.
+
+@ OPS-DX-015 AC-2 request.md
+## 업로드 속도와 진행 상황
+`req.throttle(bytesPerSecond)`는 `req.bodyStream()`으로 본문을 읽는 속도를 제한하고, `req.onProgress(listener)`는 읽는 동안 진행 상황을 알려 줍니다. Express에는 해당하는 메서드가 없고, Express 앱은 변환 스트림을 거쳐 `pipe`합니다. 응답 본문에는 [`res.throttle`과 `res.onProgress`](response.md#전송-속도와-진행-상황)를 씁니다.
+- **범위**: `bytesPerSecond`는 `1..1099511627776`(초당 1 TiB)이고 밖이면 `IllegalArgumentException`입니다.
+- **기본값**: 부르지 않으면 속도 제한도 리스너도 없습니다. 다시 부르면 마지막 호출이 앞의 것을 대신합니다.
+- **부를 수 있는 때**: `bodyStream`을 부르기 전입니다. `bodyStream`을 부른 뒤에는 `IllegalStateException`입니다.
+- **적용되는 본문**: `bodyStream()`과 `bodyStream(maxBytes)`로 읽는 본문뿐이며, [프록시](proxy.md) 마운트가 백엔드로 넘기는 업로드도 여기에 듭니다. `body(...)`, `form(...)`, `parts()`에는 적용되지 않습니다.
+- **본문 한도**: `bodyStream`의 바이트 한도는 그대로 적용됩니다.
+- **여러 스레드로 읽을 때**: 속도 제한이나 리스너가 있는 스트림 하나를 여러 스레드가 함께 읽으면 차례대로 읽습니다.
+
+@ OPS-DX-015 AC-2 java request.md
+app.put("/backup", (req, res) -> {
+    req.throttle(2L * 1024 * 1024)                                 // 초당 2 MiB
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    try (InputStream in = req.bodyStream(1024L * 1024 * 1024);     // 한도는 그대로 적용됩니다
+            OutputStream out = new FileOutputStream("backup.bin")) {
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            out.write(buf, 0, n);
+        }
+    }
+    res.sendStatus(204);
+});
+
+@ OPS-DX-015 AC-2 kotlin request.md
+app.put("/backup") { req, res ->
+    req.throttle(2L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    req.bodyStream(1024L * 1024 * 1024).use { input ->
+        File("backup.bin").outputStream().use { input.copyTo(it) }
+    }
+    res.sendStatus(204)
+}
+
+@ OPS-DX-015 AC-3 request.md
+- **정확도**: 클라이언트가 제한보다 빠르면, 5초 이상 걸리는 전송의 평균 속도는 정한 값의 10% 안에 듭니다. 한 번에 몰아 읽는 양은 많아야 100밀리초 분량입니다.
+- **시간 제한과의 관계**: 속도 제한 때문에 기다리는 시간은 `minBodyRate`나 `writeTimeout`에 걸리지 않습니다.
+
+@ OPS-DX-015 AC-4 request.md
+- **리스너의 인자**: `ProgressListener`는 `(transferred, total)`을 받습니다. `total`은 본문의 전체 길이이고, 길이를 모르면 `-1`입니다(길이를 선언하지 않은 chunked 요청).
+- **부르는 때**: 많아야 200밀리초에 한 번, 그리고 정상으로 끝났을 때 한 번 더 부릅니다. 중단된 뒤에는 부르지 않습니다.
+- **부르는 스레드**: 본문을 복사하는 스레드에서 부르므로 느린 리스너는 전송을 늦춥니다. 리스너가 던진 예외는 전송마다 한 번만 앱 로거에 기록하고, 전송은 계속합니다.
+
+@ OPS-DX-015 AC-1 en/response.md
+## Transfer rate and progress
+`res.throttle(bytesPerSecond)` limits how fast the response body is sent, and `res.onProgress(listener)` reports the progress while it is sent. Express has no methods for them; an Express app uses `pipe` through a transform stream. For the request body use [`req.throttle` and `req.onProgress`](request.md#upload-rate-and-progress).
+| `throttle(bytesPerSecond)` | — | None; `pipe` through a transform stream | Limit the transfer rate of the body; returns Response; see [transfer rate and progress](#transfer-rate-and-progress) |
+| `onProgress(listener)` | — | None; `pipe` through a transform stream | Set the listener that hears the progress while the body is sent; returns Response; see [transfer rate and progress](#transfer-rate-and-progress) |
+- **Range**: `bytesPerSecond` takes `1..1099511627776` (1 TiB per second); a value outside throws `IllegalArgumentException`.
+- **Defaults**: without a call there is neither a limit nor a listener. When you call a method again, the last call replaces the earlier one.
+- **When you may call them**: before the response is committed. A call after the commit throws `IllegalStateException`.
+- **Which bodies**: every response body, from `send`, `html`, `json`, `stream`, `relay`, `file` and `download` to static files. For static files, set them in a middleware in front, as in the example below. They do not apply to SSE and WebSocket.
+
+@ OPS-DX-015 AC-1 java en/response.md
+app.use("/downloads", (req, res, next) -> {
+    res.throttle(5L * 1024 * 1024)                                 // 5 MiB per second
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    next.run();
+});
+app.staticFiles("/downloads", new File("./public"));               // applies to the files of this mount
+
+@ OPS-DX-015 AC-1 kotlin en/response.md
+app.use("/downloads") { _, res, next ->
+    res.throttle(5L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    next.run()
+}
+app.staticFiles("/downloads", File("./public"))
+
+@ OPS-DX-015 AC-3 en/response.md
+- **Accuracy**: when the source and the peer are faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
+- **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
+
+@ OPS-DX-015 AC-4 en/response.md
+- **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (`res.stream`, or `res.relay` without a length).
+- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. It is not called after an abort, nor for a response without a body (`HEAD`, `204`, `304`).
+- **Which thread calls it**: the thread that copies the body, so a slow listener slows the transfer. An exception from the listener is written to the app logger once per transfer, and the transfer goes on.
+
+@ OPS-DX-015 AC-5 en/response.md
+- **What `transferred` counts**: the bytes handed to the HTTP engine. The engine buffers, so this is not the number of bytes the client received.
+- **Disconnects**: a connection that breaks during a wait of the throttle may be noticed only at the next write.
+- **Worker thread**: a throttled transfer holds one worker (`maxWorkers`, 64 by default) until it ends.
+- **Shutdown**: when the app shuts down, the transfer continues without the throttle and has to end within the shutdown timeout.
+
+@ OPS-DX-015 AC-2 en/request.md
+## Upload rate and progress
+`req.throttle(bytesPerSecond)` limits how fast the body is read through `req.bodyStream()`, and `req.onProgress(listener)` reports the progress while it is read. Express has no methods for them; an Express app uses `pipe` through a transform stream. For the response body use [`res.throttle` and `res.onProgress`](response.md#transfer-rate-and-progress).
+- **Range**: `bytesPerSecond` takes `1..1099511627776` (1 TiB per second); a value outside throws `IllegalArgumentException`.
+- **Defaults**: without a call there is neither a limit nor a listener. When you call a method again, the last call replaces the earlier one.
+- **When you may call them**: before `bodyStream`. A call after `bodyStream` throws `IllegalStateException`.
+- **Which bodies**: only a body read through `bodyStream()` or `bodyStream(maxBytes)`, which includes the upload a [proxy](proxy.md) mount passes to its backend. They do not apply to `body(...)`, `form(...)` and `parts()`.
+- **Body limit**: the byte limit of `bodyStream` still applies.
+- **Several reading threads**: threads that read one stream with a throttle or a listener together take turns.
+
+@ OPS-DX-015 AC-2 java en/request.md
+app.put("/backup", (req, res) -> {
+    req.throttle(2L * 1024 * 1024)                                 // 2 MiB per second
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    try (InputStream in = req.bodyStream(1024L * 1024 * 1024);     // the limit still applies
+            OutputStream out = new FileOutputStream("backup.bin")) {
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            out.write(buf, 0, n);
+        }
+    }
+    res.sendStatus(204);
+});
+
+@ OPS-DX-015 AC-2 kotlin en/request.md
+app.put("/backup") { req, res ->
+    req.throttle(2L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    req.bodyStream(1024L * 1024 * 1024).use { input ->
+        File("backup.bin").outputStream().use { input.copyTo(it) }
+    }
+    res.sendStatus(204)
+}
+
+@ OPS-DX-015 AC-3 en/request.md
+- **Accuracy**: when the client is faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
+- **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
+
+@ OPS-DX-015 AC-4 en/request.md
+- **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (a chunked request without a declared length).
+- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. It is not called after an abort.
+- **Which thread calls it**: the thread that copies the body, so a slow listener slows the transfer. An exception from the listener is written to the app logger once per transfer, and the transfer goes on.
+
+@ OPS-DX-015 AC-6 express-migration.md
+| 없음. 앱이 변환 스트림을 거쳐 `pipe` | `res.throttle`, `res.onProgress` / `req.throttle`, `req.onProgress` | Express에는 해당하는 메서드가 없음. [응답](response.md#전송-속도와-진행-상황), [업로드](request.md#업로드-속도와-진행-상황) |
+
+@ OPS-DX-015 AC-6 en/express-migration.md
+| None; the app uses `pipe` through a transform stream | `res.throttle`, `res.onProgress` / `req.throttle`, `req.onProgress` | Express has no methods of its own for them. See [responses](response.md#transfer-rate-and-progress) and [uploads](request.md#upload-rate-and-progress) |

@@ -15,6 +15,7 @@ import org.junit.rules.TemporaryFolder
 
 /** Runs the Kotlin blocks of request.md and response.md about preconditions, transfer rates and progress. */
 // @req OPS-DX-014
+// @req OPS-DX-015
 class LargeFileDocsKotlinTest {
 
     @get:Rule
@@ -84,5 +85,44 @@ class LargeFileDocsKotlinTest {
         assertEquals(412, send("DELETE", "/note", null, "If-Match" to tag).status())
         assertEquals(204, send("DELETE", "/note", null, "If-Match" to send("GET", "/note", null).header("ETag")!!).status())
         assertEquals(404, send("DELETE", "/note", null).status())
+    }
+
+    // docs-example: response.md#9
+    // adapted: the mount is a temporary folder, and the listener also keeps its calls for the test
+    @Test
+    fun `OPS-DX-015 AC-7 a middleware throttles and reports the files of a mount`() {
+        File(folder.root, "a.txt").writeText("0123456789")
+        val calls = java.util.Collections.synchronizedList(ArrayList<String>())
+        app.use("/downloads") { _, res, next ->
+            res.throttle(5L * 1024 * 1024)
+                .onProgress { transferred, total -> calls.add("$transferred of $total") }
+            next.run()
+        }
+        app.staticFiles("/downloads", folder.root)
+
+        val r = send("GET", "/downloads/a.txt", null)
+        assertEquals(200, r.status())
+        assertEquals("0123456789", r.text())
+        assertEquals("one call at the normal end of a short transfer", listOf("10 of 10"), calls)
+    }
+
+    // docs-example: request.md#10
+    // adapted: the file is in a temporary folder, and the listener also keeps its calls for the test
+    @Test
+    fun `OPS-DX-015 AC-7 an upload is throttled and reported`() {
+        val calls = java.util.Collections.synchronizedList(ArrayList<String>())
+        val backup = File(folder.root, "backup.bin")
+        app.put("/backup") { req, res ->
+            req.throttle(2L * 1024 * 1024)
+                .onProgress { transferred, total -> calls.add("$transferred of $total") }
+            req.bodyStream(1024L * 1024 * 1024).use { input ->
+                backup.outputStream().use { input.copyTo(it) }
+            }
+            res.sendStatus(204)
+        }
+
+        assertEquals(204, send("PUT", "/backup", "0123456789").status())
+        assertEquals("0123456789", backup.readText())
+        assertEquals("one call at the normal end of a short transfer", listOf("10 of 10"), calls)
     }
 }

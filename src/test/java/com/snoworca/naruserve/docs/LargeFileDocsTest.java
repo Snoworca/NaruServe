@@ -16,6 +16,7 @@ import org.junit.Test;
 // @req OPS-ENGINE-003
 // @req OPS-DX-012
 // @req OPS-DX-014
+// @req OPS-DX-015
 public final class LargeFileDocsTest {
 
     private static final DocsStatements STATEMENTS = new DocsStatements("large-file-server.txt");
@@ -184,5 +185,49 @@ public final class LargeFileDocsTest {
     @Test
     public void OPS_DX_014_AC6_theEnglishPagesStateTheSameFacts() throws IOException {
         STATEMENTS.assertMirrored("OPS-DX-014", 5);
+    }
+
+    // OPS-DX-015 AC-1
+    @Test
+    public void OPS_DX_015_AC1_whatTheResponseMethodsCover() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-015 AC-1", "response.md", "en/response.md");
+    }
+
+    // OPS-DX-015 AC-2
+    @Test
+    public void OPS_DX_015_AC2_whatTheRequestMethodsCover() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-015 AC-2", "request.md", "en/request.md");
+    }
+
+    // OPS-DX-015 AC-3
+    @Test
+    public void OPS_DX_015_AC3_theAccuracyAndTheTimeLimits() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-015 AC-3", "response.md", "en/response.md", "request.md", "en/request.md");
+    }
+
+    // OPS-DX-015 AC-4
+    @Test
+    public void OPS_DX_015_AC4_whenTheListenerIsCalled() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-015 AC-4", "response.md", "en/response.md", "request.md", "en/request.md");
+    }
+
+    // OPS-DX-015 AC-5
+    @Test
+    public void OPS_DX_015_AC5_whatAThrottledResponseCosts() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-015 AC-5", "response.md", "en/response.md");
+    }
+
+    // OPS-DX-015 AC-6
+    @Test
+    public void OPS_DX_015_AC6_expressHasNoMethodsForThem() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-015 AC-6", "express-migration.md", "en/express-migration.md");
+    }
+
+    // OPS-DX-015 AC-7: DocsExamplesCompileTest compiles the Java blocks, LargeFileDocsKotlinTest runs the Kotlin ones
+    @Test
+    public void OPS_DX_015_AC7_bothPairsHaveExamplesInBothLanguages() throws IOException {
+        STATEMENTS.assertMirrored("OPS-DX-015", 6);
+        examples("OPS-DX-015 AC-1", "response.md", "## 전송 속도와 진행 상황", "## Transfer rate and progress");
+        examples("OPS-DX-015 AC-2", "request.md", "## 업로드 속도와 진행 상황", "## Upload rate and progress");
     }
 }
