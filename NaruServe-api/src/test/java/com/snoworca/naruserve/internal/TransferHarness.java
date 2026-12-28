@@ -122,6 +122,8 @@ final class TransferHarness {
         volatile Runnable afterWrite = () -> { };
         /** As a custom adapter that leaves {@code onAbort} at its default. */
         boolean reportsNoAbort;
+        /** Runs at the start of {@link #abort}; what it throws, the abort of the adapter throws. */
+        volatile Runnable beforeAbort = () -> { };
 
         Exchange(String method, InputStream upload, String... headers) {
             super(method, "/s", new byte[0], headers);
@@ -133,6 +135,12 @@ final class TransferHarness {
             if (!reportsNoAbort) {
                 super.onAbort(listener);
             }
+        }
+
+        @Override
+        public void abort() {
+            beforeAbort.run();
+            super.abort();
         }
 
         @Override

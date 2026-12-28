@@ -2,7 +2,9 @@ package com.snoworca.naruserve.internal;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.snoworca.naruserve.BodyAlreadyConsumedException;
 import com.snoworca.naruserve.testing.ClosingSource;
@@ -203,6 +205,23 @@ public class TransferThrottleTest {
                 res.send("ok");
             });
             assertRate(rate, taken);
+        }
+    }
+
+    // PERF-HTTP-001 AC-3: where a tenth of the rate is one byte, the time after the wait for it earns nothing, so a
+    // wait has to stay short of its end: when all timers are late, and when one of them now and then is not
+    @Test
+    public void PERF_HTTP_001_AC3_lateTimersDoNotSlowATransferOfSingleBytes() { // PERF-HTTP-001 AC-3
+        long ms = TimeUnit.MILLISECONDS.toNanos(1);
+        AtomicInteger waits = new AtomicInteger();
+        for (LongUnaryOperator timer : Arrays.<LongUnaryOperator>asList(n -> Math.min(8 * n, n + 30 * ms),
+                n -> (waits.getAndIncrement() % 6 == 0 ? n : 8 * n) + ms)) {
+            http.time.takes = timer;
+            for (long rate : new long[] {15, 17, 19}) {
+                waits.set(0);
+                byte[] body = new byte[(int) (5 * rate + 1)];
+                assertRate(rate, http.run(http.get(), (req, res) -> res.throttle(rate).send(body)).writes);
+            }
         }
     }
 
@@ -456,6 +475,35 @@ public class TransferThrottleTest {
         http.join(transfer);
         assertEquals(1, taken);
         assertTrue(failure != null);
+        assertNothingWaits();
+    }
+
+    /** The wait of the transfer does not depend on what the adapter does with the abort. */
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC5_AC6_theWaitEndsAlsoWhenTheAdapterFailsToAbort() throws Exception {
+        http.time.hold = true;
+        for (boolean download : new boolean[] {true, false}) {
+            TransferHarness.Exchange ex = download ? http.get() : upload(1000);
+            IllegalStateException failed = new IllegalStateException("the adapter failed");
+            ex.beforeAbort = () -> {
+                throw failed;
+            };
+            Thread transfer = http.start(ex, false, download ? down(1000) : up());
+            http.time.awaitHeld();
+            try {
+                http.response.abort(null);
+                fail("the failure of the adapter is lost");
+            } catch (IllegalStateException e) {
+                assertSame(failed, e);
+            }
+            http.join(transfer);
+            if (download) {
+                assertEquals(1, ex.recording.body.size());
+            } else {
+                assertEquals(1, taken);
+                assertTrue("a read after the abort", failure != null);
+            }
+        }
         assertNothingWaits();
     }
 
