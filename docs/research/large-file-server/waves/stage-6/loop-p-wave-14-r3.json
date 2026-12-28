@@ -1,0 +1,92 @@
+{
+  "wave": "wave-14",
+  "round": 3,
+  "verifier": "loop-p-wave-14-r3",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-DX-015 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave14R3Test.java::lp1_endHasNoBody, lp1b_redirectHasNoBody",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "GET handler { res.onProgress(l); res.end(); }: AssertionError: expected:<[]> but was:<[0 of 0]>. The same with res.redirect(\"/x\"): expected:<[]> but was:<[0 of 0]>",
+      "note": "docs/api/response.md and en/response.md, \"When it is called\": not called \"for a response without a body (HEAD, 204, 304)\". The table of the same page calls end() \"No body\" (KO: 본문 없이 끝냅니다) and redirect sends an \"empty body\", but the listener is called once with (0, 0) for them. The code follows FR-HTTP-041 AC-3 and AC-7 (only HEAD, 204 and 304 are silent), so the text is what is imprecise: say that a 200 or a redirect with an empty body still gets the one final call (0, 0). The list in parentheses can be read as the full definition; then this is a clarity gap only."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-DX-015 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave14R3Test.java::lp2_requestWithoutBody",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "GET without a body, req.onProgress(l), req.bodyStream().read() == -1: AssertionError: total -1 without a chunked body: [0 of -1]",
+      "note": "docs/api/request.md and en/request.md, \"Listener arguments\": total is the length of the whole body, or -1 when the length is unknown \"(a chunked request without a declared length)\". A request with no body and no Content-Length also gives one call (0, -1), although it is not chunked. The page should name this case."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-DX-015 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LpWave14R3DocsTest.java::lp4_requestPagesSayNoCallForAResponseWithoutABody",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "AssertionError: en/request.md lacks the response without a body. The Korean section has only \"중단된 뒤에는 부르지 않습니다.\"",
+      "note": "AC-4 says \"Both pages state for the listener: ... no call after an abort or for a response without a body\". The two request pages state only the abort half. Literal reading of the criterion: the fact is about responses and response.md has it. Can be fixed together with LP-2 by saying what the listener hears for a transfer without a body."
+    },
+    {
+      "id": "LP-4",
+      "cites": "OPS-DX-014 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LpWave14R3Test.java::lp3_javaExamplesRun",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "The Java blocks for PUT/DELETE /note and PUT /backup run as the text says (files in a temporary folder). Also checked: 413 leaves the file, a directory as a resource with unknown tag, weak tag, time -1, (null, -1), If-None-Match: *."
+    },
+    {
+      "id": "LP-5",
+      "cites": "OPS-ENGINE-003 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave14R3SocketTest.java::lp5_theConnectionLimitOnATlsPort",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "maxConnectionsPerAddress and maxConnections: 503 on the plain port (per address), a close without any byte on the TLS port."
+    },
+    {
+      "id": "LP-6",
+      "cites": "OPS-ENGINE-003 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave14R3SocketTest.java::lp6_anAdapterServesOneApp",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "AdapterInUseException also after the first app was shut down."
+    },
+    {
+      "id": "LP-7",
+      "cites": "OPS-DX-012 AC-5",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave14R3SocketTest.java::lp7_theBoundaryOfTheClose",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "65536 unread bytes keep the connection, 65537 close it."
+    },
+    {
+      "id": "LP-8",
+      "cites": "OPS-ENGINE-003 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/docs/*DocsTest (existing), mutated pages",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "22 effective mutations over both languages, at least one per criterion statement test: 337 tests ran, 22 failed, every mutation in a test of its own. Second batch on lines outside large-file-server.txt: the TLS denial in auth.md, 50 minutes in en/proxy.md and a changed post-v1 entry each failed a test.",
+      "note": "Survivors of the second batch concern no criterion of this wave: a comment at proxy.md line 182, the default address in the en/express-migration.md listen row, the wording of end() in en/response.md. The en/auth.md mutation shared an assertion with the Korean one and was not run alone. By comparison, every prose line, table row and example line added by the diff stands in a statements file."
+    },
+    {
+      "id": "LP-9",
+      "cites": "OPS-DX-012 AC-6",
+      "test": "existing: HttpDocsTest, KotlinDocsMarkersTest, *DocsKotlinTest of NaruServe-api, NaruServe, NaruServe-proxy",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "All pass at 2eff8cf. A script found no dead relative link or anchor in docs/api, docs/api/en, both READMEs and the 0.13.0 notes."
+    }
+  ],
+  "summary": {
+    "tests_written": 8,
+    "kept": 3
+  }
+}

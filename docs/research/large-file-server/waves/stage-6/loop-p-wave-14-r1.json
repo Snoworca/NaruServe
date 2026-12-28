@@ -1,0 +1,92 @@
+{
+  "wave": "wave-14",
+  "round": 1,
+  "verifier": "loop-p-wave-14-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-DX-014 AC-1",
+      "test": "mutation of docs/api/static.md and docs/api/en/static.md (each alone) against LargeFileDocsTest::OPS_DX_014_AC1_theConditionalRequestTable",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Swapped the `If-Match` row and the `If-None-Match` row of the conditional-request table (KO: rows starting '| `If-Match`에' and '| `If-None-Match`가'; EN: '| If-Match without' and '| Matching If-None-Match'). The table then gives the order If-None-Match, If-Unmodified-Since, If-Match while the sentence above says the headers are evaluated 'in the order of the table'. KO alone: all 449 tests of :test docs.*, HttpDocsTest, KotlinDocsMarkersTest and every *DocsKotlinTest of NaruServe-api, NaruServe and NaruServe-proxy executed (test-results deleted first), 0 failures, BUILD SUCCESSFUL. EN alone: same.",
+      "note": "The criterion says the table gives the evaluation order. assertStated checks only that each line is present, not the order of the rows."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-DX-012 AC-4",
+      "test": "mutation of docs/api/proxy.md:171 and docs/api/en/proxy.md:171 (each alone) against LargeFileDocsTest::OPS_DX_012_AC4_aProxyMountForLargeTransfers",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "KO: '없으면 `req.bodyStream()`(앱의 `rawBodyLimit`)' -> '없으면 `req.bodyStream()`(한도 없음)'. EN: 'through `req.bodyStream()` (the app\\'s `rawBodyLimit`) otherwise' -> 'through `req.bodyStream()` (no limit) otherwise'. The page then says that a mount without bodyLimit has no limit. KO alone: all 449 tests of :test docs.*, HttpDocsTest, KotlinDocsMarkersTest and every *DocsKotlinTest of NaruServe-api, NaruServe and NaruServe-proxy executed (test-results deleted first), 0 failures, BUILD SUCCESSFUL. EN alone: same.",
+      "note": "This line of the request-body section is not in docs-statements/large-file-server.txt and no other test pins this part. The page states the right fact in two other, pinned places."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-DX-012 AC-4",
+      "test": "mutation of docs/api/proxy.md:377 and docs/api/en/proxy.md:377 (each alone) against LargeFileDocsTest::OPS_DX_012_AC4_aProxyMountForLargeTransfers",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Comment of the totalTimeout example. KO: '// 5분 기본값은 긴 다운로드를 자릅니다' -> '// 50분 기본값은 ...'. EN: '// the 5-minute default cuts long downloads' -> '// the 50-minute default ...'. KO alone: all 449 tests of :test docs.*, HttpDocsTest, KotlinDocsMarkersTest and every *DocsKotlinTest of NaruServe-api, NaruServe and NaruServe-proxy executed (test-results deleted first), 0 failures, BUILD SUCCESSFUL. EN alone: same.",
+      "note": "The 5 minute default is a fact of the criterion; the other places that state it are pinned, this example line is not."
+    },
+    {
+      "id": "LP-4",
+      "cites": "OPS-ENGINE-003 AC-5",
+      "test": "mutation of docs/release/release-notes.md against ApiMarkersDocsTest::sdsAc5_OPS_REL_002_AC5_postV1Items",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "'- A `jakarta.servlet` module: post-v1 because v1 ships only' -> '- A `jakarta.servlet` module: implemented because v1 ships only'. The post-v1 list then calls the jakarta module implemented, against 'separately from the implemented changes'. Alone: all 449 tests of :test docs.*, HttpDocsTest, KotlinDocsMarkersTest and every *DocsKotlinTest of NaruServe-api, NaruServe and NaruServe-proxy executed (test-results deleted first), 0 failures, BUILD SUCCESSFUL.",
+      "note": "The test checks only the entry count, a key and the word 'because'. The assertion predates the wave, but this criterion restates it."
+    },
+    {
+      "id": "LP-5",
+      "cites": "OPS-DX-012 AC-5",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpDocFactsTest.java::OPS_DX_012_AC5_closeOnlyOver65536Unread",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "413 with 65536 unread bytes keeps the connection, 65537 closes it."
+    },
+    {
+      "id": "LP-6",
+      "cites": "OPS-ENGINE-003 AC-2",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpDocFactsTest.java::OPS_ENGINE_003_AC2_plainOnTlsAndUsedAdapterAndOverLimit",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Plain HTTP on a TLS port reaches no middleware, a connection over the per-address limit is closed without a 503, a used adapter throws AdapterInUseException."
+    },
+    {
+      "id": "LP-7",
+      "cites": "OPS-DX-014 AC-3",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpDocFactsTest.java::OPS_DX_014_AC3_facts",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "20 header/resource cases of request.md, static.md and response.md, IllegalArgumentException for bad arguments, and the 412 in onError."
+    },
+    {
+      "id": "LP-8",
+      "cites": "OPS-DX-015 AC-2",
+      "test": "NaruServe/src/test/java/com/snoworca/naruserve/bootstrap/LpDocFactsTest.java::OPS_DX_015_AC2_facts",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Range, last call wins, IllegalStateException after bodyStream or commit, form not covered, limit still applies, total -1 for res.stream, no call for HEAD and 204, a throwing listener does not stop the transfer."
+    },
+    {
+      "id": "LP-9",
+      "cites": "OPS-DX-012 AC-6",
+      "test": "one word dropped from one pinned line per criterion and page, one batch for Korean and one for English",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Both batches turned the LargeFileDocsTest method of every mutated criterion red. A script check found every non-blank line that the diff adds pinned as a whole line on its own page, except code fences and 'Kotlin:' labels. It also found no dead relative link or anchor in docs/api, the READMEs and the 0.13.0 notes."
+    }
+  ],
+  "summary": {
+    "tests_written": 9,
+    "kept": 4
+  }
+}

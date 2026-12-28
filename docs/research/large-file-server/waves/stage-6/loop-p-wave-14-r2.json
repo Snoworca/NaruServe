@@ -1,0 +1,119 @@
+{
+  "wave": "wave-14",
+  "round": 2,
+  "verifier": "loop-p-wave-14-r2",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-ENGINE-003 AC-6",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java::OPS_ENGINE_003_AC6_aServletAppConfiguresTlsInItsContainer (mutation)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation applied alone in a scratch worktree at 1e210fd: `./gradlew -PtinyHttpdFromMaven=true :test --tests 'com.snoworca.naruserve.docs.*'` executed (task not UP-TO-DATE, 336 tests) and stayed green; applied together with the other survivors, HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy caught none of them either. Change: docs/api/servlet.md:95 `| 포트·TLS·스레드 풀 | NaruServe 설정 | 컨테이너 설정.` -> `... | NaruServe 설정 | NaruServe 설정.`; docs/api/en/servlet.md:95 `| Port, TLS and thread pool | NaruServe settings | Container settings;` -> `... | NaruServe settings | NaruServe settings;`",
+      "note": "The comparison table repeats who configures TLS for a servlet app; only the bullet near the top is pinned."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-ENGINE-003 AC-1",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java::OPS_ENGINE_003_AC1_whatTheAdapterServesAndWhatStaysTheSame (mutation)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation applied alone in a scratch worktree at 1e210fd: `./gradlew -PtinyHttpdFromMaven=true :test --tests 'com.snoworca.naruserve.docs.*'` executed (task not UP-TO-DATE, 336 tests) and stayed green; applied together with the other survivors, HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy caught none of them either. Change: docs/api/defaults.md:121 `421` 같은 어댑터 생성 오류는 `기존 설정된 표준 JSON 렌더러를 유지합니다` -> `평문으로 답합니다`; docs/api/en/defaults.md:121 `Host allowlist `421` retain the configured standard JSON renderer` -> `Host allowlist `421` are answered as plain text`",
+      "note": "The second statement of the 421 body on the defaults page is unpinned."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-ENGINE-003 AC-1",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java::OPS_ENGINE_003_AC1_whatTheAdapterServesAndWhatStaysTheSame (mutation)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation applied alone in a scratch worktree at 1e210fd: `./gradlew -PtinyHttpdFromMaven=true :test --tests 'com.snoworca.naruserve.docs.*'` executed (task not UP-TO-DATE, 336 tests) and stayed green; applied together with the other survivors, HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy caught none of them either. Change: in both docs/api/defaults.md and docs/api/en/defaults.md, `소켓 수준 `503`` / `Socket-level `503`` -> `429` in the rows for open connections (:51), waiting queue (:52) and connections per address (:54); each row and language mutated alone",
+      "note": "The limit rows repeat the socket-level 503 and are unpinned."
+    },
+    {
+      "id": "LP-4",
+      "cites": "OPS-ENGINE-003 AC-1",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java::OPS_ENGINE_003_AC1_whatTheAdapterServesAndWhatStaysTheSame (mutation)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation applied alone in a scratch worktree at 1e210fd: `./gradlew -PtinyHttpdFromMaven=true :test --tests 'com.snoworca.naruserve.docs.*'` executed (task not UP-TO-DATE, 336 tests) and stayed green; applied together with the other survivors, HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy caught none of them either. Change: header receive timeout row (:45) `408` -> `400` in docs/api/defaults.md and docs/api/en/defaults.md; English only: request line row (:29) `414` -> `400` and total HTTP headers row (:26) `431` -> `413`; each mutated alone",
+      "note": "The same 414 and 431 changes on the Korean page are caught by WaveFiveDocsTest.defaultsStatesNoUnlimitedBindProxyRejectionsAndTls; the English page has no such check."
+    },
+    {
+      "id": "LP-5",
+      "cites": "OPS-DX-012 AC-2",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java::OPS_DX_012_AC2_theRawBodyLimitNextToTheLimitsInMemory (mutation)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation applied alone in a scratch worktree at 1e210fd: `./gradlew -PtinyHttpdFromMaven=true :test --tests 'com.snoworca.naruserve.docs.*'` executed (task not UP-TO-DATE, 336 tests) and stayed green; applied together with the other survivors, HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy caught none of them either. Change: docs/api/request.md:125 formLimit `범위는 1 – 1073741824(1 GiB)` -> `1 – 1099511627776(1 TiB)`; docs/api/en/request.md:116 `inclusive range 1..1073741824 bytes` -> `1..1099511627776 bytes`",
+      "note": "request.md is a page of the requirement and repeats the unchanged 1 GiB maximum of form bodies."
+    },
+    {
+      "id": "LP-6",
+      "cites": "OPS-DX-014 AC-2",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java::OPS_DX_014_AC2_theFailedPreconditionOfAFileAnswer (mutation)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation applied alone in a scratch worktree at 1e210fd: `./gradlew -PtinyHttpdFromMaven=true :test --tests 'com.snoworca.naruserve.docs.*'` executed (task not UP-TO-DATE, 336 tests) and stayed green; applied together with the other survivors, HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy caught none of them either. Change: docs/api/response.md:388 `소스를 열지 않고 `412`로 답합니다` -> `409`; docs/api/en/response.md:389 `gives `412` without opening the source` -> `409`",
+      "note": "The ContentSource form of res.file/res.download repeats the 412 on the same page, unpinned."
+    },
+    {
+      "id": "LP-7",
+      "cites": "OPS-DX-012 AC-3",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java::OPS_DX_012_AC3_theBodyRowsOfTheDefaults (mutation)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation applied alone in a scratch worktree at 1e210fd: `./gradlew -PtinyHttpdFromMaven=true :test --tests 'com.snoworca.naruserve.docs.*'` executed (task not UP-TO-DATE, 336 tests) and stayed green; applied together with the other survivors, HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy caught none of them either. Change: docs/api/defaults.md:13 header `기본값 | 최대값` -> `최대값 | 기본값`; docs/api/en/defaults.md:13 `Default | Maximum` -> `Maximum | Default`",
+      "note": "The rows are pinned but not the header that says which column is the default and which the maximum; after the swap the raw body row reads maximum 1 MiB, default 1 TiB."
+    },
+    {
+      "id": "LP-8",
+      "cites": "OPS-ENGINE-003 AC-2",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java::OPS_ENGINE_003_AC2_oneListenerRedirectAndCertificate (mutation)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation applied alone in a scratch worktree at 1e210fd: `./gradlew -PtinyHttpdFromMaven=true :test --tests 'com.snoworca.naruserve.docs.*'` executed (task not UP-TO-DATE, 336 tests) and stayed green; applied together with the other survivors, HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes of NaruServe-api, NaruServe and NaruServe-proxy caught none of them either. Change: docs/api/app.md:52 `RestApp 하나가 서버 하나입니다.` -> `RestApp 하나가 서버 여러 개를 띄울 수 있습니다.`; docs/api/en/app.md `One `RestApp` represents one server.` -> `One `RestApp` can serve several listeners.`",
+      "note": "The page's other statement of one app, one server is unpinned and may contradict the TLS section."
+    },
+    {
+      "id": "LP-9",
+      "cites": "OPS-DX-012 AC-5",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpDocsFactsTest.java::closesAfter413OnlyOver65536UnreadBytes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "With 65536 unread bytes the connection serves the next request, with 65537 it is closed, as the pages say."
+    },
+    {
+      "id": "LP-10",
+      "cites": "OPS-ENGINE-003 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpDocsFactsTest.java::aTlsPortClosesAConnectionOverTheLimitWithoutBytes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TLS port: closed with no bytes; plain port: 503, as the pages say."
+    },
+    {
+      "id": "LP-11",
+      "cites": "OPS-ENGINE-003 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpDocsFactsTest.java::aUsedTlsAdapterIsRefused",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "AdapterInUseException while in use and after shutdown; url() begins with https://."
+    },
+    {
+      "id": "LP-12",
+      "cites": "OPS-DX-012 AC-5",
+      "test": "NaruServe-api RawRequestDocsKotlinTest (mutation)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "`413` -> `400` in the declared-length row of request.md (both languages) passes the root docs tests but fails RawRequestDocsKotlinTest, so it is caught."
+    }
+  ],
+  "summary": {
+    "tests_written": 12,
+    "kept": 8
+  }
+}

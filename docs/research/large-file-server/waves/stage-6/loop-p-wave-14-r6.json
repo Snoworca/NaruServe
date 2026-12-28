@@ -1,0 +1,65 @@
+{
+  "wave": "wave-14",
+  "round": 6,
+  "verifier": "loop-p-wave-14-r6",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-DX-012 AC-5",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeTest.java::OPS_DX_012_AC5_reset",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "passed",
+      "note": "Scratch test: 413 with 65536 unread bytes keeps the connection open, 65537 closes it, as both pages state."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-DX-015 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeTest.java::OPS_DX_015_AC4_listener",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "passed",
+      "note": "Empty upload gives 0/0, or 0/-1 without a Content-Length; res.end() 0/0; res.stream 5/-1; a range 3/3; HEAD, 204 and 304 give no call."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-DX-014 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeTest.java::OPS_DX_014_conditions",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "passed",
+      "note": "Evaluation order, If-Unmodified-Since ignored next to If-Match, HttpException 412 in onError, POST not evaluated by res.file, directory, missing file, time -1 and create-only as documented."
+    },
+    {
+      "id": "LP-4",
+      "cites": "OPS-ENGINE-003 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpProbeTest.java::OPS_ENGINE_003_tls",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "passed",
+      "note": "A TLS connection over maxConnectionsPerAddress is closed without a byte; an adapter used by a terminated app throws AdapterInUseException."
+    },
+    {
+      "id": "LP-5",
+      "cites": "OPS-DX-012 AC-6",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java (mutation batches on Korean and English pages)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Two batches of 21 page changes (one English change did not apply and was replaced), then the two facts they missed alone; :test executed each time. Failures: Korean batch 25 of 337, English batch 22 of 337, last run 2 of 337. Every criterion test that was aimed at turned red.",
+      "note": "No change of a criterion fact on a page the criterion names survived. Not every line was mutated by a run: the remaining lines were compared with the statements files by script."
+    },
+    {
+      "id": "LP-6",
+      "cites": "OPS-ENGINE-003 AC-3",
+      "test": "src/test/java/com/snoworca/naruserve/docs/LargeFileDocsTest.java (survivor batch)",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "docs.* tests executed and green with: express-migration.md and en/express-migration.md header of the first table swapped (Express/NaruServe); request.md row of the chunked body over the limit; response.md and en/response.md 304 changed to 200; proxy.md 413 dropped from a code comment. The proxy.md change turned ProxyDocsKotlinTest red; the others also left HttpDocsTest, KotlinDocsMarkersTest and the *DocsKotlinTest classes green.",
+      "note": "Not findings: AC-3 names the TLS section of app.md, not the migration table, and no criterion of this wave asks for the other changed facts."
+    }
+  ],
+  "summary": {
+    "tests_written": 4,
+    "kept": 0
+  }
+}
