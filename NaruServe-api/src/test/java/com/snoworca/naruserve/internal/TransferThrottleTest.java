@@ -507,6 +507,27 @@ public class TransferThrottleTest {
         assertEquals(1, http.time.waits().size());
     }
 
+    // REL-HTTP-001 AC-5, REL-HTTP-001 AC-9: a middleware that answers a WebSocket upgrade request, on its own path
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC5_AC9_anAnswerToAnUpgradeRequestWaitsLikeAnyOther() throws Exception {
+        String[] upgrade = {"Connection", "Upgrade", "Upgrade", "websocket"};
+        http.app.listen(0);
+        http.time.hold = true;
+        TransferHarness.Exchange aborted = http.get(upgrade);
+        Thread transfer = http.start(aborted, false, down(1000));
+        http.time.awaitHeld();
+        assertEquals("as every transfer of the app", 1, waiting().size());
+        aborted.abort();
+        http.join(transfer);
+        assertEquals(1, aborted.recording.body.size());
+        TransferHarness.Exchange download = http.get(upgrade);
+        transfer = http.start(download, false, down(1000));
+        http.time.awaitHeld();
+        http.app.shutdown(10, TimeUnit.SECONDS);
+        http.join(transfer);
+        assertEquals(1000, download.recording.body.size());
+    }
+
     // REL-HTTP-001 AC-9: nothing of a throttle stays behind, however its transfer or its wait ends
     @Test(timeout = 60000)
     public void REL_HTTP_001_AC9_noThrottleStaysRegistered() throws Exception {

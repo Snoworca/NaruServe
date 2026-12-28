@@ -40,6 +40,7 @@ final class TransferHarness {
             time.installOn(req, res);
             guarded(body, req, res);
         });
+        app.ws("/s", (req, socket) -> { });
         app.freeze();
     }
 
