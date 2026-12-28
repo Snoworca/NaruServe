@@ -361,6 +361,14 @@ public class TransferThrottleTest {
                 assertTrue("a read after the abort", failure != null);
             }
         }
+        TransferHarness.Exchange unreported = upload(1000);
+        unreported.reportsNoAbort = true;
+        Thread silent = http.start(unreported, false, up());
+        http.time.awaitHeld();
+        http.response.abort(null);
+        http.join(silent);
+        assertEquals(1, taken);
+        assertTrue("on an adapter that reports no abort", failure != null);
         // the request lives until its handler returns, also when the answer is complete
         TransferHarness.Exchange answered = upload(1000);
         Thread transfer = http.start(answered, false, (req, res) -> {
@@ -520,6 +528,14 @@ public class TransferThrottleTest {
         aborted.abort();
         http.join(transfer);
         assertEquals(1, aborted.recording.body.size());
+        TransferHarness.Exchange upload = http.new Exchange("GET", http.new Source(1000),
+                "Connection", "Upgrade", "Upgrade", "websocket", "Content-Length", "1000");
+        transfer = http.start(upload, false, up());
+        http.time.awaitHeld();
+        assertEquals(1, waiting().size());
+        upload.abort();
+        http.join(transfer);
+        assertEquals(1, taken);
         TransferHarness.Exchange download = http.get(upgrade);
         transfer = http.start(download, false, down(1000));
         http.time.awaitHeld();

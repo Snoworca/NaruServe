@@ -120,10 +120,19 @@ final class TransferHarness {
         volatile Runnable beforeWrite = () -> { };
         /** Runs after a write went through. */
         volatile Runnable afterWrite = () -> { };
+        /** As a custom adapter that leaves {@code onAbort} at its default. */
+        boolean reportsNoAbort;
 
         Exchange(String method, InputStream upload, String... headers) {
             super(method, "/s", new byte[0], headers);
             this.upload = upload;
+        }
+
+        @Override
+        public void onAbort(Runnable listener) {
+            if (!reportsNoAbort) {
+                super.onAbort(listener);
+            }
         }
 
         @Override
