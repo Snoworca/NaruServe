@@ -108,7 +108,8 @@ public final class LargeFileDocsTest {
     // OPS-DX-012 AC-1: DocsExamplesCompileTest compiles the Java block, RawRequestDocsKotlinTest runs the Kotlin one
     @Test
     public void OPS_DX_012_AC1_theRawBodyStream() throws IOException {
-        STATEMENTS.assertStated("OPS-DX-012 AC-1", "request.md", "en/request.md");
+        STATEMENTS.assertStated("OPS-DX-012 AC-1", "request.md", "en/request.md", "express-migration.md",
+                "en/express-migration.md");
         examples("OPS-DX-012 AC-1", "request.md", "## 원시 본문 스트림", "## Raw body stream");
     }
 
