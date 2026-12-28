@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.utils.auth.user.AuthUser;
 import com.snoworca.naruserve.utils.auth.user.DuplicateUserException;
@@ -114,5 +115,31 @@ public class AuthErrorHeadersTest {
         assertEquals("application/json; charset=utf-8", r.header("Content-Type"));
         assertEquals("kept", r.header("X-App"));
         assertEquals("Bearer", r.header("WWW-Authenticate"));
+    }
+
+    // IR-AUTH-006 AC-1, AC-2: the default body after a failing AuthResponses still has the headers of the exception
+    @Test
+    public void IR_AUTH_006_AC1_theFallbackBodyKeepsTheHeadersOfTheException() {
+        f.routes = w -> {
+            w.app.get("/range", (req, res) -> {
+                throw new HttpException(416).withHeader("Content-Range", "bytes */9").withHeader("X-Reason", "range");
+            });
+            w.app.get("/denied", (req, res) -> {
+                throw new HttpException(401).withHeader("WWW-Authenticate", "Custom").withHeader("X-Reason", "denied");
+            });
+        };
+        f.start(b -> b.permit("/range").permit("/denied").responses((req, res, status, code, text) -> {
+            res.header("Content-Range", "bytes 0-1/2").header("X-Reason", "custom");
+            throw new IOException("the template is missing");
+        }));
+        ClientResponse range = f.get("/range");
+        assertEquals(416, range.status());
+        assertEquals("bytes */9", range.header("Content-Range"));
+        assertEquals("range", range.header("X-Reason"));
+        ClientResponse denied = f.get("/denied");
+        assertEquals(401, denied.status());
+        assertEquals("Bearer", denied.header("WWW-Authenticate"));
+        assertEquals("denied", denied.header("X-Reason"));
+        assertNull(denied.header("Content-Range"));
     }
 }

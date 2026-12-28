@@ -2643,12 +2643,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     // @req IR-AUTH-006 AC-1
     void respond(Request req, Response res, @Nullable Throwable error, int status, String code,
             @Nullable String message, @Nullable Long retryAfterSeconds) {
-        ResponseValues.errorHeaders(res, error);
+        prepareErrorHeaders(req, res, error, status, code);
         String text = message == null || message.isEmpty() ? ErrorBodies.reason(status) : message;
-        String challenge = challenge(req, status, code);
-        if (challenge != null) {
-            res.header("WWW-Authenticate", challenge);
-        }
         AuthResponses custom = responses;
         if (custom != null) {
             try {
@@ -2660,10 +2656,20 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
                 return;
             } catch (Exception e) {
                 logger.error("auth: the AuthResponses implementation failed; writing the default error body", e);
-                ResponseValues.errorHeaders(res, null); // IR-AUTH-006 AC-1: what it set describes its own body
+                prepareErrorHeaders(req, res, error, status, code); // what it set describes its own body
             }
         }
         ErrorBodies.write(req, res, status, code, text, retryAfterSeconds);
+    }
+
+    /** The headers of an auth error before its body: those of {@code error}, then the challenge of auth. */
+    // @req IR-AUTH-006 AC-1 AC-2
+    private void prepareErrorHeaders(Request req, Response res, @Nullable Throwable error, int status, String code) {
+        ResponseValues.errorHeaders(res, error);
+        String challenge = challenge(req, status, code);
+        if (challenge != null) {
+            res.header("WWW-Authenticate", challenge);
+        }
     }
 
     /**
