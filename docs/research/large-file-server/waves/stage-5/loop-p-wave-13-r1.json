@@ -1,0 +1,86 @@
+{
+  "wave": "wave-13",
+  "round": 1,
+  "verifier": "loop-p-wave-13-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "PERF-HTTP-001 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW13SocketTest.java::PERF_HTTP_001_AC2_largeBuffer, PERF_HTTP_001_AC2_buffer128k",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "req.throttle(1048576), 5.5 MiB upload over TinyHttpd, client without pause, app reads with a 1 MiB or 128 KiB buffer. Run 1: AssertionError: 736017 and 736863 of 1048576.0 (0.70 of the rate; allowed 0.9-1.1). Run 2: 0.703 and 0.704. Same tests with MAX_ENGINE_READ = 1<<30 (behaviour before 473792c): 0.969 and 0.968, green. 8192-byte buffer: 1.018, green.",
+      "note": "Regression of 473792c. Likely mechanism (from reading the code): RawBodyStream.pace waits for the credit of the whole chunk, here a full burst of 104857 bytes, but TinyHttpdBodyStream returns at most 4096. Every read then needs the credit back at its cap, so the lateness of each ~3.9 ms wait is lost. The existing test reads with 65536 bytes, below the burst, and the fake Source fills every read. An engine that returns short reads should show the same; Jetty not measured. Reproduce: copy ThrottleSocketTest and let drain(req, buffer) read with 1<<20."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-HTTP-041 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13Test.java::FR_HTTP_041_AC8_noCallAfterAReadFailureThatTheAppRetries",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: Content-Length expected:<[]> but was:<[100/100]>",
+      "note": "The second read of the exchange input throws IOException, the app catches it and reads on to the end: the listener gets a final call although a read failed. RawBodyStream.read/skip do not abort the meter on a failure. Limit of the finding: TinyHttpd's BodyInput repeats a failure, so it needs an adapter whose input recovers. Test source:\npackage com.snoworca.naruserve.internal;\nimport static org.junit.Assert.*;\nimport java.io.*;\nimport java.util.*;\nimport java.util.concurrent.TimeUnit;\nimport java.util.concurrent.atomic.AtomicInteger;\nimport org.junit.Test;\npublic class LpW13Test {\n    private final TransferHarness http = new TransferHarness();\n    @SuppressWarnings(\"unchecked\") static <T extends Throwable> void raise(Throwable f) throws T { throw (T) f; }\n    // FR-HTTP-041 AC-8\n    @Test public void FR_HTTP_041_AC8_noCallAfterAReadFailureThatTheAppRetries() {\n        for (String[] framing : new String[][] {{\"Content-Length\", \"100\"}, {\"Transfer-Encoding\", \"chunked\"}}) {\n            TransferHarness.Source source = http.new Source(100);\n            AtomicInteger reads = new AtomicInteger();\n            source.beforeRead = () -> { if (reads.incrementAndGet() == 2) LpW13Test.<RuntimeException>raise(new IOException(\"x\")); };\n            http.run(http.post(source, framing), (req, res) -> {\n                InputStream in = req.onProgress(http::listen).bodyStream();\n                assertEquals(10, in.read(new byte[10]));\n                try { in.read(new byte[10]); fail(); } catch (IOException expected) { }\n                while (in.read(new byte[50]) >= 0) { }\n                res.send(\"ok\");\n            });\n            assertEquals(framing[0], Collections.emptyList(), http.calls);\n        }\n    }\n}\n"
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-HTTP-041 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13MutTest.java::FR_HTTP_041_AC8_noCallAfterTheRequestCleanupClosedTheStream",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "MUTATION DefaultRequest.closeBody(): delete the line `abortTransfer();`. Survives the full NaruServe-api suite (3448 tests executed, 0 failures) and ThrottleSocketTest, LimitsSocketTest, ThrottleServletTest, ProxyTransferTest (27 executed, 0 failures). With the mutation the cited new test fails: expected:<[]> but was:<[10000/20000]>.",
+      "note": "Kind (b): product correct, test missing. A read in flight on an app thread while the answer completes and the cleanup closes the bodyStream before its end must report nothing. Reads the cleanup's close as AC-8's 'closed before its end', as the closeBody comment does. Test source:\npackage com.snoworca.naruserve.internal;\nimport static org.junit.Assert.*;\nimport java.io.*;\nimport java.util.*;\nimport java.util.concurrent.*;\nimport org.junit.Test;\npublic class LpW13MutTest {\n    private final TransferHarness http = new TransferHarness();\n    // REL-HTTP-001 AC-6\n    @Test(timeout = 60000) public void REL_HTTP_001_AC6_theWokenReadKnowsOfTheAbort() throws Exception {\n        int passed = 0;\n        ExecutorService pool = Executors.newSingleThreadExecutor();\n        for (int i = 0; i < 20000; i++) {\n            CountDownLatch waiting = new CountDownLatch(1);\n            TransferTime t = new TransferTime() {\n                public long nanoTime() { return 0; }\n                public void await(Object m, long n) throws InterruptedException { waiting.countDown(); m.wait(); }\n            };\n            TransferMeter meter = new TransferMeter(-1, new TransferThrottle(1, t), null);\n            meter.await(1); meter.passed(1);\n            Future<Boolean> f = pool.submit(() -> meter.await(1));\n            waiting.await();\n            meter.abort();\n            if (f.get()) passed++;\n        }\n        pool.shutdown();\n        assertEquals(\"reads that go on after the abort\", 0, passed);\n    }\n    // FR-HTTP-041 AC-8\n    @Test(timeout = 60000) public void FR_HTTP_041_AC8_noCallAfterTheRequestCleanupClosedTheStream() throws Exception {\n        TransferHarness.Source source = http.new Source(20000);\n        source.beforeRead = () -> {\n            if (source.asked.sizes.size() == 1) {\n                http.time.advance(TimeUnit.SECONDS.toNanos(1));\n                http.response.send(\"done\"); // completes the answer: the request is cleaned up during this read\n                assertEquals(1, source.closes);\n            }\n        };\n        http.run(http.post(source, \"Content-Length\", \"20000\"), true, (req, res) -> {\n            InputStream in = req.onProgress(http::listen).bodyStream();\n            try { while (in.read(new byte[5000]) >= 0) { } } catch (IOException expected) { }\n        });\n        assertEquals(Collections.emptyList(), http.calls);\n    }\n    // FR-HTTP-041 AC-5\n    @Test public void FR_HTTP_041_AC5_singleByteReadsCount() {\n        http.run(http.post(http.new Source(3), \"Content-Length\", \"3\"), (req, res) -> {\n            InputStream in = req.onProgress(http::listen).bodyStream();\n            while (in.read() >= 0) { }\n            res.send(\"ok\");\n        });\n        assertEquals(Collections.singletonList(\"3/3\"), http.calls);\n    }\n}\n"
+    },
+    {
+      "id": "LP-4",
+      "cites": "PERF-HTTP-001 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW13SocketTest.java::PERF_HTTP_001_AC2_buffer8k",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "1.018 of the rate"
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-ENGINE-003 AC-5",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW13SocketTest.java::FR_ENGINE_003_AC5_skipDrip",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "a drip-fed body consumed with skip gets its 408 too"
+    },
+    {
+      "id": "LP-6",
+      "cites": "REL-HTTP-001 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13MutTest.java::REL_HTTP_001_AC6_theWokenReadKnowsOfTheAbort",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "TransferMeter.abort() with `aborted = true` after release() stays green in the two transfer test classes, but 20000 raced rounds showed no wrong read, so not counted"
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-HTTP-041 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13MutTest.java::FR_HTTP_041_AC5_singleByteReadsCount",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "dropping took(1) in read() is already caught by FR_HTTP_040_AC4/AC7 tests"
+    }
+  ],
+  "summary": {
+    "tests_written": 8,
+    "kept": 3
+  },
+  "mutation_notes": {
+    "not_counted": {
+      "TransferThrottle": "lateness floor, factor 1.5 and start value survive the two transfer test classes: tuning, no criterion shown broken; released=true after a refused enter survives the full api suite: no wait happens either way",
+      "TransferProgress": "catch Exception instead of Throwable: AC-9 speaks of Exception",
+      "TransferMeter": "chunk without the remaining-bytes cap, and chunk after finish: no criterion shown broken",
+      "DefaultRequest": "ensureOpen after the wait: equivalent, passes is false then; `wanted <= 0` guard survives the two transfer test classes, line not changed by this wave",
+      "DefaultResponse": "meter = null at the end, and finish without `completed`: judged equivalent"
+    },
+    "killed": "the other mutants of enter/leave/end, burst after release, notify state, interrupt, spend, interval, abort paths, Dispatcher wiring, shutdown participant, HttpExecution.cancel, MAX_ENGINE_READ",
+    "REL_HTTP_001_AC2_AC3_AC10": "No mutation proof found. AC-2 and AC-3: the timers are TinyHttpd's and I found no one-line NaruServe change that makes them count the wait. AC-10: removing lifecycle.cancelHttp() leaves both AC10 tests green, but 3 other NaruServe-api tests turn red, so not counted.",
+    "not_run": "removing notifyAll() from release() gave no valid result (batch discarded because two mutation batches overlapped; all other results of that overlap were rerun)"
+  }
+}

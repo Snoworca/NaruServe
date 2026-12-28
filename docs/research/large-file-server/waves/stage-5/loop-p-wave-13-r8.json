@@ -1,0 +1,78 @@
+{
+  "wave": "wave-13",
+  "round": 8,
+  "verifier": "loop-p-wave-13-r8",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "PERF-HTTP-001 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpR8Test.java::twoReadersKeepTheBurst",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: 200 bytes in 0 ns after the pause (rate 1000, allowed 100)",
+      "note": "Kind (a), unmodified product. Two threads read one bodyStream (throttle 1000, Content-Length 1000, buffers of 1000). TransferThrottle.awaitSome grants the credit without reserving it and spend takes it only after the read, so both reads are granted 100 bytes; the source stands still for 2 s, then both deliver: 200 bytes at once. Needs overlapping reads of one InputStream, which no public document promises to support (LimitedInputStream.count is not synchronized either), but the class comment of TransferThrottle says that such threads share its credit. Low severity: either reserve the credit or declare overlapping reads unsupported."
+    },
+    {
+      "id": "LP-2",
+      "cites": "FR-HTTP-041 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpR8Test.java::twoReadersHearOneCallAtATime",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: listener calls at once expected:<1> but was:<2>",
+      "note": "Kind (a), unmodified product. Same set-up as LP-1 with a listener: both reads pass the 200 ms after the pause and each reader calls the listener while the other is still in it. TransferProgress/TransferMeter have no guard for this. Same caveat and severity as LP-1."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-HTTP-041 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpR8Test.java::aListenerThatReadsOnInTheLastCallGetsNoOther",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in TransferMeter.finish(): move `finished = true;` from before to after the `progress.call(transferred)` block. Survives TransferThrottleTest, TransferProgressTest, TransferCoverageTest (n=72), the NaruServe-api classes *Transfer* *Abort* *Shutdown* *Throttle* *Progress* *BodyStream* *DefaultRe* *Dispatcher* *HttpExecution* (n=421), ThrottleSocketTest (n=13) and the servlet *Throttle* classes (n=3), all run with fresh result files. The new test is red with the mutation and green without it.",
+      "note": "Kind (b). With the mutation a listener that reads the bodyStream again inside its last call (the read reports the end) is called again and again instead of once; AC-3 asks for exactly one final call and AC-4 says further reads bring no further call."
+    },
+    {
+      "id": "LP-4",
+      "cites": "REL-HTTP-001 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpR8Test.java::aSlowAdapterAbortDoesNotProlongTheWait",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Green on the product. With running.abort() and request.abortTransfer() moved into the finally after ex.abort() in DefaultResponse.abort the test is red and the existing fast, api (n=421 incl. this test, the only failure) and servlet throttle classes stay green (ThrottleSocketTest not run for it). Not counted: not a one-line change, and visible only with a custom adapter whose abort() blocks."
+    },
+    {
+      "id": "LP-5",
+      "cites": "PERF-HTTP-001 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR8SocketTest.java::uploads",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Real sockets: 1 MiB/s by single-byte reads and by skips, 19, 33, 1000 bytes/s, 20 MiB/s, 100 MiB/s with a 1 MiB buffer: 0.936 to 1.017 of the rate."
+    },
+    {
+      "id": "LP-6",
+      "cites": "PERF-HTTP-001 AC-1",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR8SocketTest.java::downloads",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Real sockets: 7, 19, 33, 50000 bytes/s and 100 MiB/s: 0.930 to 1.017 of the rate (19 bytes/s is the lowest)."
+    },
+    {
+      "id": "LP-7",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR8SocketTest.java::shutdownWhileTransfersStart",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "30 rounds, 8 clients that start up- and downloads while two threads call shutdown(10 s): every answer 200 was whole and no round took 8 s."
+    }
+  ],
+  "summary": {
+    "tests_written": 7,
+    "kept": 3,
+    "mutations": {
+      "tried": 167,
+      "note": "Survivors other than LP-3 were judged equivalent, not forbidden by a criterion of this wave (more or shorter waits, the wait for bytes past the end), or a data race that no test can show (volatile on TransferMeter.silent and aborted, unsynchronized spend/chunk/awaitSome). Runs that hit the script's time limit were counted as killed: the mutated transfer hung."
+    }
+  }
+}

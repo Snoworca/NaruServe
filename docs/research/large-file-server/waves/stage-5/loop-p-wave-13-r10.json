@@ -1,0 +1,293 @@
+{
+ "wave": "wave-13",
+ "round": 10,
+ "verifier": "loop-p-wave-13-r10",
+ "rows": [
+  {
+   "id": "LP-1",
+   "cites": "FR-ENGINE-003 AC-5",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR10SocketTest.java::aSkippedDripFedBodyIsAnswered408",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "passed; the task executed (not UP-TO-DATE)",
+   "note": "a route that only skips is guarded too"
+  },
+  {
+   "id": "LP-2",
+   "cites": "PERF-HTTP-001 AC-2",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR10SocketTest.java::severalTransfersWithOddBuffersKeepTheirRates",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "passed; the task executed (not UP-TO-DATE)",
+   "note": "5 uploads at once, buffers 1, 7, 4096, 8192 bytes and 1 MiB"
+  },
+  {
+   "id": "LP-3",
+   "cites": "REL-HTTP-001 AC-9",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR10SocketTest.java::transfersThatStartDuringTwoShutdownsEndWhole",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "passed; the task executed (not UP-TO-DATE)",
+   "note": "15 rounds, two shutdown calls at once while 18 transfers start"
+  },
+  {
+   "id": "LP-4",
+   "cites": "REL-HTTP-001 AC-5",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR10SocketTest.java::abortsAtAnyMomentEndTheRealWait",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "passed; the task executed (not UP-TO-DATE)",
+   "note": "400 aborts at spread moments on the real clock"
+  },
+  {
+   "id": "LP-5",
+   "cites": "FR-HTTP-041 AC-4",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpR10SocketTest.java::emptyAndChunkedUploadsReportOneEnd",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "passed; the task executed (not UP-TO-DATE)",
+   "note": ""
+  },
+  {
+   "id": "LP-6",
+   "cites": "REL-HTTP-001 AC-5",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10ServletTest.java::abortsAtAnyMomentEndTheRealWait",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "passed; the task executed (not UP-TO-DATE)",
+   "note": "300 aborts on Jetty; a first run was red only because the test called bodyStream() outside its try block (it then throws \"request body unavailable\"), corrected in the test"
+  },
+  {
+   "id": "LP-7",
+   "cites": "FR-HTTP-041 AC-8",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10ServletTest.java::aSourceThatEndsEarlyBringsNoLastCall",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "passed; the task executed (not UP-TO-DATE)",
+   "note": ""
+  },
+  {
+   "id": "LP-8",
+   "cites": "PERF-HTTP-001 AC-2",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpR10ServletTest.java::uploadsWithOddBuffersKeepTheRate",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "passed; the task executed (not UP-TO-DATE)",
+   "note": "3 uploads at once on Jetty"
+  },
+  {
+   "id": "LP-9",
+   "cites": "PERF-HTTP-001 AC-1",
+   "test": "mutation T3 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests",
+   "note": "TransferThrottle: initial credit 2*burst. Equivalent: earn() caps it before any use."
+  },
+  {
+   "id": "LP-10",
+   "cites": "PERF-HTTP-001 AC-1",
+   "test": "mutation T13f against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests, mid set 453 tests",
+   "note": "TransferThrottle: lateness starts at 1. At most the first wait is late, inside the 10 percent; no criterion forbids it."
+  },
+  {
+   "id": "LP-11",
+   "cites": "PERF-HTTP-001 AC-1",
+   "test": "mutation T13e against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests, mid set 453 tests",
+   "note": "TransferThrottle: lateness never falls. Only more, shorter waits."
+  },
+  {
+   "id": "LP-12",
+   "cites": "PERF-HTTP-001 AC-1",
+   "test": "mutation N43b against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests",
+   "note": "TransferThrottle: no upper bound of lateness. Only more, shorter waits."
+  },
+  {
+   "id": "LP-13",
+   "cites": "PERF-HTTP-001 AC-1",
+   "test": "mutation T19 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests",
+   "note": "TransferThrottle: Math.abs around the measured lateness. Equivalent, the clock does not go back."
+  },
+  {
+   "id": "LP-14",
+   "cites": "PERF-HTTP-001 AC-1",
+   "test": "mutation M1 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests",
+   "note": "TransferMeter.chunk without the finished check. Equivalent: only responses call it, before finish."
+  },
+  {
+   "id": "LP-15",
+   "cites": "PERF-HTTP-001 AC-1",
+   "test": "mutation M2b against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests",
+   "note": "TransferMeter.chunk without left(). Equivalent: the copy loop already bounds wanted."
+  },
+  {
+   "id": "LP-16",
+   "cites": "PERF-HTTP-001 AC-1",
+   "test": "mutation M2 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests, mid set 453 tests",
+   "note": "TransferMeter.awaitSome without left(). The last read waits up to half a burst longer; no criterion of the wave forbids it."
+  },
+  {
+   "id": "LP-17",
+   "cites": "FR-HTTP-041 AC-8",
+   "test": "mutation M12 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests, mid set 453 tests",
+   "note": "TransferMeter.silent not volatile. Visibility only, no test can show it reliably."
+  },
+  {
+   "id": "LP-18",
+   "cites": "FR-HTTP-041 AC-8",
+   "test": "mutation R6 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests, mid set 453 tests",
+   "note": "DefaultResponse: pace.finish() without completed. Equivalent but for a race: the abort makes the meter silent."
+  },
+  {
+   "id": "LP-19",
+   "cites": "FR-HTTP-041 AC-8",
+   "test": "mutation R12 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests, mid set 453 tests",
+   "note": "DefaultResponse: finish() after abort(e). Equivalent: the meter is silent."
+  },
+  {
+   "id": "LP-20",
+   "cites": "REL-HTTP-001 AC-5",
+   "test": "mutation R13 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests, mid set 453 tests",
+   "note": "DefaultResponse: meter not cleared after the copy. Equivalent: an ended response ignores aborts."
+  },
+  {
+   "id": "LP-21",
+   "cites": "REL-HTTP-001 AC-5",
+   "test": "mutation R14 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests",
+   "note": "DefaultResponse: the wait is released after ex.abort(), still before the listeners. No criterion orders these two."
+  },
+  {
+   "id": "LP-22",
+   "cites": "REL-HTTP-001 AC-5",
+   "test": "mutation N57 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests",
+   "note": "DefaultResponse: last listener call under the response monitor. No criterion of the wave forbids it (AC-1 of REL-HTTP-001 is about waits)."
+  },
+  {
+   "id": "LP-23",
+   "cites": "REL-HTTP-001 AC-5",
+   "test": "mutation N57b against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests",
+   "note": "DefaultResponse: passed() under the response monitor. As N57."
+  },
+  {
+   "id": "LP-24",
+   "cites": "PERF-HTTP-001 AC-1",
+   "test": "mutation N60 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests",
+   "note": "TransferThrottle.awaitSome unsynchronized. Equivalent: the reader lock serialises readers."
+  },
+  {
+   "id": "LP-25",
+   "cites": "PERF-HTTP-001 AC-1",
+   "test": "mutation N61 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests",
+   "note": "TransferThrottle.spend unsynchronized. As N60."
+  },
+  {
+   "id": "LP-26",
+   "cites": "PERF-HTTP-001 AC-1",
+   "test": "mutation N62 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests",
+   "note": "TransferThrottle.chunk unsynchronized. Visibility only."
+  },
+  {
+   "id": "LP-27",
+   "cites": "REL-HTTP-001 AC-5",
+   "test": "mutation Q4b against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests, mid set 453 tests",
+   "note": "DefaultRequest: no ensureOpen after the wait. Equivalent: close and cleanup also abort the meter."
+  },
+  {
+   "id": "LP-28",
+   "cites": "REL-HTTP-001 AC-5",
+   "test": "mutation Q7b against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests, mid set 453 tests",
+   "note": "DefaultRequest: no ensureOpen before pace. Equivalent: pace checks."
+  },
+  {
+   "id": "LP-29",
+   "cites": "FR-HTTP-041 AC-8",
+   "test": "mutation N66 against existing tests",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "survived: fast set 50 tests, mid set 453 tests, sock set 34 tests",
+   "note": "DefaultResponse: \"if (left > 0 && pace == null)\" before the early-end exception, so a paced short source ends normally with a last call. Not counted: the line is older than the wave and the condition is artificial; removing the check itself (X3) turns FR_HTTP_037_AC1 and con_BUILD_023_AC4 red, and LP-7 shows the product right. Green in the fast, api and socket/Jetty sets."
+  }
+ ],
+ "summary": {
+  "tests_written": 8,
+  "kept": 0,
+  "mutations_run": 135,
+  "mutations_survived": 21,
+  "mutations_caught": 114,
+  "caught_by_hang_only": [
+   "A1",
+   "A3",
+   "D2",
+   "H1",
+   "M10b",
+   "N13",
+   "N25",
+   "N57c",
+   "Q4c",
+   "Q9",
+   "R3",
+   "R4a",
+   "R4b",
+   "T14",
+   "T7b"
+  ],
+  "note": "The mutations in caught_by_hang_only made the existing test run hang past my limit (20 to 108 s against 2 to 14 s normally) and I stopped it, so no JUnit failure was recorded for them. Those that ended when run again with a longer limit (S1, R2, R5, R8, R10, R11) were red. Survivors were judged by reasoning; only W4, B1, N66 and X2 were also run against the TinyHttpd and Servlet sets (throttle, transfer and limits classes), not against every class that names abort or shutdown."
+ }
+}

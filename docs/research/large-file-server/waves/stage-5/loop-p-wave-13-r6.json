@@ -1,0 +1,111 @@
+{
+  "wave": "wave-13",
+  "round": 6,
+  "verifier": "loop-p-wave-13-r6",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "PERF-HTTP-001 AC-3",
+      "test": "LpLow (scratch program: throttled responses of 12 s through DefaultResponse at 15, 17, 19 and 1000 B/s on TransferTime.SYSTEM, writes timed; in-memory exchange)",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Type (b), unguarded break. Mutation, TransferThrottle.await: `Math.max(1.5 * late, lateness / 2)` -> `Math.max(late, lateness / 2)`. Existing tests stay green, tasks executed and not UP-TO-DATE (Gradle: TransferThrottleTest 27, TransferProgressTest 17, TransferCoverageTest 25, TransferApiTest 5, the *Sse* classes, ThrottleSocketTest and ThrottleServletTest, BUILD SUCCESSFUL). Real timers, 3 runs x 4 transfers, measured/set rate: mutant 15 B/s 0.858-0.900, 17 B/s 0.862-0.888, 19 B/s 0.848-0.891; unmodified 0.924-0.948 at the same rates; both about 1.00 at 1000 B/s.",
+      "note": "The unmodified product passes. AC-3 states the tolerance for a rate below one 8192-byte buffer per second; its worked example is 1000 B/s, which the mutant still meets. Same gap: MAX_LATENESS 16 -> 4 (0.824-0.854) and `lateness / 2` -> `0` (0.862-0.901) also keep TransferThrottleTest and TransferProgressTest green. No existing test measures the late-timer cases at 10..19 B/s, where a tenth of the rate is one byte and late time earns nothing."
+    },
+    {
+      "id": "LP-2",
+      "cites": "REL-HTTP-001 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13R6Test.java::REL_HTTP_001_AC5_failingAdapterAbortDownload",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Type (b), unguarded break. Mutation, DefaultResponse.abort(Throwable, boolean): the blocks `if (running != null) running.abort();` and `if (request != null) request.abortTransfer();` moved to directly after `ex.abort();`. With an exchange whose abort() throws, the download stays in its wait: `java.lang.AssertionError: the wait goes on` (LpW13R6Test.java:83); green on 087b9ed. Existing tests stay green with the mutation: 151 NaruServe-api classes that mention abort/shutdown/throttle/onProgress, 1829 tests, 0 failures (Gradle, task executed); ThrottleSocketTest 13 by Gradle; 110 and 113 further abort and throttle tests of the tinyhttpd and servlet modules by JUnitCore.",
+      "note": "The unmodified product passes. The difference shows only when the adapter's abort() throws or blocks; ContentSourceCloseTest (REL-STATIC-001 AC-2) already treats a throwing one as supported. The upload twin REL_HTTP_001_AC6_failingAdapterAbortUpload is red under the same mutation (AC-6)."
+    },
+    {
+      "id": "LP-3",
+      "cites": "PERF-HTTP-001 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13R6Test.java::PERF_HTTP_001_AC1_oddRatesAndJitter",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "Fails on 087b9ed only for a synthetic timer that adds a random 0-20 ms to every wait, at 15 and 19 B/s: 0.865-0.893. All other rates (1..1048577), five other timers and buffers of 1, 100 and 1 MiB pass, as do all burst bounds.",
+      "note": "Not kept: no criterion states this timer. With real timers the same rates measured 0.92-0.95 on the unmodified product, a small margin."
+    },
+    {
+      "id": "LP-4",
+      "cites": "PERF-HTTP-001 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13R6Test.java::PERF_HTTP_001_AC4_extremeRates",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "TransferThrottle alone at Long.MAX_VALUE grants 922337203685477632 for a burst of 922337203685477580 (double rounding). Rates 1, 9, 10 and 1 TiB grant no more than a tenth.",
+      "note": "Not kept: throttle(...) refuses rates above 1 TiB, so it cannot be reached. The assertion stops at the first failure, so the wrap-around starts were not all exercised for Long.MAX_VALUE."
+    },
+    {
+      "id": "LP-5",
+      "cites": "PERF-HTTP-001 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13R6Test.java::PERF_HTTP_001_AC5_randomPauses",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "1500 random rates with pauses in source, peer, app and listener, short reads, read and skip mixed."
+    },
+    {
+      "id": "LP-6",
+      "cites": "REL-HTTP-001 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13R6Test.java::REL_HTTP_001_AC6_failingAdapterAbortUpload",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Green on 087b9ed; red under the mutation of LP-2."
+    },
+    {
+      "id": "LP-7",
+      "cites": "REL-HTTP-001 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13R6Test.java::REL_HTTP_001_AC5_unknownLength",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Abort of a throttled res.stream in its wait."
+    },
+    {
+      "id": "LP-8",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpW13R6Test.java::REL_HTTP_001_AC9_raceWithShutdown",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "1500 rounds of four starting transfers against ThrottleWaits.end() called twice."
+    },
+    {
+      "id": "LP-9",
+      "cites": "PERF-HTTP-001 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW13R6SocketTest.java::PERF_HTTP_001_AC2_buffersOnSockets",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Buffers 1, 100, 4096, 8192 and 1 MiB, chunked and with a length, ten uploads at once over TinyHttpd: 1.008-1.018 of the rate."
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-ENGINE-003 AC-5",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW13R6SocketTest.java::FR_ENGINE_003_AC5_skipAndChunked",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Drip-fed bodies taken by skip and by 1 MiB reads, with a length and chunked: 408 with Connection: close."
+    },
+    {
+      "id": "LP-11",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpW13R6SocketTest.java::REL_HTTP_001_AC9_twoShutdowns",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "20 real downloads at 1 B/s, in the handler and on other threads, two concurrent shutdowns: all complete."
+    }
+  ],
+  "summary": {
+    "tests_written": 11,
+    "kept": 2,
+    "notes": "No kept finding is a defect of the unmodified product; both are breaks that no existing test catches. About 170 mutations of the changed classes were run as overlay classes with JUnitCore, fast classes first; kept ones were repeated with Gradle in the scratch worktree. Other fast-class survivors were killed by TransferCoverageTest, SseShutdownTest, the socket or servlet tests, or judged equivalent or outside the criteria by reading; not every such survivor was run against the full suites."
+  }
+}

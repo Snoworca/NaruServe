@@ -1,0 +1,47 @@
+{
+ "wave": "wave-13",
+ "round": 9,
+ "verifier": "loop-p-wave-13-r9",
+ "rows": [
+  {
+   "id": "LP-1",
+   "cites": "REL-HTTP-001 AC-1",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave13R9SocketTest.java::REL_HTTP_001_AC1_abortReturnsDuringARealWait",
+   "verdict": "red",
+   "kept": true,
+   "evidence": "Kind (b), untested break. Mutation in NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferTime.java, SYSTEM.await: `TimeUnit.NANOSECONDS.timedWait(monitor, nanos);` -> `TimeUnit.NANOSECONDS.sleep(nanos);`. The real wait then keeps the monitor of the throttle, so res.abort from another thread blocks until the wait is over. All existing tests stayed green with the change, test tasks executed (not UP-TO-DATE): TransferThrottleTest and TransferProgressTest, 49 tests; the 97 non-auth NaruServe-api classes that name abort, shutdown, throttle, onProgress, bodyStream, stream or relay, 1105 tests; ThrottleSocketTest, TransferSocketTest, AbortSocketTest, LimitsSocketTest, TinyHttpdBodyStreamTest, ShutdownSocketTest, ThrottleServletTest, TransferServletTest, 42 tests; the abort, shutdown, stop, deferred, content source, retention and transfer classes of NaruServe-tinyhttpd and NaruServe-servlet plus ProxyTransferTest, 198 tests. The probe (1 byte per second over a TinyHttpd socket, res.abort(null) 200 ms after the first byte) fails with the change: `java.lang.AssertionError: abort took 771 ms`.",
+   "note": "The product at aef74a4 is right: the probe passes there (limit 300 ms). TransferThrottleTest and ThrottleCases run every abort and shutdown wait on FakeTransferTime, so no test checks that the production clock releases the monitor and is woken. REL-HTTP-001 AC-5, AC-6 and AC-9 depend on the same line. TransferTime.java itself is not in the wave's diff. A test of an abort or release during a wait on TransferTime.SYSTEM closes it."
+  },
+  {
+   "id": "LP-2",
+   "cites": "FR-HTTP-041 AC-9",
+   "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpWave13R9SocketTest.java::FR_HTTP_041_AC9_interruptedListenerOverTiny",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "8 MiB file, slow reader, listener throws InterruptedException on every call: complete, one log entry."
+  },
+  {
+   "id": "LP-3",
+   "cites": "FR-HTTP-041 AC-9",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave13R9ServletTest.java::FR_HTTP_041_AC9_interruptedException",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "16 MiB on Jetty, slow reader, listener throws InterruptedException: complete."
+  },
+  {
+   "id": "LP-4",
+   "cites": "FR-HTTP-041 AC-9",
+   "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LpWave13R9ServletTest.java::FR_HTTP_041_AC9_ioException",
+   "verdict": "green",
+   "kept": false,
+   "evidence": "",
+   "note": "As LP-3 with IOException."
+  }
+ ],
+ "summary": {
+  "tests_written": 4,
+  "kept": 1
+ }
+}

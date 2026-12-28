@@ -1,0 +1,65 @@
+{
+  "wave": "wave-13",
+  "round": 4,
+  "verifier": "loop-p-wave-13-r4",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "REL-HTTP-001 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWaveTest.java::abortDuringTheWaitDeliversNothing",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION TransferMeter.abort(): move the line `aborted = true;` behind the `if (throttle != null) { throttle.release(); }` block. New test: 'reads that deliver after the abort expected:<0> but was:<17>' (300000 aborted waits, 3 s; 0 on the unmutated code). Alone it also survived TransferThrottleTest, TransferProgressTest, TransferCoverageTest and SseShutdownTest (73 tests). With all listed mutations of this file applied together these ran (not UP-TO-DATE) and stayed green: the 40 NaruServe-api test classes that mention bodyStream, throttle, onProgress, transferTime or rawBody (602 tests), ThrottleSocketTest and LimitsSocketTest (23), ThrottleServletTest (3).",
+      "note": "Kind (b), test gap; the product is right. The woken read sees aborted == false and is granted all it wanted. A race, so the test is a stress test: a second thread aborts a TransferMeter at 1 byte/s on TransferTime.SYSTEM while awaitSome(100) waits."
+    },
+    {
+      "id": "LP-2",
+      "cites": "REL-HTTP-001 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWaveTest.java::abortWhileTheStreamIsMadeIsNotLost",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION A DefaultRequest.newTransferMeter(): `transferMeter = meter;` behind the `if (transferAborted) { meter.abort(); }` block: 'reads that deliver after the abort expected:<0> but was:<11>'. MUTATION B DefaultRequest.abortTransfer(): `transferAborted = true;` behind `TransferMeter meter = transferMeter;`: 'expected:<0> but was:<5>'. 100000 requests, 3 s; 0 on the unmutated code. Each alone survived. Alone it also survived TransferThrottleTest, TransferProgressTest, TransferCoverageTest and SseShutdownTest (73 tests). With all listed mutations of this file applied together these ran (not UP-TO-DATE) and stayed green: the 40 NaruServe-api test classes that mention bodyStream, throttle, onProgress, transferTime or rawBody (602 tests), ThrottleSocketTest and LimitsSocketTest (23), ThrottleServletTest (3).",
+      "note": "Kind (b), test gap; the product is right. Lost registration: an abort on another thread while bodyStream() makes the meter. Stress test: the abort is spread over 0-4 us around bodyStream(), then a read must fail."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-HTTP-041 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWaveTest.java::aSkipOfOneByteCounts",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION DefaultRequest.RawBodyStream.skip(): `if (s > 0)` -> `if (s > 1)`. New test: 'expected:<[3/3]> but was:<[]>' (three skip(1) on a 3-byte upload). Alone it also survived all 9 API test classes that call skip( (154 tests). With all listed mutations of this file applied together these ran (not UP-TO-DATE) and stayed green: the 40 NaruServe-api test classes that mention bodyStream, throttle, onProgress, transferTime or rawBody (602 tests), ThrottleSocketTest and LimitsSocketTest (23), ThrottleServletTest (3).",
+      "note": "Kind (b), test gap; the product is right. A skipped single byte is neither counted nor paid for; below 20 bytes/s every skip is one byte, so the rate is lost too. PERF_HTTP_001_AC4 skips at rates 1, 5 and 19 but asserts sizes only."
+    },
+    {
+      "id": "LP-4",
+      "cites": "REL-HTTP-001 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWaveTest.java::aNegativeClockStartsLikeAnyOther",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION TransferThrottle constructor: delete `this.earnedUntil = time.nanoTime();`. New test: AssertionError, longest single wait 1107406494141 ns at 1000 bytes/s with a clock that starts at -1 h; the unmutated code waits 0.4 s in all. Alone it also survived TransferThrottleTest, TransferProgressTest, TransferCoverageTest and SseShutdownTest (73 tests). With all listed mutations of this file applied together these ran (not UP-TO-DATE) and stayed green: the 40 NaruServe-api test classes that mention bodyStream, throttle, onProgress, transferTime or rawBody (602 tests), ThrottleSocketTest and LimitsSocketTest (23), ThrottleServletTest (3).",
+      "note": "Kind (b), test gap; the product is right. Shows only where System.nanoTime() is negative, which its contract allows; every existing throttle test starts at a clock >= 0. The mutation is harmless on a positive clock."
+    },
+    {
+      "id": "LP-5",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LpWaveTest.java::shutdownWhileTransfersStart",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "20000 rounds of three starting transfers against two concurrent ThrottleWaits.end(): no lost wake-up, no deadlock."
+    },
+    {
+      "id": "LP-6",
+      "cites": "PERF-HTTP-001 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LpRateTest.java::rates",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "A probe that printed measured/set rate over real sockets and asserted nothing. Up and down at 5, 11, 15, 19, 21, 50, 1000 bytes/s: 0.938-1.018. Uploads at 1 MiB/s read by read() and with buffers of 1, 7, 4096, 8192 and 1048576 bytes: 1.016-1.019. Rates 11-19 are the slowest (0.938-0.956), as the credit cap there is one byte."
+    }
+  ],
+  "summary": {
+    "tests_written": 6,
+    "kept": 4
+  }
+}

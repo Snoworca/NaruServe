@@ -1,0 +1,38 @@
+{
+  "wave": "wave-13",
+  "round": 3,
+  "verifier": "loop-p-wave-13-r3",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "REL-HTTP-001 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LoopPWave13R3Test.java::waitEndsBeforeTheAbortListenersRun",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Kind (b), surviving mutation; the product itself is correct. Mutation in DefaultResponse.abort(Throwable, boolean): move the statement `if (running != null) { running.abort(); }` from before the try (ex.abort(), closeInput, abortListeners.abort()) to just before the later `fireDone(); // a running copy fires it when it ends`. The throttle wait of the aborted download then goes on until ex.abort() and all onAbort listeners returned, and is never ended when one of the cleanup calls throws. AC-5 says the abort ends a running wait at once. Existing tests executed (not UP-TO-DATE) with the mutation, all GREEN: api TransferThrottle/TransferProgress/TransferCoverage 63; the 26 api test classes that use onAbort or abort( 436; tinyhttpd classes that use them, ThrottleSocketTest included, 117; servlet, ThrottleServletTest included, 107; proxy 123. The new test is green on a1d7b92 and red with the mutation (2 tests, 1 failure: waitEndsBeforeTheAbortListenersRun).",
+      "note": "Test: hold the fake time; res.throttle(1).file(source of 1000 bytes); an onAbort listener waits up to 2 s on a latch that opens when the transfer thread returned; abort from another thread in the wait; assert that the listener saw the latch open. The complete api suite was not finished with the mutation (over the 160 s command limit); every class that names onAbort or abort( was run."
+    },
+    {
+      "id": "LP-2",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/LoopPWave13R3Test.java::waitEndsBeforeTheWebSocketCloses",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Green on the product. The mutation (endThrottleWaits registered after the WebSocket closeAll) is already killed by sdsAc13_FR_SSE_005_AC1_freezeRegistersOnceAndTheSseCloseAllRunsBeforeTheWebSocketOne."
+    },
+    {
+      "id": "LP-3",
+      "cites": "PERF-HTTP-001 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ThrottleSocketTest.java::LP_uploadsKeepTheirRateForEveryBuffer",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Real sockets, rate/buffer: 1 MiB/s with 1, 100 and 3000 bytes, 10 MiB/s with 512 bytes and 1 MiB, 100 MiB/s with 1 MiB: all 1.019 to 1.020 of the setting."
+    }
+  ],
+  "summary": {
+    "tests_written": 3,
+    "kept": 1
+  }
+}
