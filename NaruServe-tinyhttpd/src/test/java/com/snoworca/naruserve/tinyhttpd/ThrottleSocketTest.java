@@ -131,10 +131,10 @@ public class ThrottleSocketTest {
         try (Socket socket = request(app.listen(0).port(), "GET /x HTTP/1.1")) {
             for (int i = 0; i < 2; i++) {
                 assertEquals(60000, download(socket, 60000));
-                socket.getOutputStream().write(("POST /x HTTP/1.1\r\nHost: a\r\nContent-Length: 40000\r\n\r\n"
+                socket.getOutputStream().write(("POST /x HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 40000\r\n\r\n"
                         + new String(new char[40000])).getBytes(StandardCharsets.ISO_8859_1));
                 assertEquals(5, download(socket, 5));
-                socket.getOutputStream().write("GET /x HTTP/1.1\r\nHost: a\r\n\r\n"
+                socket.getOutputStream().write("GET /x HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
                         .getBytes(StandardCharsets.ISO_8859_1));
             }
             assertEquals(60000, download(socket, 60000));
