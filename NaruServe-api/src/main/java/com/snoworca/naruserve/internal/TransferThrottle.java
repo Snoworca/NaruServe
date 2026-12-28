@@ -44,13 +44,16 @@ final class TransferThrottle {
         this.earnedUntil = time.nanoTime();
     }
 
-    /** The most bytes that may pass at once; no bound once the limit ended. */
-    synchronized long burst() {
-        return released ? Long.MAX_VALUE : burst;
+    /**
+     * The most bytes to wait for at once, half a burst but at least one byte; no bound once the limit ended. A wait
+     * for a whole burst would end with credit at its cap, where the time that the wait took too long earns nothing.
+     */
+    synchronized long chunk() {
+        return released ? Long.MAX_VALUE : Math.max(1, burst / 2);
     }
 
     /**
-     * Returns once {@code bytes}, at most {@link #burst}, may pass; {@link #spend} then takes what did pass. The
+     * Returns once {@code bytes}, at most a {@link #chunk}, may pass; {@link #spend} then takes what did pass. The
      * caller holds no lock. An interrupt ends the limit and stays set: the thread goes on as without a throttle.
      */
     synchronized void await(long bytes) {
@@ -78,12 +81,9 @@ final class TransferThrottle {
         }
     }
 
-    /**
-     * Returns once some of {@code wanted} bytes, at most {@link #burst}, may pass, and how many. It waits for half a
-     * burst at most: a source may give less than it was asked for, and credit that waits at its cap earns nothing.
-     */
+    /** Returns once some of {@code wanted} bytes, a {@link #chunk} unless fewer are wanted, may pass, and how many. */
     synchronized long awaitSome(long wanted) {
-        long least = Math.min(wanted, Math.max(1, burst / 2));
+        long least = Math.min(wanted, chunk());
         await(least);
         return released ? wanted : Math.max(least, Math.min(wanted, (long) credit));
     }

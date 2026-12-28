@@ -31,8 +31,11 @@ final class TransferMeter {
         if (throttle == null || finished) {
             return wanted;
         }
-        long allowed = Math.min(wanted, throttle.burst());
-        return total < 0 ? allowed : Math.max(1, Math.min(allowed, total - transferred));
+        return Math.min(left(wanted), throttle.chunk());
+    }
+
+    private long left(long wanted) {
+        return total < 0 ? wanted : Math.max(1, Math.min(wanted, total - transferred));
     }
 
     /**
@@ -52,7 +55,7 @@ final class TransferMeter {
         if (throttle == null || finished) {
             return wanted;
         }
-        long granted = throttle.awaitSome(chunk(wanted));
+        long granted = throttle.awaitSome(left(wanted));
         return aborted ? 0 : granted;
     }
 

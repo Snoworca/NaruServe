@@ -136,6 +136,18 @@ public class TransferProgressTest {
         }
     }
 
+    /** {@code System.nanoTime} has no fixed origin and may overflow during a transfer. */
+    @Test
+    public void FR_HTTP_041_AC2_theIntervalSurvivesAnOverflowOfTheClock() { // FR-HTTP-041 AC-2
+        http.time.advance(Long.MAX_VALUE - http.time.nanoTime() - TimeUnit.MILLISECONDS.toNanos(300));
+        List<Long> at = new ArrayList<>();
+        long start = http.time.nanoTime();
+        http.run(http.get(), (req, res) -> res.throttle(RATE).onProgress((transferred, total) ->
+                at.add(TimeUnit.NANOSECONDS.toMillis(http.time.nanoTime() - start + 1000))).send(new byte[55000]));
+        assertTrue("overflowed", http.time.nanoTime() < 0);
+        assertEquals(Arrays.asList(200L, 400L, 600L, 800L, 1000L), at);
+    }
+
     @Test
     public void FR_HTTP_041_AC2_theTimeInTheListenerIsNotPartOfTheInterval() { // FR-HTTP-041 AC-2
         List<Long> at = new ArrayList<>();
@@ -280,7 +292,7 @@ public class TransferProgressTest {
                 source.failAt = 20000;
                 AtomicInteger reads = new AtomicInteger();
                 source.onRead = () -> {
-                    if (reads.incrementAndGet() == 5) {
+                    if (reads.incrementAndGet() == 9) { // the one that fails
                         http.time.advance(TimeUnit.SECONDS.toNanos(1));
                     }
                 };

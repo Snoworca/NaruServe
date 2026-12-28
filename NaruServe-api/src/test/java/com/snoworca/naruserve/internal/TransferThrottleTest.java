@@ -42,13 +42,13 @@ public class TransferThrottleTest {
         for (long rate : new long[] {1, 5, 9, 1000, 1048576, TIB}) {
             FakeTransferTime own = new FakeTransferTime();
             TransferThrottle throttle = new TransferThrottle(rate, own);
-            assertEquals(Math.max(1, rate / 10), throttle.burst());
+            assertEquals("half of 100 ms", Math.max(1, rate / 10 / 2), throttle.chunk());
             long passed = 0;
             for (int i = 0; i < 60; i++) {
-                pass(throttle, throttle.burst());
-                passed += throttle.burst();
+                pass(throttle, throttle.chunk());
+                passed += throttle.chunk();
             }
-            double ideal = (passed - throttle.burst()) * 1e9 / rate;
+            double ideal = (passed - Math.max(1, rate / 10)) * 1e9 / rate;
             assertEquals("rate " + rate, ideal, own.waited(), 100);
             for (long wait : own.waits()) {
                 assertTrue(rate + ": " + wait, wait <= Math.max(100000000L, 1000000000L / rate + 1));
@@ -172,6 +172,37 @@ public class TransferThrottleTest {
                     assertRate(rate, taken);
                 }
             }
+        }
+    }
+
+    // PERF-HTTP-001 AC-1, PERF-HTTP-001 AC-2, PERF-HTTP-001 AC-3: how long timed waits really took, on average, in a
+    // process that macOS runs in the background; from 1 to 25 ms measured, 85 ms more above that
+    @Test
+    public void PERF_HTTP_001_AC1_AC2_AC3_backgroundTimersDoNotSlowTheTransfer() {
+        double[] asked = {1, 3, 12, 25, 1000};
+        double[] took = {26, 83, 96, 103, 1085};
+        http.time.takes = nanos -> {
+            double ms = Math.max(1, nanos / 1e6);
+            int i = 1;
+            while (asked[i] < ms) {
+                i++;
+            }
+            double part = (ms - asked[i - 1]) / (asked[i] - asked[i - 1]);
+            return (long) ((took[i - 1] + part * (took[i] - took[i - 1])) * 1e6);
+        };
+        for (long rate : new long[] {100, 1000, 50000, 81920, 100000, 1048576}) {
+            int size = (int) (5 * rate + rate / 10);
+            assertRate(rate, http.run(http.get(), (req, res) -> res.throttle(rate).send(new byte[size])).writes);
+            TransferHarness.Passes taken = new TransferHarness.Passes();
+            http.run(http.post(http.new Source(size), "Content-Length", "" + size), (req, res) -> {
+                req.throttle(rate);
+                InputStream in = req.bodyStream(size);
+                for (int n; (n = in.read(new byte[1 << 20])) >= 0; ) {
+                    taken.add(http.time.nanoTime(), n);
+                }
+                res.send("ok");
+            });
+            assertRate(rate, taken);
         }
     }
 
@@ -523,6 +554,57 @@ public class TransferThrottleTest {
             assertEquals(1, ex.recording.finishes.get());
             assertEquals("one wait, and none after it", 1, app.time.waits().size());
             assertTrue("a released transfer goes on in whole chunks " + ex.writes.sizes, ex.writes.sizes.size() < 5);
+        }
+    }
+
+    /** The shutdown ends the limit whether it comes in a wait or between two, for what is read and what is written. */
+    @Test
+    public void REL_HTTP_001_AC9_theShutdownLiftsTheChunkLimitToo() { // REL-HTTP-001 AC-9
+        for (boolean inWait : new boolean[] {true, false}) {
+            for (boolean read : new boolean[] {true, false}) {
+                FakeTransferTime clock = new FakeTransferTime();
+                ThrottleWaits waits = new ThrottleWaits();
+                TransferThrottle throttle = new TransferThrottle(1, clock, waits);
+                pass(throttle, 1);
+                if (inWait) {
+                    clock.onWait = waits::end;
+                } else {
+                    waits.end();
+                }
+                if (read) {
+                    assertEquals(1000, throttle.awaitSome(1000));
+                } else {
+                    throttle.await(1);
+                }
+                assertEquals(Long.MAX_VALUE, throttle.chunk());
+                assertEquals(inWait ? 1 : 0, clock.waits().size());
+            }
+        }
+    }
+
+    /** The shutdown meets a transfer that holds its throttle and is about to leave its wait. */
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC9_theShutdownAndAnEndingWaitDoNotBlockEachOther() throws Exception { // REL-HTTP-001 AC-9
+        ThrottleWaits waits = new ThrottleWaits();
+        Thread shutdown = new Thread(waits::end, "shutdown");
+        shutdown.setDaemon(true);
+        FakeTransferTime clock = new FakeTransferTime();
+        clock.onWait = () -> {
+            shutdown.start();
+            while (shutdown.getState() != Thread.State.BLOCKED) {
+                Thread.yield();
+            }
+        };
+        TransferThrottle throttle = new TransferThrottle(1, clock, waits);
+        Thread transfer = new Thread(() -> {
+            pass(throttle, 1);
+            pass(throttle, 1);
+        }, "transfer");
+        transfer.setDaemon(true);
+        transfer.start();
+        for (Thread thread : new Thread[] {transfer, shutdown}) {
+            thread.join(TimeUnit.SECONDS.toMillis(10));
+            assertFalse(thread.getName() + " is " + thread.getState(), thread.isAlive());
         }
     }
 
