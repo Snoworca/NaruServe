@@ -432,7 +432,7 @@ public final class WaveFiveDocsTest {
         settled("express-migration.md", "`cors()` 대신");
     }
 
-    // SDS-AC-9 of docs/sds/2026-10-19.naruserve.naruserve-v1-wave-8-12.sds.md; OPS-REL-006 AC-3: TLS 리스너 line
+    // SDS-AC-9 of docs/sds/2026-10-19.naruserve.naruserve-v1-wave-8-12.sds.md; OPS-ENGINE-003 AC-1: TLS line
     // SDS-AC-2; OPS-ENGINE-002 AC-2, AC-3
     @Test
     public void defaultsStatesNoUnlimitedBindProxyRejectionsAndTls() throws IOException {
@@ -449,7 +449,7 @@ public final class WaveFiveDocsTest {
         contains("defaults.md", rejections, "`400`", "`408`", "`414`", "`417`", "`431`", "`501`", "`505`", "`503`",
                 "평문", "접근 로그", "공통 HTML");
         contains("defaults.md", lineWith(d, "`421`"), "표준 오류");
-        contains("defaults.md", lineWith(d, "TLS 리스너"), "v1");
+        contains("defaults.md", lineWith(d, "- **TLS**"), "`new TinyHttpdAdapter(tls)`");
     }
 
     // SDS-AC-3; OPS-ENGINE-002 AC-5

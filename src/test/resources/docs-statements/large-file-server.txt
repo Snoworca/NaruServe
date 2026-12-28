@@ -1,0 +1,161 @@
+@ OPS-ENGINE-003 AC-1 defaults.md
+- **TLS**: TinyHttpd 어댑터(`NaruServe-tinyhttpd`)는 기본으로 평문 HTTP로 서비스하고, `new TinyHttpdAdapter(tls)`로 만들면 HTTPS, WSS, TLS 위의 SSE를 제공합니다([TLS로 서비스하기](app.md#tls로-서비스하기)). 그 대신 TLS를 끝내는 리버스 프록시 뒤에 두고 `app.trustProxyHops(1)`(프록시 한 대) 또는 `app.trustProxyCidrs(...)`를 켜도 됩니다. 인터넷에 노출하는 평문 서버는 안전하지 않으므로 둘 중 하나를 쓰세요. `app.trustProxy(true)`는 클라이언트가 보낸 `X-Forwarded-For`의 맨 왼쪽 값을 믿으므로 auth를 쓰면 PROD 시작 점검이 거부합니다. Android 기기에서의 TLS는 따로 시험하지 않았습니다.
+| 바인딩 주소 | `127.0.0.1`(IPv4 루프백). `RestApp.start(...)`도 같은 `127.0.0.1`에 바인딩합니다. | `app.server(options -> ...)`의 `bindAddress("0.0.0.0")`. 루프백이 아닌 주소면 `listen()`이 인증 여부와 상관없이 항상 보안 경고 로그를 남기며, 인증은 앱이 미들웨어로 직접 붙여야 합니다. 프레임워크는 앱에 인증이 있는지 알 수 없어 경고를 끄지 않습니다. |
+| 프록시 헤더(`X-Forwarded-*`) | 믿지 않음 | `app.trustProxy(true)`. 첫 `X-Forwarded-For` 헤더의 맨 왼쪽 값과 첫 `X-Forwarded-Proto` 값을 `req.remoteAddress()`와 `req.isSecure()`에 씁니다. 값은 검증하지 않고 그대로 쓰므로 그 헤더를 덮어쓰는 리버스 프록시 뒤에서만 켜세요. `Forwarded` 헤더는 읽지 않습니다. |
+| `Host` 헤더 | 바인딩 주소, `localhost`, IP 리터럴만 받음 | `app.server(options -> options.allowedHosts("myphone.local"))`. 목록에 없는 `Host`는 `421`과 표준 오류 본문으로 거부합니다(DNS rebinding 방어). |
+TinyHttpd가 요청을 해석하기 전에 거부하는 `400`(요청 형식), `408`(헤더 시간 초과), `414`(요청 줄), `417`(`Expect`), `431`(헤더), `501`(`Transfer-Encoding`), `505`(HTTP 버전)와 소켓 용량 `503`은 짧은 평문입니다. 아직 앱 `Request`가 없어 `onError`·공통 HTML·표준 오류 JSON·접근 로그를 거치지 않습니다. TLS 포트에서는 연결 한도를 넘은 연결을 이 평문 `503` 없이 닫습니다.
+TLS 포트는 소켓 수준 `503`을 보내지 않고 연결을 닫습니다([전송 수준 거부](#전송-수준-거부)).
+
+@ OPS-ENGINE-003 AC-1 en/defaults.md
+- **TLS:** the TinyHttpd adapter (`NaruServe-tinyhttpd`) serves plain HTTP by default, and HTTPS, WSS and SSE over TLS when built with `new TinyHttpdAdapter(tls)` ([Serving over TLS](app.md#serving-over-tls)). It may instead stand behind a TLS-terminating reverse proxy with `app.trustProxyHops(1)` (one proxy) or `app.trustProxyCidrs(...)`. A plain HTTP server exposed to the internet is not safe, so use one of the two. `trustProxy(true)` believes the left-most `X-Forwarded-For` entry, which any client sets, so with auth the PROD start-up checks refuse it. TLS on Android devices has not been tested separately.
+| Bind address | `127.0.0.1` (IPv4 loopback), including `RestApp.start(...)` | `app.server(options -> options.bindAddress("0.0.0.0"))`. A non-loopback address always logs a security warning, whether or not you added authentication. Implement authentication in middleware; the framework cannot inspect it and does not suppress the warning |
+| Proxy headers (`X-Forwarded-*`) | Untrusted | `app.trustProxy(true)` uses the leftmost value of the first `X-Forwarded-For` and the first `X-Forwarded-Proto` for `req.remoteAddress()` and `req.isSecure()`. Values are not validated. Enable only behind a reverse proxy that overwrites them. The `Forwarded` header is not read |
+| `Host` | Bind address, `localhost` and IP literals accepted | `app.server(options -> options.allowedHosts("myphone.local"))`; other hosts receive `421` with the standard error body (DNS rebinding defense) |
+TinyHttpd may reject a request before an application `Request` exists. These responses are short plain text and bypass `onError`, standard JSON errors and access logging: malformed request `400`, header receive timeout `408`, long request line `414`, unsupported `Expect` `417`, large headers `431`, unsupported `Transfer-Encoding` `501`, unsupported HTTP version `505`, and socket-level capacity `503`. On a TLS port a connection over the connection limits is closed without this plain-text `503`.
+A TLS port closes the connection instead of sending the socket-level `503` ([Transport-level rejection](#transport-level-rejection)).
+
+@ OPS-ENGINE-003 AC-1 app.md
+- 크기 한도와 timeout은 평문 HTTP일 때와 같습니다. 다만 연결 한도를 넘은 연결은 `503` 없이 닫힙니다([전송 수준 거부](defaults.md#전송-수준-거부)).
+- Android 기기에서의 TLS는 따로 시험하지 않았습니다.
+
+@ OPS-ENGINE-003 AC-2 app.md
+- 앱 하나는 리스너 하나로 서비스하고, 그 리스너는 평문 HTTP와 TLS 중 하나입니다. TLS 포트에 평문 HTTP로 보낸 요청은 어떤 라우트에도 닿지 않습니다.
+- HTTP를 HTTPS로 넘기는 redirect에는 다른 포트에서 평문 HTTP로 서비스하는 두 번째 앱이 필요합니다.
+- 인증서는 앱이 준비하고 갱신합니다. `TlsConfig`는 만들 때 인증서를 읽으므로, 갱신한 인증서를 쓰려면 새 `TlsConfig`와 새 어댑터로 만든 앱을 시작해야 합니다.
+- 앱마다 새 `TinyHttpdAdapter` 객체를 만드세요. 이미 쓴 어댑터로 시작하면 `AdapterInUseException`이 납니다.
+
+@ OPS-ENGINE-003 AC-3 app.md
+## TLS로 서비스하기
+`TlsConfig`를 준 TinyHttpd 어댑터로 앱을 만들면 HTTPS, WSS, TLS 위의 SSE를 앱이 직접 제공합니다. Express의 `https.createServer(options, app).listen(port)`에 해당합니다.
+| 메서드 | 설명 |
+|---|---|
+| `RestApp.start(port, adapter, routes)` | [start](#start)와 같은 순서로 일하되 `adapter`로 서비스합니다. TLS 어댑터이면 시작 로그와 `handle.url()`의 주소가 `https://`로 시작합니다. |
+| `RestApp.create(adapter)` | `create()`와 같은 JSON 코덱과 로거를 쓰되 `adapter`로 서비스하는 앱을 만듭니다. |
+| `RestApp.start(port, adapter, app -> ...)` | 위와 같되 준 어댑터로 서비스합니다. TLS 앱이 쓰는 형태입니다([TLS로 서비스하기](#tls로-서비스하기)) |
+    default RestApp create(HttpAdapter adapter) {
+        throw new UnsupportedOperationException();   // 재정의하지 않은 구현은 이 예외를 던집니다
+
+@ OPS-ENGINE-003 AC-3 java app.md
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.File;
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+TlsConfig tls = TlsConfig.builder().keyStore(new File("server.p12"), "PKCS12", password).build();   // 인증서와 그 개인 키
+ServerHandle server = RestApp.start(8443, new TinyHttpdAdapter(tls), app ->
+    app.get("/hello", (req, res) -> res.send("hello")));
+System.out.println(server.url());                            // https://127.0.0.1:8443
+RestApp admin = RestApp.create(new TinyHttpdAdapter(tls));   // 앱마다 새 어댑터
+admin.get("/status", (req, res) -> res.send("ok"));
+admin.listen(8444);
+
+@ OPS-ENGINE-003 AC-3 kotlin app.md
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter
+import com.snoworca.tinyhttpd.TlsConfig
+import java.io.File
+val password = System.getenv("KEYSTORE_PASSWORD").toCharArray()
+val tls = TlsConfig.builder().keyStore(File("server.p12"), "PKCS12", password).build()
+val server = RestApp.start(8443, TinyHttpdAdapter(tls)) { app ->
+    app.get("/hello") { _, res -> res.send("hello") }
+}
+println(server.url())
+val admin = RestApp.create(TinyHttpdAdapter(tls))
+admin.get("/status") { _, res -> res.send("ok") }
+admin.listen(8444)
+
+@ OPS-ENGINE-003 AC-4 app.md
+- TLS 앱은 `com.snoworca.naruserve:naruserve`에 더해 `com.snoworca.naruserve:naruserve-tinyhttpd`도 직접 의존성에 넣어야 합니다. `naruserve`는 이 모듈을 runtime 범위로만 가져오므로, 넣지 않으면 `TinyHttpdAdapter`와 `TlsConfig`가 컴파일되지 않습니다.
+
+@ OPS-ENGINE-003 AC-1 en/app.md
+- Size limits and timeouts are the same as over plain HTTP, but a connection over the connection limits is closed without a `503` ([Transport-level rejection](defaults.md#transport-level-rejection)).
+- TLS on Android devices has not been tested separately.
+
+@ OPS-ENGINE-003 AC-2 en/app.md
+- One app serves one listener, and that listener is either plain HTTP or TLS. A plain HTTP request sent to the TLS port reaches no route.
+- A redirect from HTTP to HTTPS needs a second app that serves plain HTTP on another port.
+- The app supplies and renews its certificate. `TlsConfig` reads the certificate when it is built, so a renewed certificate takes effect when you start an app built with a new `TlsConfig` and a new adapter.
+- Create a new `TinyHttpdAdapter` object for each app. Starting on an adapter that was already used throws `AdapterInUseException`.
+
+@ OPS-ENGINE-003 AC-3 en/app.md
+## Serving over TLS
+An app on a TinyHttpd adapter that got a `TlsConfig` serves HTTPS, WSS and SSE over TLS itself. This corresponds to Express `https.createServer(options, app).listen(port)`.
+| Method | Meaning |
+|---|---|
+| `RestApp.start(port, adapter, routes)` | Works in the same order as [start](#start) but serves on `adapter`. With a TLS adapter the address in the start log and in `handle.url()` begins with `https://`. |
+| `RestApp.create(adapter)` | Creates an app with the same JSON codec and logger as `create()` that serves on `adapter`. |
+| `RestApp.start(port, adapter, routes)` | The same on the adapter you pass; a TLS app uses this form ([Serving over TLS](#serving-over-tls)) |
+    default RestApp create(HttpAdapter adapter) {
+        throw new UnsupportedOperationException();   // thrown unless the provider overrides this
+
+@ OPS-ENGINE-003 AC-3 java en/app.md
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.File;
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+TlsConfig tls = TlsConfig.builder().keyStore(new File("server.p12"), "PKCS12", password).build();   // the certificate and its private key
+ServerHandle server = RestApp.start(8443, new TinyHttpdAdapter(tls), app ->
+    app.get("/hello", (req, res) -> res.send("hello")));
+System.out.println(server.url());                            // https://127.0.0.1:8443
+RestApp admin = RestApp.create(new TinyHttpdAdapter(tls));   // a new adapter for each app
+admin.get("/status", (req, res) -> res.send("ok"));
+admin.listen(8444);
+
+@ OPS-ENGINE-003 AC-3 kotlin en/app.md
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter
+import com.snoworca.tinyhttpd.TlsConfig
+import java.io.File
+val password = System.getenv("KEYSTORE_PASSWORD").toCharArray()
+val tls = TlsConfig.builder().keyStore(File("server.p12"), "PKCS12", password).build()
+val server = RestApp.start(8443, TinyHttpdAdapter(tls)) { app ->
+    app.get("/hello") { _, res -> res.send("hello") }
+}
+println(server.url())
+val admin = RestApp.create(TinyHttpdAdapter(tls))
+admin.get("/status") { _, res -> res.send("ok") }
+admin.listen(8444)
+
+@ OPS-ENGINE-003 AC-4 en/app.md
+- A TLS app must declare `com.snoworca.naruserve:naruserve-tinyhttpd` itself in addition to `com.snoworca.naruserve:naruserve`. `naruserve` brings that module at runtime scope only, so without the declaration `TinyHttpdAdapter` and `TlsConfig` do not compile.
+
+@ OPS-ENGINE-003 AC-3 express-migration.md
+| `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | 앱 하나는 평문 HTTP와 TLS 중 하나로만 서비스. [TLS로 서비스하기](app.md#tls로-서비스하기) |
+
+@ OPS-ENGINE-003 AC-3 en/express-migration.md
+| `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | One app serves either plain HTTP or TLS. See [Serving over TLS](app.md#serving-over-tls) |
+
+@ OPS-ENGINE-003 AC-4 README.md
+An app that serves HTTPS itself declares `com.snoworca.naruserve:naruserve-tinyhttpd` in addition to `com.snoworca.naruserve:naruserve`, because `naruserve` brings it at runtime scope only; guide: [Serving over TLS](docs/api/en/app.md#serving-over-tls).
+
+@ OPS-ENGINE-003 AC-4 README.ko.md
+HTTPS로 직접 서비스하는 앱은 `com.snoworca.naruserve:naruserve`에 더해 `com.snoworca.naruserve:naruserve-tinyhttpd`도 직접 의존성에 넣습니다. `naruserve`는 이 모듈을 runtime 범위로만 가져오기 때문입니다. 가이드: [TLS로 서비스하기](docs/api/app.md#tls로-서비스하기).
+
+@ OPS-ENGINE-003 AC-6 servlet.md
+- TLS는 컨테이너에서 설정합니다. `new TinyHttpdAdapter(tls)` 생성자는 TinyHttpd 어댑터의 것이며, 서블릿 앱에는 쓰지 않습니다.
+
+@ OPS-ENGINE-003 AC-6 en/servlet.md
+- Configure TLS in the container. The `new TinyHttpdAdapter(tls)` constructor belongs to the TinyHttpd adapter, and a servlet app does not use it.
+
+@ OPS-ENGINE-003 AC-7 docs/release/0.13.0-release-notes.md
+In preparation: this version is not released yet.
+## Upgrading from 0.12.0
+### TLS on the TinyHttpd adapter
+An app without TLS needs no change for these items.
+- `HttpAdapter.isSecure()` is new and says whether an adapter serves TLS. Its default implementation returns `false`, so an adapter of your own still compiles.
+- `AppFactory.create(HttpAdapter)` is new. Its default implementation throws `UnsupportedOperationException`, so a factory of your own still compiles.
+- `RestApp.create(HttpAdapter)` is new and creates an app like `RestApp.create()` that serves on the given adapter.
+- `RestApp.start(int, HttpAdapter, Configurer)` is new and works like `RestApp.start(int, Configurer)` on the given adapter.
+- The `TinyHttpdAdapter(TlsConfig)` constructor is new and serves HTTPS, WSS and SSE over TLS. `TinyHttpdAdapter()` still serves plain HTTP.
+- `naruserve-tinyhttpd` now exposes `tinyhttpd-core` in compile scope, because `TlsConfig` is part of its public constructor. `naruserve` still brings `naruserve-tinyhttpd` at runtime scope only, so a TLS app declares `com.snoworca.naruserve:naruserve-tinyhttpd` itself.
+The guide shows a TLS app in Java and Kotlin: [Serving over TLS](../api/en/app.md#serving-over-tls).
+
+@ OPS-ENGINE-003 AC-7 docs/release/0.13.0-release-notes.ko.md
+준비 중입니다. 이 버전은 아직 릴리스되지 않았습니다.
+## 0.12.0에서 올리기
+### TinyHttpd 어댑터의 TLS
+TLS를 쓰지 않는 앱은 아래 항목 때문에 바꿀 것이 없습니다.
+- `HttpAdapter.isSecure()`가 새로 생겼고, 어댑터가 TLS로 서비스하는지 알려 줍니다. 기본 구현이 `false`를 돌려주므로 직접 만든 어댑터도 그대로 컴파일됩니다.
+- `AppFactory.create(HttpAdapter)`가 새로 생겼습니다. 기본 구현이 `UnsupportedOperationException`을 던지므로 직접 만든 팩토리도 그대로 컴파일됩니다.
+- `RestApp.create(HttpAdapter)`가 새로 생겼고, `RestApp.create()`와 같은 앱을 만들되 준 어댑터로 서비스합니다.
+- `RestApp.start(int, HttpAdapter, Configurer)`가 새로 생겼고, `RestApp.start(int, Configurer)`와 같은 일을 하되 준 어댑터로 서비스합니다.
+- `TinyHttpdAdapter(TlsConfig)` 생성자가 새로 생겼고, HTTPS, WSS, TLS 위의 SSE로 서비스합니다. `TinyHttpdAdapter()`는 여전히 평문 HTTP로 서비스합니다.
+- `naruserve-tinyhttpd`는 이제 `tinyhttpd-core`를 compile 범위로 노출합니다. `TlsConfig`가 공개 생성자에 들어 있기 때문입니다. `naruserve`는 여전히 `naruserve-tinyhttpd`를 runtime 범위로만 가져오므로, TLS 앱은 `com.snoworca.naruserve:naruserve-tinyhttpd`를 직접 의존성에 넣습니다.
+가이드에 Java와 Kotlin으로 만든 TLS 앱이 있습니다: [TLS로 서비스하기](../api/app.md#tls로-서비스하기).
