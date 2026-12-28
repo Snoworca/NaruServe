@@ -280,7 +280,7 @@ public class ReleaseReadinessTest {
             commits.add(commit.group());
             covered.addAll(runs);
             boolean tests = runs.contains("AC-1") || runs.contains("AC-3") || runs.contains("AC-4");
-            for (String needed : new String[] {"\\./gradlew ", "\\b20\\d\\d-\\d\\d-\\d\\d\\b", "\\bexit\\b[^|]*?\\b0\\b",
+            for (String needed : new String[] {"\\./gradlew ", "\\b20\\d\\d-\\d\\d-\\d\\d\\b", "\\bexit(?: status| code)?[ :=]*0\\b",
                 tests ? "\\d+ tests" : ""}) {
                 if (!Pattern.compile(needed).matcher(text).find()) {
                     problems.add(row[0].trim() + " lacks " + needed);
@@ -318,6 +318,9 @@ public class ReleaseReadinessTest {
         assertEquals(Collections.<String>emptyList(), runProblems(readiness("implemented", run)));
         assertEquals(1, runProblems(readiness("verified", run)).size());
         assertEquals(1, runProblems(readiness("implemented", run.replace("exit 0", "exit 1"))).size());
+        assertEquals(1, runProblems(readiness("implemented", run.replace("exit 0", "exit status 1") + ", 0 failed")).size());
+        assertEquals(Collections.<String>emptyList(),
+                runProblems(readiness("implemented", run.replace("exit 0", "exit status 0") + ", 0 failed")));
         assertEquals(1, runProblems(readiness("implemented", run.replace("2026-12-29", ""))).size());
         assertEquals(1, runProblems(readiness("implemented", run.replace("5400 tests", ""))).size());
         assertEquals(1, runProblems(readiness("implemented", run, run.replace("0123", "3210"))).size());
