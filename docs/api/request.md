@@ -560,6 +560,82 @@ app.get("/via") { req, res ->
 }
 ```
 
+## 바꾸기 전에 조건 확인
+
+`req.checkPreconditions(...)`는 리소스를 바꾸기 전에 요청의 조건부 헤더를 리소스의 현재 상태와 비교해, 다른 클라이언트의 변경을 덮어쓰는 일을 막습니다. Express에는 해당하는 메서드가 없고, Express 앱은 `req.headers['if-match']`를 직접 비교합니다.
+
+| 메서드 | 비교하는 현재 상태 |
+|---|---|
+| `checkPreconditions(etag, lastModified)` | 앱이 넘긴 `ETag`와 수정 시각 |
+| `checkPreconditions(file)` | `res.file(file)`이 보내는 `ETag`와 수정 시각 |
+
+- **결과**: 조건이 맞거나 조건부 헤더가 없으면 그대로 반환하고, 맞지 않으면 상태 `412`인 `HttpException`을 던집니다. 본문은 읽지 않으므로 본문을 읽거나 무엇을 쓰기 전에 부르세요.
+- **평가 순서**: `If-Match`를 보고, 없으면 `If-Unmodified-Since`를 봅니다. `GET`과 `HEAD`가 아닌 메서드에서는 그다음에 `If-None-Match`도 보며, 태그가 맞으면 `412`입니다.
+- **생성 전용**: `GET`과 `HEAD`가 아닌 메서드에서 `If-None-Match: *`는 리소스가 없을 때만 통과합니다. 이 헤더를 보낸 `PUT`은 새로 만들기만 하고 있는 것을 덮어쓰지 않습니다.
+- **`etag`**: 큰따옴표까지 포함한 엔터티 태그입니다(Java로 `"\"v1\""`, 약한 태그는 `"W/\"v1\""`). `null`은 태그를 모른다는 뜻이고, 이때 `If-Match`는 `*`만 맞습니다.
+- **`lastModified`**: 에포크 밀리초입니다. `-1`은 시각을 모른다는 뜻이고, 이때 `If-Unmodified-Since`는 무시합니다.
+- **`(null, -1)`**: 둘을 함께 넘기면 리소스가 없다는 뜻입니다. 이때 `If-Match`는 `*`여도 `412`입니다.
+- **파일 형태**: 없는 파일은 `(null, -1)`과 같습니다. 디렉터리처럼 있지만 `res.file`이 거부하는 것은 태그를 모르는 리소스입니다.
+- **잘못된 인자**: 큰따옴표로 감싸지 않은 `etag`와 `-1`보다 작은 `lastModified`는 `IllegalArgumentException`입니다.
+- **잠금은 앱의 몫**: 이 메서드는 부른 순간만 확인하고, 확인과 쓰기는 원자적이지 않습니다. 앱이 확인과 쓰기를 함께 감싸는 잠금을 직접 잡고, 같은 리소스를 바꾸는 코드는 모두 그 잠금을 써야 합니다.
+
+아래 예제는 파일 하나를 바꾸고 지웁니다. 본문을 받다가 실패하면 파일이 일부만 쓰인 채 남으므로, 중요한 파일은 임시 파일에 쓴 뒤 이름을 바꾸세요.
+
+```java
+File note = new File("note.txt");
+Object lock = new Object();                      // 이 파일을 바꾸는 코드는 모두 이 잠금을 씁니다
+
+app.put("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);            // 본문을 읽기 전에 412
+        boolean created = !note.exists();
+        try (InputStream in = req.bodyStream(); OutputStream out = new FileOutputStream(note)) {
+            byte[] buf = new byte[8192];
+            for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+                out.write(buf, 0, n);
+            }
+        }
+        res.sendStatus(created ? 201 : 204);
+    }
+});
+
+app.delete("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);
+        if (!note.delete()) {
+            throw new HttpException(404, "no such note");
+        }
+        res.sendStatus(204);
+    }
+});
+```
+
+Kotlin:
+
+```kotlin
+val note = File("note.txt")
+val lock = Any()
+
+app.put("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        val created = !note.exists()
+        req.bodyStream().use { input -> note.outputStream().use { input.copyTo(it) } }
+        res.sendStatus(if (created) 201 else 204)
+    }
+}
+
+app.delete("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        if (!note.delete()) {
+            throw HttpException(404, "no such note")
+        }
+        res.sendStatus(204)
+    }
+}
+```
+
 ## 0.12.0 호환성 메모
 
 0.12.0은 `BodyTooLargeException`에 관한 두 가지 동작을 바꿨습니다.

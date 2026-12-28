@@ -541,6 +541,82 @@ app.get("/via") { req, res ->
 }
 ```
 
+## Checking preconditions before a change
+
+`req.checkPreconditions(...)` compares the conditional headers of the request with the current state of a resource before you change it, so that a client does not overwrite another client's change. Express has no method for it; an Express app compares `req.headers['if-match']` itself.
+
+| Method | Current state it compares with |
+|---|---|
+| `checkPreconditions(etag, lastModified)` | the `ETag` and modification time the app passes |
+| `checkPreconditions(file)` | the `ETag` and modification time that `res.file(file)` sends |
+
+- **Result**: it returns normally when the conditions hold or no conditional header is present, and throws an `HttpException` with status `412` when they fail. It does not read the body, so call it before you read the body or write anything.
+- **Evaluation order**: `If-Match`, else `If-Unmodified-Since`. For methods other than `GET` and `HEAD` it then also evaluates `If-None-Match`, and a matching tag gives `412`.
+- **Create only**: for methods other than `GET` and `HEAD`, `If-None-Match: *` passes only when the resource does not exist. A `PUT` with this header only creates and never overwrites what is there.
+- **`etag`**: the entity tag with its double quotes (in Java `"\"v1\""`, and `"W/\"v1\""` for a weak tag). `null` means that the tag is unknown, and then only `*` satisfies `If-Match`.
+- **`lastModified`**: epoch milliseconds. `-1` means that the time is unknown, and then `If-Unmodified-Since` is ignored.
+- **`(null, -1)`**: both together mean that the resource does not exist. Then `If-Match` gives `412`, even for `*`.
+- **File form**: a missing file is the same as `(null, -1)`. Something that exists but that `res.file` refuses, such as a directory, is a resource whose tag is unknown.
+- **Invalid arguments**: an `etag` that is not in double quotes and a `lastModified` below `-1` throw `IllegalArgumentException`.
+- **The lock is the app's job**: the method checks only the moment of the call, and the check and the write are not atomic. The app has to hold its own lock around both, and all code that changes the resource has to use that lock.
+
+The example below changes and deletes one file. When receiving the body fails, the file stays partly written, so write an important file to a temporary file first and then rename it.
+
+```java
+File note = new File("note.txt");
+Object lock = new Object();                      // all code that changes the file takes this lock
+
+app.put("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);            // 412 before the body is read
+        boolean created = !note.exists();
+        try (InputStream in = req.bodyStream(); OutputStream out = new FileOutputStream(note)) {
+            byte[] buf = new byte[8192];
+            for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+                out.write(buf, 0, n);
+            }
+        }
+        res.sendStatus(created ? 201 : 204);
+    }
+});
+
+app.delete("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);
+        if (!note.delete()) {
+            throw new HttpException(404, "no such note");
+        }
+        res.sendStatus(204);
+    }
+});
+```
+
+Kotlin:
+
+```kotlin
+val note = File("note.txt")
+val lock = Any()
+
+app.put("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        val created = !note.exists()
+        req.bodyStream().use { input -> note.outputStream().use { input.copyTo(it) } }
+        res.sendStatus(if (created) 201 else 204)
+    }
+}
+
+app.delete("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        if (!note.delete()) {
+            throw HttpException(404, "no such note")
+        }
+        res.sendStatus(204)
+    }
+}
+```
+
 ## 0.12.0 compatibility notes
 
 0.12.0 makes two behaviour changes around `BodyTooLargeException`.

@@ -117,7 +117,7 @@ app.get("/export", (req, res) -> {
 
 - Large files stream without loading them into memory.
 - A satisfiable single Range receives 206; an out-of-bounds start receives 416. Invalid or multiple ranges are ignored with a full 200. Conditional ETag/Last-Modified requests can return 304. See [ranges](static.md#range-and-conditional-requests).
-- On `GET` and `HEAD`, a failed `If-Match` or `If-Unmodified-Since` sends an `HttpException` with status `412` into the error path without opening the file.
+- When `If-Match` or `If-Unmodified-Since` of a `GET` or `HEAD` request fails, `res.file` and `res.download` answer `412` without opening the file. The error reaches `app.onError` as an `HttpException` with status `412`. For other methods the two methods do not look at these headers, so use [`req.checkPreconditions`](request.md#checking-preconditions-before-a-change) in a request that changes a file.
 - Content that is not a `File` goes out through a `ContentSource`; see [content that is not a file](#sending-content-that-is-not-a-file).
 - Do not construct file paths directly from user input: only staticFiles enforces a mount root.
 - file/download reject a supplied path that is itself a symbolic link, missing, a directory or not a regular file with an HTTP 404 error entering the ordered error path; the unhandled common HTTP result is HTML.

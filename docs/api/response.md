@@ -115,7 +115,7 @@ app.get("/export", (req, res) -> {
 
 - 큰 파일도 메모리에 올리지 않고 스트리밍합니다.
 - `Range` 요청에 `206`으로 답합니다. 범위를 충족할 수 없으면(시작 위치 ≥ 파일 크기) `416`, 잘못된 형식이거나 여러 범위면 `Range`를 무시하고 `200`입니다. `ETag`/`Last-Modified` 조건부 요청에 `304`로 답합니다. [정적 파일](static.md#range와-조건부-요청)
-- `GET`과 `HEAD`에서 `If-Match`나 `If-Unmodified-Since`가 맞지 않으면 파일을 열지 않고 상태 `412`인 `HttpException`을 오류 경로로 전달합니다.
+- `GET`과 `HEAD` 요청의 `If-Match`나 `If-Unmodified-Since`가 맞지 않으면 `res.file`과 `res.download`는 파일을 열지 않고 `412`로 답합니다. 이 오류는 상태 `412`인 `HttpException`으로 `app.onError`에 도착합니다. 다른 메서드에서는 두 메서드가 이 헤더들을 보지 않으므로, 파일을 바꾸는 요청에는 [`req.checkPreconditions`](request.md#바꾸기-전에-조건-확인)를 쓰세요.
 - `File`이 아닌 콘텐츠는 `ContentSource`로 보냅니다. [파일이 아닌 콘텐츠 보내기](#파일이-아닌-콘텐츠-보내기)
 - `file()`에 사용자 입력으로 만든 경로를 넘기지 마세요. 경로 이탈 검사는 `staticFiles`만 합니다.
 - `res.file`/`res.download`는 넘긴 파일 자체가 심볼릭 링크이거나 일반 파일이 아니면(폴더, 없는 파일) 보내지 않고 HTTP `404` 오류를 순서가 있는 오류 경로로 전달합니다. 처리되지 않은 공통 HTTP 결과는 HTML입니다.
