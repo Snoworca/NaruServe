@@ -1,6 +1,5 @@
 package com.snoworca.naruserve.common;
 
-import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.Response;
 import com.snoworca.naruserve.internal.DefaultMimeTypes;
 import com.snoworca.naruserve.internal.DefaultResponse;
@@ -32,15 +31,16 @@ public final class ResponseValues {
     }
 
     /**
-     * Puts the headers of an {@link HttpException} on {@code res}, for an error handler that writes the body itself.
-     * Each replaces the headers of the same name; the other headers of {@code res} stay. The Content-Type of the
-     * exception is left out, and with {@code app.cors} also its {@code Access-Control-*} and {@code Vary} headers. A
-     * {@link Response} that is not Core's and any other exception change nothing.
+     * Prepares the headers of {@code res} for an error handler that writes the body itself. Removes the Content-Type,
+     * Content-Encoding, Content-Language and Content-Range that the failed handler set for its own body. Then adds the
+     * headers of a {@link com.snoworca.naruserve.HttpException}, each in place of those of the same name, except its
+     * Content-Type and, once {@code app.cors} ran for the request, its {@code Access-Control-*} and {@code Vary}
+     * headers. The other headers of {@code res} stay. Does nothing to a {@link Response} that is not Core's.
      */
     // @req IR-AUTH-006
     public static void errorHeaders(Response res, Throwable error) {
-        if (res instanceof DefaultResponse && error instanceof HttpException) {
-            ((DefaultResponse) res).errorHeaders((HttpException) error);
+        if (res instanceof DefaultResponse) {
+            ((DefaultResponse) res).errorHeaders(error);
         }
     }
 

@@ -546,6 +546,14 @@ public final class ReleaseNotesDocsTest {
                 assertTrue(section[0] + " " + language, Pattern.compile("```" + language
                         + "\n[^`]*ResponseValues\\.errorHeaders\\(res, error\\)").matcher(text).find());
             }
+            for (String dropped : new String[] {"Content-Type", "Content-Encoding", "Content-Language", "Content-Range",
+                "Access-Control-*", "Vary"}) {
+                assertTrue(section[0] + " " + dropped, text.contains("`" + dropped + "`"));
+            }
+        }
+        for (String page : new String[] {"auth.md", "en/auth.md"}) {
+            assertTrue(page, Pattern.compile("(?m)`WWW-Authenticate`.*`app\\.cors`.*`Access-Control-\\*`.*`Vary`")
+                    .matcher(DocsStatements.page(page)).find());
         }
     }
 

@@ -18,7 +18,10 @@ class ErrorHeadersKotlinTest {
         val adapter = InMemoryHttpAdapter()
         val t = TestApp.create(adapter)
         t.app().get("/busy") { _, _ -> throw HttpException(503).withHeader("Retry-After", "1") }
-        t.app().get("/broken") { _, _ -> throw IllegalStateException("broken") }
+        t.app().get("/broken") { _, res ->
+            res.type("text/csv").header("Content-Encoding", "gzip")
+            throw IllegalStateException("broken")
+        }
         t.app().onError { error, _, res ->
             ResponseValues.errorHeaders(res, error)
             res.status(503).send("later")
@@ -29,7 +32,10 @@ class ErrorHeadersKotlinTest {
             assertEquals("later", busy.text())
             assertEquals("1", busy.header("Retry-After"))
             assertEquals("text/plain; charset=UTF-8", busy.header("Content-Type"))
-            assertNull(adapter.send(ClientRequest.of("GET", "/broken")).header("Retry-After"))
+            val broken = adapter.send(ClientRequest.of("GET", "/broken"))
+            assertNull(broken.header("Retry-After"))
+            assertNull(broken.header("Content-Encoding"))
+            assertEquals("text/plain; charset=UTF-8", broken.header("Content-Type"))
         } finally {
             t.app().shutdown(2, TimeUnit.SECONDS)
         }

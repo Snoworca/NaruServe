@@ -2650,9 +2650,16 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     /** Answers {@code rejection} with its status, code, message, retry delay and headers. */
     // @req IR-AUTH-006 AC-3
     void respond(Request req, Response res, AuthRejection rejection) {
-        ResponseValues.errorHeaders(res, rejection);
-        respond(req, res, rejection.getStatus(), rejection.getCode(), rejection.getMessage(),
+        respond(req, res, rejection, rejection.getStatus(), rejection.getCode(), rejection.getMessage(),
                 rejection.getRetryAfterSeconds());
+    }
+
+    /** Answers {@code error}, whose handler may have left headers on {@code res}, with its headers and this body. */
+    // @req IR-AUTH-006 AC-1
+    private void respond(Request req, Response res, Throwable error, int status, String code, @Nullable String text,
+            @Nullable Long retryAfterSeconds) {
+        ResponseValues.errorHeaders(res, error);
+        respond(req, res, status, code, text, retryAfterSeconds);
     }
 
     /**
@@ -2700,23 +2707,22 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         }
         if (err instanceof ShownError) {
             int status = ((ShownError) err).status(); // a message auth wrote for the client (FR-TOKEN-004, OPS-AUTH-006)
-            respond(req, res, status, coreCode(status), err.getMessage(), null);
+            respond(req, res, err, status, coreCode(status), err.getMessage(), null);
         } else if (err instanceof HttpException) {
             int status = ((HttpException) err).status();
-            ResponseValues.errorHeaders(res, err);
-            respond(req, res, status, coreCode(status), null, null);
+            respond(req, res, err, status, coreCode(status), null, null);
         } else if (err instanceof BodyTooLargeException) {
             // FR-APP-027: an unwrapped overrun is 413. BodyTooLargeException is an IOException, so this branch must
             // stay before isStoreFailure, which would otherwise answer it 503 as a store failure.
-            respond(req, res, 413, coreCode(413), null, null);
+            respond(req, res, err, 413, coreCode(413), null, null);
         } else if (isStoreFailure(err)) {
             logger.error("auth: a store failed in " + req.methodToken() + " " + req.path() + "; answering 503", err);
-            respond(req, res, 503, AuthUnavailableException.SERVICE_UNAVAILABLE, null, null);
+            respond(req, res, err, 503, AuthUnavailableException.SERVICE_UNAVAILABLE, null, null);
         } else {
             logger.error("auth: " + req.methodToken() + " " + req.baseUrl() + req.path() + " failed; answering 500"
                     + (err.getMessage() != null && err.getMessage().startsWith("UserStore.") ? " (" + err.getMessage()
                     + ")" : ""), err); // OPS-AUTH-029 AC-3
-            respond(req, res, 500, "INTERNAL_ERROR", null, null);
+            respond(req, res, err, 500, "INTERNAL_ERROR", null, null);
         }
     }
 
@@ -2870,8 +2876,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         if (status < 400 || status > 599) {
             status = 500;
         }
-        ResponseValues.errorHeaders(res, err);
-        respond(req, res, status, coreCode(status), err instanceof HttpException && status < 500 ? err.getMessage()
+        respond(req, res, err, status, coreCode(status), err instanceof HttpException && status < 500 ? err.getMessage()
                 : null, null);
         return true;
     }
@@ -2888,8 +2893,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         if (err instanceof AuthRejection) {
             respond(req, res, (AuthRejection) err);
         } else if (err instanceof DuplicateUserException) {
-            ResponseValues.errorHeaders(res, err);
-            respond(req, res, AuthErrorCode.DUPLICATE_USER.getStatus(), AuthErrorCode.DUPLICATE_USER.getCode(),
+            respond(req, res, err, AuthErrorCode.DUPLICATE_USER.getStatus(), AuthErrorCode.DUPLICATE_USER.getCode(),
                     "the username is taken", null);
         } else if (err instanceof AuthUnavailableException) {
             AuthUnavailableException u = (AuthUnavailableException) err;
@@ -2899,17 +2903,17 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
                         + " is unavailable; answering "
                         + "503", u);
             }
-            respond(req, res, 503, u.getCode(), null, u.getRetryAfterSeconds());
+            respond(req, res, err, 503, u.getCode(), null, u.getRetryAfterSeconds());
         } else if (err instanceof AuthArgumentException) {
             AuthArgumentException a = (AuthArgumentException) err;
-            respond(req, res, 400, "BAD_REQUEST", a.isShown() ? a.getMessage() : null, null); // OPS-AUTH-018 AC-1
+            respond(req, res, err, 400, "BAD_REQUEST", a.isShown() ? a.getMessage() : null, null); // OPS-AUTH-018 AC-1
         } else if (err instanceof AuthStateException) {
             if (!coreLogged) {
                 logger.error("auth: " + req.methodToken() + " " + req.path()
                         + " used auth in a wrong state; answering 500",
                         err);
             }
-            respond(req, res, 500, "INTERNAL_ERROR", null, null);
+            respond(req, res, err, 500, "INTERNAL_ERROR", null, null);
         } else {
             return false;
         }

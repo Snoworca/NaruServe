@@ -466,6 +466,36 @@ public class JuniorFinalItemsTest {
         assertEquals(Collections.singletonList("Retry-After"), values(busy, "Access-Control-Expose-Headers"));
     }
 
+    // IR-AUTH-006 AC-1: what a failed handler said about its own body does not describe the JSON error, as in Core's
+    // answer; a Content-Range that the exception itself carries is sent
+    @Test
+    public void IR_AUTH_006_AC1_theBodyHeadersOfTheFailedHandlerAreDropped() {
+        for (AuthResponses custom : new AuthResponses[] {null,
+            (req, res, status, code, text) -> res.json(Collections.singletonMap("err", code))}) {
+            for (Exception failure : new Exception[] {new HttpException(503).withHeader("Retry-After", "7"),
+                new HttpException(416).withHeader("Content-Range", "bytes */9"), new IllegalStateException("broken"),
+                new AuthRejection(422, "too_old"), new DuplicateUserException("bob"),
+                new AuthUnavailableException("the store is down")}) {
+                W8 f = fixture();
+                f.errors = null;
+                f.routes = w -> w.app.get("/report", (req, res) -> {
+                    res.type("text/csv").header("Content-Encoding", "gzip").header("Content-Language", "ko")
+                            .header("Content-Range", "bytes 0-1/2").header("X-App", "kept");
+                    throw failure;
+                });
+                f.start(b -> (custom == null ? b : b.responses(custom)).permit("/report"));
+                ClientResponse r = f.get("/report");
+                String name = failure + " " + r.status();
+                assertJsonBody(r);
+                assertEquals(name, "kept", r.header("X-App"));
+                assertEquals(name, Collections.emptyList(), values(r, "Content-Encoding"));
+                assertEquals(name, Collections.emptyList(), values(r, "Content-Language"));
+                assertEquals(name, r.status() == 416 ? Collections.singletonList("bytes */9") : Collections.emptyList(),
+                        values(r, "Content-Range"));
+            }
+        }
+    }
+
     // IR-AUTH-006 AC-3: the auth exceptions are HttpExceptions too and keep the headers the app gave them, in DEV as in PROD
     @Test
     public void IR_AUTH_006_AC3_authExceptionsKeepTheirHeaders() throws Exception {

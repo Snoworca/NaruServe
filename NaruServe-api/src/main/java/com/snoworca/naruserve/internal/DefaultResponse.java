@@ -1052,19 +1052,32 @@ public final class DefaultResponse implements Response {
     synchronized void prepareFinalErrorHeaders(@Nullable Throwable error) {
         requireNew();
         if(corsApplied)headers.clear();
-        remove("Content-Encoding");remove("Content-Language");remove("Content-Range");
+        removeBodyHeaders();
         applyErrorHeaders(error);
     }
 
+    /** What the failed handler said about its own body does not describe the body of the error answer. */
+    private void removeBodyHeaders() {
+        remove("Content-Encoding");
+        remove("Content-Language");
+        remove("Content-Range");
+    }
+
     /**
-     * The headers of {@code error} for an error answer that a caller outside Core writes on this response, whose other
-     * headers stay. The caller's body has its own Content-Type, and app.cors decides the CORS headers and Vary.
+     * Prepares the headers for an error answer that a caller outside Core writes: the body headers of the failed
+     * handler go, the headers of an {@link HttpException} come, and the others stay. The caller's body has its own
+     * Content-Type, and app.cors, once it ran for the request, decides the CORS headers and Vary.
      */
     // @req IR-AUTH-006
-    public synchronized void errorHeaders(HttpException error) {
+    public synchronized void errorHeaders(Throwable error) {
         requireNew();
+        remove("Content-Type");
+        removeBodyHeaders();
+        if (!(error instanceof HttpException)) {
+            return;
+        }
         List<Map.Entry<String, String>> extra = new ArrayList<>();
-        for (Map.Entry<String, String> header : error.headers()) {
+        for (Map.Entry<String, String> header : ((HttpException) error).headers()) {
             String name = header.getKey();
             boolean ofCors = corsApplied && (isAccessControl(name) || name.equalsIgnoreCase("Vary"));
             if (!ofCors && !name.equalsIgnoreCase("Content-Type")) {
