@@ -8,6 +8,7 @@ import static org.junit.Assert.fail;
 import com.snoworca.naruserve.BodyTooLargeException;
 import com.snoworca.naruserve.ProgressListener;
 import com.snoworca.naruserve.testing.ClosingSource;
+import com.snoworca.naruserve.testing.HelperThreads;
 import com.snoworca.naruserve.testing.RecordingLogger;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,10 +23,14 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+import org.junit.Rule;
 import org.junit.Test;
 
 /** When a progress listener is called, with what, and what happens to its failures. */
 public class TransferProgressTest {
+
+    @Rule
+    public final HelperThreads threads = new HelperThreads();
 
     private final RecordingLogger log = new RecordingLogger();
 
@@ -149,20 +154,14 @@ public class TransferProgressTest {
                 http.listen(transferred, total);
             }).bodyStream();
             for (int i = 0; i < 2; i++) {
-                readers[i] = new Thread(() -> {
-                    try {
-                        drain(in);
-                    } catch (IOException e) {
-                        throw new AssertionError(e);
-                    }
-                }, "reader " + i);
-                readers[i].setDaemon(true);
+                readers[i] = threads.create("reader " + i, () -> drain(in));
             }
             readers[0].start();
             readers[0].join();
             readers[1].join();
             res.send("ok");
         });
+        assertEquals(Collections.<Throwable>emptyList(), http.log.errors);
         assertEquals("listeners at once", 1, most.get());
         assertEquals("1000/1000", last());
         assertEquals(1, Collections.frequency(http.calls, last()));

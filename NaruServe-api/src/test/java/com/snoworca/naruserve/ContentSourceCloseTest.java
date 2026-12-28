@@ -12,6 +12,7 @@ import com.snoworca.naruserve.internal.DefaultResponse;
 import com.snoworca.naruserve.internal.DefaultRestApp;
 import com.snoworca.naruserve.internal.ResponseState;
 import com.snoworca.naruserve.testing.ClosingSource;
+import com.snoworca.naruserve.testing.HelperThreads;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
@@ -30,6 +31,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
+import org.junit.Rule;
 import org.junit.Test;
 
 /** Who closes a ContentSource and its stream, and when: once each, the stream first, on every way out of a response. */
@@ -43,6 +45,9 @@ public class ContentSourceCloseTest {
     private static final List<String> CLOSED = Collections.singletonList("source.close");
     private static final String[] FILE_HEADERS = {"ETag", "Last-Modified", "Accept-Ranges", "Content-Range",
         "Content-Disposition"};
+
+    @Rule
+    public final HelperThreads threads = new HelperThreads();
 
     private final RecordingLogger log = new RecordingLogger();
     private final AtomicReference<Response> response = new AtomicReference<>();
@@ -80,14 +85,8 @@ public class ContentSourceCloseTest {
         return ((DefaultResponse) response.get()).state();
     }
 
-    private static void onThread(Runnable task) {
-        Thread t = new Thread(task, "content-source-close");
-        t.start();
-        try {
-            t.join(10000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+    private void onThread(HelperThreads.Task task) {
+        threads.run("content-source-close", task);
     }
 
     @Test
@@ -295,6 +294,14 @@ public class ContentSourceCloseTest {
                     source.closeFailure = failure;
             }
         }
+
+        /**
+         * Whether a call after the handler returned throws {@code failure}: a failing open always does, a failing
+         * commit, read or write only with an Error, and what fails once the body is out is never thrown.
+         */
+        boolean reachesTheCaller(Throwable failure) {
+            return this == OPEN || failure instanceof Error && (this == COMMIT || this == READ || this == WRITE);
+        }
     }
 
     // REL-STATIC-001 AC-2, REL-STATIC-001 AC-3, REL-STATIC-001 AC-8: every step, for a call in the handler and for a call
@@ -310,13 +317,15 @@ public class ContentSourceCloseTest {
                     step.in(source, ex, failure);
                     if (late) {
                         handle(ex, res -> { });
+                        AtomicReference<Throwable> thrown = new AtomicReference<>();
                         onThread(() -> {
                             try {
                                 response.get().file(source, TYPE);
-                            } catch (IllegalStateException | AssertionError expected) {
-                                assertSame(name, failure, expected);
+                            } catch (IllegalStateException | AssertionError e) {
+                                thrown.set(e);
                             }
                         });
+                        assertSame(name, step.reachesTheCaller(failure) ? failure : null, thrown.get());
                     } else {
                         handle(ex, file(source));
                     }

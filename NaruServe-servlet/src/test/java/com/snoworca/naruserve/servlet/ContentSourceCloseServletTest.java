@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.testing.ClosingSource;
+import com.snoworca.naruserve.testing.HelperThreads;
 import java.io.IOException;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +14,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.junit.Rule;
 import org.junit.Test;
 
 /** The closes of a ContentSource on the Servlet adapter: inside the handler, late, timed out, stopped and cut. */
@@ -22,23 +24,24 @@ public class ContentSourceCloseServletTest {
             Arrays.asList("open(0)", "read", "stream.close", "source.close");
     private static final List<String> OPENED_AND_CLOSED = Arrays.asList("open(0)", "stream.close", "source.close");
 
+    @Rule
+    public final HelperThreads threads = new HelperThreads();
+
     /** Serves {@code source} at {@code /now} inside the handler and at {@code /late} after it returned. */
-    private static void routes(RestApp app, ClosingSource source, CountDownLatch aborted) {
+    private void routes(RestApp app, ClosingSource source, CountDownLatch aborted) {
         app.get("/now", (req, res) -> {
             res.onAbort(aborted::countDown);
             res.file(source, "text/plain");
         });
         app.get("/late", (req, res, next) -> {
             res.onAbort(aborted::countDown);
-            Thread t = new Thread(() -> {
+            threads.create("late-answer", () -> {
                 try {
                     res.file(source, "text/plain");
                 } catch (IllegalStateException overtaken) {
                     // the container ended the response while the source was opened
                 }
-            }, "late-answer");
-            t.setDaemon(true);
-            t.start();
+            }).start();
         });
     }
 
@@ -46,7 +49,7 @@ public class ContentSourceCloseServletTest {
         try {
             assertTrue("not aborted", latch.await(10, TimeUnit.SECONDS));
         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            throw new AssertionError("interrupted", e);
         }
     }
 
@@ -133,10 +136,10 @@ public class ContentSourceCloseServletTest {
                     }
                     RestApp app = SharedApp.onJetty(web, "/*", a -> routes(a, source, aborted));
                     if (stop) {
-                        new Thread(() -> {
+                        threads.create("stopping", () -> {
                             await(busy);
                             app.shutdown(100, TimeUnit.MILLISECONDS);
-                        }, "stopping").start();
+                        }).start();
                     }
                     get(web.port(), "/late", false);
                     source.eventsOnceClosed();

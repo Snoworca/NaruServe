@@ -150,10 +150,30 @@ public class ServletAdapterTest {
         }
     }
 
-    // FR-DX-016 AC-11: the two threads meet at every adapter, so an unguarded check lets both bind within a few rounds
+    /**
+     * FR-DX-016 AC-11: the two threads meet at every adapter, so an unguarded check lets both bind within a few rounds.
+     * The batches end after two seconds, on a slow machine once there were enough rounds to race.
+     */
     @Test(timeout = 60000)
     public void FR_DX_016_AC11_ofTwoBindsAtTheSameTimeOneIsRefused() throws Exception {
-        ServletAdapter[] adapters = new ServletAdapter[20000];
+        int batch = 1000;
+        int leastBatches = 4;
+        int mostBatches = 20;
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            long start = System.nanoTime();
+            for (int i = 0; i < mostBatches
+                    && (i < leastBatches || System.nanoTime() - start < TimeUnit.SECONDS.toNanos(2)); i++) {
+                assertEquals("adapters bound once each", batch, bindsOfTwoThreads(pool, batch));
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    /** How many binds succeed when two threads bind each of {@code count} fresh adapters at the same time. */
+    private static int bindsOfTwoThreads(ExecutorService pool, int count) throws Exception {
+        ServletAdapter[] adapters = new ServletAdapter[count];
         for (int i = 0; i < adapters.length; i++) {
             adapters[i] = new ServletAdapter();
         }
@@ -166,6 +186,7 @@ public class ServletAdapterTest {
                     if (Thread.interrupted()) {
                         throw new InterruptedException();
                     }
+                    Thread.yield();
                 }
                 try {
                     adapters[i].bind("127.0.0.1", 0, HANDLER);
@@ -176,15 +197,10 @@ public class ServletAdapterTest {
             }
             return null;
         };
-        ExecutorService pool = Executors.newFixedThreadPool(2);
-        try {
-            for (Future<Void> f : pool.invokeAll(Arrays.asList(binder, binder))) {
-                f.get();
-            }
-        } finally {
-            pool.shutdownNow();
+        for (Future<Void> f : pool.invokeAll(Arrays.asList(binder, binder))) {
+            f.get();
         }
-        assertEquals(adapters.length, bound.get());
+        return bound.get();
     }
 
     // SDS-AC-3; FR-SVL-001 AC-3

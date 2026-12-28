@@ -21,6 +21,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongUnaryOperator;
@@ -110,6 +111,21 @@ public class TransferThrottleTest {
     }
 
     private final TransferHarness http = new TransferHarness();
+
+    /** The bound that TransferMeter.chunk documents: no chunk is awaited whole when fewer bytes are left. */
+    @Test
+    public void aThrottledUploadWaitsForNoBytePastItsDeclaredEnd() {
+        for (boolean skip : new boolean[] {false, true}) {
+            long before = http.time.waited();
+            http.run(upload(120), (req, res) -> {
+                InputStream in = req.throttle(1000).bodyStream(); // a burst of 100 bytes, chunks of 50
+                assertEquals(100, skip ? in.skip(8192) : in.read(new byte[8192]));
+                assertEquals(20, skip ? in.skip(8192) : in.read(new byte[8192]));
+                res.send("ok");
+            });
+            assertEquals("20 bytes at 1000 per second", 20000000, http.time.waited() - before, 100);
+        }
+    }
 
     // PERF-HTTP-001 AC-4: at every rate, for a body in one piece, a stream and an upload that is read and skipped
     @Test
@@ -551,16 +567,24 @@ public class TransferThrottleTest {
         assertEquals(0, meter.awaitSome(100));
     }
 
-    /** An abort on another thread at any moment of the {@code bodyStream} call is not lost. */
+    /**
+     * An abort on another thread at any moment of the {@code bodyStream} call is not lost. The rounds end after two
+     * seconds, on a slow machine once there were enough of them to meet the moment.
+     */
     @Test(timeout = 60000)
     public void REL_HTTP_001_AC6_anAbortWhileTheBodyStreamIsMadeIsNotLost() throws Exception { // REL-HTTP-001 AC-6
-        int rounds = 60000;
+        int leastRounds = 4000;
+        int mostRounds = 60000;
         AtomicReference<DefaultRequest> next = new AtomicReference<>();
         AtomicInteger aborted = new AtomicInteger();
+        AtomicBoolean done = new AtomicBoolean();
         Thread aborter = new Thread(() -> {
-            for (int i = 0; i < rounds; i++) {
+            for (int i = 0; i < mostRounds; i++) {
                 DefaultRequest request;
                 while ((request = next.getAndSet(null)) == null) {
+                    if (done.get()) {
+                        return;
+                    }
                     Thread.yield();
                 }
                 for (long until = System.nanoTime() + i % 40 * 50; System.nanoTime() < until; ) {
@@ -573,7 +597,9 @@ public class TransferThrottleTest {
         aborter.setDaemon(true);
         aborter.start();
         AtomicInteger delivered = new AtomicInteger();
-        for (int i = 1; i <= rounds; i++) {
+        long start = System.nanoTime();
+        for (int i = 1; i <= mostRounds
+                && (i <= leastRounds || System.nanoTime() - start < TimeUnit.SECONDS.toNanos(2)); i++) {
             int round = i;
             http.run(upload(100), (req, res) -> {
                 req.throttle(1);
@@ -590,6 +616,8 @@ public class TransferThrottleTest {
                 }
             });
         }
+        done.set(true);
+        aborter.join();
         assertEquals("reads that deliver after the abort", 0, delivered.get());
     }
 

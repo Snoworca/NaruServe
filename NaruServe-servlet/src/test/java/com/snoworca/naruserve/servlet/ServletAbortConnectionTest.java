@@ -346,6 +346,28 @@ public class ServletAbortConnectionTest {
         }
     }
 
+    // IR-HTTP-009 AC-8: without async processing the container answers, so the adapter reports no answer of its own
+    @Test(timeout = 30000)
+    public void IR_HTTP_009_AC8_anAbortInTheHandlerReportsNoAnswerOfTheAdapter() throws Exception {
+        for (boolean asyncSupported : new boolean[] {true, false}) {
+            ContainerRule web = new ContainerRule();
+            AtomicReference<String> reported = new AtomicReference<>();
+            try {
+                ServletAdapter adapter = new ServletAdapter();
+                adapter.bind("127.0.0.1", 0, ex -> {
+                    ex.abort();
+                    reported.set(ex.responseStatus() + " " + ex.responseBytesWritten());
+                });
+                web.servlet(new NaruServeServlet(adapter, ""), "/*", "/", h -> h.setAsyncSupported(asyncSupported));
+                String text = get(web.port(), "/aborted");
+                assertTrue(text, text.startsWith("HTTP/1.1 500"));
+                assertEquals("unknown status and bytes, asyncSupported=" + asyncSupported, "0 -1", reported.get());
+            } finally {
+                web.after();
+            }
+        }
+    }
+
     // IR-HTTP-009 AC-8: an abort while the container starts async processing
     @Test(timeout = 30000)
     public void IR_HTTP_009_AC8_anAbortDuringTheAsyncStartLogsThe500() throws Exception {

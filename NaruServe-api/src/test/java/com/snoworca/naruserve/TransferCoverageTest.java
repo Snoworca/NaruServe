@@ -12,6 +12,7 @@ import com.snoworca.naruserve.internal.DefaultRestApp;
 import com.snoworca.naruserve.internal.FakeTransferTime;
 import com.snoworca.naruserve.internal.ResponseState;
 import com.snoworca.naruserve.testing.ClosingSource;
+import com.snoworca.naruserve.testing.HelperThreads;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
@@ -53,6 +54,9 @@ public class TransferCoverageTest {
 
     @Rule
     public final TemporaryFolder dir = new TemporaryFolder();
+
+    @Rule
+    public final HelperThreads threads = new HelperThreads();
 
     private final RecordingLogger log = new RecordingLogger();
     private final InMemoryHttpAdapter adapter = new InMemoryHttpAdapter();
@@ -454,7 +458,7 @@ public class TransferCoverageTest {
         if (late) {
             handle(ex, (req, res) -> { });
         }
-        Runnable task = () -> {
+        threads.run("transfer-coverage", () -> {
             try {
                 if (late) {
                     sending.on(response.get());
@@ -464,14 +468,7 @@ public class TransferCoverageTest {
             } catch (AssertionError expected) {
                 // an Error of the source passes the core
             }
-        };
-        Thread thread = new Thread(task, "transfer-coverage");
-        thread.start();
-        try {
-            thread.join(10000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+        });
     }
 
     private RecordingExchange send(ClosingSource source, boolean late) {
