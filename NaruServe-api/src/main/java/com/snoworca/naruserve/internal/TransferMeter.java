@@ -7,6 +7,8 @@ import org.jspecify.annotations.Nullable;
  * {@link #chunk}, {@link #await}, the transfer itself, {@link #passed}; then {@link #finish} at the normal end.
  */
 // @req FR-HTTP-040
+// @req FR-HTTP-041
+// @req REL-HTTP-001
 final class TransferMeter {
 
     private final long total;
@@ -14,6 +16,7 @@ final class TransferMeter {
     private final @Nullable TransferProgress progress;
     private long transferred;
     private boolean finished;
+    private volatile boolean aborted;
 
     /** {@code total} is the body length, or -1 when unknown. */
     TransferMeter(long total, @Nullable TransferThrottle throttle, @Nullable TransferProgress progress) {
@@ -31,11 +34,16 @@ final class TransferMeter {
         return total < 0 ? allowed : Math.max(1, Math.min(allowed, total - transferred));
     }
 
-    /** Returns once {@code bytes}, at most a {@link #chunk}, may pass. */
-    void await(long bytes) {
-        if (throttle != null && !finished) {
-            throttle.await(bytes);
+    /**
+     * Returns once {@code bytes}, at most a {@link #chunk}, may pass: true, or false when they may not, because the
+     * throttled transfer was aborted.
+     */
+    boolean await(long bytes) {
+        if (throttle == null || finished) {
+            return true;
         }
+        throttle.await(bytes);
+        return !aborted;
     }
 
     /** {@code bytes} went through; the last ones of a known length are left to the call of {@link #finish}. */
@@ -44,7 +52,7 @@ final class TransferMeter {
         if (throttle != null) {
             throttle.spend(bytes);
         }
-        if (progress != null && !complete()) {
+        if (progress != null && !aborted && !complete()) {
             progress.advanced(transferred);
         }
     }
@@ -65,9 +73,20 @@ final class TransferMeter {
     void finish() {
         if (!finished) {
             finished = true;
-            if (progress != null) {
+            if (progress != null && !aborted) {
                 progress.call(transferred);
             }
+        }
+    }
+
+    /**
+     * The transfer broke off before its end, seen on any thread: a running wait ends at once and no call of the
+     * listener starts from here on.
+     */
+    void abort() {
+        aborted = true;
+        if (throttle != null) {
+            throttle.release();
         }
     }
 }

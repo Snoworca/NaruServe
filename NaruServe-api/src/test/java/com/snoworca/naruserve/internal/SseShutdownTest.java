@@ -356,7 +356,8 @@ public class SseShutdownTest {
         app.freeze();
         List<Runnable> before = participants(app, ShutdownParticipants.Phase.BEFORE_WAIT);
         List<Runnable> force = participants(app, ShutdownParticipants.Phase.FORCE_CLOSE);
-        assertEquals("SSE and WebSocket closeAll", beforeWait + 2, before.size());
+        assertEquals("SSE closeAll, the throttle waits (REL-HTTP-001), WebSocket closeAll", beforeWait + 3,
+                before.size());
         assertEquals("SSE and WebSocket terminate", forceClose + 2, force.size());
         SseRegistry sse = app.sseRegistry();
         assertNotNull(sse);
@@ -367,6 +368,9 @@ public class SseShutdownTest {
         assertEquals(SseRegistry.State.CLOSED, sse.state());
         assertEquals("shutdown", left.cause());
         assertEquals("the WebSocket closeAll ran first", WebSocketRegistry.State.OPEN,
+                app.webSocketRegistry().state());
+        before.get(beforeWait + 1).run();
+        assertEquals("the throttle waits end before the WebSocket closeAll, which waits", WebSocketRegistry.State.OPEN,
                 app.webSocketRegistry().state());
         DefaultSseClient c = new DefaultSseClient(new DefaultResponse(new RecordingExchange("GET", "/e"), false),
                 sse, Thread.currentThread(), "x");

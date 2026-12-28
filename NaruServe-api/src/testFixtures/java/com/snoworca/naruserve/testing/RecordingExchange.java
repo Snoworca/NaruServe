@@ -36,6 +36,8 @@ public final class RecordingExchange implements HttpExchange {
     public final AtomicInteger finishes = new AtomicInteger();
     public final AtomicInteger aborts = new AtomicInteger();
     public final AtomicInteger sendFiles = new AtomicInteger();
+    /** The flush calls on the body stream. */
+    public final AtomicInteger flushes = new AtomicInteger();
     public volatile int status;
     /** The length passed to commit; -2 before any commit. */
     public volatile long contentLength = -2;
@@ -149,6 +151,11 @@ public final class RecordingExchange implements HttpExchange {
                 if (keepBody) {
                     body.write(b, off, len);
                 }
+            }
+
+            @Override
+            public void flush() {
+                flushes.incrementAndGet();
             }
         };
     }

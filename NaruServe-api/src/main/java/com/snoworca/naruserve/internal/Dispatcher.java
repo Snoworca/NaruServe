@@ -67,6 +67,8 @@ public final class Dispatcher implements ExchangeHandler {
     private final StaticHandler statics;
     private final WebSocketUpgrade upgrades;
     private final SseRegistry sse;
+    /** What the shutdown ends through {@link #endThrottleWaits}. */
+    private final ThrottleWaits throttleWaits = new ThrottleWaits();
     private @Nullable HttpRouter http;
     private @Nullable AppLifecycle lifecycle;
 
@@ -221,6 +223,12 @@ public final class Dispatcher implements ExchangeHandler {
         this.rawBodyLimit = bytes;
     }
 
+    /** Ends every throttle wait of the app's transfers and allows no other; the shutdown calls it. */
+    // @req REL-HTTP-001
+    void endThrottleWaits() {
+        throttleWaits.end();
+    }
+
     // @req FR-HTTP-027; FR-APP-021; FR-APP-022; FR-APP-023
     private void handleHttp(HttpExchange ex) {
         String rid=RequestIds.next();long start=System.nanoTime();
@@ -234,6 +242,7 @@ public final class Dispatcher implements ExchangeHandler {
         DefaultResponse res=new DefaultResponse(ex,method==Method.HEAD,codec);
         res.mimeTypes(statics.mimeTypes());res.resolverTap(statics.resolverTap());res.request(req);
         res.applyDefaultCache(statics.defaultCache());res.sseRegistry(sse);
+        req.throttleWaits(throttleWaits);res.throttleWaits(throttleWaits);
         Runnable terminal=()->{
             if(res.state()!=ResponseState.NEW)return;
             try {
@@ -291,6 +300,8 @@ public final class Dispatcher implements ExchangeHandler {
         res.request(req);
         res.applyDefaultCache(statics.defaultCache());
         res.sseRegistry(sse);
+        req.throttleWaits(throttleWaits);
+        res.throttleWaits(throttleWaits);
         res.listenerLogger(errors.logger); // FR-HTTP-035 AC-4: no HttpExecution hands it over on this path
         req.listenerLogger(errors.logger);
         // FR-HTTP-035 AC-7: as HttpExecution.cancel, an adapter-reported disconnect aborts the response (a no-op

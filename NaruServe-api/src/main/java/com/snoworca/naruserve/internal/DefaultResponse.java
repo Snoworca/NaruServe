@@ -97,6 +97,9 @@ public final class DefaultResponse implements Response {
     /** What throttle and onProgress set; null without a setting. */
     private @Nullable TransferSettings transfer;
     private TransferTime transferTime = TransferTime.SYSTEM;
+    private @Nullable ThrottleWaits throttleWaits;
+    /** Of the running copy; null without one and without a setting. */
+    private @Nullable TransferMeter meter;
 
     /** Status 200, no headers, state NEW; {@code headRequest} makes every body bodyless. */
     // @req FR-HTTP-013
@@ -136,6 +139,12 @@ public final class DefaultResponse implements Response {
 
     private synchronized SafeLogger listenerLogger() {
         return SafeLogger.orConsole(listenerLogger);
+    }
+
+    /** The app's waits, which its shutdown ends. */
+    // @req REL-HTTP-001
+    synchronized void throttleWaits(ThrottleWaits waits) {
+        this.throttleWaits = waits;
     }
 
     /** The test hook for the clock and the waits of a body with settings. */
@@ -840,7 +849,7 @@ public final class DefaultResponse implements Response {
         InputStream in;
         OutputStream out;
         long left;
-        TransferMeter meter;
+        TransferMeter pace;
         synchronized (this) {
             if (state != ResponseState.STREAMING || pendingIn == null || pendingOut == null) {
                 return;
@@ -850,21 +859,22 @@ public final class DefaultResponse implements Response {
             left = pendingLimit;
             pendingOut = null; // claims the copy: a second runTransfer finds nothing to run
             copying = true;
-            meter = transfer == null ? null : transfer.meter(left, transferTime, listenerLogger());
+            pace = transfer == null ? null : transfer.meter(left, transferTime, listenerLogger(), throttleWaits);
+            meter = pace;
         }
         try {
             byte[] buf = new byte[CHUNK];
             while (left != 0) {
                 int wanted = left < 0 ? buf.length : (int) Math.min(buf.length, left);
-                int n = in.read(buf, 0, meter == null ? wanted : (int) meter.chunk(wanted));
+                int n = in.read(buf, 0, pace == null ? wanted : (int) pace.chunk(wanted));
                 if (n == -1) {
                     if (left > 0) {
                         throw new IOException("the source ended " + left + " bytes before the committed length");
                     }
                     break;
                 }
-                if (meter != null) {
-                    meter.await(n);
+                if (pace != null) {
+                    pace.await(n);
                 }
                 if (state() != ResponseState.STREAMING) {
                     return; // aborted meanwhile
@@ -874,8 +884,8 @@ public final class DefaultResponse implements Response {
                 if (left > 0) {
                     left -= n;
                 }
-                if (meter != null) {
-                    meter.passed(n);
+                if (pace != null) {
+                    pace.passed(n);
                 }
             }
             ex.finish();
@@ -886,8 +896,8 @@ public final class DefaultResponse implements Response {
                     state = ResponseState.COMPLETED;
                 }
             }
-            if (completed && meter != null) {
-                meter.finish();
+            if (completed && pace != null) {
+                pace.finish();
             }
         } catch (IOException | RuntimeException e) {
             abort(e);
@@ -898,6 +908,7 @@ public final class DefaultResponse implements Response {
             closeInput();
             synchronized (this) {
                 copying = false;
+                meter = null;
             }
             fireDone();
         }
@@ -949,7 +960,8 @@ public final class DefaultResponse implements Response {
     /**
      * No-op once COMPLETED or ABORTED; otherwise ABORTED, the exchange aborted and a pending stream closed. Safe from
      * any thread: a running copy keeps the input and closes it itself once its read returns, so the input is never
-     * closed under a read. An SSE stream ends with cause error, and runs its listeners here when no drain started.
+     * closed under a read, and its throttle wait ends at once. An SSE stream ends with cause error, and runs its
+     * listeners here when no drain started.
      * The onAbort listeners run once here, on the aborting thread, after the exchange abort and, unless a running
      * copy closes the input itself, the input close, also when that cleanup throws.
      */
@@ -963,17 +975,23 @@ public final class DefaultResponse implements Response {
 
     /**
      * The exchange's onAbort hook: {@link #abort} with no error, a no-op once {@link #openSession} handed the
-     * connection to the session, decided under the same lock.
+     * connection to the session, decided under the same lock. A handler that reads its upload after it answered
+     * waits no more either.
      */
     // @req FR-HTTP-035
     // @req FR-APP-019
+    // @req REL-HTTP-001
     void abortByExchange() {
+        if (request != null) {
+            request.abortTransfer();
+        }
         abort(null, true);
     }
 
     private void abort(@Nullable Throwable error, boolean byExchange) {
         boolean copyRunning;
         DefaultSseClient sse;
+        TransferMeter running;
         synchronized (this) {
             if (state == ResponseState.COMPLETED || state == ResponseState.ABORTED || (byExchange && sessionOpen)) {
                 return;
@@ -981,6 +999,13 @@ public final class DefaultResponse implements Response {
             state = ResponseState.ABORTED;
             copyRunning = copying;
             sse = sseClient;
+            running = meter;
+        }
+        if (running != null) {
+            running.abort();
+        }
+        if (request != null) {
+            request.abortTransfer();
         }
         try {
             if (sse != null) {

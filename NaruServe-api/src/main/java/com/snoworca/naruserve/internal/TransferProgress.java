@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit;
  * 200 ms. What the listener throws is logged once and never reaches the transfer.
  */
 // @req FR-HTTP-040
+// @req FR-HTTP-041
 final class TransferProgress {
 
     private static final long INTERVAL_NANOS = TimeUnit.MILLISECONDS.toNanos(200);
