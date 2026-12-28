@@ -1,0 +1,52 @@
+{
+ "run_id": "2026-12-27.NaruServe.large-file-server",
+ "wave": "wave-15",
+ "wave_number": 15,
+ "stage": 7,
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-15",
+ "lane_index": 1,
+ "worktree": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-15",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-15",
+ "base_sha": "4a27d73eb30256397bae9047ed730f595bb3d943",
+ "lane_plan": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/stage-7/lanes.lock.json",
+ "write_set": [
+  "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LargeFileFeaturesServletTest.java",
+  "THIRD-PARTY-LICENSES.md",
+  "docs/api/en/servlet.md",
+  "docs/api/servlet.md",
+  "docs/release/0.13.0-release-notes.ko.md",
+  "docs/release/0.13.0-release-notes.md",
+  "src/test/java/com/snoworca/naruserve/docs/ReleaseNotesDocsTest.java",
+  "src/test/java/com/snoworca/naruserve/docs/ReleaseReadinessTest.java"
+ ],
+ "requirements": [
+  "OPS-REL-018",
+  "OPS-REL-019"
+ ],
+ "node_title": "Migration notes, servlet adapter and release readiness",
+ "done_when": [
+  {
+   "id": "DW-1",
+   "text": "Every live acceptance criterion of OPS-REL-018, OPS-REL-019 is cited by a test that was red before its implementation commit and is green now."
+  },
+  {
+   "id": "DW-2",
+   "text": "./gradlew -PtinyHttpdFromMaven=true build passes with no failing test beyond the P.4 baseline (none)."
+  }
+ ],
+ "verification_cmd": "./gradlew -PtinyHttpdFromMaven=true build",
+ "regression_baseline": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json",
+ "queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-15/.kiwi/deferred-srs-mutations.jsonl",
+ "manifest": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-15/.kiwi/lane-manifest.json",
+ "trailers": {
+  "Orch-Run": "2026-12-27.NaruServe.large-file-server",
+  "Orch-Wave": "15",
+  "Orch-Stage": "7",
+  "Orch-Lane": "lane-2026-12-27.NaruServe.large-file-server-wave-15"
+ },
+ "kiwi_pm_args": "--req-filter OPS-REL-018,OPS-REL-019 --run-id 2026-12-27.NaruServe.large-file-server-wave-15 --session-suffix w15s7l1 --no-final --no-pipeline-emit --commit-lane-work --defer-srs-mutation /Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-15/.kiwi/deferred-srs-mutations.jsonl --regression-baseline /Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/regression-baseline.json --loops 20",
+ "review_args": "--base 4a27d73eb30256397bae9047ed730f595bb3d943 --head HEAD --req-filter OPS-REL-018,OPS-REL-019 --no-pipeline-emit --keep-clean-code --loops 20",
+ "prd": "/Users/beom/work/git/NaruServe/docs/prd/2026-12-27.large-file-server.prd.md",
+ "design": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/design/00.design.md",
+ "brief": "/Users/beom/work/git/NaruServe/docs/research/large-file-server/waves/00.worker-brief.md"
+}

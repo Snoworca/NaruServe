@@ -1,0 +1,123 @@
+{
+  "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-15",
+  "wave": "wave-15",
+  "status": "complete",
+  "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-15",
+  "base_sha": "4a27d73eb30256397bae9047ed730f595bb3d943",
+  "head_sha": "79a04007da771ca85d44f2dd9c979b71f5443dc4",
+  "commits": [
+    {
+      "sha": "b089825f61db0dee56a537589cfa5db2abe9eb10",
+      "subject": "test(docs): the 0.13.0 release notes, the servlet guide and the large-file features on Jetty",
+      "req": "OPS-REL-018",
+      "kind": "test"
+    },
+    {
+      "sha": "2703c1cbd47439a0e57f0973723d163cdcadd46d",
+      "subject": "docs(release): describe 0.13.0 and what changes for an app of 0.12.0",
+      "req": "OPS-REL-018",
+      "kind": "implementation"
+    },
+    {
+      "sha": "e3300168feb2078a961520ffdacb645fcaf8a29c",
+      "subject": "docs(release): correct a Korean particle in the 0.13.0 notes",
+      "req": "OPS-REL-018",
+      "kind": "review"
+    },
+    {
+      "sha": "96cb8133660ea9e93a327dcd23c4375d6e91110f",
+      "subject": "test(docs): compatibility and Kotlin use of the API added since 0.12.0, and the evidence of 0.13.0",
+      "req": "OPS-REL-019",
+      "kind": "test"
+    },
+    {
+      "sha": "79a04007da771ca85d44f2dd9c979b71f5443dc4",
+      "subject": "test(start): a Kotlin adapter refuses a second app with AdapterInUseException",
+      "req": "OPS-REL-019",
+      "kind": "implementation"
+    }
+  ],
+  "requirements": {
+    "landed": [
+      "OPS-REL-018",
+      "OPS-REL-019"
+    ],
+    "failed": null,
+    "held": []
+  },
+  "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-15/.kiwi/deferred-srs-mutations.jsonl",
+  "reports": [],
+  "red_evidence": [
+    {
+      "req": "OPS-REL-018",
+      "test": "ReleaseNotesDocsTest OPS_REL_018_AC1..AC7 and AC9",
+      "red_output": "17 tests completed, 8 failed: the notes and the servlet guide lacked the sections"
+    },
+    {
+      "req": "OPS-REL-019",
+      "test": "ReleaseReadinessTest#OPS_REL_019_AC10_aKotlinTestOfItsModuleUsesEveryAddedApi",
+      "red_output": "no Kotlin test uses expected:<[]> but was:<[NaruServe-api: AdapterInUseException, NaruServe-api: AdapterInUseException(String)]>"
+    }
+  ],
+  "green_from_start": "The six tests of LargeFileFeaturesServletTest and the other seven of ReleaseReadinessTest check finished code, so they were never red before a mutation.",
+  "mutations": "In a scratch copy, in batches: throttle wait, both 412 answers, the 1 TiB maximum, progress total, 206 status, the default isSecure and Response.throttle, a licence row, a removed evidence row, and one changed line in each pinned section of both languages. Every named test they aim at failed. Batched, so kills were not proven one by one. Not mutated: OPS_REL_019_AC6 (the attempt did not compile), OPS_REL_019_AC9_everyAddedMethodIsADefaultMethod, the row check of AC-12 on the real SRS (it has no rows yet; a second test checks it on made-up rows).",
+  "review_outcome": {
+    "status": "TASK_DONE",
+    "kept_findings": 0,
+    "how": "Inline by the worker. kiwi-pm, kiwi-coder and kiwi-review-fix-loop were not run because subagents were forbidden, so there was no independent review."
+  },
+  "deferred_to_host": "OPS-REL-019 AC-1 to AC-8 and AC-12: no evidence is queued for them. The host runs them on the merged commit. ReleaseReadinessTest#OPS_REL_019_AC12_theEvidenceOfTheRuns reads the rows: a row that covers AC-1..AC-8 and holds a 40-hex commit also needs \"./gradlew \", a date yyyy-mm-dd, \"exit ... 0\" and, for AC-1, AC-3 and AC-4, \"<n> tests\"; all rows name one commit; at status verified AC-1..AC-8 are all covered by such rows.",
+  "intentionally_empty": null,
+  "design_refuted": [],
+  "srs_deltas": [
+    {
+      "req": "OPS-REL-018",
+      "criterion": "AC-3",
+      "delta": "The list of other additions omits the public class AdapterInUseException (FR-DX-016 AC-11). The notes name it.",
+      "evidence": "NaruServe-api/src/main/java/com/snoworca/naruserve/AdapterInUseException.java"
+    }
+  ],
+  "deviations": [
+    "Dispatch text: res.download on a started response with a missing file already threw IllegalStateException in the published 0.12.0 (run against its jars). Only res.file changed, and the notes say so.",
+    "The Korean statements file was corrected in the implementation commit, because the test commit linked to a heading that does not exist.",
+    "The review commit of OPS-REL-018 fixes one Korean particle in the notes and the statements file.",
+    "The commit of kind implementation for OPS-REL-019 is a Kotlin test, because the gap was a missing test and no product code changed.",
+    "The shell moved the full build to the background after 180 s. It was waited for and ended with exit code 0.",
+    "The 0.12.0 jars and POMs were downloaded from Maven Central to make the API baseline and to compare behaviour."
+  ],
+  "checks": {
+    "java8": "LargeFileFeaturesServletTest, StartKotlinTest, ReleaseNotesDocsTest, ReleaseReadinessTest on Java 8: 36 tests, 0 failures",
+    "releaseLicenses": "./gradlew -PtinyHttpdFromMaven=true -Prelease releaseLicenses: exit 0, THIRD-PARTY-LICENSES.md unchanged",
+    "android": "NaruServe-android was part of the full build"
+  },
+  "out_of_lease_paths": [
+    {
+      "path": "NaruServe-api/src/test/kotlin/com/snoworca/naruserve/StartKotlinTest.kt",
+      "reason": "the missing Kotlin use of AdapterInUseException (OPS-REL-019 AC-10)"
+    },
+    {
+      "path": "src/test/java/com/snoworca/naruserve/docs/PublicApi.java",
+      "reason": "reads the public API from class files for both test classes"
+    },
+    {
+      "path": "src/test/resources/docs-statements/release-0.13.0.txt",
+      "reason": "the statements file of this wave"
+    },
+    {
+      "path": "src/test/resources/release-readiness/public-api-0.12.0.txt",
+      "reason": "the public API of the published 0.12.0 jars"
+    }
+  ],
+  "test_sufficiency": {
+    "gaps": 0,
+    "detail": "Every criterion of OPS-REL-018 and AC-9 to AC-11 of OPS-REL-019 has a test. AC-1 to AC-8 and AC-12 need the runs of the host."
+  },
+  "regression": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true build --max-workers=2",
+    "tests": 5394,
+    "failures": 0,
+    "skipped": 0,
+    "exit_code": 0
+  },
+  "bootstrap": "not-applicable"
+}
