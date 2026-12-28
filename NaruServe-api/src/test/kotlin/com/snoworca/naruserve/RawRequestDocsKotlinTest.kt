@@ -129,7 +129,7 @@ class RawRequestDocsKotlinTest {
             "`body(...)`가 본문을 읽은 뒤에 부른 `bodyStream`도 `BodyAlreadyConsumedException`",
             "같은 한도로 다시 부르면 같은 스트림 객체를 돌려주고", "다른 한도로 부르면 `IllegalStateException`",
             "한도와 상관없이 `BodyAlreadyConsumedException`",
-            "`bodyStream()`의 한도는 `app.rawBodyLimit(bytes)`", "`1..1073741824`", "`IllegalArgumentException`",
+            "`bodyStream()`의 한도는 `app.rawBodyLimit(bytes)`", "`1..1099511627776`", "`IllegalArgumentException`",
             "프레임워크가 닫습니다")
         val e = section(en(), "## Raw body stream")
         has("en/request.md bodyStream", e, "`req.bodyStream()`", "`req.bodyStream(maxBytes)`",
@@ -140,7 +140,7 @@ class RawRequestDocsKotlinTest {
             "a `bodyStream` call after `body(...)` read the body throws `BodyAlreadyConsumedException`",
             "a repeated call with the same limit returns the same stream object", "another limit throws `IllegalStateException`",
             "throws `BodyAlreadyConsumedException` whatever the limit",
-            "the limit of `bodyStream()` is `app.rawBodyLimit(bytes)`", "`1..1073741824`", "`IllegalArgumentException`",
+            "the limit of `bodyStream()` is `app.rawBodyLimit(bytes)`", "`1..1099511627776`", "`IllegalArgumentException`",
             "the framework closes it")
         for ((where, s) in listOf("request.md" to k, "en/request.md" to e)) {
             oneJavaAndOneKotlin("$where bodyStream", s, listOf("req.bodyStream()", "req.bodyStream(64L * 1024 * 1024)"),
@@ -296,12 +296,12 @@ class RawRequestDocsKotlinTest {
     fun `OPS-DX-008 AC-5 app md documents rawBodyLimit next to jsonLimit and formLimit with its Express counterpart`() {
         val k = section(koApp(), "## 원시 본문 한도")
         has("app.md rawBodyLimit", k, "`app.rawBodyLimit(bytes)`", "`jsonLimit`", "`formLimit`",
-            "Express `express.raw({ limit })`", "`1..1073741824`", "기본값은 1 MiB", "`IllegalArgumentException`",
+            "Express `express.raw({ limit })`", "`1..1099511627776`", "기본값은 1 MiB", "`IllegalArgumentException`",
             "`jsonLimit`처럼 앱을 설정할 수 있는 동안(`NEW`)만 받습니다", "`IllegalStateException`",
             "앱 전체 한도를 올리지 말고", "`bodyStream(maxBytes)`")
         val e = section(enApp(), "## Raw body limit")
         has("en/app.md rawBodyLimit", e, "`app.rawBodyLimit(bytes)`", "`jsonLimit`", "`formLimit`",
-            "Express `express.raw({ limit })`", "`1..1073741824`", "default is 1 MiB", "`IllegalArgumentException`",
+            "Express `express.raw({ limit })`", "`1..1099511627776`", "default is 1 MiB", "`IllegalArgumentException`",
             "only while the app is configurable (`NEW`), like `jsonLimit`", "`IllegalStateException`",
             "rather than raising the limit for the whole app", "`bodyStream(maxBytes)`")
         for ((where, s) in listOf("app.md" to k, "en/app.md" to e)) {
@@ -315,7 +315,7 @@ class RawRequestDocsKotlinTest {
             val form = lines.indexOfFirst { it.startsWith("| `formLimit(bytes)` |") }
             val raw = lines.indexOfFirst { it.startsWith("| `rawBodyLimit(bytes)` |") }
             assertTrue("$where configuration table rows: json $json form $form raw $raw", json >= 0 && form == json + 1 && raw == form + 1)
-            has(where, lines[raw], "1 MiB", "1 GiB", "bodyStream")
+            has(where, lines[raw], "1 MiB", "1 TiB", "bodyStream")
         }
     }
 

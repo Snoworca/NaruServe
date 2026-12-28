@@ -14,6 +14,7 @@ import org.junit.Test;
 
 /** TLS on the TinyHttpd adapter, raw body limits, preconditions and transfer rates in the pages of both languages. */
 // @req OPS-ENGINE-003
+// @req OPS-DX-012
 public final class LargeFileDocsTest {
 
     private static final DocsStatements STATEMENTS = new DocsStatements("large-file-server.txt");
@@ -100,5 +101,50 @@ public final class LargeFileDocsTest {
     @Test
     public void OPS_ENGINE_003_AC7_migrationNotes() throws IOException {
         STATEMENTS.assertStated("OPS-ENGINE-003 AC-7", "docs/release/0.13.0-release-notes.md", "docs/release/0.13.0-release-notes.ko.md");
+    }
+
+    // OPS-DX-012 AC-1: DocsExamplesCompileTest compiles the Java block, RawRequestDocsKotlinTest runs the Kotlin one
+    @Test
+    public void OPS_DX_012_AC1_theRawBodyStream() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-012 AC-1", "request.md", "en/request.md");
+        examples("OPS-DX-012 AC-1", "request.md", "## 원시 본문 스트림", "## Raw body stream");
+    }
+
+    // OPS-DX-012 AC-2
+    @Test
+    public void OPS_DX_012_AC2_theRawBodyLimitNextToTheLimitsInMemory() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-012 AC-2", "app.md", "en/app.md");
+        examples("OPS-DX-012 AC-2", "app.md", "## 원시 본문 한도", "## Raw body limit");
+    }
+
+    // OPS-DX-012 AC-3
+    @Test
+    public void OPS_DX_012_AC3_theBodyRowsOfTheDefaults() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-012 AC-3", "defaults.md", "en/defaults.md");
+    }
+
+    // OPS-DX-012 AC-4: LargeTransferProxyDocsKotlinTest runs the Kotlin block
+    @Test
+    public void OPS_DX_012_AC4_aProxyMountForLargeTransfers() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-012 AC-4", "proxy.md", "en/proxy.md");
+        examples("OPS-DX-012 AC-4", "proxy.md", "## 큰 파일을 주고받는 마운트", "## Mounts for large transfers");
+    }
+
+    // OPS-DX-012 AC-5
+    @Test
+    public void OPS_DX_012_AC5_theResetAfterA413() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-012 AC-5", "request.md", "en/request.md");
+    }
+
+    // OPS-DX-012 AC-6: DocsExamplesCompileTest and KotlinDocsMarkersTest hold the rules for the blocks
+    @Test
+    public void OPS_DX_012_AC6_theEnglishPagesStateTheSameFacts() throws IOException {
+        STATEMENTS.assertMirrored("OPS-DX-012", 5);
+        for (String page : guides()) {
+            for (String line : DocsStatements.page(page).split("\n")) {
+                assertFalse(page + " still gives the former maximum: " + line, line.contains("1073741824")
+                        && (line.contains("rawBodyLimit") || line.contains("bodyStream") || line.contains("bodyLimit")));
+            }
+        }
     }
 }

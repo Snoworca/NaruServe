@@ -67,6 +67,25 @@ class DocsStatements {
         }
     }
 
+    /** Criteria 1 to {@code criteria} of {@code requirement} hold as many lines for each guide page as for its English one. */
+    final void assertMirrored(String requirement, int criteria) throws IOException {
+        Map<String, List<String>> all = sections();
+        for (int i = 1; i <= criteria; i++) {
+            String criterion = requirement + " AC-" + i + " ";
+            int pairs = 0;
+            for (Map.Entry<String, List<String>> section : all.entrySet()) {
+                if (section.getKey().startsWith(criterion) && !section.getKey().contains(" en/")) {
+                    int page = section.getKey().lastIndexOf(' ') + 1;
+                    String mirror = section.getKey().substring(0, page) + "en/" + section.getKey().substring(page);
+                    assertTrue(mirror, all.containsKey(mirror));
+                    assertEquals(mirror, section.getValue().size(), all.get(mirror).size());
+                    pairs++;
+                }
+            }
+            assertTrue(criterion + "has a pair of pages", pairs > 0);
+        }
+    }
+
     /** The one block of {@code language} in {@code example} is the code that {@code criterion} has for {@code page}. */
     final String assertCode(String criterion, String language, String page, String example) throws IOException {
         assertTrue(language, LANGUAGES.contains(language));
