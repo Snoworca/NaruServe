@@ -4,12 +4,24 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import com.snoworca.naruserve.BodyAlreadyConsumedException;
+import com.snoworca.naruserve.testing.ClosingSource;
+import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongUnaryOperator;
 import org.junit.Test;
 
@@ -239,5 +251,298 @@ public class TransferThrottleTest {
             res.send("ok");
         });
         assertEquals(4000000000L, http.time.waited());
+    }
+
+    private interface Call {
+        void run() throws Exception;
+    }
+
+    /** Runs {@code call} on another thread and fails unless it returns while the transfer still waits. */
+    private void returnsDuringTheWait(String name, Call call) throws Exception {
+        FutureTask<Void> task = new FutureTask<>(() -> {
+            call.run();
+            return null;
+        });
+        Thread thread = new Thread(task, "during-the-wait");
+        thread.setDaemon(true);
+        thread.start();
+        try {
+            task.get(5, TimeUnit.SECONDS);
+        } catch (TimeoutException e) {
+            throw new AssertionError(name + " waits", e);
+        }
+    }
+
+    private static TransferHarness.Body down(int size) {
+        return (req, res) -> res.throttle(1).send(new byte[size]);
+    }
+
+    /** Reads all of a throttled upload; a failure goes to {@link #failure}. */
+    private TransferHarness.Body up() {
+        return (req, res) -> {
+            InputStream in = req.throttle(1).bodyStream();
+            taken = 0;
+            failure = null;
+            try {
+                for (int n; (n = in.read(new byte[100])) >= 0; ) {
+                    taken += n;
+                }
+                res.send("ok");
+            } catch (IOException e) {
+                failure = e;
+            }
+        };
+    }
+
+    private volatile long taken;
+    private volatile IOException failure;
+
+    private TransferHarness.Exchange upload(int size) {
+        return http.post(http.new Source(size), "Content-Length", "" + size);
+    }
+
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC1_nobodyWaitsForTheWait() throws Exception { // REL-HTTP-001 AC-1
+        http.time.hold = true;
+        for (boolean late : new boolean[] {false, true}) {
+            for (boolean upload : new boolean[] {false, true}) {
+                AtomicInteger aborts = new AtomicInteger();
+                TransferHarness.Exchange ex = upload ? upload(1000) : http.get();
+                Thread transfer = http.start(ex, late, upload ? up() : down(1000));
+                http.time.awaitHeld();
+                returnsDuringTheWait("isCommitted", () -> assertEquals(!upload, http.response.isCommitted()));
+                returnsDuringTheWait("onAbort", () -> http.response.onAbort(aborts::incrementAndGet));
+                returnsDuringTheWait("bodyStream", () -> {
+                    try {
+                        http.request.bodyStream();
+                    } catch (IllegalStateException | BodyAlreadyConsumedException e) {
+                        // an answer all the same
+                    }
+                });
+                returnsDuringTheWait("the exchange", () -> {
+                    synchronized (ex) {
+                        assertEquals(0, aborts.get());
+                    }
+                });
+                returnsDuringTheWait("abort", () -> http.response.abort(null));
+                assertEquals(1, aborts.get());
+                http.join(transfer);
+            }
+        }
+    }
+
+    // REL-HTTP-001 AC-5, REL-HTTP-001 AC-6: by the app, by the adapter, and by an adapter once the answer was sent
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC5_AC6_anAbortEndsTheWait() throws Exception {
+        http.time.hold = true;
+        for (boolean late : new boolean[] {false, true}) {
+            for (boolean byAdapter : new boolean[] {false, true}) {
+                AtomicInteger aborts = new AtomicInteger();
+                ClosingSource source = new ClosingSource(1000);
+                TransferHarness.Exchange ex = http.get();
+                Thread transfer = http.start(ex, late, (req, res) -> {
+                    res.onAbort(aborts::incrementAndGet);
+                    res.throttle(1).file(source, "text/plain");
+                });
+                http.time.awaitHeld();
+                abort(ex, byAdapter);
+                assertEquals("before abort returns", 1, aborts.get());
+                http.join(transfer);
+                assertEquals(1, ex.recording.body.size());
+                assertEquals(0, ex.recording.finishes.get());
+                assertEquals(Arrays.asList("open(0)", "read", "stream.close", "source.close"), source.events());
+
+                TransferHarness.Exchange sent = upload(1000);
+                transfer = http.start(sent, late, up());
+                http.time.awaitHeld();
+                abort(sent, byAdapter);
+                http.join(transfer);
+                assertEquals(1, taken);
+                assertTrue("a read after the abort", failure != null);
+            }
+            TransferHarness.Exchange answered = upload(1000);
+            Thread transfer = http.start(answered, late, (req, res) -> {
+                res.send("early");
+                up().on(req, res);
+            });
+            http.time.awaitHeld();
+            answered.abort();
+            http.join(transfer);
+            assertEquals(1, taken);
+            assertTrue(failure != null);
+        }
+        assertNothingWaits();
+    }
+
+    private void abort(TransferHarness.Exchange ex, boolean byAdapter) {
+        if (byAdapter) {
+            ex.abort();
+        } else {
+            http.response.abort(null);
+        }
+    }
+
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC6_noThrottledReadFollowsAnAbort() { // REL-HTTP-001 AC-6
+        http.time.hold = true;
+        TransferHarness.Source source = http.new Source(1000);
+        http.run(http.post(source, "Content-Length", "1000"), (req, res) -> {
+            res.abort(null);
+            InputStream in = req.throttle(1).bodyStream();
+            for (Callable<?> take : Arrays.<Callable<?>>asList(in::read, () -> in.read(new byte[5]), () -> in.skip(5))) {
+                try {
+                    take.call();
+                } catch (IOException e) {
+                    continue;
+                }
+                throw new AssertionError("delivered");
+            }
+        });
+        assertEquals(Collections.emptyList(), source.asked.sizes);
+        // the end that was reached before the abort stays an end
+        http.time.hold = false;
+        http.run(upload(2), (req, res) -> {
+            InputStream in = req.throttle(1).bodyStream();
+            assertEquals(1, in.read(new byte[5]));
+            assertEquals(1, in.read(new byte[5]));
+            res.abort(null);
+            assertEquals(-1, in.read());
+        });
+    }
+
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC6_aCloseEndsTheWaitToo() throws Exception { // REL-HTTP-001 AC-6
+        http.time.hold = true;
+        AtomicReference<InputStream> stream = new AtomicReference<>();
+        Thread transfer = http.start(upload(1000), false, (req, res) -> {
+            stream.set(req.throttle(1).bodyStream());
+            assertEquals(1, stream.get().read(new byte[5]));
+            try {
+                stream.get().read();
+            } catch (IOException e) {
+                res.send("closed");
+            }
+        });
+        http.time.awaitHeld();
+        stream.get().close();
+        http.join(transfer);
+        assertEquals(200, ((DefaultResponse) http.response).statusCode());
+        assertNothingWaits();
+    }
+
+    @Test
+    public void REL_HTTP_001_AC7_noWaitIsLongerThan100MsOrOneByte() { // REL-HTTP-001 AC-7
+        for (long rate : new long[] {1, 5, 1000, 1048576}) {
+            int size = (int) Math.max(4, rate / 2);
+            int before = http.time.waits().size();
+            long most = Math.max(TimeUnit.MILLISECONDS.toNanos(100), TimeUnit.SECONDS.toNanos(1) / rate);
+            for (LongUnaryOperator timer : Arrays.<LongUnaryOperator>asList(n -> n, n -> n + 100000000L, n -> n / 3 + 1)) {
+                http.time.takes = timer;
+                http.run(http.get(), (req, res) -> res.throttle(rate).send(new byte[size]));
+                http.run(upload(size), (req, res) -> {
+                    InputStream in = req.throttle(rate).bodyStream();
+                    while (in.read(new byte[size]) >= 0) {
+                        // to the end
+                    }
+                    res.send("ok");
+                });
+            }
+            List<Long> all = http.time.waits();
+            assertTrue(rate + "", Collections.max(all.subList(before, all.size())) <= most);
+        }
+    }
+
+    @Test
+    public void REL_HTTP_001_AC8_aThrottleAddsNoFlush() { // REL-HTTP-001 AC-8
+        for (TransferHarness.Body send : Arrays.<TransferHarness.Body>asList((req, res) -> res.send(new byte[30000]),
+                (req, res) -> res.stream(http.new Source(30000), "text/plain"),
+                (req, res) -> res.file(new ClosingSource(30000), "text/plain"))) {
+            int plain = http.run(http.get(), send).recording.flushes.get();
+            assertEquals(plain, http.run(http.get(), (req, res) -> {
+                res.throttle(20000);
+                send.on(req, res);
+            }).recording.flushes.get());
+        }
+    }
+
+    // REL-HTTP-001 AC-9: in the handler, and on another thread after it returned
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC9_aShutdownEndsEveryWaitAndTheLimit() throws Exception {
+        for (boolean late : new boolean[] {false, true}) {
+            TransferHarness app = new TransferHarness();
+            app.time.hold = true;
+            app.app.listen(0);
+            TransferHarness.Exchange ex = app.get();
+            Thread transfer = app.start(ex, late, down(1000));
+            app.time.awaitHeld();
+            app.app.shutdown(10, TimeUnit.SECONDS);
+            app.join(transfer);
+            assertEquals(1000, ex.recording.body.size());
+            assertEquals(1, ex.recording.finishes.get());
+            assertEquals("one wait, and none after it", 1, app.time.waits().size());
+            assertTrue("a released transfer goes on in whole chunks " + ex.writes.sizes, ex.writes.sizes.size() < 5);
+        }
+    }
+
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC9_aThrottleMadeDuringTheShutdownDoesNotWait() throws Exception { // REL-HTTP-001 AC-9
+        http.app.listen(0);
+        http.time.hold = true;
+        List<TransferHarness.Exchange> made = new ArrayList<>();
+        TransferHarness.Exchange first = http.get();
+        first.afterWrite = () -> {
+            if (first.writes.sizes.size() == 2 && made.isEmpty()) { // the release came: the shutdown runs
+                TransferHarness.Exchange second = http.get();
+                made.add(second);
+                http.app.dispatcher().handle(second);
+            }
+        };
+        Thread transfer = http.start(first, false, down(1000));
+        http.time.awaitHeld();
+        http.app.shutdown(10, TimeUnit.SECONDS);
+        http.join(transfer);
+        assertEquals(1000, first.recording.body.size());
+        assertEquals(1000, made.get(0).recording.body.size());
+        assertEquals(1, http.time.waits().size());
+    }
+
+    // REL-HTTP-001 AC-9: nothing of a throttle stays behind, however its transfer or its wait ends
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC9_noThrottleStaysRegistered() throws Exception {
+        List<Integer> during = new ArrayList<>();
+        http.time.onWait = () -> during.add(waiting().size());
+        http.run(http.get(), down(3));
+        http.run(upload(3), up());
+        assertTrue(during.toString(), during.size() > 3);
+        assertEquals("each is registered while it waits", Collections.singleton(1), new HashSet<>(during));
+        assertNothingWaits();
+        http.time.onWait = () -> Thread.currentThread().interrupt();
+        http.time.takes = n -> 0;
+        TransferHarness.Exchange interrupted = http.get();
+        Thread transfer = http.start(interrupted, false, (req, res) -> {
+            down(1000).on(req, res);
+            assertTrue("the interrupt stays set", Thread.currentThread().isInterrupted());
+        });
+        http.join(transfer);
+        assertEquals(1000, interrupted.recording.body.size());
+        assertNothingWaits();
+    }
+
+    private void assertNothingWaits() {
+        assertEquals(Collections.emptySet(), waiting());
+    }
+
+    /** The throttles that the app knows of now. */
+    private Set<?> waiting() {
+        try {
+            Field waits = Dispatcher.class.getDeclaredField("throttleWaits");
+            waits.setAccessible(true);
+            Object registry = waits.get(http.app.dispatcher());
+            Field waiting = registry.getClass().getDeclaredField("waiting");
+            waiting.setAccessible(true);
+            return (Set<?>) waiting.get(registry);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 }
