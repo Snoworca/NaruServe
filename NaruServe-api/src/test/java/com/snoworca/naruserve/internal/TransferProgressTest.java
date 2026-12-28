@@ -379,11 +379,16 @@ public class TransferProgressTest {
     public void FR_HTTP_041_AC3_AC6_anEmptyBodyIsReportedOnce() {
         http.run(http.get(), (req, res) -> res.onProgress(http::listen).end());
         http.run(http.get(), (req, res) -> res.onProgress(http::listen).redirect("/other"));
-        http.run(http.get(), (req, res) -> {
-            drain(req.onProgress(http::listen).bodyStream());
-            res.send("ok");
-        });
-        assertEquals(Arrays.asList("0/0", "0/0", "0/-1"), http.calls);
+        http.run(http.get(), (req, res) -> res.onProgress(http::listen).stream(http.new Source(0), "text/plain"));
+        for (TransferHarness.Exchange upload : new TransferHarness.Exchange[] {http.get(),
+            http.post(http.new Source(0), "Content-Length", "0"),
+            http.post(http.new Source(0), "Transfer-Encoding", "chunked")}) {
+            http.run(upload, (req, res) -> {
+                drain(req.onProgress(http::listen).bodyStream());
+                res.send("ok");
+            });
+        }
+        assertEquals(Arrays.asList("0/0", "0/0", "0/-1", "0/-1", "0/0", "0/-1"), http.calls);
     }
 
     @Test

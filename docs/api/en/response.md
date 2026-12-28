@@ -463,7 +463,7 @@ public final class DocumentSource implements ContentSource {
 - **Accuracy**: when the source and the peer are faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
 - **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
 - **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (`res.stream`, or `res.relay` without a length).
-- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. It is not called after an abort, nor for a response without a body (`HEAD`, `204`, `304`). Any other response with a body of 0 bytes (`res.end()`, `res.redirect`) calls it once, with `(0, 0)`.
+- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. It is not called after an abort, nor for a response without a body (`HEAD`, `204`, `304`). Any other response calls it once at the end even when its body has 0 bytes, as with `res.end()`; `transferred` is then 0.
 - **Which thread calls it**: the thread that copies the body, so a slow listener slows the transfer. An exception from the listener is written to the app logger once per transfer, and the transfer goes on.
 - **What `transferred` counts**: the bytes handed to the HTTP engine. The engine buffers, so this is not the number of bytes the client received.
 - **Disconnects**: a connection that breaks during a wait of the throttle may be noticed only at the next write.
