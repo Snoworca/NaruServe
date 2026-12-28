@@ -960,7 +960,8 @@ public final class DefaultResponse implements Response {
     /**
      * No-op once COMPLETED or ABORTED; otherwise ABORTED, the exchange aborted and a pending stream closed. Safe from
      * any thread: a running copy keeps the input and closes it itself once its read returns, so the input is never
-     * closed under a read, and its throttle wait ends at once. An SSE stream ends with cause error, and runs its listeners here when no drain started.
+     * closed under a read, and its throttle wait ends at once. An SSE stream ends with cause error, and runs its
+     * listeners here when no drain started.
      * The onAbort listeners run once here, on the aborting thread, after the exchange abort and, unless a running
      * copy closes the input itself, the input close, also when that cleanup throws.
      */
