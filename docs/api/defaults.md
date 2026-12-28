@@ -15,6 +15,7 @@ NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모�
 | JSON 요청 본문 | 1 MiB | 1 GiB | `413` | `app.jsonLimit(bytes)` |
 | JSON 중첩 깊이 | 64 | 255 | `400` | `new GsonJsonCodec(gson, maxDepth)` |
 | 폼 본문 | 1 MiB | 1 GiB | `413` | `app.formLimit(bytes)`. urlencoded 본문의 크기이자 한 요청의 multipart 텍스트 필드 내용 합계입니다. |
+| 원시 본문(`req.bodyStream()`) | 1 MiB | 1 TiB | `413` | `app.rawBodyLimit(bytes)`. 큰 본문을 받는 라우트에서는 `req.bodyStream(maxBytes)`로 그 호출의 한도만 올리세요. |
 | 업로드 파일 하나 | 32 MiB | 1 TiB | `413` | `app.multipart(c -> c.maxFileSize(...))` |
 | 업로드 요청 전체 | 64 MiB | 1 TiB | `413` | `c.maxRequestSize(...)` |
 | 업로드 파트 수 | 20 | 10000 | `413` | `c.maxParts(...)` |

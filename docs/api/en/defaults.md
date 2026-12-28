@@ -15,6 +15,7 @@ These are design defaults checked by JVM automated tests. They have not been val
 | JSON request body | 1 MiB | 1 GiB | `413` | `app.jsonLimit(bytes)` |
 | JSON nesting depth | 64 | 255 | `400` | `new GsonJsonCodec(gson, maxDepth)` |
 | Form body | 1 MiB | 1 GiB | `413` | `app.formLimit(bytes)`; applies to the urlencoded body and the total multipart text-field contents per request |
+| Raw body (`req.bodyStream()`) | 1 MiB | 1 TiB | `413` | `app.rawBodyLimit(bytes)`; in a route that takes large bodies, raise the limit of that call only with `req.bodyStream(maxBytes)` |
 | One uploaded file | 32 MiB | 1 TiB | `413` | `app.multipart(c -> c.maxFileSize(...))` |
 | Entire upload request | 64 MiB | 1 TiB | `413` | `c.maxRequestSize(...)` |
 | Upload parts | 20 | 10000 | `413` | `c.maxParts(...)` |

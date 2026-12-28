@@ -98,7 +98,7 @@ See [middleware and errors](middleware.md).
 | `jsonCodec(codec)` | Replace the JSON engine | [JSON](json.md) |
 | `jsonLimit(bytes)` | JSON body limit; default 1 MiB, maximum 1 GiB | [Limits](json.md#limits) |
 | `formLimit(bytes)` | Urlencoded body and aggregate multipart text limit; default 1 MiB, maximum 1 GiB | [Forms](request.md#forms-and-files) |
-| `rawBodyLimit(bytes)` | Default raw body limit of `req.bodyStream()`; default 1 MiB, maximum 1 GiB | [Raw body limit](#raw-body-limit) |
+| `rawBodyLimit(bytes)` | Default raw body limit of `req.bodyStream()`; default 1 MiB, maximum 1 TiB | [Raw body limit](#raw-body-limit) |
 | `cors(options -> ...)` | HTTP allowed origins and preflight | [CORS](middleware.md#http-cors) |
 | `group(prefix, configurer)` | Routes sharing a prefix and middleware | [Groups](middleware.md#route-groups) |
 | `server(options -> ...)` | Bind address, allowed hosts, size, time and connection limits | [Server options](#server-options) |
@@ -402,9 +402,10 @@ for (r in app.registrations()) println("${r.kind} ${r.method} ${r.path}")
 
 | Setting | Default | Range | Express |
 |---|---|---|---|
-| `rawBodyLimit(bytes)` | 1048576 (1 MiB) | `1..1073741824` (1 GiB) | `express.raw({ limit })` |
+| `rawBodyLimit(bytes)` | 1048576 (1 MiB) | `1..1099511627776` (1 TiB) | `express.raw({ limit })` |
 
-- The default is 1 MiB. A value outside the range throws `IllegalArgumentException`.
+- The default is 1 MiB. A value outside the range throws `IllegalArgumentException`, and no value means unlimited.
+- The maximum of `jsonLimit` and `formLimit` is 1 GiB, because those bodies are held in memory.
 - It is accepted only while the app is configurable (`NEW`), like `jsonLimit`; a call after `listen` throws `IllegalStateException` and changes nothing.
 - The limit applies to every route that calls `bodyStream()`. When one route takes large bodies, raise the limit in that call with `req.bodyStream(maxBytes)` rather than raising the limit for the whole app. `bodyStream(maxBytes)` applies to that call only and leaves the app's limit unchanged.
 

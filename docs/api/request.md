@@ -334,7 +334,7 @@ app.get("/whoami") { req, res ->
 
 - **받은 그대로**: chunked 전송 코딩만 벗기고 `Content-Encoding`(예: gzip)은 풀지 않습니다. JSON의 공백과 줄바꿈, 바이너리 바이트, urlencoded 본문도 바꾸지 않습니다.
 - **본문이 없을 때**: `null`이 아닌 빈 스트림을 돌려줍니다. 첫 `read()`가 `-1`입니다.
-- **한도**: `bodyStream()`의 한도는 `app.rawBodyLimit(bytes)`이고([원시 본문 한도](app.md#원시-본문-한도)), `bodyStream(maxBytes)`는 그 호출에만 `maxBytes`를 한도로 씁니다. `maxBytes`의 범위는 `1..1073741824`이고 밖이면 `IllegalArgumentException`입니다. 한도를 넘었을 때는 [한도를 넘은 원시 본문](#한도를-넘은-원시-본문)을 보세요.
+- **한도**: `bodyStream()`의 한도는 `app.rawBodyLimit(bytes)`이고([원시 본문 한도](app.md#원시-본문-한도)), `bodyStream(maxBytes)`는 그 호출에만 `maxBytes`를 한도로 씁니다. `maxBytes`의 범위는 `1..1099511627776`(1 TiB)이고 밖이면 `IllegalArgumentException`입니다. 한도를 넘었을 때는 [한도를 넘은 원시 본문](#한도를-넘은-원시-본문)을 보세요.
 - **한 번 읽기**: 본문은 한 번만 읽습니다. `bodyStream`이 스트림을 돌려준 뒤에는 한 바이트도 읽지 않았어도 `body(...)`, `form(...)`, `parts()`가 `BodyAlreadyConsumedException`을 던집니다. 반대로 `body(...)`가 본문을 읽은 뒤에 부른 `bodyStream`도 `BodyAlreadyConsumedException`입니다. `Content-Type`이 JSON인 요청에서 `form(...)`과 `parts()`는 본문을 읽지 않으므로 그 뒤의 `bodyStream()`은 본문 전체를 돌려줍니다.
 - **다시 부를 때**: 스트림에서 아무것도 소비하지 않았으면 같은 한도로 다시 부르면 같은 스트림 객체를 돌려주고, 다른 한도로 부르면 `IllegalStateException`입니다. `bodyStream()`은 앱의 `rawBodyLimit`을 넘긴 `bodyStream(maxBytes)`와 같은 한도로 봅니다. 한 바이트 이상을 돌려준 `read`, 앞으로 나아간 `skip`, `close` 가운데 하나라도 있었으면 그 뒤의 호출은 한도와 상관없이 `BodyAlreadyConsumedException`입니다. `available()`은 소비로 세지 않습니다.
 - **정리**: 핸들러가 끝까지 읽지 않았거나 닫지 않은 스트림은 응답이 끝난 뒤 요청 정리에서 프레임워크가 닫습니다. `try`-with-resources(Kotlin은 `use`)로 직접 닫아도 됩니다.
@@ -395,6 +395,8 @@ app.put("/backup") { req, res ->
 | 길이를 선언하지 않은 본문(chunked)이 한도를 넘음 | `BodyTooLargeException`(`IOException`의 하위 클래스, `limit()`은 넘은 한도) | 스트림. 한도까지의 바이트는 그대로 읽히고, 한도를 넘는 바이트를 읽으려는 `read`가 던집니다 |
 
 `onError`에서 본문 한도 초과를 알아보려면 두 모양을 모두 확인하세요. 감싸지 않은 채 핸들러 밖으로 나간 `BodyTooLargeException`은 `413` 응답이 되고, `onError`는 그 예외 객체를 그대로 받습니다. `onError`가 응답하지 않으면 이 `413`은 공통 HTTP 기본 오류 페이지입니다. 본문은 예외의 클래스·메시지·스택을 이스케이프한 `text/html; charset=utf-8`이고, `code`가 있는 JSON 오류 본문이 아닙니다([기본 오류 본문과 노출 정보](defaults.md#기본-오류-본문과-노출-정보)). 이 `413`은 `500`이 아니므로 앱 로거에 기록하지 않습니다. JSON이나 다른 본문으로 답하려면 아래 예처럼 `onError`에서 직접 응답하세요. 다른 예외로 감싼 것(예: `new RuntimeException(e)`)은 일반 예외로 처리되어 `500`이 됩니다(감싼 예외가 `HttpException`이면 그 예외의 상태입니다). `onError`가 응답하지 않으면 오류는 다음 오류 처리로 넘어갑니다([app.onError](middleware.md#apponerror)).
+
+TinyHttpd 어댑터는 `413`으로 답한 뒤 아직 읽지 않은 본문이 65536바이트보다 많으면 연결을 닫습니다. 그래서 큰 본문을 아직 보내고 있는 클라이언트는 `413` 응답 대신 연결 재설정(connection reset)을 볼 수 있습니다.
 
 ```java
 app.onError((error, req, res) -> {
