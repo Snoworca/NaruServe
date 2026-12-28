@@ -3,17 +3,16 @@
   "run_id": "2026-12-27.NaruServe.large-file-server",
   "run_contract": "docs/research/large-file-server/00.run-contract.md@sha256:d999920b7055943574541a98477f5a824fd471ca409b90b47bab58d0b5e69a43",
   "position": {
-    "wave": 11,
-    "stage": 4,
+    "wave": 13,
+    "stage": 5,
     "phase": "readiness"
   },
   "next_action": {
     "verb": "derive-readiness",
     "args": {
-      "stage": 4,
+      "stage": 5,
       "waves": [
-        "wave-11",
-        "wave-12"
+        "wave-13"
       ]
     },
     "preconditions": [
@@ -81,10 +80,17 @@
         "kind": "git-trailer",
         "ref": "10255919750eaf9d435c9c701c288faacc6e3553 Orch-Run=2026-12-27.NaruServe.large-file-server Orch-Verb=promote-requirements"
       }
+    },
+    {
+      "key": "stage-4-closed",
+      "proof": {
+        "kind": "git-trailer",
+        "ref": "7d3dee0b9509d2dd5f0f86610be6458e5e29bb45 Orch-Run=2026-12-27.NaruServe.large-file-server Orch-Verb=promote-requirements"
+      }
     }
   ],
   "open": [],
   "blocked_on": null,
   "invariant_digest": "sha256:3b46bd3f070ffd0c8ac622568150a6fabb7ce3d3a96920a14281e5c6a26f5e73",
-  "written_at": "2026-12-27T21:32:38.750Z"
+  "written_at": "2026-12-28T01:31:21.072Z"
 }
