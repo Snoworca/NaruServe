@@ -119,10 +119,15 @@ public final class ReadmeDocsTest {
     static final String PUBLISHED_VERSION = "0.12.0";
 
     /**
-     * The release version of this checkout (OPS-REL-013): every current installation coordinate of the READMEs, the
-     * guides and the examples uses it. It is published (OPS-REL-016), so it equals {@link #PUBLISHED_VERSION}.
+     * The release version of this checkout (OPS-REL-020): every current installation coordinate of the READMEs, the
+     * guides and the examples uses it. Until its publication it differs from {@link #PUBLISHED_VERSION}.
      */
-    static final String RELEASE_VERSION = "0.12.0";
+    static final String RELEASE_VERSION = "0.13.0";
+
+    /** Whether the version of this checkout is published. */
+    static boolean released() {
+        return RELEASE_VERSION.equals(PUBLISHED_VERSION);
+    }
 
     /** The publication record of {@link #PUBLISHED_VERSION}. */
     static final String PUBLISHED_RECORD = "docs/release/verification/central-0.12.0.md";
@@ -509,8 +514,8 @@ public final class ReadmeDocsTest {
         }
     }
 
-    // OPS-REL-010 AC-2, OPS-REL-013 AC-2: every installation coordinate of the READMEs and both guide directories is the
-    // current version 0.12.0; 0.11.0 and 0.10.0 stay only as earlier releases, never as a coordinate
+    // OPS-REL-020 AC-2 (OPS-REL-010 AC-2, OPS-REL-013 AC-2): every installation coordinate of the READMEs and both guide
+    // directories is the version of this checkout; the earlier releases are never a coordinate
     @Test
     public void OPS_REL_010_AC2_everyCurrentCoordinateIsTheReleaseVersion() throws IOException {
         List<String> paths = new ArrayList<>(Arrays.asList("README.md", "README.ko.md"));
@@ -530,14 +535,15 @@ public final class ReadmeDocsTest {
                 assertEquals(path + " " + m.group(), RELEASE_VERSION, m.group(1));
                 found++;
             }
-            assertFalse(path + " has a Maven version element of the old release", text.contains("<version>0.10.0</version>"));
-            assertFalse(path + " has a Maven version element of 0.11.0", text.contains("<version>0.11.0</version>"));
+            for (String old : new String[] {"0.10.0", "0.11.0", "0.12.0"}) {
+                assertFalse(path + " has a Maven version element of " + old, text.contains("<version>" + old + "</version>"));
+            }
         }
         assertTrue("coordinates found: " + found, found > 0);
     }
 
-    // OPS-REL-013 AC-2: the version banner of both READMEs and every version-scope banner of both guide directories
-    // names the release version 0.12.0 (auth.md keeps its status line, the auth/RBAC v1 contract introduced in 0.11.0)
+    // OPS-REL-020 AC-2, OPS-REL-013 AC-2: the version banner of both READMEs and every version-scope banner of both guide
+    // directories names the version of this checkout (auth.md keeps its status line, the auth/RBAC v1 contract introduced in 0.11.0)
     @Test
     public void OPS_REL_013_AC2_versionBannersNameTheReleaseVersion() throws IOException {
         for (String f : new String[] {"README.md", "README.ko.md"}) {
@@ -571,5 +577,33 @@ public final class ReadmeDocsTest {
             }
         }
         assertTrue("version banners found: " + banners, banners >= 10);
+    }
+
+    // OPS-REL-020 AC-3 (OPS-REL-013 AC-3 for 0.12.0): until the version of this checkout is published, no README and no
+    // API index claims that it is; the Install sections say so and name the release that is on Maven Central
+    @Test
+    public void OPS_REL_020_AC3_theDocsDoNotClaimAnUnreleasedVersionIsPublished() throws IOException {
+        if (released()) {
+            return; // ReleasedReadmeDocsTest checks the READMEs of a published version
+        }
+        String v = RELEASE_VERSION;
+        String[] claims = {v + " is on Maven Central", v + " is published", "published " + v, "the released " + v,
+            v + "은 Maven Central에 게시되어", v + "은 Maven Central에 있", v + "은 Maven Central에 공개", "릴리스된 " + v,
+            "releases/tag/v" + v, "central-" + v + ".md", v + " (latest", v + "(최신", "Maven Central의 " + v};
+        for (String f : new String[] {"README.md", "README.ko.md", "docs/api/README.md", "docs/api/en/README.md"}) {
+            String doc = read(f);
+            for (String claim : claims) {
+                assertFalse(f + " claims " + v + " is published: " + claim, doc.contains(claim));
+            }
+        }
+        String[][] installs = {{"README.md", "## Install", v + " has not been released yet",
+            "NaruServe " + PUBLISHED_VERSION + " is on Maven Central"},
+            {"README.ko.md", "## 설치", v + "은 아직 릴리스되지 않았",
+                "NaruServe " + PUBLISHED_VERSION + "은 Maven Central에 게시되어 있"}};
+        for (String[] c : installs) {
+            String install = ReleaseNotesDocsTest.section(read(c[0]), c[1]);
+            assertTrue(c[0] + " Install says " + v + " is not released yet", install.contains(c[2]));
+            assertTrue(c[0] + " Install names the published " + PUBLISHED_VERSION, install.contains(c[3]));
+        }
     }
 }

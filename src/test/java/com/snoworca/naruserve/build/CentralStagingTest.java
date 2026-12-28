@@ -24,7 +24,7 @@ public class CentralStagingTest {
 
     // OPS-REL-013 AC-1 (was OPS-REL-010 AC-1 for 0.11.0, OPS-REL-009 AC-1 for 0.10.0): assert the new publication,
     // including every generated internal edge.
-    private static final String VERSION = "0.12.0";
+    private static final String VERSION = "0.13.0";
 
     private static File moduleDir(String artifactId) {
         String root = System.getProperty("naruserve.centralStaging");
@@ -63,7 +63,7 @@ public class CentralStagingTest {
         }
     }
 
-    // OPS-REL-013 AC-1: build.gradle declares the release version 0.12.0 once, and the jar of every JAR module, the
+    // OPS-REL-020 AC-1, OPS-REL-013 AC-1: build.gradle declares the release version once, and the jar of every JAR module, the
     // proxy included, is named with it under build/libs and in the staging repository
     @Test
     public void OPS_REL_013_AC1_buildGradleDeclaresTheReleaseVersionAndEveryJarCarriesIt() throws IOException {

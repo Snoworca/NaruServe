@@ -28,7 +28,7 @@ public class PublishedPomTest {
 
     // OPS-REL-013 AC-1 (was OPS-REL-010 AC-1 for 0.11.0, OPS-REL-009 AC-1 for 0.10.0): assert the new publication,
     // including every generated internal edge.
-    private static final String VERSION = "0.12.0";
+    private static final String VERSION = "0.13.0";
     /** The version of the included TinyHttpd build (group com.snoworca since TinyHttpd 3.0.0). */
     private static final String TINYHTTPD_VERSION = "3.1.1";
 

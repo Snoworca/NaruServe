@@ -154,7 +154,7 @@ public class ReleaseEvidenceSnapshotsTest {
         assertEquals(true,call("current",types,local,Arrays.asList("g:a:1")));
         write(local,nextScan,report("g:b:2"));
         rejected("current scan dependencies",()->call("current",types,local,Arrays.asList("g:a:1")));
-        rejected("unsupported release version",()->call("current",types,fixture("0.13.0"),Collections.emptyList()));
+        rejected("unsupported release version",()->call("current",types,fixture("0.14.0"),Collections.emptyList()));
     }
     // OPS-REL-015 AC-4 (replaces the OPS-REL-013 pending interval after the 0.12.0 release run): version 0.12.0 is
     // checked against its own records only, the 0.11.0 records no longer stand in for it, and an unknown version is
@@ -179,7 +179,22 @@ public class ReleaseEvidenceSnapshotsTest {
         rejected("current scan dependencies",()->call("current",types,local,Arrays.asList("g:a:1")));
         write(local,latestScan,report("g:a:1"));write(local,PATH,"class Example {}\n");
         rejected("method",()->call("current",types,local,Arrays.asList("g:a:1")));
-        rejected("unsupported release version",()->call("current",types,fixture("0.13.0"),Collections.emptyList()));
+        rejected("unsupported release version",()->call("current",types,fixture("0.14.0"),Collections.emptyList()));
+    }
+    // OPS-REL-020 (the 0.13.0 checkout ahead of its release run): 0.13.0 is pending only while neither of its records
+    // exists, and the 0.12.0 records are still checked then
+    @Test public void version013IsPendingOnlyWithoutItsRecords()throws Exception {
+        Class<?>[] types=new Class<?>[]{File.class,List.class};
+        rejected("current evidence",()->call("current",types,fixture("0.13.0"),Collections.emptyList()));
+        for(String record:new String[]{"test-results","vulnerability-scan"}) {
+            File local=fixture("0.13.0");write(local,PATH,"class Example { void currentOnly() {} }\n");
+            write(local,"docs/release/0.12.0-test-results.md",currentResults());
+            write(local,"docs/release/0.12.0-vulnerability-scan.md",report("g:a:1"));
+            assertEquals(false,call("current",types,local,Arrays.asList("g:a:1")));
+            rejected("current scan dependencies",()->call("current",types,local,Arrays.asList("g:b:2")));
+            write(local,"docs/release/0.13.0-"+record+".md",record.equals("test-results")?currentResults():report("g:a:1"));
+            rejected("current evidence",()->call("current",types,local,Arrays.asList("g:a:1")));
+        }
     }
     // OPS-REL-011 AC-1, AC-2: the 0.11.0 records hold the full-suite and Java 8 runs with a 40-hex commit and zero
     // failures, errors and skips, and a completed scan. Since the 0.12.0 release run (OPS-REL-015 AC-4) they are
@@ -215,11 +230,12 @@ public class ReleaseEvidenceSnapshotsTest {
     }
     // OPS-REL-015 AC-1, AC-2, AC-4: the gate passes on this repository's own 0.12.0 records against the current runtime
     // graph (completed scan, equal dependency section, live method references, full-suite witness); the Java 8 run is
-    // checked here with the same fields, and the automated references include NaruServe-proxy tests
+    // checked here with the same fields, and the automated references include NaruServe-proxy tests. OPS-REL-020: ahead
+    // of the 0.13.0 release run the gate still checks these records and answers pending (false)
     @Test public void realRecords012PassTheGateAndHoldEveryRun()throws Exception {
         List<String> graph=com.snoworca.naruserve.release.ReleaseMain.graphLines(new File(System.getProperty("naruserve.depReport")));
         List<String> runtime=new ArrayList<>(com.snoworca.naruserve.release.DependencyList.runtime(graph));
-        assertEquals(true,call("current",new Class<?>[]{File.class,List.class},root(),runtime));
+        assertEquals(false,call("current",new Class<?>[]{File.class,List.class},root(),runtime));
         String results=ReadmeDocsTest.read("docs/release/0.12.0-test-results.md");
         for(String run:new String[]{"full-suite","java8-full"}){
             java.util.regex.Matcher m=runLine(results,run);
