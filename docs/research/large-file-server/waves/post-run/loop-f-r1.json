@@ -1,0 +1,207 @@
+{
+  "scope": "final",
+  "round": 1,
+  "verifier": "loop-f-r1",
+  "head": "0b141a33c1ce350167e722817edabb827d2f289d",
+  "rows": [
+    {
+      "id": "LF-1",
+      "cites": "FR-STATIC-012 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFAuthTest.java::FR_STATIC_012_AC5_the412BehindProdAuthCarriesTheValidators",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: PROD /pub/source ETag expected:<\"v1\"> but was:<null> at LoopFAuthTest.assert412CarriesTheValidatorsOfThe200(LoopFAuthTest.java:136)",
+      "note": "With auth in AuthMode.PROD and no app error handler, a GET with a failing If-Match on a permitted path answers 412 without ETag. Auth.prodAnswer (NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java) passes status, code and message to respond(...) and never applies HttpException.headers(), where FileResponder put ETag and Last-Modified. The test stops at its first assertion (ContentSource, ETag); that Last-Modified and the res.file and static paths lose their validators too follows from reading that code, not from a red assertion. DEV mode is green (LF-5). prodAnswer is the same at base bd89368, so the gap is older code meeting the new 412. AC-5 speaks of the 412 'that the framework writes'; this row reads the built-in auth layer as part of the framework. No limit on this was found in docs/api/en, the change notes or the requirement."
+    },
+    {
+      "id": "LF-2",
+      "cites": "INT-14",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFAuthTest.java::INT_14_basicRangesPreconditionsAndProgress",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Basic path with a 5 GiB ContentSource: 206 at 4 GiB, 412, HEAD, throttle, progress, 401 before the source is made. An earlier version also asserted the ETag of the 412 and was red; that defect is LF-1."
+    },
+    {
+      "id": "LF-3",
+      "cites": "INT-14",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFAuthTest.java::INT_14_staticFilesBehindBasic",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Static files behind Basic: 206, 412, HEAD 412, 416, 401 with the Basic challenge."
+    },
+    {
+      "id": "LF-4",
+      "cites": "SEC-FLOW-019 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFAuthTest.java::SEC_FLOW_019_AC1_originBeforePrecondition",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "PUT, DELETE and MOVE: a foreign Origin gives 403 before a failing precondition gives 412 (HEADER mode)."
+    },
+    {
+      "id": "LF-5",
+      "cites": "FR-STATIC-012 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFAuthTest.java::FR_STATIC_012_AC5_the412BehindDevAuthCarriesTheValidators",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Control for LF-1: the same app in DEV mode keeps both validators."
+    },
+    {
+      "id": "LF-6",
+      "cites": "INT-21",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LoopFCoreTest.java::FR_HTTP_038_AC1_FR_HTTP_041_AC6_oneTebibyteDeclared",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "rawBodyLimit 1 TiB with throttle and progress; a declared 1 TiB + 1 is 413."
+    },
+    {
+      "id": "LF-7",
+      "cites": "IR-MULTIPART-003 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LoopFCoreTest.java::IR_MULTIPART_003_AC1_theMaximumIsALimit",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Multipart limits of 1 TiB; 1 TiB + 1 declared is 413; throttle and progress leave multipart alone."
+    },
+    {
+      "id": "LF-8",
+      "cites": "OPS-DX-014 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LoopFCoreTest.java::OPS_DX_014_AC4_theGuidesHandlersKeepTheirPromise",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Locked PUT and DELETE handlers after the request guide, with the ETag of res.file."
+    },
+    {
+      "id": "LF-9",
+      "cites": "FR-STATIC-012 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LoopFCoreTest.java::FR_STATIC_012_AC4_anErrorAnswerOfADownloadIsReportedAndClean",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "412 of a download answered by app.onError under throttle and progress."
+    },
+    {
+      "id": "LF-10",
+      "cites": "INT-17",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFTlsTest.java::INT_17_transferFeaturesOnOneTlsConnection",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Range, 412, HEAD and throttled upload on one TLS connection."
+    },
+    {
+      "id": "LF-11",
+      "cites": "REL-HTTP-001 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFTlsTest.java::REL_HTTP_001_AC2_AC3_theGuardsOverTls",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "minBodyRate and writeTimeout under throttle, over TLS."
+    },
+    {
+      "id": "LF-12",
+      "cites": "INT-16",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFTlsTest.java::INT_16_basicOriginAndProxyTrustOverTls",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Basic over TLS: Origin scheme, X-Forwarded-Proto with and without trusted hops, WebSocket upgrade."
+    },
+    {
+      "id": "LF-13",
+      "cites": "REL-HTTP-001 AC-9",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFTlsTest.java::REL_HTTP_001_AC9_aShutdownLiftsTheThrottleOverTls",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Shutdown during a throttled ContentSource download over TLS."
+    },
+    {
+      "id": "LF-14",
+      "cites": "OPS-REL-018 AC-8",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFServletTest.java::OPS_REL_018_AC8_theFeaturesTogetherOnJettyAndThroughAProxy",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Same matrix directly on Jetty and through a proxy mount on Jetty. First run was red because the test lacked stripPrefix(true); corrected."
+    },
+    {
+      "id": "LF-15",
+      "cites": "OPS-REL-018 AC-7",
+      "test": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LoopFServletTest.java::OPS_REL_018_AC7_basicBelowAContextPath",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Basic, PROPFIND, Origin and mixed credentials below a context path."
+    },
+    {
+      "id": "LF-16",
+      "cites": "INT-22",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/LoopFProxyTest.java::OPS_DX_012_AC4_theTransferFeaturesThroughAMountToATlsBackend",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Proxy mount to a TLS backend: 206 at 4 GiB, HEAD, 412, unknown length, 2 MB PUT fixed and chunked. First run was red because the test lacked stripPrefix(true); corrected."
+    }
+  ],
+  "summary": {
+    "tests_written": 16,
+    "kept": 1,
+    "areas_examined": [
+      "CON-BUILD-022: read",
+      "CON-BUILD-023: read",
+      "FR-AUTH-011: read",
+      "FR-DX-015: read",
+      "FR-DX-016: test",
+      "FR-ENGINE-015: test",
+      "FR-ENGINE-016: test",
+      "FR-FLOW-010: test",
+      "FR-HTTP-038: test",
+      "FR-HTTP-039: test",
+      "FR-HTTP-040: test",
+      "FR-HTTP-041: test",
+      "FR-MULTIPART-007: test",
+      "FR-PROXY-023: test",
+      "FR-STATIC-012: test",
+      "FR-STATIC-013: test",
+      "FR-STATIC-014: test",
+      "IR-APIKEY-006: read",
+      "IR-APP-010: test",
+      "IR-FLOW-004: read",
+      "IR-HTTP-015: test",
+      "IR-HTTP-016: test",
+      "IR-HTTP-017: test",
+      "IR-HTTP-018: test",
+      "IR-MULTIPART-003: test",
+      "OPS-AUTH-034: read",
+      "OPS-AUTH-035: read",
+      "OPS-DX-012: read",
+      "OPS-DX-013: read",
+      "OPS-DX-014: test",
+      "OPS-DX-015: read",
+      "OPS-ENGINE-003: read",
+      "OPS-MULTIPART-002: read",
+      "OPS-REL-018: test",
+      "OPS-REL-019: read",
+      "PERF-HTTP-001: read",
+      "REL-HTTP-001: test",
+      "REL-STATIC-001: test",
+      "SEC-APIKEY-012: test",
+      "SEC-APIKEY-013: read",
+      "SEC-FLOW-016: read",
+      "SEC-FLOW-017: read",
+      "SEC-FLOW-018: test",
+      "SEC-FLOW-019: test",
+      "'test' means some criteria were exercised by a row above and the others read against the code; it does not mean every criterion was tested",
+      "OPS-REL-019 AC-1..AC-8 not checked (host release runs)",
+      "HSTS: no code or guide statement at head, nothing to verify",
+      "guides: read; only the request guide's PUT/DELETE pattern was run",
+      "existing test suites were not rerun"
+    ]
+  }
+}

@@ -22,6 +22,7 @@
   "FR-STATIC-014",
   "IR-APIKEY-006",
   "IR-APP-010",
+  "IR-AUTH-006",
   "IR-FLOW-004",
   "IR-HTTP-015",
   "IR-HTTP-016",
@@ -377,5 +378,8 @@
    "to": "wave-15",
    "reason": "OPS-REL-018 depends on OPS-ENGINE-003; OPS-REL-018 depends on OPS-DX-012; OPS-REL-019 depends on OPS-DX-014; OPS-REL-019 depends on OPS-DX-015"
   }
+ ],
+ "added_after_the_waves": [
+  "IR-AUTH-006"
  ]
 }
