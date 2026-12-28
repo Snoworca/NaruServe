@@ -9,6 +9,7 @@ import com.snoworca.naruserve.testing.NoLeftoverThreads;
 import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.tinyhttpd.RawTargetSocketTest.Http;
 import com.snoworca.tinyhttpd.ServerConfig;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -272,9 +273,28 @@ public class LimitsSocketTest {
         TinyHttpdAdapter adapter = new TinyHttpdAdapter();
         int port = bodyApp(adapter).listen(0).port();
         assertEquals(240, adapter.config().getMinRequestBodyRate());
+        assertDripFedBodyIsCutOff(port, 1000);
+    }
 
+    // FR-ENGINE-003 AC-5: also for an app that reads with a buffer larger than the one of the engine
+    @Test(timeout = 30000)
+    public void FR_ENGINE_003_AC5_aLargeReadBufferDoesNotSwitchTheRateGuardOff() throws Exception {
+        RestApp a = app(new TinyHttpdAdapter());
+        a.post("/b", (req, res) -> {
+            byte[] buf = new byte[65536];
+            try (InputStream in = req.bodyStream(1 << 20)) {
+                while (in.read(buf, 0, buf.length) >= 0) {
+                    // read to the end
+                }
+            }
+            res.send("read");
+        });
+        assertDripFedBodyIsCutOff(a.listen(0).port(), 100000);
+    }
+
+    private static void assertDripFedBodyIsCutOff(int port, int length) throws Exception {
         long start = System.nanoTime();
-        try (Socket s = openBody(port, 1000, "")) {
+        try (Socket s = openBody(port, length, "")) {
             Thread drip = new Thread(() -> {
                 try {
                     OutputStream out = s.getOutputStream();

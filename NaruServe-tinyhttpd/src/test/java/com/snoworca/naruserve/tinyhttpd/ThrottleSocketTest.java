@@ -29,8 +29,8 @@ import org.junit.Test;
 public class ThrottleSocketTest {
 
     private static final int MIB = 1048576;
-    /** A read below the 8192 bytes of the engine's buffer; TinyHttpd 3.1.1 applies minBodyRate to no larger one. */
-    private static final int GUARDED = 4096;
+    /** The read buffer of an upload route: larger than the one of the engine, as an app that stores files has it. */
+    private static final int READ_BUFFER = 65536;
     private static final List<String> READ_AND_CLOSED =
             Arrays.asList("open(0)", "read", "stream.close", "source.close");
 
@@ -163,7 +163,7 @@ public class ThrottleSocketTest {
         app.server(o -> o.minBodyRate(MIB));
         app.post("/x", (req, res) -> {
             req.throttle(MIB / 4);
-            res.send("" + drain(req, GUARDED));
+            res.send("" + drain(req, READ_BUFFER));
         });
         assertEquals("200 " + length, upload(app.listen(0).port(), "/x", length));
         assertTrue(tap.read().seconds() + " s", tap.read().seconds() >= 8);
@@ -187,7 +187,7 @@ public class ThrottleSocketTest {
     public void REL_HTTP_001_AC4_aDripFedUploadIsStillAnswered408() throws Exception {
         app.post("/x", (req, res) -> {
             req.throttle(MIB);
-            res.send("" + drain(req, GUARDED));
+            res.send("" + drain(req, READ_BUFFER));
         });
         try (Socket socket = request(app.listen(0).port(), "POST /x HTTP/1.1\r\nContent-Length: 100000")) {
             Thread drip = new Thread(() -> {
