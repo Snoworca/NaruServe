@@ -1,0 +1,155 @@
+{
+  "wave": "wave-11",
+  "round": 7,
+  "verifier": "loop-p-wave-11-r7",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "SEC-FLOW-016 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: refuseBesideAccessCookie only in COOKIE mode; killed"
+    },
+    {
+      "id": "LP-2",
+      "cites": "SEC-FLOW-016 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: ApiKeyCredentials.resolve skips the two-header check when the first is Basic; survived; equivalent mutant: TransportCredentials.resolve throws the same 400"
+    },
+    {
+      "id": "LP-3",
+      "cites": "SEC-FLOW-016 AC-6",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: 429 rethrown on a public path; minimal principal for keys on a public path; optional credentials read over refused plain text (3 mutants); all killed"
+    },
+    {
+      "id": "LP-4",
+      "cites": "SEC-FLOW-016 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: Origin rule skipped for keys in attachOptional; own origin always http; empty Origin accepted; PROPFIND a safe method (4 mutants); all killed"
+    },
+    {
+      "id": "LP-5",
+      "cites": "SEC-FLOW-016 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: attachOptional ignores .trustedOrigins for Basic; survived the selected auth classes (whole suite not run); no criterion of this wave states the trusted-Origin case on a public path"
+    },
+    {
+      "id": "LP-6",
+      "cites": "SEC-FLOW-016 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: Bearer read in COOKIE mode; killed"
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-FLOW-010 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/Wave12TransportTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: naru_at Path, naru_csrf Path, naru_csrf HttpOnly (3 mutants); all killed"
+    },
+    {
+      "id": "LP-8",
+      "cites": "FR-FLOW-010 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: CSRF token not compared with the cookie; CSRF or Origin check off on Basic paths; HMAC match dropped (4 mutants); all killed"
+    },
+    {
+      "id": "LP-9",
+      "cites": "FR-FLOW-010 AC-2",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: CSRF check skipped when statelessAccess is on; survived the selected auth classes (whole suite not run); the app of AC-2 has no statelessAccess, so no criterion of this wave forbids it"
+    },
+    {
+      "id": "LP-10",
+      "cites": "FR-FLOW-010 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: Basic challenge over refused plain text, on upgrades, or dropped for invalid_token (3 mutants); all killed"
+    },
+    {
+      "id": "LP-11",
+      "cites": "FR-FLOW-010 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: KEY_REQUEST attribute not set for Basic; survived the fast set only; it touches the Bearer challenge of a 403, not the 401 challenge of AC-3"
+    },
+    {
+      "id": "LP-12",
+      "cites": "FR-FLOW-010 AC-4",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: bodyStream(maxBytes) capped at the default limit; adapter isSecure() false (2 mutants); all killed"
+    },
+    {
+      "id": "LP-13",
+      "cites": "OPS-AUTH-034 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: WARN only for credential endpoints, literal POST, wrong path, logged again for protected paths (4 mutants); all killed"
+    },
+    {
+      "id": "LP-14",
+      "cites": "OPS-AUTH-034 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: WARN in DEV; WARN with the query string (2 mutants); all killed"
+    },
+    {
+      "id": "LP-15",
+      "cites": "OPS-AUTH-035 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: transport line removed from the Kotlin example, ko and en (2 mutants); all killed"
+    },
+    {
+      "id": "LP-16",
+      "cites": "OPS-AUTH-035 AC-2",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "mutation: en/auth.md error table row csrf_failed changed to 'in cookie mode only; never for Basic'; survived, not counted: AC-2 binds the Basic section, which is pinned and right. Observation: the row as it stands (line 415) says 'in cookie mode' and leaves out the 403 csrf_failed of a Basic write"
+    }
+  ],
+  "summary": {
+    "tests_written": 0,
+    "kept": 0
+  }
+}

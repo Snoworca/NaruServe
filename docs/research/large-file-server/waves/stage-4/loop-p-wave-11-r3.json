@@ -1,0 +1,74 @@
+{
+  "wave": "wave-11",
+  "round": 3,
+  "verifier": "loop-p-wave-11-r3",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-AUTH-034 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java::OPS_AUTH_034_AC2_conditionsAndContentOfTheWarn",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in Auth.insecureTransportWarning: after `req.path()` insert `+ (req.header(\"X-API-Key\") == null ? \"\" : \" with key \" + req.header(\"X-API-Key\"))`. The WARN then holds the credential a client sent in X-API-Key; no test turns red. All five kept mutations were applied together and `./gradlew -PtinyHttpdFromMaven=true test` was run on every module: 5248 tests executed (all :test tasks executed, none UP-TO-DATE), 0 failures.",
+      "note": "Kind (b); the product itself is correct. secretHeaders() omits X-API-Key, X-Auth-Token and X-Access-Token, the credential headers Auth.java itself reads (lines 1923-1933). The same mutation with X-Auth-Token also survives TlsWayOutTest. An equality check of the whole WARN against the text logged without those headers, with them sent, closes the class for the headers sent."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-AUTH-035 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_035_AC4_csrfOfEveryUnsafeMethod",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in docs/api/en/auth.md, CSRF section: `passes only when the `X-CSRF-Token` header equals` -> `passes without an `X-CSRF-Token` header too; when it is present, the header equals`. In docs/api/auth.md: `...fam`과 맞을 때만 통과합니다. 아니면 403 `csrf_failed`입니다.` -> `...fam`과 맞지 않아도 통과합니다.` Both pages then say the token is not needed; each survives alone (494 tests) too. All five kept mutations were applied together and `./gradlew -PtinyHttpdFromMaven=true test` was run on every module: 5248 tests executed (all :test tasks executed, none UP-TO-DATE), 0 failures.",
+      "note": "Kind (b); the pages are correct today. The test checks the method list and that the word `X-CSRF-Token` occurs in the section, not that the token is required."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-AUTH-035 AC-7",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_035_AC7_userNameWithAColon",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in docs/api/en/auth.md: `Such an owner sends the key in the API-key scheme instead: `Authorization: ApiKey <key>`.` -> `Such an owner cannot send the key in the API-key scheme either: `Authorization: ApiKey <key>` is refused.` and the same reversal in docs/api/auth.md (`...API 키 스킴으로도 보낼 수 없습니다: ... 거부됩니다.`). Each survives alone (494 tests) too. All five kept mutations were applied together and `./gradlew -PtinyHttpdFromMaven=true test` was run on every module: 5248 tests executed (all :test tasks executed, none UP-TO-DATE), 0 failures.",
+      "note": "Kind (b); the pages are correct today. The test checks only that the header text occurs in the paragraph."
+    },
+    {
+      "id": "LP-4",
+      "cites": "SEC-FLOW-016 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "25 mutations tried across AC-2 to AC-7: refusal dropped, moved after the limit or after verification, mode condition changed 3 ways, cookies counted 5 ways, refusal counted as key failure or answered 401, second Authorization header ignored, Origin rule skipped per mode or method or on public paths, public 400/429 not swallowed as a rejection. 22 turn a test red. Two that drop or narrow the duplicate check in ApiKeyCredentials are equivalent (TransportCredentials refuses the request as well); one was a no-op."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-FLOW-010 AC-3",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/CookieAndBasicAppTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "5 mutations (challenge everywhere, never, or not in COOKIE mode; cookies unread or CSRF unchecked on the Basic path) for AC-2 and AC-3 all turn a test red. AC-1 and AC-4 were read and their tests run green, not mutated."
+    },
+    {
+      "id": "LP-6",
+      "cites": "OPS-AUTH-034 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "WARN logged every time, on public, local, DEV or allowed requests, with the query, or without trustProxyCidrs: all red. X-Forwarded-For in the separate X-Forwarded-Proto WARN survives, but that WARN belongs to OPS-AUTH-027."
+    },
+    {
+      "id": "LP-7",
+      "cites": "OPS-AUTH-034 AC-3",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Changed lines of both pages put back to their old text one by one: red, except the Core LAN warning paragraph, whose old text (choose a TLS proxy or allowInsecureTransport) makes no statement this criterion forbids. A reworded claim there that the engine cannot serve HTTPS, and reversed wording in the .basicAuth and .trustedOrigins table rows, were not counted: artificial rewordings. Broken Java and Kotlin examples turn red."
+    }
+  ],
+  "summary": {
+    "tests_written": 7,
+    "kept": 3
+  }
+}

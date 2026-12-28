@@ -1,0 +1,74 @@
+{
+  "wave": "wave-12",
+  "round": 1,
+  "verifier": "loop-p-wave-12-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "IR-HTTP-018 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LoopP12Test.java::settingsAfterABodyStreamWithARefusedLimit",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: no IllegalStateException (LoopP12Test.java:68). Handler: try { req.bodyStream(0) } catch (IllegalArgumentException e) {}; req.throttle(5) returns normally.",
+      "note": "kind (a), low severity. AC-8 says 'once bodyStream() or bodyStream(long) was called'. bodyStream(long) checks its limit before rawStream sets rawCalled, so a call refused with IllegalArgumentException does not count, while one refused with 413 does (TransferApiTest). Literal reading of the criterion; if a refused argument is meant not to count, the criterion should say so."
+    },
+    {
+      "id": "LP-2",
+      "cites": "IR-HTTP-018 AC-8",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LoopP12Test.java::settingsAfterABodyStreamThatFoundTheBodyTaken",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "MUTATION DefaultRequest.rawStream: move `rawCalled = true;` from the first line of the synchronized block to just after `body.begin(BodyState.Kind.RAW);`. Proved in the scratch worktree at e54f70a; Gradle ran the task (not UP-TO-DATE). Alone: :NaruServe-api:test with filters *Transfer* *Api* *Body* *Request* *Null* *Kotlin* *Limit* -> BUILD SUCCESSFUL (about 930 tests). With the mutation the new test is red: AssertionError: no IllegalStateException.",
+      "note": "kind (b); the unmutated product is green. After form() or body() took the body, bodyStream() throws BodyAlreadyConsumedException and throttle/onProgress must then still throw IllegalStateException; IR_HTTP_018_AC8 only covers bodyStream(), bodyStream(100) and the 413 call."
+    },
+    {
+      "id": "LP-3",
+      "cites": "FR-HTTP-040 AC-8",
+      "test": "mutation of NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java::runTransfer",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "MUTATION DefaultResponse.runTransfer: `meter = transfer == null ? null : transfer.meter(...)` -> `meter = transfer == null ? new TransferMeter(left, new TransferThrottle(1L << 40, TransferTime.SYSTEM), null) : transfer.meter(...)`. Proved in the scratch worktree at e54f70a; Gradle ran the task (not UP-TO-DATE). Alone, the whole :NaruServe-api:test -> BUILD SUCCESSFUL in 2m 47s; TransferSocketTest, TransferServletTest and ProxyTransferTest also green (run together with the other two mutations).",
+      "note": "kind (b). Every stream, relay and file response without a setting then creates a throttle and a meter and reads the clock, which AC-8 forbids. assertNoSettings looks at the `transfer` field of the response and at the request stream's `meter`, never at the meter of the response copy, and FakeTransferTime does not see TransferTime.SYSTEM."
+    },
+    {
+      "id": "LP-4",
+      "cites": "IR-HTTP-018 AC-1",
+      "test": "mutation of NaruServe-api/src/main/java/com/snoworca/naruserve/ProgressListener.java::onProgress javadoc",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "MUTATION ProgressListener.onProgress Javadoc: `{@code total} is -1 when the length is unknown.` -> `{@code total} is -1 when the length is unknown for a request, and 0 for a response.` Proved in the scratch worktree at e54f70a; Gradle ran the task (not UP-TO-DATE). :NaruServe-api:test with filters *Transfer* *Api* *Body* *Request* *Kotlin* *Response* -> BUILD SUCCESSFUL (run together with the other two mutations).",
+      "note": "kind (b), opposite Javadoc statement. IR_HTTP_018_AC1 only checks that the source contains the sentence without its full stop, so a qualifier behind it passes."
+    },
+    {
+      "id": "LP-5",
+      "cites": "FR-HTTP-040 AC-9",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LoopP12Test.java::suffixRangeOfAPacedSource",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "bytes=100-1099 at 1000 B/s: exact 1000 bytes, last call 1000/1000, 900 ms waited, source closed once."
+    },
+    {
+      "id": "LP-6",
+      "cites": "FR-HTTP-040 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LoopP12Test.java::unsatisfiableRangeAndHeadRange",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "GET and HEAD with bytes=30000- and bytes=-5: same status, headers and body with and without settings; source closed once."
+    },
+    {
+      "id": "LP-7",
+      "cites": "FR-HTTP-040 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/LoopP12Test.java::closedUnreadThenRepeated",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "available, repeated call and close of an unread paced stream keep the FR-HTTP-030 rules, without a call or wait."
+    }
+  ],
+  "summary": {
+    "tests_written": 5,
+    "kept": 4
+  }
+}

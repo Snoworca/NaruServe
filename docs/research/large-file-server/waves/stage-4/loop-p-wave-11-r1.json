@@ -1,0 +1,74 @@
+{
+  "wave": "wave-11",
+  "round": 1,
+  "verifier": "loop-p-wave-11-r1",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-AUTH-034 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWarnTest.java::LP_theWarnHoldsNoCredentialOfTheQuery",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java insecureTransportWarning, second logger.warn: `req.path()` -> `req.originalUrl()`. Applied in the scratch worktree at c3f041f; full :NaruServe-api:test (3399 tests; the only failure is the verifier's own LpWarnTest) and :test --tests 'com.snoworca.naruserve.docs.*' executed (2026-12-27T22:30-22:34Z, not UP-TO-DATE). The four mutations of LP-1..LP-4 were applied together. TlsWayOutTest (4), JuniorFixesTest (7), ExtensionMethodAuthTest (10) and TlsAuthSocketTest stayed green. The new test fails on the mutant: `WARN auth: GET /api/x?access_token=SECRET-QUERY was refused with 403 insecure_transport: ...`.",
+      "note": "Kind (b). The unmutated product is green. No test sends a refused request with a query, so a query credential could reach the WARN unnoticed. Fix: add a query secret to the AC-2 test."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-AUTH-035 AC-2",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_035_AC2_rulesOfABasicRequest",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION **Origin:** paragraph of the Basic section: docs/api/en/auth.md `so a write checks its origin in every transport mode.` -> `so a write checks its origin in COOKIE and BOTH mode only.`; docs/api/auth.md `쓰기는 모든 전달 모드에서 출처를 검사합니다.` -> `쓰기는 COOKIE·BOTH 모드에서만 출처를 검사합니다.` Applied in the scratch worktree at c3f041f; full :NaruServe-api:test (3399 tests; the only failure is the verifier's own LpWarnTest) and :test --tests 'com.snoworca.naruserve.docs.*' executed (2026-12-27T22:30-22:34Z, not UP-TO-DATE). The four mutations of LP-1..LP-4 were applied together. AuthTlsAndBasicDocsTest (10) stayed green.",
+      "note": "Kind (b); verdict red means the mutant survived the existing test, no new test was written. The false statement hides the HEADER-mode Origin rule. Fix: assert the sentence in both pages."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-AUTH-035 AC-5",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/KotlinDocsMarkersTest.java::CON_AUTH_005_AC4_authPageKotlinBlocksHaveNoMarkerFailure",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION Kotlin block 'Cookie web pages and a Basic path', the same line in docs/api/auth.md and docs/api/en/auth.md: `res.status(201).send(\"stored\")` -> `res.statusCode(201).send(\"stored\")` (does not compile). Applied in the scratch worktree at c3f041f; full :NaruServe-api:test (3399 tests; the only failure is the verifier's own LpWarnTest) and :test --tests 'com.snoworca.naruserve.docs.*' executed (2026-12-27T22:30-22:34Z, not UP-TO-DATE). The four mutations of LP-1..LP-4 were applied together. KotlinDocsMarkersTest (16), BasicAuthKotlinTest (3), AuthTlsAndBasicDocsTest (10) and DocsExamplesCompileTest (32) stayed green.",
+      "note": "Kind (b); verdict red means the mutant survived, no new test was written. The page's Kotlin text is never compiled: BasicAuthKotlinTest runs a hand copy, and its `// adapted:` comment switches off the line comparison in KotlinDocsMarkers.missingLine. A break in one language only is caught by the parity check. Fix: compare the unadapted lines with the copy, or drop `adapted`."
+    },
+    {
+      "id": "LP-4",
+      "cites": "OPS-AUTH-035 AC-4",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_035_AC4_csrfOfEveryUnsafeMethod",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION CSRF section, the 'not checked' sentence: docs/api/en/auth.md `GET, HEAD and OPTIONS, Bearer requests` -> `GET, HEAD, OPTIONS and PROPFIND, Bearer requests`; docs/api/auth.md `GET·HEAD·OPTIONS, Bearer 요청` -> `GET·HEAD·OPTIONS·PROPFIND, Bearer 요청`. Applied in the scratch worktree at c3f041f; full :NaruServe-api:test (3399 tests; the only failure is the verifier's own LpWarnTest) and :test --tests 'com.snoworca.naruserve.docs.*' executed (2026-12-27T22:30-22:34Z, not UP-TO-DATE). The four mutations of LP-1..LP-4 were applied together. AuthTlsAndBasicDocsTest (10) stayed green.",
+      "note": "Kind (b); verdict red means the mutant survived, no new test was written. The section then contradicts its own first sentence and the criterion. Fix: assert the exempt list of that sentence in both pages."
+    },
+    {
+      "id": "LP-5",
+      "cites": "SEC-FLOW-016 AC-4",
+      "test": "NaruServe-tinyhttpd CookieAndBasicAppTest (scratch)::LP_twoAuthorizationHeadersOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Two Authorization headers over a real TinyHttpd socket, both orders, every mode, one empty."
+    },
+    {
+      "id": "LP-6",
+      "cites": "SEC-FLOW-016 AC-2",
+      "test": "NaruServe-tinyhttpd CookieAndBasicAppTest (scratch)::LP_accessCookieSpellingsOnTheWire",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Empty, quoted and repeated naru_at, and split Cookie headers, over a real TinyHttpd socket."
+    },
+    {
+      "id": "LP-7",
+      "cites": "SEC-FLOW-016 AC-2",
+      "test": "NaruServe-servlet LpBasicServletTest (scratch)::LP_basicOnTheServletAdapter",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Servlet adapter on Jetty: also exercises AC-1, AC-3, AC-4 and AC-7 and the prefix border, for GET, PUT and PROPFIND in every mode."
+    }
+  ],
+  "summary": {
+    "tests_written": 4,
+    "kept": 4
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "wave": "wave-11",
+  "round": 5,
+  "verifier": "loop-p-wave-11-r5",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-AUTH-034 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave11R5Test.java::warnHoldsNoForwardedValue",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in Auth.insecureTransportWarning: '\" was refused with 403 insecure_transport: \"' -> '\" was refused with 403 insecure_transport\" + (req.header(\"Forwarded\") != null ? \" (Forwarded: \" + req.header(\"Forwarded\") + \")\" : \"\") + \": \"'. ':NaruServe-api:test' executed (not UP-TO-DATE), BUILD SUCCESSFUL, over all of com.snoworca.naruserve.utils.auth (run in three parts). With the mutation the new test fails: WARN auth: POST /auth/login was refused with 403 insecure_transport (Forwarded: for=SECRET-FORWARDED)...",
+      "note": "Finding of kind (b); the product itself is correct (new test green on e5b5275). TlsWayOutTest.secretHeaders collects only hyphenated names (HEADER_NAME), so the single-word header Forwarded, which Auth.PROXY_HEADERS reads, is never sent."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-AUTH-035 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LpWave11R5Test.java::ownerWithAColonCannotUseBasic",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Mutation in BasicCredentials.parse: indexOf(':') -> lastIndexOf(':'). ':NaruServe-api:test' executed (not UP-TO-DATE), BUILD SUCCESSFUL, over all of com.snoworca.naruserve.utils.auth (run in three parts); CookieAndBasicAppTest green too. With the mutation the new test fails: expected:<401> but was:<200> for the owner 'kim:x' with its own key.",
+      "note": "Finding of kind (b); green on e5b5275. The documented limit (split at the first colon, such an owner cannot use Basic) becomes false unnoticed. BasicCredentialsTest AC2 sends 'kim:x' for owner 'kim', which is refused under either split; no test has an owner whose name holds a colon. Also SEC-APIKEY-013 AC-2, outside this wave."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-AUTH-034 AC-3",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_034_AC3_noOldStatementIsLeft",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "Mutation of the Core LAN warning paragraph (line 285) of both pages: en 'so serve HTTPS (on the adapter itself or through a TLS proxy) or' -> 'so serve HTTPS (only through a TLS proxy, because the default engine cannot serve HTTPS itself) or'; ko 'HTTPS로 서비스하거나(어댑터 자체 또는 TLS 프록시)' -> 'HTTPS로 서비스하거나(기본 엔진은 스스로 HTTPS로 서비스할 수 없으니 TLS 프록시로만)'. ':test --tests com.snoworca.naruserve.docs.*' and ':NaruServe-api:test --tests *Docs* *TlsWayOutTest *BasicAuthKotlinTest' executed, BUILD SUCCESSFUL.",
+      "note": "Finding of kind (b): the pages would say again that the default engine has no HTTPS. This paragraph under the secure-transport rule names the adapter's TLS but is not in docs-statements/auth-tls-and-basic.txt. The present text is right."
+    },
+    {
+      "id": "LP-4",
+      "cites": "OPS-AUTH-035 AC-5",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_035_AC5_expressCounterpartAndExamples",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "Mutation: the line 'app.use(auth);' deleted from the Java block of 'Cookie web pages and a Basic path' / '쿠키 웹 페이지와 Basic 경로' in both pages. Same two docs test commands executed, BUILD SUCCESSFUL (DocsExamplesCompileTest: 32 tests).",
+      "note": "Finding of kind (b): the Java example would no longer be an app with cookie pages and a Basic path, since auth is never installed. The Java block is only compiled and checked for four substrings; the Kotlin block alone is run. The present example is right."
+    },
+    {
+      "id": "LP-5",
+      "cites": "SEC-FLOW-016 AC-1",
+      "test": "existing suites under mutations",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "24 further mutations of the Basic, cookie, CSRF, Origin, challenge, limit and WARN decisions were killed by existing tests.",
+      "note": "Two others survived the selected classes and are not counted: KEY_REQUEST not set for Basic (no observable difference found) and TOKEN_EXPIRES not set on a public path (no criterion of this wave)."
+    }
+  ],
+  "summary": {
+    "tests_written": 2,
+    "kept": 4
+  }
+}

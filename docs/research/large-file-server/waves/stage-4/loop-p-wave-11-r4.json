@@ -1,0 +1,119 @@
+{
+  "wave": "wave-11",
+  "round": 4,
+  "verifier": "loop-p-wave-11-r4",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-AUTH-034 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopPR4Test.java::OPS_AUTH_034_AC2_oneWarnForRefusalsOnSeveralPaths",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "Type (b). Mutation in NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java insecureTransportWarning: 'if (insecureTransportWarned.compareAndSet(false, true))' -> 'if (insecurePathsWarned.add(req.path()))' (plus the concurrent Set field), so the WARN is logged once per path, not once per process. ':NaruServe-api:test --rerun --tests com.snoworca.naruserve.utils.auth.*' executed: 1462 tests, 0 failures; the CookieAndBasicAppTest and *Auth* tests of NaruServe-tinyhttpd green too. The scratch test (refused POST /auth/login, GET /other, POST /auth/refresh; exactly one WARN expected) is green on HEAD and red with the mutation.",
+      "note": "The product is correct; the tests repeat refusals on one path only. The mutant '!insecureTransportWarned.getAndSet(isAnonymousEntry(req))' stayed green as well (602 selected tests). Fix: refuse several paths and expect one WARN."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-AUTH-034 AC-3",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_034_AC3_noOldStatementIsLeft",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "Type (b). docs/api/en/auth.md:285 'so serve HTTPS (on the adapter itself or through a TLS proxy) or choose' -> 'so serve HTTPS through a TLS proxy (the engine speaks plain HTTP only) or choose'; docs/api/auth.md:285 'HTTPS로 서비스하거나(어댑터 자체 또는 TLS 프록시)' -> 'TLS 프록시로 HTTPS를 서비스하거나(엔진 자체는 평문 HTTP만 지원)'. ':test --rerun --tests *docs*' executed: 310 tests, 0 failures, BUILD SUCCESSFUL (each mutant applied alone).",
+      "note": "The page may no longer say that the default engine has no HTTPS; the test only searches for old phrases. Fix: pin the sentence of the Core LAN warning paragraph."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-AUTH-034 AC-3",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_034_AC3_aProdAppOnTheTlsAdapter",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "Type (b). docs/api/en/auth.md:2385 'A PROD auth app that serves HTTPS itself, so it needs neither a proxy nor' -> 'A PROD auth app behind a TLS proxy, because the adapter serves plain HTTP only; it does not need'; docs/api/auth.md:2385 changed likewise. ':test --rerun --tests *docs*' executed: 310 tests, 0 failures, BUILD SUCCESSFUL (each mutant applied alone).",
+      "note": "Introduction of the TLS example. Fix: pin the sentence in both pages."
+    },
+    {
+      "id": "LP-4",
+      "cites": "OPS-AUTH-034 AC-3",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_034_AC3_noOldStatementIsLeft",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "Type (b). Builder row .allowInsecureTransport, line 173: en '(a LAN or device server without TLS)' -> '(a LAN or device server, since the engine speaks no TLS)'; ko '(TLS가 없는 LAN·기기 서버)' -> '(엔진이 TLS를 지원하지 않으므로 LAN·기기 서버)'. ':test --rerun --tests *docs*' executed: 310 tests, 0 failures, BUILD SUCCESSFUL (each mutant applied alone).",
+      "note": "Fix: pin the row in both pages."
+    },
+    {
+      "id": "LP-5",
+      "cites": "OPS-AUTH-035 AC-3",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_035_AC3_trustedOriginsServeBasicWrites",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "Type (b). Origin section, line 1885: en 'and a foreign `Origin` is 403 `csrf_failed` ([Basic' -> 'and a foreign `Origin` passes too ([Basic'; ko '다른 출처의 `Origin`은 403 `csrf_failed`입니다' -> '다른 출처의 `Origin`도 통과합니다'. ':test --rerun --tests *docs*' executed: 310 tests, 0 failures, BUILD SUCCESSFUL (each mutant applied alone).",
+      "note": "The Origin section then says that trustedOrigins has no effect on Basic writes. Fix: pin the sentences that follow the pinned one."
+    },
+    {
+      "id": "LP-6",
+      "cites": "OPS-AUTH-035 AC-3",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_035_AC3_trustedOriginsServeBasicWrites",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "Type (b). Builder row .trustedOrigins, line 158: appended en 'HEADER mode ignores it.' and ko '단, HEADER 모드에서는 무시합니다.' after the pinned words. ':test --rerun --tests *docs*' executed: 310 tests, 0 failures, BUILD SUCCESSFUL (each mutant applied alone).",
+      "note": "Contradicts \"in every transport mode\". Fix: compare the whole row."
+    },
+    {
+      "id": "LP-7",
+      "cites": "OPS-AUTH-035 AC-3",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_035_AC3_trustedOriginsServeBasicWrites",
+      "verdict": "green",
+      "kept": true,
+      "evidence": "Type (b). Javadoc of trustedOrigins in NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java: 'by Basic ({@link #basicAuth}).' -> 'by Basic ({@link #basicAuth}), except HEADER.'. ':test --rerun --tests *docs*' executed: 310 tests, 0 failures, BUILD SUCCESSFUL (each mutant applied alone).",
+      "note": "The pinned text ends before the full stop. Fix: compare the whole Javadoc sentence with its full stop."
+    },
+    {
+      "id": "LP-8",
+      "cites": "OPS-AUTH-034 AC-3",
+      "test": "mutation only",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "en:283 'Only 1 and 2 keep passwords and tokens encrypted, so prefer them.' -> 'Only 2 keeps ... prefer it.' stays green.",
+      "note": "The four ways are still named, so no criterion forbids it."
+    },
+    {
+      "id": "LP-9",
+      "cites": "OPS-AUTH-035 AC-1",
+      "test": "mutation only",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Green: the .basicAuth builder row says the opposite (on by default, upgrades accept Basic); the example introduction or its code comment says account password; en/express-migration.md:16 says 'On by default'.",
+      "note": "AC-1 speaks of the Basic section and AC-3 only asks that the row exists."
+    },
+    {
+      "id": "LP-10",
+      "cites": "OPS-AUTH-035 AC-2",
+      "test": "mutation only",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Green: en:1913 'On every path the Basic challenge stands before them'; en:1507 'a Basic write has no Origin rule either'.",
+      "note": "AC-2 speaks of the Basic section, whose paragraphs are compared whole."
+    },
+    {
+      "id": "LP-11",
+      "cites": "SEC-FLOW-016 AC-2",
+      "test": "mutation only",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "Survived: csrfRequired without the API-key exemption outside admin paths; key failure limit keyed by X-Forwarded-For; originRefusal skipped beside a naru_at cookie (HEADER mode).",
+      "note": "The first is equivalent; the other two belong to SEC-APIKEY-005 and SEC-FLOW-019, outside this wave. The third ran against the Basic, TlsWayOut and CookieAndBasic tests only."
+    },
+    {
+      "id": "LP-12",
+      "cites": "SEC-FLOW-016 AC-2, AC-4, AC-6, AC-7; FR-FLOW-010 AC-2; OPS-AUTH-034 AC-2",
+      "test": "existing tests",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "Killed: CSRF only in COOKIE mode or only for POST; the 400 beside a cookie skipped for safe methods over TLS; Basic read among two Authorization headers; a foreign Origin attaching on a public path; 429 escaping on a public path; credentials read or challenged over plain text; the Origin rule skipped over TLS; the WARN in DEV, only for credential endpoints, with a fixed method, or sharing the proxy flag.",
+      "note": "Mutants, not defects: existing tests catch them."
+    }
+  ],
+  "summary": {
+    "tests_written": 1,
+    "kept": 7
+  }
+}

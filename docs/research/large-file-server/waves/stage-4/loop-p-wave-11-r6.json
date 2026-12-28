@@ -1,0 +1,92 @@
+{
+  "wave": "wave-11",
+  "round": 6,
+  "verifier": "loop-p-wave-11-r6",
+  "rows": [
+    {
+      "id": "LP-1",
+      "cites": "OPS-AUTH-035 AC-2",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_035_AC2_rulesOfABasicRequest",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION docs/api/en/auth.md:1913 'On a path of `.basicAuth(prefix...)` the Basic challenge stands before them.' -> 'On every path the Basic challenge stands before them.' (ko auth.md:1913 '모든 경로에서 그 앞에 Basic 챌린지가 옵니다.'). Applied alone in the scratch worktree at c663f3b to the en page and, separately, the same change to the ko page: ./gradlew :test --tests '*docs*' executed 310 tests, all green, each time. With the en change also :NaruServe-api:test for *Docs*, BasicAuthKotlinTest, TlsWayOutTest and the other auth tests that name auth.md: green.",
+      "note": "Kind (b): 'red' marks the uncovered criterion, no test failed; the page itself is correct today. The '401 and 403 challenges' paragraph, changed by this wave, is not in auth-tls-and-basic.txt, so the page can say the opposite of 'on named paths only' unnoticed."
+    },
+    {
+      "id": "LP-2",
+      "cites": "OPS-AUTH-035 AC-1",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_035_AC1_whatBasicIsAndWhere",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION docs/api/en/auth.md:1901 'and, on the paths of `.basicAuth(prefix...)`, as the password of [Basic]' -> 'and, on every path, as the password of [Basic]' (ko auth.md:1901 '모든 경로에서 [Basic]'). Applied alone in the scratch worktree at c663f3b to the en page and, separately, the same change to the ko page: ./gradlew :test --tests '*docs*' executed 310 tests, all green, each time. With the en change also :NaruServe-api:test for *Docs*, BasicAuthKotlinTest, TlsWayOutTest and the other auth tests that name auth.md: green.",
+      "note": "Kind (b): 'red' marks the uncovered criterion, no test failed; the page itself is correct today. The 'A key is read only from' paragraph, changed by this wave, is not in the statements file; the mutated text contradicts 'Basic for named paths' and that the auth mount never accepts Basic."
+    },
+    {
+      "id": "LP-3",
+      "cites": "OPS-AUTH-035 AC-1",
+      "test": "src/test/java/com/snoworca/naruserve/docs/AuthTlsAndBasicDocsTest.java::OPS_AUTH_035_AC5_expressCounterpartAndExamples",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "MUTATION docs/api/en/auth.md, Java example of 'Cookie web pages and a Basic path': '// clients: user name and API key' -> '// clients: user name and account password' (ko '// 클라이언트: 사용자 이름과 계정 비밀번호'). Applied alone in the scratch worktree at c663f3b to the en page and, separately, the same change to the ko page: ./gradlew :test --tests '*docs*' executed 310 tests, all green, each time. With the en change also :NaruServe-api:test for *Docs*, BasicAuthKotlinTest, TlsWayOutTest and the other auth tests that name auth.md: green.",
+      "note": "Kind (b): 'red' marks the uncovered criterion, no test failed; the page itself is correct today. javaExample() strips every comment, so the example can tell readers to use the account password, which AC-1 says is never accepted."
+    },
+    {
+      "id": "LP-4",
+      "cites": "SEC-FLOW-016 AC-7",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java::SEC_FLOW_016_AC7_foreignOriginOnAPublicPath",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "MUTATION Auth.csrfPasses: 'originRefusal(...) == null' -> '(mode == AuthMode.DEV || originRefusal(...) == null)': 157 Basic/transport tests and 813 auth tests green.",
+      "note": "Survives, not counted: it adds a condition on AuthMode, which no criterion of the wave names ('every mode' is the transport mode). The same exemption in refuseBesideAccessCookie (AC-2) survives too."
+    },
+    {
+      "id": "LP-5",
+      "cites": "OPS-AUTH-034 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java::OPS_AUTH_034_AC2_conditionsAndContentOfTheWarn",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "MUTATION Auth.handle: insecureTransportWarning(req) also called for a plain local protected request without a credential: 157 and 813 tests green.",
+      "note": "Survives, not counted as plausible: a second call site in the 401 branch. The test sends only a login as its local plain request; a local GET of a protected path is not asserted."
+    },
+    {
+      "id": "LP-6",
+      "cites": "SEC-FLOW-016 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java::SEC_FLOW_016_AC3_headerModeDoesNotReadTheCookie",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "MUTATION BasicPaths.originRefusal skipped when a naru_at cookie is present: 1463 auth tests green.",
+      "note": "Survives only for HEADER mode with cookie, Basic and a foreign Origin together; contrived, not counted."
+    },
+    {
+      "id": "LP-7",
+      "cites": "OPS-AUTH-035 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/CookieCsrfMethodsTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "MUTATION Auth.csrfRequired: hasAccessCookie(req) -> Cookie header present: 157 and 813 tests green.",
+      "note": "Would ask a Bearer write in BOTH mode beside another cookie for a CSRF token; AC-4 is about the page text, so no criterion of this wave forbids it. Not counted."
+    },
+    {
+      "id": "LP-8",
+      "cites": "OPS-AUTH-034 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/TlsWayOutTest.java::OPS_AUTH_034_AC2_conditionsAndContentOfTheWarn",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "MUTATIONS: WARN also for a plain remote public request with Authorization (157 and 813 green); WARN adds req.remoteAddress() when X-Forwarded-For is present (157 green).",
+      "note": "Not counted: the first is no case the criterion lists, the second leaks a header value only behind a trusted proxy and is contrived. The unconditional forms change the quoted text."
+    },
+    {
+      "id": "LP-9",
+      "cites": "SEC-FLOW-016 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicCombinationTest.java",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Other code mutants in ApiKeyCredentials, BasicPaths, Auth, Origins, AuthCookies, DefaultRequest and TinyHttpdExchange (cookie rule, modes, limit, challenge, Origin, CSRF, cookie attributes, bodyStream limit, isSecure) turned existing tests red; dropping the API-key exemption in csrfRequired is an equivalent mutant."
+    }
+  ],
+  "summary": {
+    "tests_written": 0,
+    "kept": 3
+  }
+}
