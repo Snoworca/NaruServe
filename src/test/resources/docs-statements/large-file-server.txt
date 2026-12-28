@@ -658,7 +658,7 @@ app.put("/backup") { req, res ->
 }
 
 @ OPS-DX-015 AC-3 request.md
-- **정확도**: 클라이언트가 제한보다 빠르면, 5초 이상 걸리는 전송의 평균 속도는 정한 값의 10% 안에 듭니다. 한 번에 몰아 읽는 양은 많아야 100밀리초 분량입니다.
+- **정확도**: 클라이언트와 본문을 읽는 앱이 제한보다 빠르면, 5초 이상 걸리는 전송의 평균 속도는 정한 값의 10% 안에 듭니다. 한 번에 몰아 읽는 양은 많아야 100밀리초 분량입니다.
 - **시간 제한과의 관계**: 속도 제한 때문에 기다리는 시간은 `minBodyRate`나 `writeTimeout`에 걸리지 않습니다.
 
 @ OPS-DX-015 AC-4 request.md
@@ -744,7 +744,7 @@ app.put("/backup") { req, res ->
 }
 
 @ OPS-DX-015 AC-3 en/request.md
-- **Accuracy**: when the client is faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
+- **Accuracy**: when the client and the app that reads the body are faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
 - **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
 
 @ OPS-DX-015 AC-4 en/request.md

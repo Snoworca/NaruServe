@@ -626,7 +626,7 @@ app.delete("/note") { req, res ->
 - **When you may call them**: before `bodyStream`. A call after `bodyStream` throws `IllegalStateException`.
 - **Which bodies**: only a body read through `bodyStream()` or `bodyStream(maxBytes)`, which includes the upload a [proxy](proxy.md) mount passes to its backend. They do not apply to `body(...)`, `form(...)` and `parts()`.
 - **Body limit**: the byte limit of `bodyStream` still applies.
-- **Accuracy**: when the client is faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
+- **Accuracy**: when the client and the app that reads the body are faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
 - **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
 - **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (a chunked request without a declared length).
 - **When it is called**: at most once per 200 milliseconds, and once more at the normal end. It is not called after an abort.
