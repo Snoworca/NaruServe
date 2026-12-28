@@ -1,0 +1,25 @@
+{
+ "base": {
+  "wave-13": "26d6e17d8c00cd8b65ac98444a5e787d71193e01"
+ },
+ "lock_digest": "462fd95327c45b75a6f2754c1d468554f62b572907e4355996dd9479d0a47bb5",
+ "lock_commit": "7f24bd02b68e5e5e1f4e7037a2bb78be46ea985e",
+ "lanes": [
+  {
+   "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-13",
+   "stage": 1,
+   "wave": "2026-12-27.NaruServe.large-file-server-wave-13",
+   "sds": null,
+   "writeSet": [
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultResponse.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRestApp.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferProgress.java",
+    "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferThrottle.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferProgressTest.java",
+    "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+    "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/ThrottleSocketTest.java"
+   ]
+  }
+ ]
+}
