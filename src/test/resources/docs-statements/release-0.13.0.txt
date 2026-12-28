@@ -86,29 +86,31 @@ A value above the maximum throws `IllegalArgumentException`, as before.
 ### Behaviour changes
 - `res.file`, `res.download` and static mounts answer `412` to a `GET` or `HEAD` request whose `If-Match` or `If-Unmodified-Since` fails. 0.12.0 ignored both headers.
 - `res.file` on a response that has already started throws `IllegalStateException` also when the file is missing, as `res.download` already did. 0.12.0 threw the `HttpException` for `404` there.
+- A comma or `*` inside a quoted entity tag of `If-None-Match` belongs to the tag. 0.12.0 split the header at every comma, so a tag such as `"a,*,b"` counted as `*` and gave `304`.
 - `UploadFile.save` deletes a destination it created when the copy fails. A destination that existed before the call stays as the copy left it.
 - For a request authenticated by a cookie, the `X-CSRF-Token` and Origin checks cover every method except `GET`, `HEAD` and `OPTIONS`. 0.12.0 made them for `POST`, `PUT`, `PATCH` and `DELETE` only.
 - A request with an extension method such as `PROPFIND` behind `app.use(auth)` is authenticated like any other. 0.12.0 answered it with `500`.
 - An adapter that serves an app refuses a second one: `listen` throws `AdapterInUseException`, and the first app keeps running. 0.12.0 threw a plain `IllegalStateException` and stopped the first app.
-- On the TinyHttpd adapter, `minBodyRate` also counts a body that the app reads in pieces of 8192 bytes or more. 0.12.0 did not end such a slow upload; now it gets `408`. One `read` of the request body returns at most 4096 bytes there.
+- On the TinyHttpd adapter, `minBodyRate` applies to every request body, whether the app or NaruServe reads it, so also to JSON, forms, multipart uploads and proxied bodies. 0.12.0 did not count reads that asked for 8192 bytes or more, so slow uploads that were read this way stayed open; now they get `408`. An app whose clients send more slowly than the default of 240 bytes per second lowers `minBodyRate`. One `read` of the request body returns at most 4096 bytes there.
 - `ServerHandle.url()` keeps the case of the zone identifier of an IPv6 address. 0.12.0 changed it to lower case.
 - On the servlet adapter, a response that fails after the handler returned is cut instead of ending like a complete one. The adapter uses `AsyncContext.dispatch()` for this, so a filter that is also mapped to `ASYNC` dispatches runs once more. The [servlet guide](../api/en/servlet.md#writing-responses) names the cases where a cut cannot be seen.
 - On the servlet adapter, a request that is aborted before it was answered gets `500`. 0.12.0 ended it with an empty `200`.
-- On the servlet adapter, an answer with a status of 400 or above is cut without its body when a filter has already sent the head with another status, for example through `flushBuffer()`. 0.12.0 sent the error page behind the head of the filter, so it looked like a whole success.
+- On the servlet adapter, an answer of the app with a status of 400 or above is cut without its body when a filter has already sent the head with another status, for example through `flushBuffer()`. 0.12.0 sent the error page behind the head of the filter, so it looked like a whole success.
 
 @ OPS-REL-018 AC-5 docs/release/0.13.0-release-notes.ko.md
 ### 동작 변경
 - `res.file`, `res.download`, 정적 마운트는 `If-Match`나 `If-Unmodified-Since`가 실패한 `GET`·`HEAD` 요청에 `412`로 답합니다. 0.12.0은 두 헤더를 무시했습니다.
 - 이미 시작한 응답에 `res.file`을 부르면 파일이 없을 때도 `IllegalStateException`을 던집니다. `res.download`는 전부터 그랬습니다. 0.12.0의 `res.file`은 이때 `404`의 `HttpException`을 던졌습니다.
+- `If-None-Match`의 따옴표로 묶은 엔티티 태그 안에 있는 쉼표와 `*`는 태그의 일부입니다. 0.12.0은 쉼표마다 헤더를 나눴으므로 `"a,*,b"` 같은 태그를 `*`로 보고 `304`로 답했습니다.
 - `UploadFile.save`는 복사가 실패하면 자기가 만든 대상 파일을 지웁니다. 호출 전부터 있던 대상 파일은 복사가 남긴 상태 그대로 둡니다.
 - 쿠키로 인증한 요청의 `X-CSRF-Token` 검사와 Origin 검사는 `GET`, `HEAD`, `OPTIONS`를 뺀 모든 메서드에 적용됩니다. 0.12.0은 `POST`, `PUT`, `PATCH`, `DELETE`만 검사했습니다.
 - `app.use(auth)` 뒤에서 `PROPFIND` 같은 확장 메서드의 요청도 다른 요청과 똑같이 인증합니다. 0.12.0은 `500`으로 답했습니다.
 - 앱을 서비스하고 있는 어댑터는 두 번째 앱을 거부합니다. `listen`이 `AdapterInUseException`을 던지고 첫 번째 앱은 계속 실행됩니다. 0.12.0은 일반 `IllegalStateException`을 던지고 첫 번째 앱을 멈췄습니다.
-- TinyHttpd 어댑터에서 `minBodyRate`는 앱이 8192바이트 이상씩 읽는 본문도 셉니다. 0.12.0은 그런 느린 업로드를 끊지 않았고, 이제는 `408`로 답합니다. 이 어댑터에서 요청 본문의 `read` 한 번은 최대 4096바이트를 돌려줍니다.
+- TinyHttpd 어댑터에서 `minBodyRate`는 앱이 읽든 NaruServe가 읽든 모든 요청 본문에 적용됩니다. JSON, 폼, multipart 업로드, 프록시로 넘기는 본문도 마찬가지입니다. 0.12.0은 한 번에 8192바이트 이상을 요청하는 읽기를 세지 않아 그렇게 읽는 느린 업로드를 끊지 않았고, 이제는 `408`로 답합니다. 클라이언트가 기본값인 초당 240바이트보다 느리게 보내는 앱은 `minBodyRate`를 낮추세요. 이 어댑터에서 요청 본문의 `read` 한 번은 최대 4096바이트를 돌려줍니다.
 - `ServerHandle.url()`은 IPv6 주소의 존 식별자를 대소문자 그대로 둡니다. 0.12.0은 소문자로 바꿨습니다.
 - Servlet 어댑터에서 핸들러가 돌아온 뒤 실패한 응답은 완전한 응답처럼 끝나지 않고 끊깁니다. 어댑터가 이때 `AsyncContext.dispatch()`를 쓰므로, `ASYNC` 디스패치에도 매핑된 필터는 한 번 더 실행됩니다. 끊긴 것을 알 수 없는 경우는 [Servlet 가이드](../api/servlet.md#응답-쓰기)에 있습니다.
 - Servlet 어댑터에서 답하기 전에 중단된 요청은 `500`을 받습니다. 0.12.0은 빈 `200`으로 끝냈습니다.
-- Servlet 어댑터에서 필터가 `flushBuffer()` 등으로 다른 상태 코드의 헤더를 이미 보냈다면, 상태 코드가 400 이상인 답은 본문 없이 끊깁니다. 0.12.0은 필터가 보낸 헤더 뒤에 오류 페이지를 보내서 완전한 성공 응답처럼 보였습니다.
+- Servlet 어댑터에서 필터가 `flushBuffer()` 등으로 다른 상태 코드의 헤더를 이미 보냈다면, 앱의 답 가운데 상태 코드가 400 이상인 것은 본문 없이 끊깁니다. 0.12.0은 필터가 보낸 헤더 뒤에 오류 페이지를 보내서 완전한 성공 응답처럼 보였습니다.
 
 @ OPS-REL-018 AC-6 docs/release/0.13.0-release-notes.md
 # NaruServe 0.13.0
