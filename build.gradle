@@ -721,6 +721,8 @@ dependencies {
     // @req OPS-ENGINE-002
     testImplementation project(':NaruServe-gson')
     testRuntimeOnly project(':NaruServe')
+    // @req OPS-ENGINE-003 — the TLS blocks of docs/api compile against TinyHttpdAdapter and TlsConfig.
+    testImplementation project(':NaruServe-tinyhttpd')
     // @req OPS-SVL-001
     testImplementation rootServletTestDependency
     // @req OPS-DX-010 — the proxy.md Java blocks compile in DocsExamplesCompileTest against the proxy module.

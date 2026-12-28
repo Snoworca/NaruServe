@@ -12,6 +12,7 @@ The **common HTTP routing profile of 0.12.0** provides common Express 5 string p
 |---|---|---|
 | `express()` | `RestApp.create()` | Default TinyHttpd 3.1.1 RAW, Gson 2.14.0 and console logger |
 | `app.listen(port, callback)` | `app.listen(port)` / `RestApp.start(port, routes)` | Returns after binding, failure throws; default 127.0.0.1 |
+| `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | One app serves either plain HTTP or TLS. See [Serving over TLS](app.md#serving-over-tls) |
 | `passport`, `express-jwt`, `express-session` login | `Auth.builder(secret)...build()`, then `app.use(auth)` | Built-in login, refresh, roles and API keys; attach without a path. See [auth](auth.md) |
 | `app.use("/dav", basicAuth({authorizer}))` of `express-basic-auth` | `Auth.builder(secret).apiKeys(store).basicAuth("/dav")` | Off by default; the password is an API key, not the account password. See [Basic on named paths](auth.md#basic-on-named-paths-basicauth) |
 | `server.close()` | `app.shutdown(timeout, unit)` | Active work/resource cleanup and deadline |
@@ -50,6 +51,8 @@ The **common HTTP routing profile of 0.12.0** provides common Express 5 string p
 | `sendStatus`, `redirect`, `type`, `location` | Same-named conveniences | Default redirect `302`; choose explicit status |
 | `cookie`, `clearCookie` | Same names | Deletion must match original Path/Domain |
 | `sendFile`, `download`, stream pipe | `file`, `download`, `stream` | java.io.File/InputStream ownership/safety rules |
+| None; the app compares `req.headers['if-match']` itself | `req.checkPreconditions(etag, lastModified)` / `req.checkPreconditions(file)` | Express has no method of its own for it; a failed condition gives `412`. See [Checking preconditions before a change](request.md#checking-preconditions-before-a-change) |
+| None; the app uses `pipe` through a transform stream | `res.throttle`, `res.onProgress` / `req.throttle`, `req.onProgress` | Express has no methods of its own for them. See [responses](response.md#transfer-rate-and-progress) and [uploads](request.md#upload-rate-and-progress) |
 
 Request caches successful body reads for the same type. Different types, mixed JSON/form access and retries after parse failure throw `BodyAlreadyConsumedException`. Default UTF-8 JSON keeps its 1 MiB limit, depth 64 and strict syntax/trailing-data checks. See [Request](request.md), [JSON](json.md) and [response](response.md).
 

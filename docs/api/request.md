@@ -334,7 +334,7 @@ app.get("/whoami") { req, res ->
 
 - **받은 그대로**: chunked 전송 코딩만 벗기고 `Content-Encoding`(예: gzip)은 풀지 않습니다. JSON의 공백과 줄바꿈, 바이너리 바이트, urlencoded 본문도 바꾸지 않습니다.
 - **본문이 없을 때**: `null`이 아닌 빈 스트림을 돌려줍니다. 첫 `read()`가 `-1`입니다.
-- **한도**: `bodyStream()`의 한도는 `app.rawBodyLimit(bytes)`이고([원시 본문 한도](app.md#원시-본문-한도)), `bodyStream(maxBytes)`는 그 호출에만 `maxBytes`를 한도로 씁니다. `maxBytes`의 범위는 `1..1073741824`이고 밖이면 `IllegalArgumentException`입니다. 한도를 넘었을 때는 [한도를 넘은 원시 본문](#한도를-넘은-원시-본문)을 보세요.
+- **한도**: `bodyStream()`의 한도는 `app.rawBodyLimit(bytes)`이고([원시 본문 한도](app.md#원시-본문-한도)), `bodyStream(maxBytes)`는 그 호출에만 `maxBytes`를 한도로 씁니다. `maxBytes`의 범위는 `1..1099511627776`(1 TiB)이고 밖이면 `IllegalArgumentException`입니다. 한도를 넘었을 때는 [한도를 넘은 원시 본문](#한도를-넘은-원시-본문)을 보세요.
 - **한 번 읽기**: 본문은 한 번만 읽습니다. `bodyStream`이 스트림을 돌려준 뒤에는 한 바이트도 읽지 않았어도 `body(...)`, `form(...)`, `parts()`가 `BodyAlreadyConsumedException`을 던집니다. 반대로 `body(...)`가 본문을 읽은 뒤에 부른 `bodyStream`도 `BodyAlreadyConsumedException`입니다. `Content-Type`이 JSON인 요청에서 `form(...)`과 `parts()`는 본문을 읽지 않으므로 그 뒤의 `bodyStream()`은 본문 전체를 돌려줍니다.
 - **다시 부를 때**: 스트림에서 아무것도 소비하지 않았으면 같은 한도로 다시 부르면 같은 스트림 객체를 돌려주고, 다른 한도로 부르면 `IllegalStateException`입니다. `bodyStream()`은 앱의 `rawBodyLimit`을 넘긴 `bodyStream(maxBytes)`와 같은 한도로 봅니다. 한 바이트 이상을 돌려준 `read`, 앞으로 나아간 `skip`, `close` 가운데 하나라도 있었으면 그 뒤의 호출은 한도와 상관없이 `BodyAlreadyConsumedException`입니다. `available()`은 소비로 세지 않습니다.
 - **정리**: 핸들러가 끝까지 읽지 않았거나 닫지 않은 스트림은 응답이 끝난 뒤 요청 정리에서 프레임워크가 닫습니다. `try`-with-resources(Kotlin은 `use`)로 직접 닫아도 됩니다.
@@ -395,6 +395,8 @@ app.put("/backup") { req, res ->
 | 길이를 선언하지 않은 본문(chunked)이 한도를 넘음 | `BodyTooLargeException`(`IOException`의 하위 클래스, `limit()`은 넘은 한도) | 스트림. 한도까지의 바이트는 그대로 읽히고, 한도를 넘는 바이트를 읽으려는 `read`가 던집니다 |
 
 `onError`에서 본문 한도 초과를 알아보려면 두 모양을 모두 확인하세요. 감싸지 않은 채 핸들러 밖으로 나간 `BodyTooLargeException`은 `413` 응답이 되고, `onError`는 그 예외 객체를 그대로 받습니다. `onError`가 응답하지 않으면 이 `413`은 공통 HTTP 기본 오류 페이지입니다. 본문은 예외의 클래스·메시지·스택을 이스케이프한 `text/html; charset=utf-8`이고, `code`가 있는 JSON 오류 본문이 아닙니다([기본 오류 본문과 노출 정보](defaults.md#기본-오류-본문과-노출-정보)). 이 `413`은 `500`이 아니므로 앱 로거에 기록하지 않습니다. JSON이나 다른 본문으로 답하려면 아래 예처럼 `onError`에서 직접 응답하세요. 다른 예외로 감싼 것(예: `new RuntimeException(e)`)은 일반 예외로 처리되어 `500`이 됩니다(감싼 예외가 `HttpException`이면 그 예외의 상태입니다). `onError`가 응답하지 않으면 오류는 다음 오류 처리로 넘어갑니다([app.onError](middleware.md#apponerror)).
+
+TinyHttpd 어댑터는 `413`으로 답한 뒤 아직 읽지 않은 본문이 65536바이트보다 많으면 연결을 닫습니다. 그래서 큰 본문을 아직 보내고 있는 클라이언트는 `413` 응답 대신 연결 재설정(connection reset)을 볼 수 있습니다.
 
 ```java
 app.onError((error, req, res) -> {
@@ -555,6 +557,127 @@ app.get("/via") { req, res ->
     } else {
         res.send("direct from ${req.socketAddress()}")
     }
+}
+```
+
+## 바꾸기 전에 조건 확인
+
+`req.checkPreconditions(...)`는 리소스를 바꾸기 전에 요청의 조건부 헤더를 리소스의 현재 상태와 비교해, 다른 클라이언트의 변경을 덮어쓰는 일을 막습니다. Express에는 해당하는 메서드가 없고, Express 앱은 `req.headers['if-match']`를 직접 비교합니다.
+
+| 메서드 | 비교하는 현재 상태 |
+|---|---|
+| `checkPreconditions(etag, lastModified)` | 앱이 넘긴 `ETag`와 수정 시각 |
+| `checkPreconditions(file)` | `res.file(file)`이 보내는 `ETag`와 수정 시각 |
+
+- **결과**: 조건이 맞거나 조건부 헤더가 없으면 그대로 반환하고, 맞지 않으면 상태 `412`인 `HttpException`을 던집니다. 본문은 읽지 않으므로 본문을 읽거나 무엇을 쓰기 전에 부르세요.
+- **평가 순서**: `If-Match`를 보고, 없으면 `If-Unmodified-Since`를 봅니다. `GET`과 `HEAD`가 아닌 메서드에서는 그다음에 `If-None-Match`도 보며, 태그가 맞으면 `412`입니다.
+- **생성 전용**: `GET`과 `HEAD`가 아닌 메서드에서 `If-None-Match: *`는 리소스가 없을 때만 통과합니다. 이 헤더를 보낸 `PUT`은 새로 만들기만 하고 있는 것을 덮어쓰지 않습니다.
+- **`etag`**: 큰따옴표까지 포함한 엔터티 태그입니다(Java로 `"\"v1\""`, 약한 태그는 `"W/\"v1\""`). `null`은 태그를 모른다는 뜻이고, 이때 `If-Match`는 `*`만 맞습니다.
+- **`lastModified`**: 에포크 밀리초입니다. `-1`은 시각을 모른다는 뜻이고, 이때 `If-Unmodified-Since`는 무시합니다.
+- **`(null, -1)`**: 둘을 함께 넘기면 리소스가 없다는 뜻입니다. 이때 `If-Match`는 `*`여도 `412`입니다.
+- **파일 형태**: 없는 파일은 `(null, -1)`과 같습니다. 디렉터리처럼 있지만 `res.file`이 거부하는 것은 태그를 모르는 리소스입니다.
+- **잘못된 인자**: 큰따옴표로 감싸지 않은 `etag`와 `-1`보다 작은 `lastModified`는 `IllegalArgumentException`입니다.
+- **잠금은 앱의 몫**: 이 메서드는 부른 순간만 확인하고, 확인과 쓰기는 원자적이지 않습니다. 앱이 확인과 쓰기를 함께 감싸는 잠금을 직접 잡고, 같은 리소스를 바꾸는 코드는 모두 그 잠금을 써야 합니다.
+
+아래 예제는 파일 하나를 바꾸고 지웁니다. 본문을 받다가 실패하면 파일이 일부만 쓰인 채 남으므로, 중요한 파일은 임시 파일에 쓴 뒤 이름을 바꾸세요.
+
+```java
+File note = new File("note.txt");
+Object lock = new Object();                      // 이 파일을 바꾸는 코드는 모두 이 잠금을 씁니다
+
+app.put("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);            // 본문을 읽기 전에 412
+        boolean created = !note.exists();
+        try (InputStream in = req.bodyStream(); OutputStream out = new FileOutputStream(note)) {
+            byte[] buf = new byte[8192];
+            for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+                out.write(buf, 0, n);
+            }
+        }
+        res.sendStatus(created ? 201 : 204);
+    }
+});
+
+app.delete("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);
+        if (!note.delete()) {
+            throw new HttpException(404, "no such note");
+        }
+        res.sendStatus(204);
+    }
+});
+```
+
+Kotlin:
+
+```kotlin
+val note = File("note.txt")
+val lock = Any()
+
+app.put("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        val created = !note.exists()
+        req.bodyStream().use { input -> note.outputStream().use { input.copyTo(it) } }
+        res.sendStatus(if (created) 201 else 204)
+    }
+}
+
+app.delete("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        if (!note.delete()) {
+            throw HttpException(404, "no such note")
+        }
+        res.sendStatus(204)
+    }
+}
+```
+
+## 업로드 속도와 진행 상황
+
+`req.throttle(bytesPerSecond)`는 `req.bodyStream()`으로 본문을 읽는 속도를 제한하고, `req.onProgress(listener)`는 읽는 동안 진행 상황을 알려 줍니다. Express에는 해당하는 메서드가 없고, Express 앱은 변환 스트림을 거쳐 `pipe`합니다. 응답 본문에는 [`res.throttle`과 `res.onProgress`](response.md#전송-속도와-진행-상황)를 씁니다.
+
+- **범위**: `bytesPerSecond`는 `1..1099511627776`(초당 1 TiB)이고 밖이면 `IllegalArgumentException`입니다.
+- **기본값**: 부르지 않으면 속도 제한도 리스너도 없습니다. 다시 부르면 마지막 호출이 앞의 것을 대신합니다.
+- **부를 수 있는 때**: `bodyStream`을 부르기 전입니다. `bodyStream`을 부른 뒤에는 `IllegalStateException`입니다.
+- **적용되는 본문**: `bodyStream()`과 `bodyStream(maxBytes)`로 읽는 본문뿐이며, [프록시](proxy.md) 마운트가 백엔드로 넘기는 업로드도 여기에 듭니다. `body(...)`, `form(...)`, `parts()`에는 적용되지 않습니다.
+- **본문 한도**: `bodyStream`의 바이트 한도는 그대로 적용됩니다.
+- **정확도**: 클라이언트와 본문을 읽는 앱이 제한보다 빠르면, 5초 이상 걸리는 전송의 평균 속도는 정한 값의 10% 안에 듭니다. 한 번에 몰아 읽는 양은 많아야 100밀리초 분량입니다.
+- **시간 제한과의 관계**: 속도 제한 때문에 기다리는 시간은 `minBodyRate`나 `writeTimeout`에 걸리지 않습니다.
+- **리스너의 인자**: `ProgressListener`는 `(transferred, total)`을 받습니다. `total`은 본문의 전체 길이이고, 길이를 모르면 `-1`입니다(길이를 선언하지 않은 chunked 요청).
+- **부르는 때**: 많아야 200밀리초에 한 번, 그리고 정상으로 끝났을 때 한 번 더 부릅니다. 중단된 뒤에는 부르지 않습니다.
+- **부르는 스레드**: 본문을 복사하는 스레드에서 부르므로 느린 리스너는 전송을 늦춥니다. 리스너가 던진 예외는 전송마다 한 번만 앱 로거에 기록하고, 전송은 계속합니다.
+- **여러 스레드로 읽을 때**: 속도 제한이나 리스너가 있는 스트림 하나를 여러 스레드가 함께 읽으면 차례대로 읽습니다.
+
+```java
+app.put("/backup", (req, res) -> {
+    req.throttle(2L * 1024 * 1024)                                 // 초당 2 MiB
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    try (InputStream in = req.bodyStream(1024L * 1024 * 1024);     // 한도는 그대로 적용됩니다
+            OutputStream out = new FileOutputStream("backup.bin")) {
+        byte[] buf = new byte[8192];
+        for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+            out.write(buf, 0, n);
+        }
+    }
+    res.sendStatus(204);
+});
+```
+
+Kotlin:
+
+```kotlin
+app.put("/backup") { req, res ->
+    req.throttle(2L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    req.bodyStream(1024L * 1024 * 1024).use { input ->
+        File("backup.bin").outputStream().use { input.copyTo(it) }
+    }
+    res.sendStatus(204)
 }
 ```
 

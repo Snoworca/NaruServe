@@ -12,6 +12,7 @@
 |---|---|---|
 | `express()` | `RestApp.create()` | 기본 TinyHttpd 3.1.1 RAW + Gson 2.14.0 + 콘솔 로거 |
 | `app.listen(port, callback)` | `app.listen(port)` / `RestApp.start(port, routes)` | 바인딩 완료 후 반환, 실패는 예외. 기본 127.0.0.1 |
+| `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | 앱 하나는 평문 HTTP와 TLS 중 하나로만 서비스. [TLS로 서비스하기](app.md#tls로-서비스하기) |
 | `passport`·`express-jwt`·`express-session` 로그인 | `Auth.builder(secret)...build()` 뒤 `app.use(auth)` | 내장 로그인·refresh·역할·API 키. 경로 없이 붙입니다. [auth](auth.md) |
 | `express-basic-auth`의 `app.use("/dav", basicAuth({authorizer}))` | `Auth.builder(secret).apiKeys(store).basicAuth("/dav")` | 기본은 꺼짐. 비밀번호는 계정 비밀번호가 아니라 API 키. [이름 붙인 경로의 Basic](auth.md#이름-붙인-경로의-basic-basicauth) |
 | `server.close()` | `app.shutdown(timeout, unit)` | 활성 작업·리소스 정리와 deadline |
@@ -50,6 +51,8 @@
 | `sendStatus`, `redirect`, `type`, `location` | 같은 편의 메서드 | redirect 기본 `302`, 원하는 status 명시 가능 |
 | `cookie`, `clearCookie` | 같은 이름 | 삭제 시 기존 Path/Domain 일치 필요 |
 | `sendFile`, `download`, stream pipe | `file`, `download`, `stream` | java.io.File/InputStream 소유·안전 규칙 |
+| 없음. 앱이 `req.headers['if-match']`를 직접 비교 | `req.checkPreconditions(etag, lastModified)` / `req.checkPreconditions(file)` | Express에는 해당하는 메서드가 없음. 조건이 맞지 않으면 `412`. [바꾸기 전에 조건 확인](request.md#바꾸기-전에-조건-확인) |
+| 없음. 앱이 변환 스트림을 거쳐 `pipe` | `res.throttle`, `res.onProgress` / `req.throttle`, `req.onProgress` | Express에는 해당하는 메서드가 없음. [응답](response.md#전송-속도와-진행-상황), [업로드](request.md#업로드-속도와-진행-상황) |
 
 `Request`는 같은 타입의 성공한 본문 결과를 캐시합니다. 다른 타입·JSON/폼 혼용·실패 후 재시도는 `BodyAlreadyConsumedException`입니다. 기본 UTF-8 JSON 한도 1 MiB, 깊이 64와 엄격한 문법·trailing data 검사를 유지합니다. [Request](request.md), [JSON](json.md), [응답](response.md)
 

@@ -467,6 +467,24 @@ public final class DocsExamplesCompileTest {
         }
     }
 
+    // OPS-ENGINE-003 AC-3: every block on TlsConfig is compiled, none is skipped
+    @Test
+    public void OPS_ENGINE_003_AC3_theTlsBlocksCompileWithoutASkipEntry() throws Exception {
+        Class.forName("com.snoworca.tinyhttpd.TlsConfig");
+        List<String> compiled = new ArrayList<>();
+        for (Map.Entry<String, List<String>> page : docs().entrySet()) {
+            for (int i = 0; i < page.getValue().size(); i++) {
+                String block = page.getValue().get(i);
+                if (block.contains("TlsConfig.builder()")) {
+                    assertNull(page.getKey() + "#" + (i + 1), skipFor(page.getKey(), i + 1, block));
+                    compiled.add(page.getKey());
+                }
+            }
+        }
+        assertTrue(compiled.toString(), compiled.containsAll(Arrays.asList("app.md", "en/app.md")));
+        assertTrue(String.join("\n", docsDiagnostics()), docsDiagnostics().isEmpty());
+    }
+
     // OPS-REL-008 AC-3: English inherits a named Korean skip only for the same ordinal
     // and executable code; translated comments are fine, changed literal/type/code is not.
     @Test

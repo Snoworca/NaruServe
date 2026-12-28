@@ -165,10 +165,14 @@ Use noStore for authenticated REST, noCache plus automatic ETag for HTML, public
 
 ## Range and conditional requests
 
-staticFiles, res.file and res.download support resumable downloads and media seeking:
+staticFiles, res.file and res.download support resumable downloads and media seeking.
+
+Conditional headers are evaluated in the order of the table: `If-Match`, else `If-Unmodified-Since`, then `If-None-Match`, else `If-Modified-Since`, then `Range` with `If-Range`.
 
 | Request | Response |
 |---|---|
+| If-Match without the current ETag | 412. The comparison is strong, so a weak ETag (W/...) never matches; * matches any existing file. Next to If-Match, If-Unmodified-Since is ignored |
+| Modified after If-Unmodified-Since (no If-Match) | 412 |
 | Matching If-None-Match | 304 without body; precedes If-Modified-Since |
 | Not modified since If-Modified-Since | 304 |
 | One valid Range, bytes=0-1023 | 206 with Content-Range |
@@ -177,4 +181,5 @@ staticFiles, res.file and res.download support resumable downloads and media see
 | Multiple ranges, bytes=0-1,5-9 | Ignore Range and send full 200 |
 | If-Range differs | Full 200 |
 
-Responses include Accept-Ranges: bytes, ETag and Last-Modified. Weak ETags (W/...) do not satisfy If-Range. Files stream without loading the complete contents into memory.
+Responses include Accept-Ranges: bytes, ETag and Last-Modified. Weak ETags (W/...) do not satisfy If-Range.
+Files stream without loading the complete contents into memory.

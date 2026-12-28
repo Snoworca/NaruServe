@@ -13,6 +13,7 @@
 - Servlet **3.1 이상** (`javax.servlet`)
 - JVM 전용. Android에서는 쓰지 않습니다.
 - v1에는 `jakarta.servlet` 모듈이 없으며, Servlet 5 이상(`jakarta.servlet`) 컨테이너는 지원하지 않습니다. `jakarta.servlet`용 모듈은 v1 이후 항목입니다.
+- TLS는 컨테이너에서 설정합니다. `new TinyHttpdAdapter(tls)` 생성자는 TinyHttpd 어댑터의 것이며, 서블릿 앱에는 쓰지 않습니다.
 
 ```groovy
 // Dependencies for a web application running in a Servlet container.

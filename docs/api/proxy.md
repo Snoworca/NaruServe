@@ -112,7 +112,7 @@ Express 대응: `createProxyMiddleware({ target, router: (req) => url })`의 `ro
 | `retryUnsafeMethods(boolean)` | `false` | 모든 값을 받습니다 | 대응 옵션 없음 |
 | `stripPrefix(boolean)` | `false`(접두사를 남깁니다) | 모든 값을 받습니다 | `pathRewrite`, 또는 3.x에서 마운트 경로를 빼는 `app.use(path, ...)` |
 | `preserveHost(boolean)` | `false`(대상 호스트를 `Host`로 보냅니다) | 모든 값을 받습니다 | `changeOrigin: false`(http-proxy-middleware의 기본값). NaruServe의 기본값은 `changeOrigin: true`에 해당합니다 |
-| `bodyLimit(long)` | 앱의 `rawBodyLimit`(기본 1 MiB) | `1..1073741824`(1 GiB). 밖이면 `IllegalArgumentException` | 대응 옵션 없음 |
+| `bodyLimit(long)` | 앱의 `rawBodyLimit`(기본 1 MiB) | `1..1099511627776`(1 TiB). 밖이면 `IllegalArgumentException` | 대응 옵션 없음 |
 | `maxConcurrent(int)` | 한도 없음 | 1 이상. 0 이하는 `IllegalArgumentException` | 대응 옵션 없음(`agent`의 `maxSockets`는 넘친 요청을 기다리게 합니다) |
 | `requestHeader(String, String)` | 없음 | 이름은 HTTP 토큰이면서 프록시가 관리하는 이름이 아니어야 하고, 값은 헤더 값이어야 합니다. 어기면 `IllegalArgumentException`, `null`이면 `NullPointerException` | `headers: { name: value }` |
 | `removeRequestHeader(String)` | 없음 | 이름은 HTTP 토큰이면서 프록시가 관리하는 이름이 아니어야 합니다. 어기면 `IllegalArgumentException`, `null`이면 `NullPointerException` | `on.proxyReq`에서 `proxyReq.removeHeader(name)` |
@@ -556,3 +556,29 @@ Express 대응: `createProxyMiddleware({ target, agent: new https.Agent({ ca: fs
 ## 접근 로그
 
 프록시를 거친 요청도 다른 요청과 같은 형식으로 접근 로그에 남습니다. `in=`에는 백엔드로 넘긴 요청 본문 바이트 수가 들어갑니다.
+
+## 큰 파일을 주고받는 마운트
+
+큰 파일을 주고받는 마운트에는 옵션 둘을 함께 정하세요.
+
+- `bodyLimit`: 업로드 본문의 한도입니다. 정하지 않은 마운트는 앱의 `rawBodyLimit`(기본 1 MiB)을 씁니다.
+- `totalTimeout`: 기본값 5분은 그보다 오래 걸리는 업로드와 다운로드를 모두 자르므로, 가장 느린 전송보다 길게 정하세요.
+
+```java
+import com.snoworca.naruserve.proxy.Proxy;
+
+String url = "http://127.0.0.1:8081";
+app.use("/files", Proxy.to(url)
+        .bodyLimit(20L * 1024 * 1024 * 1024)       // 업로드 20 GiB까지
+        .totalTimeout(6, TimeUnit.HOURS));         // 전송 하나에 6시간까지
+```
+
+Kotlin:
+
+```kotlin
+app.use("/files", Proxy.to(url)
+    .bodyLimit(20L * 1024 * 1024 * 1024)
+    .totalTimeout(6, TimeUnit.HOURS))
+```
+
+Express 대응: http-proxy-middleware에는 `bodyLimit`과 `totalTimeout`에 해당하는 옵션이 없습니다.

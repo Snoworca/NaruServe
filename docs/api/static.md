@@ -182,8 +182,12 @@ app.defaultCache(CachePolicy.noStore());   // no-store for responses without an 
 
 `staticFiles`, `res.file`, `res.download`는 다음을 처리합니다. 큰 영상·파일의 이어받기와 탐색에 필요합니다.
 
+조건부 헤더는 표의 순서대로 평가합니다: `If-Match`, 없으면 `If-Unmodified-Since`, 그다음 `If-None-Match`, 없으면 `If-Modified-Since`, 그다음 `Range`와 `If-Range`.
+
 | 요청 | 응답 |
 |---|---|
+| `If-Match`에 현재 `ETag`가 없음 | `412`. 강한 비교를 하므로 약한 ETag(`W/"..."`)는 맞지 않고, `*`는 파일이 있으면 맞습니다. `If-Match`가 있으면 `If-Unmodified-Since`는 무시 |
+| `If-Unmodified-Since` 뒤에 바뀜 (`If-Match` 없음) | `412` |
 | `If-None-Match`가 현재 `ETag`와 같음 | `304` (본문 없음). `If-Modified-Since`보다 우선 |
 | `If-Modified-Since` 이후 바뀌지 않음 | `304` |
 | `Range: bytes=0-1023` (올바른 범위 하나) | `206` + `Content-Range` |

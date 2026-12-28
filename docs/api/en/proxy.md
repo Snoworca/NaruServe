@@ -112,7 +112,7 @@ Every option method returns a new `Proxy`, and its value is checked when the met
 | `retryUnsafeMethods(boolean)` | `false` | Accepts every value | No counterpart |
 | `stripPrefix(boolean)` | `false` (the prefix is kept) | Accepts every value | `pathRewrite`, or the 3.x `app.use(path, ...)` that removes the mount path |
 | `preserveHost(boolean)` | `false` (the target host is sent as `Host`) | Accepts every value | `changeOrigin: false` (the http-proxy-middleware default). The NaruServe default corresponds to `changeOrigin: true` |
-| `bodyLimit(long)` | The app's `rawBodyLimit` (default 1 MiB) | `1..1073741824` (1 GiB). Outside it throws `IllegalArgumentException` | No counterpart |
+| `bodyLimit(long)` | The app's `rawBodyLimit` (default 1 MiB) | `1..1099511627776` (1 TiB). Outside it throws `IllegalArgumentException` | No counterpart |
 | `maxConcurrent(int)` | No limit | 1 or more. 0 or less throws `IllegalArgumentException` | No counterpart (the `maxSockets` of an `agent` makes excess requests wait) |
 | `requestHeader(String, String)` | None | The name must be an HTTP token that the proxy does not manage, and the value a header value. Otherwise `IllegalArgumentException`; `null` throws `NullPointerException` | `headers: { name: value }` |
 | `removeRequestHeader(String)` | None | The name must be an HTTP token that the proxy does not manage. Otherwise `IllegalArgumentException`; `null` throws `NullPointerException` | `proxyReq.removeHeader(name)` in `on.proxyReq` |
@@ -556,3 +556,29 @@ Express counterpart: the same as passing the `ca` option of Node's https agent t
 ## Access log
 
 Proxied requests appear in the access log in the same format as other requests. `in=` holds the number of request body bytes forwarded to the backend.
+
+## Mounts for large transfers
+
+Set two options together on a mount that carries large files.
+
+- `bodyLimit`: the limit of an upload body. A mount without it uses the app's `rawBodyLimit` (default 1 MiB).
+- `totalTimeout`: the 5-minute default cuts both uploads and downloads that take longer, so set it above your slowest transfer.
+
+```java
+import com.snoworca.naruserve.proxy.Proxy;
+
+String url = "http://127.0.0.1:8081";
+app.use("/files", Proxy.to(url)
+        .bodyLimit(20L * 1024 * 1024 * 1024)       // uploads up to 20 GiB
+        .totalTimeout(6, TimeUnit.HOURS));         // up to 6 hours for one transfer
+```
+
+Kotlin:
+
+```kotlin
+app.use("/files", Proxy.to(url)
+    .bodyLimit(20L * 1024 * 1024 * 1024)
+    .totalTimeout(6, TimeUnit.HOURS))
+```
+
+Express counterpart: http-proxy-middleware has no option that corresponds to `bodyLimit` or `totalTimeout`.

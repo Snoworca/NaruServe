@@ -47,6 +47,8 @@ res.status(201).header("X-Request-ID", id).json(created);
 | `sse()` | `text/event-stream` | — | SSE 스트림 시작. `SseClient` 반환. [SSE](sse.md) |
 | `abort(error)` | — | `res.destroy()` | 응답을 비정상 종료합니다(연결 끊기). 이미 끝났거나 끊긴 응답에서는 아무것도 하지 않습니다. |
 | `onAbort(listener)` | — | `res.on('close', ...)`에서 `!res.writableFinished` 확인 | 응답이 비정상 종료될 때 한 번 부를 리스너를 등록합니다. 반환은 `void`. [중단 알림](#중단-알림) |
+| `throttle(bytesPerSecond)` | — | 없음. 변환 스트림을 거쳐 `pipe` | 본문의 전송 속도를 제한합니다. 반환은 `Response`. [전송 속도와 진행 상황](#전송-속도와-진행-상황) |
+| `onProgress(listener)` | — | 없음. 변환 스트림을 거쳐 `pipe` | 본문을 보내는 동안 진행 상황을 알려 줄 리스너를 정합니다. 반환은 `Response`. [전송 속도와 진행 상황](#전송-속도와-진행-상황) |
 
 `send(Object)` — 바이트 배열에 `Content-Type`이 없으면 Express가 `Buffer`에 그러듯 `application/octet-stream`을 씁니다. `stream(InputStream, contentType)`은 스트림의 소유권을 가져가서 성공·실패·`abort` 어느 경우든 닫습니다. [스트림](#스트림)
 
@@ -115,7 +117,7 @@ app.get("/export", (req, res) -> {
 
 - 큰 파일도 메모리에 올리지 않고 스트리밍합니다.
 - `Range` 요청에 `206`으로 답합니다. 범위를 충족할 수 없으면(시작 위치 ≥ 파일 크기) `416`, 잘못된 형식이거나 여러 범위면 `Range`를 무시하고 `200`입니다. `ETag`/`Last-Modified` 조건부 요청에 `304`로 답합니다. [정적 파일](static.md#range와-조건부-요청)
-- `GET`과 `HEAD`에서 `If-Match`나 `If-Unmodified-Since`가 맞지 않으면 파일을 열지 않고 상태 `412`인 `HttpException`을 오류 경로로 전달합니다.
+- `GET`과 `HEAD` 요청의 `If-Match`나 `If-Unmodified-Since`가 맞지 않으면 `res.file`과 `res.download`는 파일을 열지 않고 `412`로 답합니다. 이 오류는 상태 `412`인 `HttpException`으로 `app.onError`에 도착합니다. 다른 메서드에서는 두 메서드가 이 헤더들을 보지 않으므로, 파일을 바꾸는 요청에는 [`req.checkPreconditions`](request.md#바꾸기-전에-조건-확인)를 쓰세요.
 - `File`이 아닌 콘텐츠는 `ContentSource`로 보냅니다. [파일이 아닌 콘텐츠 보내기](#파일이-아닌-콘텐츠-보내기)
 - `file()`에 사용자 입력으로 만든 경로를 넘기지 마세요. 경로 이탈 검사는 `staticFiles`만 합니다.
 - `res.file`/`res.download`는 넘긴 파일 자체가 심볼릭 링크이거나 일반 파일이 아니면(폴더, 없는 파일) 보내지 않고 HTTP `404` 오류를 순서가 있는 오류 경로로 전달합니다. 처리되지 않은 공통 HTTP 결과는 HTML입니다.
@@ -447,4 +449,43 @@ public final class DocumentSource implements ContentSource {
         }
     }
 }
+```
+
+## 전송 속도와 진행 상황
+
+`res.throttle(bytesPerSecond)`는 응답 본문을 보내는 속도를 제한하고, `res.onProgress(listener)`는 보내는 동안 진행 상황을 알려 줍니다. Express에는 해당하는 메서드가 없고, Express 앱은 변환 스트림을 거쳐 `pipe`합니다. 요청 본문에는 [`req.throttle`과 `req.onProgress`](request.md#업로드-속도와-진행-상황)를 씁니다.
+
+- **범위**: `bytesPerSecond`는 `1..1099511627776`(초당 1 TiB)이고 밖이면 `IllegalArgumentException`입니다.
+- **기본값**: 부르지 않으면 속도 제한도 리스너도 없습니다. 다시 부르면 마지막 호출이 앞의 것을 대신합니다.
+- **부를 수 있는 때**: 응답을 커밋하기 전입니다. 커밋한 뒤에 부르면 `IllegalStateException`입니다.
+- **적용되는 본문**: `send`, `html`, `json`, `stream`, `relay`, `file`, `download`와 정적 파일까지 모든 응답 본문입니다. 정적 파일에는 아래 예제처럼 앞에 둔 미들웨어에서 정합니다. SSE와 WebSocket에는 적용되지 않습니다.
+- **정확도**: 상대와 원본이 제한보다 빠르면, 5초 이상 걸리는 전송의 평균 속도는 정한 값의 10% 안에 듭니다. 한 번에 몰아 보내는 양은 많아야 100밀리초 분량입니다.
+- **시간 제한과의 관계**: 속도 제한 때문에 기다리는 시간은 `minBodyRate`나 `writeTimeout`에 걸리지 않습니다.
+- **리스너의 인자**: `ProgressListener`는 `(transferred, total)`을 받습니다. `total`은 본문의 전체 길이이고, 길이를 모르면 `-1`입니다(`res.stream`이나 길이 없는 `res.relay`).
+- **부르는 때**: 많아야 200밀리초에 한 번, 그리고 정상으로 끝났을 때 한 번 더 부릅니다. 중단된 뒤에는 부르지 않고, 본문이 없는 응답(`HEAD`, `204`, `304`)에서도 부르지 않습니다.
+- **부르는 스레드**: 본문을 복사하는 스레드에서 부르므로 느린 리스너는 전송을 늦춥니다. 리스너가 던진 예외는 전송마다 한 번만 앱 로거에 기록하고, 전송은 계속합니다.
+- **`transferred`의 뜻**: HTTP 엔진에 넘긴 바이트 수입니다. 엔진은 버퍼를 쓰므로 클라이언트가 받은 바이트 수와 다릅니다.
+- **연결 끊김**: 속도 제한 때문에 기다리는 동안 끊긴 연결은 다음 쓰기에서야 알게 될 수 있습니다.
+- **작업 스레드**: 속도를 제한한 전송은 끝날 때까지 작업 스레드(`maxWorkers`, 기본 64) 하나를 차지합니다.
+- **종료**: 앱을 종료하면 전송은 속도 제한 없이 계속되고, 종료 timeout 안에 끝나야 합니다.
+
+```java
+app.use("/downloads", (req, res, next) -> {
+    res.throttle(5L * 1024 * 1024)                                 // 초당 5 MiB
+        .onProgress((transferred, total) ->
+            System.out.println(transferred + " of " + total));
+    next.run();
+});
+app.staticFiles("/downloads", new File("./public"));               // 이 마운트의 파일에 적용됩니다
+```
+
+Kotlin:
+
+```kotlin
+app.use("/downloads") { _, res, next ->
+    res.throttle(5L * 1024 * 1024)
+        .onProgress { transferred, total -> println("$transferred of $total") }
+    next.run()
+}
+app.staticFiles("/downloads", File("./public"))
 ```
