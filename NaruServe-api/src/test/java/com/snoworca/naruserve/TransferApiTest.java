@@ -34,7 +34,7 @@ public class TransferApiTest {
         void run() throws Exception;
     }
 
-    /** Runs {@code body} in a handler of a request with an 8 byte body. */
+    /** Runs {@code body} in a handler of a form request with an 8 byte body. */
     private ClientResponse run(Body body) throws Exception {
         List<Throwable> failures = new ArrayList<>();
         t.app().post("/x", (req, res) -> {
@@ -46,7 +46,8 @@ public class TransferApiTest {
             }
         });
         t.start();
-        ClientResponse answer = adapter.send(ClientRequest.of("POST", "/x").header("Content-Length", "8").body(new byte[8]));
+        ClientResponse answer = adapter.send(ClientRequest.of("POST", "/x").header("Content-Length", "8")
+                .header("Content-Type", "application/x-www-form-urlencoded").body(new byte[8]));
         for (Throwable e : failures) {
             throw new AssertionError(e);
         }
@@ -134,7 +135,7 @@ public class TransferApiTest {
                 (req, res) -> refused(HttpException.class, () -> req.bodyStream(7)),
                 (req, res) -> refused(IllegalArgumentException.class, () -> req.bodyStream(0)),
                 (req, res) -> {
-                    req.body(String.class);
+                    req.form("a");
                     refused(BodyAlreadyConsumedException.class, () -> req.bodyStream());
                 });
         for (Body take : takes) {
