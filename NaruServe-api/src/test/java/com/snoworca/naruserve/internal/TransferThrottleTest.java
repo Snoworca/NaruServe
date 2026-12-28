@@ -190,7 +190,7 @@ public class TransferThrottleTest {
             TransferHarness.Passes taken = new TransferHarness.Passes();
             http.run(http.post(upload, "Content-Length", "" + size), (req, res) -> {
                 req.throttle(rate);
-                InputStream in = req.bodyStream();
+                InputStream in = req.bodyStream(size);
                 for (int n; (n = in.read(new byte[size])) >= 0; ) {
                     taken.add(http.time.nanoTime(), n);
                 }
