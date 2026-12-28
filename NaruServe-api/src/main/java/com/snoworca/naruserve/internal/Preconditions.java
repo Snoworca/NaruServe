@@ -53,10 +53,10 @@ final class Preconditions {
             if (exists && !(e instanceof FileNotFoundException)) {
                 throw new HttpException(500, null, e);
             }
-            require(req, exists, null, file.lastModified());
+            require(req, exists, null, FileResponder.wholeSeconds(file.lastModified()));
             return;
         }
-        require(req, true, FileResponder.etag(stat[0], stat[1]), stat[1]);
+        require(req, true, FileResponder.etag(stat[0], stat[1]), FileResponder.wholeSeconds(stat[1]));
     }
 
     // @req IR-HTTP-017 AC-2 AC-3 AC-5 AC-6 AC-10

@@ -25,6 +25,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.attribute.FileTime;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
@@ -216,6 +217,30 @@ public class CheckPreconditionsTest {
         assertFalse("another time", holds("PUT", f, "If-Match", etag));
         assertFalse("another time", holds("PUT", f, "If-Unmodified-Since", date));
         assertTrue(holds("PUT", f, "If-Match", String.valueOf(t.send("GET", "/f").header("ETag"))));
+    }
+
+    // IR-HTTP-017 AC-7: -1 ms is a real time of a file, not the -1 of an unknown one
+    @Test
+    public void IR_HTTP_017_AC7_fileTimeOfMinusOneIsAKnownTime() throws IOException {
+        File f = file("a.txt", "one", MODIFIED);
+        File dir = tmp.newFolder("dir");
+        for (File each : new File[] {f, dir}) {
+            Files.setLastModifiedTime(each.toPath(), FileTime.fromMillis(-1)); // File.setLastModified refuses it
+            assertEquals(-1, each.lastModified());
+        }
+        TestApp t = TestApp.create();
+        t.app().get("/f", (req, res) -> res.file(f));
+        t.app().put("/f", (req, res) -> {
+            req.checkPreconditions(f);
+            res.sendStatus(204);
+        });
+        assertEquals(412, t.send("GET", "/f", "If-Unmodified-Since", BEFORE_1970).status());
+        assertEquals(412, t.send("PUT", "/f", "If-Unmodified-Since", BEFORE_1970).status());
+
+        String date = String.valueOf(t.send("GET", "/f").header("Last-Modified"));
+        assertEquals(200, t.send("GET", "/f", "If-Unmodified-Since", date).status());
+        assertEquals(204, t.send("PUT", "/f", "If-Unmodified-Since", date).status());
+        assertFalse("existing but unserved", holds("PUT", dir, "If-Unmodified-Since", BEFORE_1970));
     }
 
     // IR-HTTP-017 AC-8

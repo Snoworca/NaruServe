@@ -264,7 +264,6 @@ final class FileResponder {
 
         // @req FR-STATIC-012
         private boolean preconditionsHold(DefaultRequest req) {
-            // In whole seconds, as Last-Modified, no real time is the -1 of an unknown one.
             long seconds = modified == NO_TIME ? Preconditions.UNKNOWN_TIME : wholeSeconds(modified);
             return Preconditions.hold(req.headers("If-Match"), req.headers("If-Unmodified-Since"), tag, seconds);
         }
@@ -284,10 +283,6 @@ final class FileResponder {
 
         String lastModified() {
             return format(wholeSeconds(modified));
-        }
-
-        private static long wholeSeconds(long millis) {
-            return millis / 1000 * 1000;
         }
 
         private boolean notModified(DefaultRequest req) {
@@ -368,6 +363,16 @@ final class FileResponder {
             }
             res.sendBody(e.status, in, skip, e.count());
         }
+    }
+
+    /**
+     * The epoch milliseconds {@code millis} in whole seconds, as {@code Last-Modified} has them. No real time is then
+     * {@link Preconditions#UNKNOWN_TIME}.
+     */
+    // @req FR-STATIC-012
+    // @req IR-HTTP-017 AC-7
+    static long wholeSeconds(long millis) {
+        return millis / 1000 * 1000;
     }
 
     /** Strong, {@code "<hex length>-<hex modified millis>"}. */
