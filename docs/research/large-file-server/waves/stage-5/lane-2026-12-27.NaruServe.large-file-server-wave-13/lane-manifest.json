@@ -1,0 +1,229 @@
+{
+ "lane_id": "lane-2026-12-27.NaruServe.large-file-server-wave-13",
+ "wave": "wave-13",
+ "status": "complete",
+ "branch": "kiwi/orch/2026-12-27.NaruServe.large-file-server/lane-2026-12-27.NaruServe.large-file-server-wave-13",
+ "base_sha": "26d6e17d8c00cd8b65ac98444a5e787d71193e01",
+ "head_sha": "1851759a620f521cbb30e8d1fe17bb7a032de86d",
+ "commits": [
+  {
+   "sha": "2fe3718445a3322e7198ae6f4f988ec2ee703784",
+   "subject": "test(http): the rate, chunk size and pauses of a throttled transfer, on late timers too",
+   "req": "PERF-HTTP-001",
+   "kind": "test"
+  },
+  {
+   "sha": "e50d71b2d8536399e093a24c4809a19f54910e90",
+   "subject": "test(http): give the paused upload a limit that holds it",
+   "req": "PERF-HTTP-001",
+   "kind": "test"
+  },
+  {
+   "sha": "b975344ccf0f6bf5096ffb1f8a0821c42a7d77a2",
+   "subject": "fix(http): keep the rate of a throttled transfer on late timers and after a pause",
+   "req": "PERF-HTTP-001",
+   "kind": "implementation"
+  },
+  {
+   "sha": "1271d5aeee2a5455c194bb7de8635a1e193985a7",
+   "subject": "test(http): when and with what a progress listener is called, and when no more",
+   "req": "FR-HTTP-041",
+   "kind": "test"
+  },
+  {
+   "sha": "1885b7a0198d636865cf458493e5bf03515c1178",
+   "subject": "test(http): name the served host in the keep-alive requests",
+   "req": "FR-HTTP-041",
+   "kind": "test"
+  },
+  {
+   "sha": "eed84c61e7bb77c48c769a7ef553224a27d2cc2c",
+   "subject": "fix(http): call no progress listener after an abort or an early close",
+   "req": "FR-HTTP-041",
+   "kind": "implementation"
+  },
+  {
+   "sha": "8f0d40e1e084e62edc9ead9fc4c51b716ce4f48f",
+   "subject": "test(http): what a throttle wait holds up, and that an abort and a shutdown end it",
+   "req": "REL-HTTP-001",
+   "kind": "test"
+  },
+  {
+   "sha": "7b74aa07c323617d6c235f5760d79dec8d59acdd",
+   "subject": "test(http): the throttle waits are one more shutdown participant, after the SSE one",
+   "req": "REL-HTTP-001",
+   "kind": "test"
+  },
+  {
+   "sha": "de366df5fc617d8cab69434546888bf39d62aeed",
+   "subject": "feat(http): end throttle waits on an abort and on the shutdown",
+   "req": "REL-HTTP-001",
+   "kind": "implementation"
+  },
+  {
+   "sha": "4ffad5c3ebb07e2a5580fabd2d307d50b2d0b18a",
+   "subject": "test(http): the answer to an upgrade request waits with its app too",
+   "req": "REL-HTTP-001",
+   "kind": "test"
+  },
+  {
+   "sha": "743d14c0a48968d3d4b2cce3408aba6ff41877ef",
+   "subject": "style(http): wrap a long comment line",
+   "req": "REL-HTTP-001",
+   "kind": "review"
+  },
+  {
+   "sha": "1851759a620f521cbb30e8d1fe17bb7a032de86d",
+   "subject": "test(http): an abort on an adapter that reports none, and an upload on an upgrade request",
+   "req": "REL-HTTP-001",
+   "kind": "test"
+  }
+ ],
+ "requirements": {
+  "landed": [
+   "PERF-HTTP-001",
+   "FR-HTTP-041",
+   "REL-HTTP-001"
+  ],
+  "failed": null,
+  "held": []
+ },
+ "deferred_queue": "/Users/beom/work/git/NaruServe/.claude/worktrees/large-file-server-wave-13/.kiwi/deferred-srs-mutations.jsonl",
+ "reports": [],
+ "red_evidence": [
+  {
+   "req": "PERF-HTTP-001",
+   "test": "TransferThrottleTest AC-5 and late timers; ThrottleSocketTest AC-2, AC-3",
+   "red_output": "late timers: 2.857 of 5 bytes/s; AC-2 436642 of 1048576 B/s; AC-3 446.9 of 1000 B/s; AC-5: 2 bytes in 0.0 s"
+  },
+  {
+   "req": "FR-HTTP-041",
+   "test": "TransferProgressTest#FR_HTTP_041_AC8_noCallFollowsABrokenResponse, #FR_HTTP_041_AC8_noCallFollowsABrokenUpload",
+   "red_output": "abort during a write expected:<[15000]> but was:<[15000, 20000]>"
+  },
+  {
+   "req": "REL-HTTP-001",
+   "test": "TransferThrottleTest AC-1, AC-5, AC-6, AC-7, AC-9; ThrottleSocketTest AC-5/6, AC-9; ThrottleServletTest AC-5/6, AC-9",
+   "red_output": "the transfer still runs; the source was not closed: [open(0), read]; delivered; EOF inside the response head; AC-7: a wait at 5 bytes/s longer than the time of one byte (rounded up)"
+  }
+ ],
+ "green_from_start": {
+  "note": "These criteria held before the implementation commit, so DW-1 (red before) is not met for them. Their tests were turned red by mutating the product code, except where stated.",
+  "criteria": {
+   "PERF-HTTP-001": [
+    "AC-1 on the socket",
+    "AC-4",
+    "AC-6"
+   ],
+   "FR-HTTP-041": [
+    "AC-1",
+    "AC-2",
+    "AC-3",
+    "AC-4",
+    "AC-5",
+    "AC-6",
+    "AC-7",
+    "AC-9",
+    "AC-10"
+   ],
+   "REL-HTTP-001": [
+    "AC-2",
+    "AC-3",
+    "AC-4",
+    "AC-8",
+    "AC-10"
+   ]
+  },
+  "no_mutation_proof": [
+   "REL-HTTP-001 AC-2 and AC-3: no wait lies inside an engine read or write, and no small product change puts one there",
+   "REL-HTTP-001 AC-10: not mutated"
+  ]
+ },
+ "mutations": {
+  "run": 50,
+  "killed": 50,
+  "note": "Two survived at first (abort on an adapter that reports none; upload on an upgrade request); tests were added in 1851759 and both are killed since. One did not compile and one failed for the wrong reason; both were corrected and rerun. Two batches overlapped in the worktree; the affected ones were rerun alone."
+ },
+ "review_outcome": {
+  "status": "TASK_DONE",
+  "kept_findings": 0,
+  "how": "inline by the worker: kiwi-review-fix-loop and an independent reviewer were NOT run"
+ },
+ "deviations": [
+  "kiwi-coder step and self-review were done inline, no subagent, so no independent review took place",
+  "two small test fixes were committed after their test commit (e50d71b, 1885b7a)",
+  "SseShutdownTest expects 3 instead of 2 shutdown participants"
+ ],
+ "intentionally_empty": null,
+ "design_refuted": [],
+ "srs_deltas": [
+  {
+   "req": "REL-HTTP-001 AC-4, FR-ENGINE-003 AC-5",
+   "text": "TinyHttpd 3.1.1 applies minBodyRate only to body reads below its 8192-byte buffer: InputBuffer.read hands a larger read on an empty buffer straight to the socket without Connection.bodyRead. A drip-fed upload read with a 65536-byte buffer gets no 408, with or without req.throttle. The tests of AC-2 and AC-4 therefore read 4096 bytes at a time.",
+   "evidence": "ThrottleSocketTest#REL_HTTP_001_AC4_aDripFedUploadIsStillAnswered408 with a 65536-byte read and Content-Length 100000: SocketTimeoutException after 20 s, the same without the throttle; with Content-Length 1000: 408 after 5 s"
+  }
+ ],
+ "out_of_lease_paths": [
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Dispatcher.java",
+   "reason": "owns the app wait registry and hands it to request and response at both construction sites"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/HttpExecution.java",
+   "reason": "an adapter abort must also end an upload wait after the answer was sent"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/ThrottleWaits.java",
+   "reason": "new class: the registry; DefaultRestApp has no room under 1500 lines"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferMeter.java",
+   "reason": "an abort silences the listener and releases the throttle"
+  },
+  {
+   "path": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferSettings.java",
+   "reason": "passes the registry to the throttle"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/SseShutdownTest.java",
+   "reason": "its exact count of shutdown participants went from 2 to 3; order assertions unchanged, one added"
+  },
+  {
+   "path": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferHarness.java",
+   "reason": "new shared unit harness"
+  },
+  {
+   "path": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/internal/FakeTransferTime.java",
+   "reason": "late timers and held waits"
+  },
+  {
+   "path": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/ExchangeTap.java",
+   "reason": "new: server-side clock and adapter abort on real adapters"
+  },
+  {
+   "path": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/RecordingExchange.java",
+   "reason": "counts flush calls"
+  },
+  {
+   "path": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/ThrottleCases.java",
+   "reason": "new: abort and shutdown cases shared by TinyHttpd and Jetty"
+  },
+  {
+   "path": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ThrottleServletTest.java",
+   "reason": "new: the abort and shutdown rules on Jetty"
+  }
+ ],
+ "test_sufficiency": {
+  "gaps": 0,
+  "detail": "speckiwi coverage --tests --ids: passed, 26 of 26 criteria cited"
+ },
+ "regression": {
+  "command": "./gradlew -PtinyHttpdFromMaven=true build --max-workers=2",
+  "tests": 5317,
+  "failures": 0,
+  "skipped": 0,
+  "exit_code": 0
+ },
+ "java8": "TransferThrottleTest, TransferProgressTest, ThrottleSocketTest, ThrottleServletTest pass on Java 8",
+ "bootstrap": "not-applicable"
+}
