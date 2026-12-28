@@ -4,11 +4,12 @@ import com.snoworca.naruserve.Request;
 import com.snoworca.naruserve.Response;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.LongUnaryOperator;
 import org.jspecify.annotations.NullMarked;
 
 /**
  * The time of paced transfers under test: it stands still except that a wait passes at once and moves it by exactly
- * the time asked for.
+ * the time asked for, unless {@link #takes} says otherwise.
  */
 @NullMarked
 public final class FakeTransferTime implements TransferTime {
@@ -18,6 +19,8 @@ public final class FakeTransferTime implements TransferTime {
     private final List<Long> waits = new ArrayList<>();
     /** Runs at the start of every wait, on the waiting thread, before the time moves. */
     public volatile Runnable onWait = () -> { };
+    /** How far a wait of the given nanoseconds moves the time; a system with coarse timers wakes late. */
+    public volatile LongUnaryOperator takes = nanos -> nanos;
 
     /** Makes the transfers of both sides of one exchange use this time. */
     public FakeTransferTime installOn(Request req, Response res) {
@@ -43,7 +46,7 @@ public final class FakeTransferTime implements TransferTime {
         onWait.run();
         synchronized (this) {
             waits.add(nanos);
-            now += nanos;
+            now += takes.applyAsLong(nanos);
         }
     }
 
