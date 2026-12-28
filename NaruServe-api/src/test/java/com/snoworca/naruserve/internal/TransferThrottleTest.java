@@ -824,6 +824,38 @@ public class TransferThrottleTest {
         }
     }
 
+    /** On the real clock too a wait keeps no lock: an abort and a shutdown end one of a minute at once. */
+    @Test(timeout = 20000)
+    public void REL_HTTP_001_AC1_AC5_AC9_aRealWaitIsEndedFromOutside() throws Exception {
+        for (boolean shutdown : new boolean[] {false, true}) {
+            ThrottleWaits waits = new ThrottleWaits();
+            TransferThrottle throttle = new TransferThrottle(1, new TransferTime() {
+                @Override
+                public long nanoTime() {
+                    return 0;
+                }
+
+                @Override
+                public void await(Object monitor, long nanos) throws InterruptedException {
+                    TransferTime.SYSTEM.await(monitor, TimeUnit.MINUTES.toNanos(1));
+                }
+            }, waits);
+            pass(throttle, 1);
+            Thread transfer = new Thread(() -> throttle.await(1), "transfer");
+            transfer.setDaemon(true);
+            transfer.start();
+            while (transfer.getState() != Thread.State.TIMED_WAITING) {
+                Thread.sleep(1);
+            }
+            if (shutdown) {
+                waits.end();
+            } else {
+                throttle.release();
+            }
+            transfer.join();
+        }
+    }
+
     /** The shutdown meets a transfer that holds its throttle and is about to leave its wait. */
     @Test(timeout = 60000)
     public void REL_HTTP_001_AC9_theShutdownAndAnEndingWaitDoNotBlockEachOther() throws Exception { // REL-HTTP-001 AC-9
