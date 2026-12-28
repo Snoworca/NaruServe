@@ -1052,27 +1052,27 @@ public final class DefaultResponse implements Response {
     synchronized void prepareFinalErrorHeaders(@Nullable Throwable error) {
         requireNew();
         if(corsApplied)headers.clear();
-        removeBodyHeaders();
+        removeEncodingHeaders();
+        remove("Content-Language");
         applyErrorHeaders(error);
     }
 
-    /** What the failed handler said about its own body does not describe the body of the error answer. */
-    private void removeBodyHeaders() {
+    /** How an earlier body was encoded or cut does not describe the body of the error answer. */
+    private void removeEncodingHeaders() {
         remove("Content-Encoding");
-        remove("Content-Language");
         remove("Content-Range");
     }
 
     /**
-     * Prepares the headers for an error answer that a caller outside Core writes: the body headers of the failed
-     * handler go, the headers of an {@link HttpException} come, and the others stay. The caller's body has its own
+     * Prepares the headers for an error answer that a caller outside Core writes: the headers that describe the format
+     * of an earlier body go, those of an {@link HttpException} come, and the others stay. The caller's body has its own
      * Content-Type, and app.cors, once it ran for the request, decides the CORS headers and Vary.
      */
     // @req IR-AUTH-006
-    public synchronized void errorHeaders(Throwable error) {
+    public synchronized void errorHeaders(@Nullable Throwable error) {
         requireNew();
         remove("Content-Type");
-        removeBodyHeaders();
+        removeEncodingHeaders();
         if (!(error instanceof HttpException)) {
             return;
         }

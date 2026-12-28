@@ -489,7 +489,7 @@ public class JuniorFinalItemsTest {
                 assertJsonBody(r);
                 assertEquals(name, "kept", r.header("X-App"));
                 assertEquals(name, Collections.emptyList(), values(r, "Content-Encoding"));
-                assertEquals(name, Collections.emptyList(), values(r, "Content-Language"));
+                assertEquals(name, "ko", r.header("Content-Language"));
                 assertEquals(name, r.status() == 416 ? Collections.singletonList("bytes */9") : Collections.emptyList(),
                         values(r, "Content-Range"));
             }

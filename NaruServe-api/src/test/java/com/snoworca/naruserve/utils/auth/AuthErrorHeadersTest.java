@@ -1,11 +1,15 @@
 package com.snoworca.naruserve.utils.auth;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.utils.auth.user.AuthUser;
 import com.snoworca.naruserve.utils.auth.user.DuplicateUserException;
 import com.snoworca.naruserve.utils.auth.user.ForwardingUserStore;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.junit.After;
 import org.junit.Test;
 
@@ -62,24 +66,36 @@ public class AuthErrorHeadersTest {
         assertEquals(r.text(), "race", r.header("X-Reason"));
     }
 
-    // IR-AUTH-006 AC-3: auth itself refuses before a handler ran, so what an app middleware set for every answer stays
+    // IR-AUTH-006 AC-1: one rule for every error answer of auth, whoever refuses and whatever set the headers before
     @Test
-    public void IR_AUTH_006_AC3_aRefusalOfAuthKeepsTheHeadersOfAMiddleware() {
+    public void IR_AUTH_006_AC1_everyErrorAnswerFollowsTheSameRule() throws Exception {
         f.attach = (a, app) -> {
             app.use((req, res, next) -> {
-                res.header("Content-Language", "ko").type("application/problem+json");
+                res.header("Content-Language", "ko").header("Content-Encoding", "gzip").type("text/csv");
                 next.run();
             });
             a.install(app);
         };
         f.start(b -> b.responses((req, res, status, code, text) -> res.json("로그인하세요")));
-        ClientResponse none = f.get("/api/x");
-        ClientResponse refused = f.get("/api/x", "Authorization", "Bearer broken");
-        ClientResponse login = f.post("/auth/login", W8.login("nobody", W8.PW));
-        for (ClientResponse r : new ClientResponse[] {none, refused, login}) {
-            assertEquals(401, r.status());
-            assertEquals("ko", r.header("Content-Language"));
-            assertEquals("application/problem+json", r.header("Content-Type"));
+        f.user("kim", W8.PW, "reader");
+        String token = "Bearer " + f.loginBody("kim", W8.PW).get("accessToken");
+        Map<String, ClientResponse> answers = new LinkedHashMap<>();
+        answers.put("no credential", f.get("/api/x"));
+        answers.put("refused credential", f.get("/api/x", "Authorization", "Bearer broken"));
+        answers.put("wrong login", f.post("/auth/login", W8.login("nobody", W8.PW)));
+        answers.put("refresh without a token", f.post("/auth/refresh", "{}"));
+        answers.put("refresh with a broken token", f.post("/auth/refresh", "{\"refreshToken\":\"broken\"}"));
+        answers.put("wrong current password", f.post("/auth/password",
+                "{\"currentPassword\":\"wrong-password-1\",\"newPassword\":\"long-password-2\"}",
+                "Authorization", token));
+        answers.put("bad body", f.post("/auth/login", "{"));
+        for (Map.Entry<String, ClientResponse> answer : answers.entrySet()) {
+            String name = answer.getKey();
+            ClientResponse r = answer.getValue();
+            assertEquals(name, name.equals("bad body") ? 400 : 401, r.status());
+            assertEquals(name, "ko", r.header("Content-Language"));
+            assertNull(name, r.header("Content-Encoding"));
+            assertTrue(name + ": " + r.header("Content-Type"), r.header("Content-Type").startsWith("application/json"));
         }
     }
 }

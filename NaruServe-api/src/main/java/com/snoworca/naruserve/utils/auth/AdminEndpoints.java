@@ -1256,13 +1256,12 @@ final class AdminEndpoints {
     private void writeApplied(Request req, Response res, StepFailure failure, List<String> applied) {
         int status = failure.status;
         String code = failure.code;
-        if (failure.getCause() instanceof DuplicateUserException) {
-            ResponseValues.errorHeaders(res, failure.getCause()); // IR-AUTH-006 AC-3: as POST /users answers it
-        }
+        Throwable duplicate = failure.getCause() instanceof DuplicateUserException ? failure.getCause() : null;
         if (auth.responses() != null) {
-            auth.respond(req, res, status, code, null, null);
+            auth.respond(req, res, duplicate, status, code, null, null);
             return;
         }
+        ResponseValues.errorHeaders(res, duplicate); // IR-AUTH-006 AC-3: as POST /users answers it
         Map<String, Object> error = new LinkedHashMap<>();
         error.put("code", code);
         error.put("message", AuthErrorCode.DUPLICATE_USER.getCode().equals(code) ? "the username is taken" // OPS-AUTH-028 AC-6

@@ -305,7 +305,7 @@ auth는 오류 레이어를 빠뜨려도 자기 예외를 JSON으로 답합니�
 
 auth 라우터의 오류 미들웨어: 잘못된 JSON 400 `BAD_REQUEST`, 너무 큰 본문 413 `PAYLOAD_TOO_LARGE`, JSON이 아닌 본문 415 `UNSUPPORTED_MEDIA_TYPE`(Core `HttpException` 상태), `AuthRejection`은 그 상태·코드(+ `Retry-After`), `DuplicateUserException` 409 `duplicate_user`, `AuthUnavailableException` 503과 그 코드, 그 밖의 store 예외(`SQLException`, `IOException`) 503 `SERVICE_UNAVAILABLE`, 나머지 500 `INTERNAL_ERROR`. 503과 500은 로그를 남기고, 4xx(`AuthRejection`, `DuplicateUserException`, Core `HttpException`)는 남기지 않습니다.
 
-`spi.AuthResponses`(`@FunctionalInterface`, `void error(Request req, Response res, int status, String code, String message) throws Exception`)를 `.responses(...)`로 주면 본문 모양만 바뀌고 상태는 그대로입니다(상태와 `Retry-After`는 auth가 먼저 정합니다). 구현이 던지면 로그를 남기고 기본 JSON 본문으로 답합니다. Express 대응: 마지막에 두는 오류 핸들러 `(err, req, res, next) => res.status(...).json(...)`.
+`spi.AuthResponses`(`@FunctionalInterface`, `void error(Request req, Response res, int status, String code, String message) throws Exception`)를 `.responses(...)`로 주면 본문 모양만 바뀌고 상태는 그대로입니다(상태와 `Retry-After`는 auth가 먼저 정합니다). 앞서 응답에 정한 `Content-Type`, `Content-Encoding`, `Content-Range`는 지워지므로 자기 형식은 여기서 정합니다. 구현이 던지면 로그를 남기고 기본 JSON 본문으로 답합니다. Express 대응: 마지막에 두는 오류 핸들러 `(err, req, res, next) => res.status(...).json(...)`.
 
 ```java
 Auth auth = Auth.builder(System.getenv("JWT_SECRET"))

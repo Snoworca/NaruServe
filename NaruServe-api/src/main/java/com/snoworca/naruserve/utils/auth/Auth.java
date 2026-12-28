@@ -2623,9 +2623,27 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         respond(req, res, 503, code, null, retry);
     }
 
-    /** Writes an auth error through the configured responses; a failing one falls back to the default body. */
+    /** Writes an auth error that no exception caused; see the form with an exception. */
     void respond(Request req, Response res, int status, String code, @Nullable String message,
             @Nullable Long retryAfterSeconds) {
+        respond(req, res, null, status, code, message, retryAfterSeconds);
+    }
+
+    /** Answers {@code rejection} with its status, code, message, retry delay and headers. */
+    // @req IR-AUTH-006 AC-3
+    void respond(Request req, Response res, AuthRejection rejection) {
+        respond(req, res, rejection, rejection.getStatus(), rejection.getCode(), rejection.getMessage(),
+                rejection.getRetryAfterSeconds());
+    }
+
+    /**
+     * Writes every auth error, with the headers of {@code error} if it has any, through the configured responses; a
+     * failing one falls back to the default body.
+     */
+    // @req IR-AUTH-006 AC-1
+    void respond(Request req, Response res, @Nullable Throwable error, int status, String code,
+            @Nullable String message, @Nullable Long retryAfterSeconds) {
+        ResponseValues.errorHeaders(res, error);
         String text = message == null || message.isEmpty() ? ErrorBodies.reason(status) : message;
         String challenge = challenge(req, status, code);
         if (challenge != null) {
@@ -2645,33 +2663,6 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             }
         }
         ErrorBodies.write(req, res, status, code, text, retryAfterSeconds);
-    }
-
-    /**
-     * Answers a {@code rejection} of auth itself, before a handler ran, with its status, code, message, retry delay and
-     * headers. Without headers of its own it leaves those that the app set for every answer as they are.
-     */
-    // @req IR-AUTH-006 AC-3
-    void respond(Request req, Response res, AuthRejection rejection) {
-        if (rejection.headers().isEmpty()) {
-            respond(req, res, rejection.getStatus(), rejection.getCode(), rejection.getMessage(),
-                    rejection.getRetryAfterSeconds());
-        } else {
-            respondToRejection(req, res, rejection);
-        }
-    }
-
-    private void respondToRejection(Request req, Response res, AuthRejection rejection) {
-        respond(req, res, rejection, rejection.getStatus(), rejection.getCode(), rejection.getMessage(),
-                rejection.getRetryAfterSeconds());
-    }
-
-    /** Answers {@code error}, whose handler may have left headers on {@code res}, with its headers and this body. */
-    // @req IR-AUTH-006 AC-1
-    private void respond(Request req, Response res, Throwable error, int status, String code, @Nullable String text,
-            @Nullable Long retryAfterSeconds) {
-        ResponseValues.errorHeaders(res, error);
-        respond(req, res, status, code, text, retryAfterSeconds);
     }
 
     /**
@@ -2903,7 +2894,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     // @req OPS-AUTH-008
     private boolean authError(Throwable err, Request req, Response res, boolean coreLogged) {
         if (err instanceof AuthRejection) {
-            respondToRejection(req, res, (AuthRejection) err);
+            respond(req, res, (AuthRejection) err);
         } else if (err instanceof DuplicateUserException) {
             respond(req, res, err, AuthErrorCode.DUPLICATE_USER.getStatus(), AuthErrorCode.DUPLICATE_USER.getCode(),
                     "the username is taken", null);
