@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
  * {@link #chunk}, {@link #await}, the transfer itself, {@link #passed}; then {@link #finish} at the normal end.
  */
 // @req FR-HTTP-040
+// @req FR-HTTP-041
 final class TransferMeter {
 
     private final long total;
@@ -14,6 +15,7 @@ final class TransferMeter {
     private final @Nullable TransferProgress progress;
     private long transferred;
     private boolean finished;
+    private volatile boolean aborted;
 
     /** {@code total} is the body length, or -1 when unknown. */
     TransferMeter(long total, @Nullable TransferThrottle throttle, @Nullable TransferProgress progress) {
@@ -44,7 +46,7 @@ final class TransferMeter {
         if (throttle != null) {
             throttle.spend(bytes);
         }
-        if (progress != null && !complete()) {
+        if (progress != null && !aborted && !complete()) {
             progress.advanced(transferred);
         }
     }
@@ -65,9 +67,14 @@ final class TransferMeter {
     void finish() {
         if (!finished) {
             finished = true;
-            if (progress != null) {
+            if (progress != null && !aborted) {
                 progress.call(transferred);
             }
         }
+    }
+
+    /** The transfer broke off before its end, seen on any thread: no call of the listener starts from here on. */
+    void abort() {
+        aborted = true;
     }
 }

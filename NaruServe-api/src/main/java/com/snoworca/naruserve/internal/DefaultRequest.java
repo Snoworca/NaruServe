@@ -58,6 +58,9 @@ public final class DefaultRequest implements Request {
     private @Nullable TransferSettings transfer;
     private boolean rawCalled;
     private volatile TransferTime transferTime = TransferTime.SYSTEM;
+    /** The meter of {@link #raw}; read without rawLock, so that an abort waits for nobody. */
+    private volatile @Nullable TransferMeter transferMeter;
+    private volatile boolean transferAborted;
     private volatile @Nullable SafeLogger listenerLogger;
     /** Set first by {@link #closeBody()}; a handed-out body stream reads no more after it. */
     private volatile boolean released;
@@ -208,6 +211,7 @@ public final class DefaultRequest implements Request {
     // @req FR-HTTP-030
     void closeBody() throws java.io.IOException {
         released = true; // closes a bodyStream the handler left open; the input below is the one close of the source
+        abortTransfer();
         body.close();
         InputStream input;
         boolean acquire;
@@ -318,6 +322,30 @@ public final class DefaultRequest implements Request {
         this.listenerLogger = logger;
     }
 
+    /** The exchange was aborted or ended, on any thread: {@code bodyStream} reports and waits no more. */
+    // @req FR-HTTP-041
+    void abortTransfer() {
+        transferAborted = true; // before the read below, as rawStream writes the meter before it reads this
+        TransferMeter meter = transferMeter;
+        if (meter != null) {
+            meter.abort();
+        }
+    }
+
+    /** The meter of the body stream that {@link #rawStream} makes, null without a setting; the caller holds rawLock. */
+    private @Nullable TransferMeter newTransferMeter(long declared) {
+        TransferSettings settings = transfer;
+        if (settings == null) {
+            return null;
+        }
+        TransferMeter meter = settings.meter(declared, transferTime, SafeLogger.orConsole(listenerLogger));
+        transferMeter = meter;
+        if (transferAborted) {
+            meter.abort();
+        }
+        return meter;
+    }
+
     /** The test hook for the clock and the waits of a body with settings. */
     // @req FR-HTTP-040
     void transferTime(TransferTime time) {
@@ -356,8 +384,7 @@ public final class DefaultRequest implements Request {
                 throw new HttpException(413);
             }
             InputStream limited = new LimitedInputStream(exchangeInput(), limit, declared);
-            s = new RawBodyStream(limited, transfer == null ? null
-                    : transfer.meter(declared, transferTime, SafeLogger.orConsole(listenerLogger)));
+            s = new RawBodyStream(limited, newTransferMeter(declared));
             raw = s;
             rawLimit = limit;
             return s;
@@ -472,6 +499,10 @@ public final class DefaultRequest implements Request {
         public void close() {
             consumed = true;
             closed = true;
+            TransferMeter m = meter;
+            if (m != null) {
+                m.abort(); // nothing after a normal end
+            }
         }
 
         @Override
