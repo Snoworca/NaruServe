@@ -412,7 +412,7 @@ Every auth error response has the Core JSON shape: `{"error":{"code":…,"messag
 | `insufficient_scope` | 403 | A missing scope. The refusal of `auth.requireRole`, a false `auth.check` rule and the self-rule refusal use this code too |
 | `api_key_not_allowed` | 403 | An endpoint API keys may not call |
 | `insecure_transport` | 403 | A plaintext non-local request in PROD |
-| `csrf_failed` | 403 | A CSRF token or Origin failure in cookie mode |
+| `csrf_failed` | 403 | A CSRF token or Origin failure in cookie mode, or a foreign Origin on a Basic write in any transport mode |
 | `setup_not_local` | 403 | A setup request that is not local |
 | `api_key_limit` | 409 | The per-user API key limit |
 | `duplicate_user` | 409 | A duplicate username on create or rename |

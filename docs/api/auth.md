@@ -412,7 +412,7 @@ auth가 만드는 오류 응답은 모두 Core와 같은 JSON 모양입니다: `
 | `insufficient_scope` | 403 | 스코프 부족. `auth.requireRole`의 거부, 거짓인 `auth.check` 규칙, 자기 자신에 대한 부여 규칙 거부도 이 코드입니다 |
 | `api_key_not_allowed` | 403 | API 키로 부를 수 없는 엔드포인트 |
 | `insecure_transport` | 403 | PROD에서 평문·비로컬 요청 |
-| `csrf_failed` | 403 | 쿠키 모드의 CSRF 토큰·Origin 실패 |
+| `csrf_failed` | 403 | 쿠키 모드의 CSRF 토큰·Origin 실패와, 모든 전달 모드에서 Basic 쓰기의 Origin 실패 |
 | `setup_not_local` | 403 | 로컬이 아닌 setup 요청 |
 | `api_key_limit` | 409 | 사용자당 API 키 한도 |
 | `duplicate_user` | 409 | 생성·이름 변경의 중복 이름 |
