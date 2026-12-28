@@ -1,0 +1,25 @@
+{
+ "base": {
+  "wave-15": "4a27d73eb30256397bae9047ed730f595bb3d943"
+ },
+ "lock_digest": "df72a9ac6f7001369873dedb2b92db45fc9de679887c31050ebe976cf74b6012",
+ "lock_commit": "5317a0affd581059483679ce3f0908ce06bf31c4",
+ "lanes": [
+  {
+   "laneId": "lane-2026-12-27.NaruServe.large-file-server-wave-15",
+   "stage": 1,
+   "wave": "2026-12-27.NaruServe.large-file-server-wave-15",
+   "sds": null,
+   "writeSet": [
+    "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/LargeFileFeaturesServletTest.java",
+    "THIRD-PARTY-LICENSES.md",
+    "docs/api/en/servlet.md",
+    "docs/api/servlet.md",
+    "docs/release/0.13.0-release-notes.ko.md",
+    "docs/release/0.13.0-release-notes.md",
+    "src/test/java/com/snoworca/naruserve/docs/ReleaseNotesDocsTest.java",
+    "src/test/java/com/snoworca/naruserve/docs/ReleaseReadinessTest.java"
+   ]
+  }
+ ]
+}
