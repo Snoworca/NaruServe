@@ -628,8 +628,8 @@ app.delete("/note") { req, res ->
 - **Body limit**: the byte limit of `bodyStream` still applies.
 - **Accuracy**: when the client and the app that reads the body are faster than the limit, the average rate of a transfer of at least 5 seconds is within 10 percent of the value you set. A burst holds at most 100 milliseconds worth of bytes.
 - **Time limits**: the waits of the throttle do not trip `minBodyRate` or `writeTimeout`.
-- **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (a chunked request without a declared length).
-- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. It is not called after an abort.
+- **Listener arguments**: a `ProgressListener` receives `(transferred, total)`. `total` is the length of the whole body, or `-1` when the length is unknown (a request without a `Content-Length`: a chunked one, or one without a body).
+- **When it is called**: at most once per 200 milliseconds, and once more at the normal end. For a request without a body it is called once, with `(0, -1)`, when a read reports the end. It is not called after an abort. The listener of a response is not called for a response without a body (`HEAD`, `204`, `304`).
 - **Which thread calls it**: the thread that copies the body, so a slow listener slows the transfer. An exception from the listener is written to the app logger once per transfer, and the transfer goes on.
 - **Several reading threads**: threads that read one stream with a throttle or a listener together take turns.
 

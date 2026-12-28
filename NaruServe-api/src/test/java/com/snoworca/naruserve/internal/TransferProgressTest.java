@@ -374,6 +374,18 @@ public class TransferProgressTest {
         http.calls.clear();
     }
 
+    /** As the guides say (OPS-DX-015): an empty body is a whole transfer, unlike none by method or status. */
+    @Test
+    public void FR_HTTP_041_AC3_AC6_anEmptyBodyIsReportedOnce() {
+        http.run(http.get(), (req, res) -> res.onProgress(http::listen).end());
+        http.run(http.get(), (req, res) -> res.onProgress(http::listen).redirect("/other"));
+        http.run(http.get(), (req, res) -> {
+            drain(req.onProgress(http::listen).bodyStream());
+            res.send("ok");
+        });
+        assertEquals(Arrays.asList("0/0", "0/0", "0/-1"), http.calls);
+    }
+
     @Test
     public void FR_HTTP_041_AC7_aResponseWithoutABodyCallsNoListener() { // FR-HTTP-041 AC-7
         for (TransferHarness.Body send : Arrays.<TransferHarness.Body>asList((req, res) -> res.send("text"),
