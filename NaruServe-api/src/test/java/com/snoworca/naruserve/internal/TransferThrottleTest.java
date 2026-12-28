@@ -454,6 +454,7 @@ public class TransferThrottleTest {
         for (boolean download : new boolean[] {true, false}) {
             AtomicInteger waitingStill = new AtomicInteger(-1);
             TransferHarness.Exchange ex = download ? http.get() : upload(1000);
+            ex.reportsNoAbort = true; // or that hook would end the wait of an upload
             Thread transfer = http.start(ex, false, (req, res) -> {
                 res.onAbort(() -> {
                     long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
