@@ -45,7 +45,7 @@ public final class LargeFileDocsTest {
     }
 
     /**
-     * The other prose lines and table rows of the pages that speak of the limits, the status codes, the server options,
+     * The other lines of the pages that speak of the limits, the status codes, the server options,
      * the conditional headers or the transfer rate, so that no second place contradicts the ones the criteria name.
      */
     @Test
