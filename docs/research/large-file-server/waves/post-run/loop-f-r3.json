@@ -1,0 +1,167 @@
+{
+  "scope": "final",
+  "round": 3,
+  "verifier": "loop-f-r3",
+  "head": "6e57eec490121b9377cabf65aec6658e73034805",
+  "rows": [
+    {
+      "id": "LF-1",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p2_theTypeOfTheFailedHandlerIsNotTheTypeOfTheJsonBody",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: custom true: text/csv for {\"err\":\"SERVICE_UNAVAILABLE\"}",
+      "note": "PROD, .responses(custom) that writes res.json(...) as the AuthResponses Javadoc example does; the handler called res.type(\"text/csv\") and then threw HttpException(503). The JSON body goes out as text/csv, because res.json keeps a Content-Type that is already set. With the default body the type is right. DefaultResponse.errorHeaders leaves out the exception's Content-Type but keeps the one of the failed handler. The res.json example of middleware.md uses the same calls (by reading, not tested). The res.json rule itself is older than the run."
+    },
+    {
+      "id": "LF-2",
+      "cites": "IR-AUTH-006 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p3_corsHeadersOfAnExceptionThrownBeforeCorsRan",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: [Access-Control-Allow-Origin=*, Vary=Accept, Content-Type=application/json; charset=utf-8, Content-Length=103] expected null, but was:<*>",
+      "note": "The app uses app.cors, but a middleware registered before it throws. corsApplied is set only when the cors layer ran for the request, so the exception's Access-Control-Allow-Origin and Vary are sent. AC-2 and both middleware.md pages say without condition that they are left out in an app that uses app.cors. Low severity: only headers the app itself put on the exception; either the code or the wording can change."
+    },
+    {
+      "id": "LF-3",
+      "cites": "IR-AUTH-006 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p10_authGuideNamesEveryHeaderThatIsNotSent",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "java.lang.AssertionError: docs/api/en/auth.md says every other header of the exception is sent, but with app.cors its Vary and Access-Control-* are not",
+      "note": "Documentation text check. auth.md says the headers of the exception are sent and names only Content-Type, Content-Length and the WWW-Authenticate of a 401 as exceptions; the CORS exception of AC-2 is missing. The assertion stopped at the English page; the Korean page has the same omission by reading. Low severity."
+    },
+    {
+      "id": "LF-4",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p11_contentEncodingOfTheFailedHandler",
+      "verdict": "red",
+      "kept": false,
+      "evidence": "java.lang.AssertionError: plain JSON is labelled gzip: [Content-Encoding=gzip, ETag=\"v1\", ...] expected null, but was:<gzip>",
+      "note": "Not a finding: no criterion supports the assertion, and AC-1 says that other headers of the response stay. Observation: a handler that sets Content-Encoding: gzip for a precompressed file and gets a 412 sends the plain auth JSON labelled gzip in PROD, while Core's own error page removes Content-Encoding, Content-Language and Content-Range. The run did not introduce it."
+    },
+    {
+      "id": "LF-5",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p1_authAnswerHasTheHeadersOfCoresAnswer",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Header parity of Core's answer and the PROD auth answer for File, download, ContentSource, static, missing file and checkPreconditions; GET, HEAD, PUT."
+    },
+    {
+      "id": "LF-6",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p4_webSocketUpgradeRefusals",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Upgrade refused with an AuthRejection, app.onError(auth.errors()) installed. A first version without that handler was red because Core, not auth, answers there; its expectation was wrong and was corrected."
+    },
+    {
+      "id": "LF-7",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p5_beforeEventsKeepTheirHeaders",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "beforeUserCreate in DEV and PROD and all transports; beforeUserUpdate in HEADER mode."
+    },
+    {
+      "id": "LF-8",
+      "cites": "INT-34",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p6_coresOwnErrorPage",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Core's error page with and without app.cors after the refactoring in DefaultResponse."
+    },
+    {
+      "id": "LF-9",
+      "cites": "IR-AUTH-006 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p7_errorHeadersBeforeEveryKindOfBody",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "errorHeaders before send, stream, relay, html and end: framing and type are those of the body."
+    },
+    {
+      "id": "LF-10",
+      "cites": "FR-HTTP-041 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p8_progressOfTheAuthAnswerToA412",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Throttle and progress on the auth 412 of a ContentSource; none for HEAD; source closed once."
+    },
+    {
+      "id": "LF-11",
+      "cites": "INT-14",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p9_preconditionsBehindBasic",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "checkPreconditions behind Basic: 401, 403 csrf_failed, 412 and 204 in the right order for PUT and MOVE."
+    },
+    {
+      "id": "LF-12",
+      "cites": "INT-31",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LoopFR3Test.java::p12_multipartBehindBasic",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Multipart 200, 413 and failed save behind Basic leave no temporary file."
+    },
+    {
+      "id": "LF-13",
+      "cites": "INT-16",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR3SocketTest.java::s1_dripFedUploadBehindAuth",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Throttled drip-fed Basic upload: 408 auth JSON, connection closed."
+    },
+    {
+      "id": "LF-14",
+      "cites": "INT-21",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR3SocketTest.java::s2_overLimitBehindAuth",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "413 for declared and chunked bodies behind Basic."
+    },
+    {
+      "id": "LF-15",
+      "cites": "INT-32",
+      "test": "NaruServe-tinyhttpd/src/test/java/com/snoworca/naruserve/tinyhttpd/LoopFR3SocketTest.java::s3_412KeepsTheConnectionUsable",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "412, HEAD 412 and 206 on one kept connection."
+    },
+    {
+      "id": "LF-16",
+      "cites": "INT-22",
+      "test": "NaruServe-proxy/src/test/java/com/snoworca/naruserve/proxy/LoopFR3ProxyTest.java::x1_proxyMountBehindAuth",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Paced proxy mount behind PROD auth: backend 412 relayed, 413 and 502 as auth JSON without the target."
+    }
+  ],
+  "summary": {
+    "tests_written": 16,
+    "kept": 3,
+    "areas_examined": [
+      "c437f47 and 8d66576: code, tests, guides, release notes (code read in full)",
+      "error headers: Core, auth PROD and DEV, app handlers, CORS, WebSocket upgrades",
+      "412/416 of files, sources and static mounts behind auth",
+      "checkPreconditions behind Basic and the Origin check",
+      "throttle and progress on error answers and proxied responses",
+      "408 and 413 over TinyHttpd sockets behind auth",
+      "multipart limits and failed save behind Basic",
+      "proxy mount behind PROD auth",
+      "not probed with new tests: Servlet adapter, TLS sockets, transfers above 1 GiB, build and dependency rules"
+    ]
+  }
+}
