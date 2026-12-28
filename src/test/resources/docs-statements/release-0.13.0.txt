@@ -1,0 +1,155 @@
+@ OPS-REL-018 AC-1 docs/release/0.13.0-release-notes.md
+### Higher limits
+These maxima are higher. Every default is unchanged, and the maximum of `jsonLimit` and `formLimit` is still 1073741824 bytes (1 GiB).
+| Setting | Maximum in 0.12.0 | Maximum in 0.13.0 |
+|---|---|---|
+| `app.rawBodyLimit(bytes)` | 1073741824 (1 GiB) | 1099511627776 (1 TiB) |
+| `req.bodyStream(maxBytes)` | 1073741824 (1 GiB) | 1099511627776 (1 TiB) |
+| `Proxy.bodyLimit(bytes)` | 1073741824 (1 GiB) | 1099511627776 (1 TiB) |
+| `maxFileSize(bytes)` of `app.multipart` | 4294967296 (4 GiB) | 1099511627776 (1 TiB) |
+| `maxRequestSize(bytes)` of `app.multipart` | 4294967296 (4 GiB) | 1099511627776 (1 TiB) |
+A value above the maximum throws `IllegalArgumentException`, as before.
+
+@ OPS-REL-018 AC-1 docs/release/0.13.0-release-notes.ko.md
+### 올라간 한도
+아래 최댓값이 올라갔습니다. 기본값은 모두 그대로이고, `jsonLimit`과 `formLimit`의 최댓값도 여전히 1073741824바이트(1 GiB)입니다.
+| 설정 | 0.12.0의 최댓값 | 0.13.0의 최댓값 |
+|---|---|---|
+| `app.rawBodyLimit(bytes)` | 1073741824 (1 GiB) | 1099511627776 (1 TiB) |
+| `req.bodyStream(maxBytes)` | 1073741824 (1 GiB) | 1099511627776 (1 TiB) |
+| `Proxy.bodyLimit(bytes)` | 1073741824 (1 GiB) | 1099511627776 (1 TiB) |
+| `app.multipart`의 `maxFileSize(bytes)` | 4294967296 (4 GiB) | 1099511627776 (1 TiB) |
+| `app.multipart`의 `maxRequestSize(bytes)` | 4294967296 (4 GiB) | 1099511627776 (1 TiB) |
+최댓값을 넘는 값은 전과 같이 `IllegalArgumentException`을 던집니다.
+
+@ OPS-REL-018 AC-2 docs/release/0.13.0-release-notes.md
+### New default methods
+`HttpAdapter`, `AppFactory`, `Response` and `Request` gained these methods. All of them are default methods, so a class of your own that implements one of these types compiles and links unchanged. Each default implementation throws `UnsupportedOperationException`, except `isSecure()`, which returns `false`.
+| Method | What it does |
+|---|---|
+| `HttpAdapter.isSecure()` | Says whether the adapter serves TLS |
+| `AppFactory.create(HttpAdapter)` | Creates an app that serves on the given adapter |
+| `Response.file(ContentSource, String)` | Sends a `ContentSource` with the given content type |
+| `Response.download(ContentSource, String)` | Sends a `ContentSource` as a download with the given file name |
+| `Response.throttle(long)` | Limits the bytes per second of the response body |
+| `Response.onProgress(ProgressListener)` | Reports the progress of the response body |
+| `Request.throttle(long)` | Limits the bytes per second of a body read through `bodyStream` |
+| `Request.onProgress(ProgressListener)` | Reports the progress of a body read through `bodyStream` |
+| `Request.checkPreconditions(String, long)` | Refuses the request with `412` when its preconditions fail for the given entity tag and modification time |
+| `Request.checkPreconditions(File)` | The same check for a file |
+
+@ OPS-REL-018 AC-2 docs/release/0.13.0-release-notes.ko.md
+### 새 기본 메서드
+`HttpAdapter`, `AppFactory`, `Response`, `Request`에 아래 메서드가 생겼습니다. 모두 기본(default) 메서드이므로 이 타입을 직접 구현한 클래스는 고치지 않아도 그대로 컴파일되고 링크됩니다. 기본 구현은 `UnsupportedOperationException`을 던지며, `isSecure()`만 `false`를 돌려줍니다.
+| 메서드 | 하는 일 |
+|---|---|
+| `HttpAdapter.isSecure()` | 어댑터가 TLS로 서비스하는지 알려 줌 |
+| `AppFactory.create(HttpAdapter)` | 준 어댑터로 서비스하는 앱을 만듦 |
+| `Response.file(ContentSource, String)` | `ContentSource`를 준 콘텐츠 타입으로 보냄 |
+| `Response.download(ContentSource, String)` | `ContentSource`를 준 파일 이름의 다운로드로 보냄 |
+| `Response.throttle(long)` | 응답 본문의 초당 바이트 수를 제한 |
+| `Response.onProgress(ProgressListener)` | 응답 본문의 진행 상황을 알림 |
+| `Request.throttle(long)` | `bodyStream`으로 읽는 본문의 초당 바이트 수를 제한 |
+| `Request.onProgress(ProgressListener)` | `bodyStream`으로 읽는 본문의 진행 상황을 알림 |
+| `Request.checkPreconditions(String, long)` | 준 엔티티 태그와 수정 시각에 대해 전제 조건이 실패하면 요청을 `412`로 거부 |
+| `Request.checkPreconditions(File)` | 파일에 대해 같은 검사를 함 |
+
+@ OPS-REL-018 AC-3 docs/release/0.13.0-release-notes.md
+### Other additions
+- `RestApp.create(HttpAdapter)` and `RestApp.start(int, HttpAdapter, Configurer)` run an app on the given adapter.
+- `TinyHttpdAdapter(TlsConfig)` is the constructor for TLS.
+- `ContentSource` is the interface for content that is not a file, and `ProgressListener` is the listener of `onProgress`.
+- `Auth.Builder.basicAuth(String...)` names the paths that accept HTTP Basic with an API key.
+- `AdapterInUseException` tells that an adapter already serves another app. It extends `IllegalStateException`.
+
+@ OPS-REL-018 AC-3 docs/release/0.13.0-release-notes.ko.md
+### 그 밖의 추가
+- `RestApp.create(HttpAdapter)`와 `RestApp.start(int, HttpAdapter, Configurer)`는 준 어댑터로 앱을 실행합니다.
+- `TinyHttpdAdapter(TlsConfig)`는 TLS용 생성자입니다.
+- `ContentSource`는 파일이 아닌 콘텐츠를 위한 인터페이스이고, `ProgressListener`는 `onProgress`의 리스너입니다.
+- `Auth.Builder.basicAuth(String...)`는 API 키로 하는 HTTP Basic을 받을 경로를 지정합니다.
+- `AdapterInUseException`은 어댑터가 이미 다른 앱을 서비스하고 있음을 알립니다. `IllegalStateException`을 상속합니다.
+
+@ OPS-REL-018 AC-4 docs/release/0.13.0-release-notes.md
+### Dependencies
+- The POM of `naruserve-tinyhttpd` now has `com.snoworca:tinyhttpd-core` in compile scope instead of runtime scope, because `TlsConfig` is part of a public constructor.
+- `com.snoworca:tinyhttpd-websocket` stays in runtime scope there, and `naruserve` still depends on `naruserve-tinyhttpd` in runtime scope. An app that builds a `TlsConfig` therefore declares `com.snoworca.naruserve:naruserve-tinyhttpd` itself.
+- No module has a new dependency, and no dependency outside NaruServe changed its version.
+
+@ OPS-REL-018 AC-4 docs/release/0.13.0-release-notes.ko.md
+### 의존성
+- `naruserve-tinyhttpd`의 POM에서 `com.snoworca:tinyhttpd-core`가 runtime 범위에서 compile 범위로 바뀌었습니다. `TlsConfig`가 공개 생성자에 들어 있기 때문입니다.
+- 그 POM의 `com.snoworca:tinyhttpd-websocket`은 runtime 범위 그대로이고, `naruserve`도 여전히 `naruserve-tinyhttpd`를 runtime 범위로 의존합니다. 따라서 `TlsConfig`를 만드는 앱은 `com.snoworca.naruserve:naruserve-tinyhttpd`를 직접 의존성에 넣습니다.
+- 새 의존성이 생긴 모듈은 없고, NaruServe 밖의 의존성은 버전이 바뀌지 않았습니다.
+
+@ OPS-REL-018 AC-5 docs/release/0.13.0-release-notes.md
+### Behaviour changes
+- `res.file`, `res.download` and static mounts answer `412` to a `GET` or `HEAD` request whose `If-Match` or `If-Unmodified-Since` fails. 0.12.0 ignored both headers.
+- `res.file` on a response that has already started throws `IllegalStateException` also when the file is missing, as `res.download` already did. 0.12.0 threw the `HttpException` for `404` there.
+- `UploadFile.save` deletes a destination it created when the copy fails. A destination that existed before the call stays as the copy left it.
+- For a request authenticated by a cookie, the `X-CSRF-Token` and Origin checks cover every method except `GET`, `HEAD` and `OPTIONS`. 0.12.0 made them for `POST`, `PUT`, `PATCH` and `DELETE` only.
+- A request with an extension method such as `PROPFIND` behind `app.use(auth)` is authenticated like any other. 0.12.0 answered it with `500`.
+- An adapter that serves an app refuses a second one: `listen` throws `AdapterInUseException`, and the first app keeps running. 0.12.0 threw a plain `IllegalStateException` and stopped the first app.
+- On the TinyHttpd adapter, `minBodyRate` also counts a body that the app reads in pieces of 8192 bytes or more. 0.12.0 did not end such a slow upload; now it gets `408`. One `read` of the request body returns at most 4096 bytes there.
+- `ServerHandle.url()` keeps the case of the zone identifier of an IPv6 address. 0.12.0 changed it to lower case.
+- On the servlet adapter, a response that fails after the handler returned is cut instead of ending like a complete one. The adapter uses `AsyncContext.dispatch()` for this, so a filter that is also mapped to `ASYNC` dispatches runs once more. The [servlet guide](../api/en/servlet.md#writing-responses) names the cases where a cut cannot be seen.
+- On the servlet adapter, a request that is aborted before it was answered gets `500`. 0.12.0 ended it with an empty `200`.
+
+@ OPS-REL-018 AC-5 docs/release/0.13.0-release-notes.ko.md
+### 동작 변경
+- `res.file`, `res.download`, 정적 마운트는 `If-Match`나 `If-Unmodified-Since`가 실패한 `GET`·`HEAD` 요청에 `412`로 답합니다. 0.12.0은 두 헤더를 무시했습니다.
+- 이미 시작한 응답에 `res.file`을 부르면 파일이 없을 때도 `IllegalStateException`을 던집니다. `res.download`는 전부터 그랬습니다. 0.12.0의 `res.file`은 이때 `404`의 `HttpException`을 던졌습니다.
+- `UploadFile.save`는 복사가 실패하면 자기가 만든 대상 파일을 지웁니다. 호출 전부터 있던 대상 파일은 복사가 남긴 상태 그대로 둡니다.
+- 쿠키로 인증한 요청의 `X-CSRF-Token` 검사와 Origin 검사는 `GET`, `HEAD`, `OPTIONS`를 뺀 모든 메서드에 적용됩니다. 0.12.0은 `POST`, `PUT`, `PATCH`, `DELETE`만 검사했습니다.
+- `app.use(auth)` 뒤에서 `PROPFIND` 같은 확장 메서드의 요청도 다른 요청과 똑같이 인증합니다. 0.12.0은 `500`으로 답했습니다.
+- 앱을 서비스하고 있는 어댑터는 두 번째 앱을 거부합니다. `listen`이 `AdapterInUseException`을 던지고 첫 번째 앱은 계속 실행됩니다. 0.12.0은 일반 `IllegalStateException`을 던지고 첫 번째 앱을 멈췄습니다.
+- TinyHttpd 어댑터에서 `minBodyRate`는 앱이 8192바이트 이상씩 읽는 본문도 셉니다. 0.12.0은 그런 느린 업로드를 끊지 않았고, 이제는 `408`로 답합니다. 이 어댑터에서 요청 본문의 `read` 한 번은 최대 4096바이트를 돌려줍니다.
+- `ServerHandle.url()`은 IPv6 주소의 존 식별자를 대소문자 그대로 둡니다. 0.12.0은 소문자로 바꿨습니다.
+- Servlet 어댑터에서 핸들러가 돌아온 뒤 실패한 응답은 완전한 응답처럼 끝나지 않고 끊깁니다. 어댑터가 이때 `AsyncContext.dispatch()`를 쓰므로, `ASYNC` 디스패치에도 매핑된 필터는 한 번 더 실행됩니다. 끊긴 것을 알 수 없는 경우는 [Servlet 가이드](../api/servlet.md#응답-쓰기)에 있습니다.
+- Servlet 어댑터에서 답하기 전에 중단된 요청은 `500`을 받습니다. 0.12.0은 빈 `200`으로 끝냈습니다.
+
+@ OPS-REL-018 AC-6 docs/release/0.13.0-release-notes.md
+# NaruServe 0.13.0
+English | [한국어](0.13.0-release-notes.ko.md)
+In preparation: this version is not released yet.
+0.13.0 is for servers that send and receive large files. The TinyHttpd adapter serves TLS itself, body limits go up to 1 TiB, content that is not a file is sent like one, transfers can be throttled and watched, and file answers check `If-Match` and `If-Unmodified-Since`. An app that uses none of the new methods needs no code change, unless it relies on one of the [behaviour changes](#behaviour-changes).
+
+@ OPS-REL-018 AC-6 docs/release/0.13.0-release-notes.ko.md
+# NaruServe 0.13.0
+[English](0.13.0-release-notes.md) | 한국어
+준비 중입니다. 이 버전은 아직 릴리스되지 않았습니다.
+0.13.0은 큰 파일을 주고받는 서버를 위한 버전입니다. TinyHttpd 어댑터가 직접 TLS로 서비스하고, 본문 한도를 1 TiB까지 올릴 수 있고, 파일이 아닌 콘텐츠도 파일처럼 보내고, 전송 속도를 제한하고 진행 상황을 볼 수 있으며, 파일 응답이 `If-Match`와 `If-Unmodified-Since`를 검사합니다. 새 메서드를 쓰지 않는 앱은 [동작 변경](#동작-변경)에 기대는 부분이 없다면 코드를 바꾸지 않아도 됩니다.
+
+@ OPS-REL-018 AC-7 servlet.md
+## 큰 파일 전송
+Servlet 어댑터에서 실행하는 앱은 0.13.0이 더한 코어 기능을 모두 씁니다. `ContentSource`, 전제 조건이 실패했을 때의 `412`, `throttle`과 `onProgress`, 1 TiB까지의 본문 한도가 그것입니다. 예외는 `new TinyHttpdAdapter(tls)`로 하는 TLS 하나이며, 이것은 TinyHttpd 어댑터의 기능입니다.
+컨테이너의 본문 크기 한도, 제한 시간, TLS는 NaruServe 밖에 있습니다. 큰 파일을 주고받으려면 컨테이너에서 올리거나 설정하세요.
+- **본문 크기**: 컨테이너가 요청 본문에 거는 한도는 `rawBodyLimit`, `app.multipart`와 별도로 적용됩니다. 앱이 받을 가장 큰 본문에 맞춰 올리세요.
+- **제한 시간**: `bodyReadTimeout`, `writeTimeout`, `minBodyRate`는 이 어댑터에서 효과가 없습니다. 컨테이너의 유휴 제한 시간은 너무 오래 조용한 연결을 끊습니다. 컨테이너의 비동기 제한 시간은 핸들러가 돌아온 뒤에도 보내고 있는 응답을 끝내므로, 그런 전송 가운데 가장 긴 것보다 길게 잡으세요.
+- **TLS**: 인증서와 프로토콜은 컨테이너나 그 앞의 프록시에서 설정하세요.
+
+@ OPS-REL-018 AC-7 en/servlet.md
+## Large transfers
+An app on the servlet adapter has every Core feature that 0.13.0 adds: `ContentSource`, the `412` of a failed precondition, `throttle` and `onProgress`, and body limits up to 1 TiB. The one exception is TLS through `new TinyHttpdAdapter(tls)`, which belongs to the TinyHttpd adapter.
+The body size limits, timeouts and TLS of the container are outside NaruServe. Raise or set them in the container for large transfers.
+- **Body size**: a limit of the container on the request body applies in addition to `rawBodyLimit` and `app.multipart`, so raise it to the largest body the app accepts.
+- **Timeouts**: `bodyReadTimeout`, `writeTimeout` and `minBodyRate` have no effect on this adapter. The idle timeout of the container ends a connection that is silent for too long. Its async timeout ends a response that is still being sent after the handler returned, so make it longer than the longest such transfer.
+- **TLS**: set up certificates and protocols in the container or in a proxy in front of it.
+
+@ OPS-REL-018 AC-9 docs/release/0.13.0-release-notes.md
+## New
+- **TLS on the TinyHttpd adapter**: `new TinyHttpdAdapter(tls)` serves HTTPS, WSS and SSE over TLS, without a reverse proxy in front. Guide: [Serving over TLS](../api/en/app.md#serving-over-tls).
+- **Large bodies**: an app can raise the limit of a raw body, a multipart upload or a proxied request body up to 1 TiB. Guides: [Raw body limit](../api/en/app.md#raw-body-limit), [Large uploads](../api/en/multipart.md#large-uploads) and [Mounts for large transfers](../api/en/proxy.md#mounts-for-large-transfers).
+- **Content that is not a file**: `res.file` and `res.download` take a `ContentSource` and answer `Range` and conditional requests as they do for a file. Guide: [Sending content that is not a file](../api/en/response.md#sending-content-that-is-not-a-file).
+- **Preconditions**: a file answer checks `If-Match` and `If-Unmodified-Since`, and `req.checkPreconditions` makes the same check before the app changes a resource. Guides: [Range and conditional requests](../api/en/static.md#range-and-conditional-requests) and [Checking preconditions before a change](../api/en/request.md#checking-preconditions-before-a-change).
+- **Rate and progress**: `throttle` limits the bytes per second of one transfer and `onProgress` reports its progress, for the response body and for a body read through `req.bodyStream`. Guides: [Transfer rate and progress](../api/en/response.md#transfer-rate-and-progress) and [Upload rate and progress](../api/en/request.md#upload-rate-and-progress).
+- **HTTP Basic with an API key**: `Auth.Builder.basicAuth` accepts a user name and an API key of that user on the paths the app names, for clients that can send nothing else. Guide: [Basic on named paths](../api/en/auth.md#basic-on-named-paths-basicauth).
+
+@ OPS-REL-018 AC-9 docs/release/0.13.0-release-notes.ko.md
+## 새 기능
+- **TinyHttpd 어댑터의 TLS**: `new TinyHttpdAdapter(tls)`가 앞에 리버스 프록시를 두지 않고 HTTPS, WSS, TLS 위의 SSE로 서비스합니다. 가이드: [TLS로 서비스하기](../api/app.md#tls로-서비스하기).
+- **큰 본문**: 앱이 원시 본문, multipart 업로드, 프록시로 넘기는 요청 본문의 한도를 1 TiB까지 올릴 수 있습니다. 가이드: [원시 본문 한도](../api/app.md#원시-본문-한도), [큰 파일 업로드](../api/multipart.md#큰-파일-업로드), [큰 파일을 주고받는 마운트](../api/proxy.md#큰-파일을-주고받는-마운트).
+- **파일이 아닌 콘텐츠**: `res.file`과 `res.download`가 `ContentSource`를 받고, `Range`와 조건부 요청에 파일과 똑같이 답합니다. 가이드: [파일이 아닌 콘텐츠 보내기](../api/response.md#파일이-아닌-콘텐츠-보내기).
+- **전제 조건**: 파일 응답이 `If-Match`와 `If-Unmodified-Since`를 검사하고, `req.checkPreconditions`는 앱이 리소스를 바꾸기 전에 같은 검사를 합니다. 가이드: [Range와 조건부 요청](../api/static.md#range와-조건부-요청), [바꾸기 전에 조건 확인](../api/request.md#바꾸기-전에-조건-확인).
+- **속도와 진행 상황**: `throttle`은 전송 하나의 초당 바이트 수를 제한하고 `onProgress`는 진행 상황을 알립니다. 응답 본문과 `req.bodyStream`으로 읽는 본문에 쓸 수 있습니다. 가이드: [전송 속도와 진행 상황](../api/response.md#전송-속도와-진행-상황), [업로드 속도와 진행 상황](../api/request.md#업로드-속도와-진행-상황).
+- **API 키로 하는 HTTP Basic**: `Auth.Builder.basicAuth`는 앱이 지정한 경로에서 사용자 이름과 그 사용자의 API 키를 받습니다. 다른 방식을 쓸 수 없는 클라이언트를 위한 것입니다. 가이드: [이름 붙인 경로의 Basic](../api/auth.md#이름-붙인-경로의-basic-basicauth).
