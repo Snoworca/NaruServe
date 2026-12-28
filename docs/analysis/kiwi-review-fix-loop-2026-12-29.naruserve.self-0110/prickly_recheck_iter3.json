@@ -1,0 +1,70 @@
+{
+ "resolved_findings": [
+  "CC-301",
+  "CC-302"
+ ],
+ "findings": [],
+ "clean_code": [],
+ "coverage_rows": [
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+   "hunks_total": 1,
+   "anchors": [
+    "-        return basic != null ? basic : !csrfRequired(req, c) || csrfTokens.passes(req, c.getUserId(), c.getFamilyId())"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "+            assertEquals(name, 52, TestSupport.classFileMajorVersion(name, new ByteArrayInputStream(apiClass(name))));"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CrossModuleAuthCompatTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "+                TestSupport.classFileMajorVersion(\"naruprobe.TrustProxyProbe\", new ByteArrayInputStream(probe)));"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "+                    TestSupport.classFileMajorVersion(name, Request.class.getResourceAsStream(name + \".class\")));"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TestSupport.java",
+   "hunks_total": 3,
+   "anchors": [
+    "-        return classFileMajorVersion(type.getResourceAsStream(name.substring(name.lastIndexOf('.') + 1) + \".class\"));",
+    "+    /** The major version in {@code classFile}, which is closed; anything else fails the test, naming {@code name}. */",
+    "+            Assert.assertEquals(\"the magic number of the class file \" + name, 0xCAFEBABE, in.readInt());"
+   ],
+   "findings": []
+  },
+  {
+   "file": "src/test/java/com/snoworca/naruserve/build/BuildLayoutTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "-                                TestSupport.classFileMajorVersion(new FileInputStream(classFile)));",
+    "-            assertEquals(classFile.getPath(), 52, TestSupport.classFileMajorVersion(new FileInputStream(classFile)));"
+   ],
+   "findings": []
+  }
+ ],
+ "summary": {
+  "keep": 0,
+  "residual": 0,
+  "drop": 0,
+  "clean_code": 0,
+  "csrf_refusal": "Model of old and new expression run with javac/java over all 32 combinations (Basic refusal, csrfRequired, token passes, origin passes, csrfFailure null or not): same result and same call order in every case, 0 different.",
+  "class_file_callers": "All callers of classFileMajorVersion(String, InputStream), including the Class overload, read: each name denotes the class or file whose stream is passed; no caller of the old signature is left.",
+  "not_done": "No Gradle run and no compilation of the changed files (a full build was running in the checkout)."
+ }
+}

@@ -1,0 +1,272 @@
+{
+ "findings": [
+  {
+   "id": "FND-001",
+   "axis": "P1",
+   "verdict": "keep",
+   "evidence": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true --max-workers=2 :NaruServe-api:test --tests '*RvEdgeTest' (scratch test mtimeMinusOne: a file with modification time -1 ms set by Files.setLastModifiedTime; GET runs res.file(f), PUT runs req.checkPreconditions(f) then 204; both send If-Unmodified-Since: Wed, 01 Jan 1969 00:00:00 GMT)",
+    "output": "RvEdgeTest > mtimeMinusOne FAILED: java.lang.AssertionError: PUT expected:<412> but was:<204>",
+    "intent_output": "The control assertion before it passes: GET with res.file(f) of the same file and the same header answers 412."
+   },
+   "drop_reason": "",
+   "title": "checkPreconditions(File) takes a file dated -1 ms for a file without a known time and ignores If-Unmodified-Since",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+    "line_range": "47-61"
+   },
+   "description": "check(Request, File) hands the raw file time to require/hold, where -1 is the sentinel UNKNOWN_TIME, so for a file whose modification time is exactly 1969-12-31T23:59:59.999Z the condition is ignored and the write goes ahead. FileResponder uses its own sentinel (NO_TIME = Long.MIN_VALUE) and evaluates the same time as a date. This breaks IR-HTTP-017 AC-7 and the Javadoc of Request.checkPreconditions(File) ('the ETag and modification time that res.file(file) sends'). Reach is very small: only that one millisecond is affected, If-Match with the ETag still protects, and the times 0, -1000, -1500 and -86400000 agree with res.file.",
+   "suggested_fix": "Use one internal sentinel (Long.MIN_VALUE) in Preconditions and FileResponder, and convert the public -1 only in check(Request, String, long) and for ContentSource.lastModified(). That also removes the conversions back and forth in FileResponder lines 197 and 268.",
+   "is_behavioral": true,
+   "tags": [
+    "bug"
+   ]
+  },
+  {
+   "id": "FND-002",
+   "axis": "P1",
+   "verdict": "drop",
+   "evidence": {
+    "command": "./gradlew -PtinyHttpdFromMaven=true --max-workers=2 :NaruServe-api:test --tests '*RvEdgeTest'",
+    "output": "boundsPlain and boundsPaced pass: both reads throw IndexOutOfBoundsException",
+    "intent_output": "read(new byte[4], 0, 5000) on bodyStream() with and without req.throttle"
+   },
+   "drop_reason": "Suspected that a throttled read hides an invalid length by taking fewer bytes than asked; not reproduced, the exception is the same with and without a throttle for the case run.",
+   "title": "Throttled bodyStream read with an invalid length",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/DefaultRequest.java",
+    "line_range": "424-510"
+   },
+   "description": "Suspicion refuted by execution for a 4-byte array and length 5000.",
+   "suggested_fix": "",
+   "is_behavioral": true,
+   "tags": [
+    "bug"
+   ]
+  },
+  {
+   "id": "FND-003",
+   "axis": "P4",
+   "verdict": "drop",
+   "evidence": {
+    "command": "read AuthUser.java lines 14 and 161, UserStore.java lines 18 and 35, docs/api/en/auth.md line 579",
+    "output": "AuthUser.Builder.username: 'The normalized username; required.'",
+    "intent_output": ""
+   },
+   "drop_reason": "Not run. A custom UserStore that returns 'Alice' could log in but fail Basic; the contract of AuthUser requires the normalized name, so such a store breaks a documented rule.",
+   "title": "Basic compares the user name with an unnormalised name of a custom store",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/ApiKeyCredentials.java",
+    "line_range": "219-221"
+   },
+   "description": "The comparison relies on the documented contract that getUsername() is normalized.",
+   "suggested_fix": "",
+   "is_behavioral": true,
+   "tags": [
+    "bug"
+   ]
+  },
+  {
+   "id": "FND-101",
+   "axis": "P7",
+   "verdict": "keep",
+   "evidence": {
+    "command": "In DefaultResponse.runTransfer, 'catch (Error e) { abort(e); throw e; }' changed to 'throw new AssertionError(\"another error\", e);', then './gradlew -PtinyHttpdFromMaven=true --max-workers=2 --offline :NaruServe-api:test' for the whole module in runs split by --tests package filters",
+    "output": "BUILD SUCCESSFUL in every run: 0 failures over all packages of the module (1806 tests of the root, internal, spi and testing packages, 1661 of common, routing and utils.**, 24 in the last run with jsondocs and ContentSourceCloseTest again). ContentSourceCloseTest is green, while its own XML report holds: Exception in thread \"content-source-close\" java.lang.AssertionError: READ java.lang.AssertionError: step late expected same:<java.lang.AssertionError: step> was not:<java.lang.AssertionError: another error> (the same for WRITE)",
+    "intent_output": "The test asserts assertSame(name, failure, expected) for every broken step of a call made after the handler returned; the mutation makes that assertion fail and the test must be red."
+   },
+   "drop_reason": "",
+   "title": "The assertion on the error of a late res.file(source) runs on a helper thread and can never fail the test",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceCloseTest.java",
+    "line_range": "83-91,313-319"
+   },
+   "description": "REL_STATIC_001_AC3_everyBrokenStepClosesOnceInTheHandlerAndAfterIt checks inside onThread(...) that the error a late call throws is the one the source threw. onThread runs the task on a plain thread and only joins it, so an AssertionError (or any other failure) of the task ends that thread and is printed, and the test stays green. It also ignores a join that timed out after 10 s and an interrupt. No other test of the module checks which error a late call throws. REL-STATIC-001 AC-3 itself (abort, one close each) is still checked on the test thread, so the gap is the identity of the error only. Every other user of onThread in this class has the same blind spot.",
+   "suggested_fix": "Let onThread catch Throwable into an AtomicReference, assert after join(10000) that the thread ended, and rethrow what it caught on the test thread. A swallowed error (no throw at all) should fail too: record what the call threw and compare it on the test thread with what each step is expected to throw.",
+   "is_behavioral": true,
+   "tags": [
+    "bug",
+    "test"
+   ]
+  },
+  {
+   "id": "FND-102",
+   "axis": "P7",
+   "verdict": "residual",
+   "evidence": {
+    "command": "Both methods run through JUnitCore in a 'nice -n 19' JVM together with N spinning threads (machine with 10 cores)",
+    "output": "REL_HTTP_001_AC6_anAbortWhileTheBodyStreamIsMadeIsNotLost: 383 ms with N=0, 1690 ms with N=10, 46033 ms with N=40. FR_DX_016_AC11_ofTwoBindsAtTheSameTimeOneIsRefused: 108 ms with N=0, 990 ms with N=10, 17324 ms with N=40. No run failed; the limit of both is 60000 ms.",
+    "intent_output": "A run in which the test fails on correct code."
+   },
+   "drop_reason": "",
+   "title": "Two race tests with fixed round counts come near their 60 s limit on an overloaded machine",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+    "line_range": "555-594"
+   },
+   "description": "The test makes 60000 hand-overs between two threads, and NaruServe-servlet ServletAdapterTest lines 154-188 makes 20000 that spin without yielding. Their time depends on both threads having a core at once. With four times more runnable threads than cores the first took 46 of its 60 seconds. A failure was not reached, so this is not proven.",
+   "suggested_fix": "Bound the rounds by time (for example stop after 2 s, with a minimum number of rounds) and yield in the wait loop of ServletAdapterTest.",
+   "is_behavioral": false,
+   "tags": [
+    "flaky-risk"
+   ]
+  },
+  {
+   "id": "FND-103",
+   "axis": "P7",
+   "verdict": "residual",
+   "evidence": {
+    "command": "TransferMeter.left changed to return 'wanted'; the 27 transfer, content source, precondition, multipart and response test classes of NaruServe-api run through JUnitCore",
+    "output": "All 412 tests ran and none caught it (only the two class-path checks of ContentSourceApiTest failed, as they do in this runner without the mutation). The whole module was not run with this mutation.",
+    "intent_output": "A test fails when a throttled transfer waits for bytes past the end of a known length."
+   },
+   "drop_reason": "",
+   "title": "No test sees a throttled upload wait for bytes past its declared end",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+    "line_range": "1-975"
+   },
+   "description": "TransferMeter.chunk documents that it waits for no byte past the end. Without that bound the last read of an upload waits for up to a whole chunk, at most about 50 ms at rates of 20 bytes per second and more. No criterion of FR-HTTP-040 or PERF-HTTP-001 names this, so no citing test fails its claim.",
+   "suggested_fix": "With FakeTransferTime, read an upload whose last chunk is short with a large buffer and assert the exact time waited.",
+   "is_behavioral": true,
+   "tags": [
+    "coverage"
+   ]
+  },
+  {
+   "id": "FND-104",
+   "axis": "P7",
+   "verdict": "residual",
+   "evidence": {
+    "command": "ServletExchange.abort: 'refuse = !started && !finished && (async != null || asyncStarting)' changed to 'refuse = !started && !finished'; all *Test classes of NaruServe-servlet run through JUnitCore",
+    "output": "209 tests ran and none caught it (nine set-up failures appear in this runner without the mutation too, among them SseJettyTest and four tests of ServletLifecycleTest, so those tests did not judge it).",
+    "intent_output": "A test fails when an exchange aborted without an answer and without async processing announces the adapter's own 500."
+   },
+   "drop_reason": "",
+   "title": "The exclusion of non-async requests from the adapter's own 500 after an abort is not covered",
+   "location": {
+    "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ServletAbortConnectionTest.java",
+    "line_range": "1-677"
+   },
+   "description": "When the handler aborts before any answer and the request is not async, the container answers. With the mutation the exchange would still report its own 500 and body length to the access log (IR-HTTP-009 AC-8). The wrong log line was reasoned from the code, not observed, and no test claims this case.",
+   "suggested_fix": "Abort inside the handler without an answer and compare the access log status and byte count with what the client received.",
+   "is_behavioral": true,
+   "tags": [
+    "coverage"
+   ]
+  }
+ ],
+ "clean_code": [
+  {
+   "id": "CC-001",
+   "principle": "DRY",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Dispatcher.java",
+    "line_range": "240-245, 290-306"
+   },
+   "description": "The two request paths wire DefaultRequest and DefaultResponse with the same list of setters; this diff had to add throttleWaits to both, once as two statements on one line. One private method that prepares the pair would keep the next per-exchange setting from being forgotten on one path."
+  },
+  {
+   "id": "CC-002",
+   "principle": "Dead code (YAGNI)",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferMeter.java",
+    "line_range": "41-51"
+   },
+   "description": "await(long) returns whether the bytes may pass, but its only production caller, DefaultResponse.runTransfer (line 877), ignores the result and asks state() instead. Make it void and drop the sentence about true and false."
+  },
+  {
+   "id": "CC-003",
+   "principle": "DRY / single decision",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/utils/auth/Auth.java",
+    "line_range": "2112-2116, 2151-2155"
+   },
+   "description": "csrfPasses evaluates basicPaths.originRefusal and throws the message away; handle then evaluates it a second time to find out which rule refused. One method that returns the refusal message or null would decide once."
+  },
+  {
+   "id": "CC-004",
+   "principle": "Single responsibility",
+   "location": {
+    "file": "NaruServe-servlet/src/main/java/com/snoworca/naruserve/servlet/ServletExchange.java",
+    "line_range": "80-109, 702-775"
+   },
+   "description": "The diff adds bodyOpen, cutBody, refusal and forwardedDispatch to the lifecycle flags that the class already combines by hand. Deciding, sending and dispatching a cut or refused late answer is one responsibility and could be a package-private collaborator, leaving the exchange with its lifecycle."
+  },
+  {
+   "id": "CC-101",
+   "principle": "DRY",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceApiTest.java",
+    "line_range": "259-271"
+   },
+   "description": "The class-file major version is read by hand here, in RequestBodyStreamLimitsTest.java 727-741, internal/MultipartFailureCleanupTest.java 518-528 and NaruServe-proxy ProxyOptionsTest.java 188-197, while this diff also adds TestSupport.classFileMajorVersion(Class), which four other new tests use. Use it, with an overload for a class-file stream or name."
+  },
+  {
+   "id": "CC-102",
+   "principle": "DRY",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferCoverageTest.java",
+    "line_range": "509-512"
+   },
+   "description": "The generic sneaky-throw helper is written again in internal/TransferProgressTest.java 594-597, in testFixtures ClosingSource.java 76-81 and as 'sneak' in internal/AppStarterTest.java 284. One method in TestSupport would do."
+  },
+  {
+   "id": "CC-103",
+   "principle": "DRY",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+    "line_range": "260-302"
+   },
+   "description": "A counting request input and a reflective HttpExchange proxy are built only to replace the request body. RequestBodyStreamLimitsTest already has CountingInput, and RecordingExchange.requestBody became assignable in this diff, so the proxy is not needed."
+  },
+  {
+   "id": "CC-104",
+   "principle": "KISS: dead parameters",
+   "location": {
+    "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/TransferRoutes.java",
+    "line_range": "277-297,319-326"
+   },
+   "description": "compare(...) takes 'body' and 'chunked', but all nine callers pass null and false. Remove both parameters."
+  },
+  {
+   "id": "CC-105",
+   "principle": "DRY: tests run twice",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceRangeTest.java",
+    "line_range": "305-311"
+   },
+   "description": "FR_STATIC_013_AC8 runs four test classes through JUnitCore and StaticPreconditionTest.java 339-343 runs two of them again, although the same build runs all of them anyway. A failure shows up two or three times and under a wrong name. Cite the criterion at the existing tests instead."
+  },
+  {
+   "id": "CC-106",
+   "principle": "DRY",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/RequestBodyStreamLimitsTest.java",
+    "line_range": "615-638"
+   },
+   "description": "A stream of N made-up bytes is written anew in TransferCoverageTest.java 656-691, ContentSourceRangeTest.java 246-269 and internal/MultipartParserTest.java 194-212. One fixture (length, optional read recorder) would replace the four."
+  },
+  {
+   "id": "CC-107",
+   "principle": "DRY",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/BasicPathsTest.java",
+    "line_range": "56,202-204"
+   },
+   "description": "The Basic header is encoded by hand although the package shares BasicCredentialsTest.basic(name, password), which BasicChallengeTest uses, and message(ClientResponse) is copied word for word from BasicCredentialsTest.java 468-470."
+  },
+  {
+   "id": "CC-108",
+   "principle": "DRY: one source for each sentence",
+   "location": {
+    "file": "src/test/resources/docs-statements/large-file-server-repeated.txt",
+    "line_range": "1-478"
+   },
+   "description": "478 lines copy whole documentation lines, many without a criterion number, to show that no second place contradicts the first. Every rewording of the documents needs the same edit here, and a new contradicting line is still not found. Assert the few values that matter (limits, status codes) per page instead."
+  }
+ ],
+ "summary": {
+  "total": 7
+ }
+}

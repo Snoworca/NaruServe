@@ -1,0 +1,260 @@
+{
+ "resolved_findings": [
+  "FND-001",
+  "FND-101",
+  "FND-102",
+  "FND-103",
+  "FND-104"
+ ],
+ "findings": [
+  {
+   "id": "FND-201",
+   "axis": "P7",
+   "verdict": "keep",
+   "evidence": {
+    "command": "Product change: DefaultResponse.file(ContentSource, String) throws UnsupportedOperationException(\"ROOT CAUSE\") on the thread named late-answer. Then :NaruServe-servlet:test --tests '*ContentSourceCloseServletTest.REL_STATIC_001_AC2_aClientThatLeaves*', once with the test class of 11cf7bb and once with that of 3cd2b3a; grep 'ROOT CAUSE' in the XML report. Also two probes added to HelperThreadsTest (body fails as well; two helpers fail).",
+    "output": "11cf7bb: FAILED with only 'java.net.SocketTimeoutException: Read timed out', ROOT CAUSE lines: 0. 3cd2b3a: same failure, plus 'Exception in thread \"late-answer\" java.lang.UnsupportedOperationException: ROOT CAUSE', lines: 1. Probes FAILED: 'helper failure is reported nowhere: java.lang.AssertionError: symptom in the test body'; 'second helper is reported nowhere: java.lang.AssertionError: first'.",
+    "intent_output": "The class comment promises: 'the end of the test reports it for every thread'."
+   },
+   "drop_reason": "",
+   "title": "HelperThreads hides the failure of a helper thread when the test body fails too, or when an earlier helper failed",
+   "location": {
+    "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/HelperThreads.java",
+    "line_range": "44-52, 89-98"
+   },
+   "description": "Helper.run stores the Throwable, so the uncaught exception handler no longer prints it. Verifier calls verify() only after a body that passed, and verify() stops at the first failed helper. When a helper failure makes the body fail (a timeout, a source that was never closed), the report shows the symptom and the cause appears nowhere; before this commit it was on stderr. The test still fails, so no defect passes unseen: the loss is the diagnosis. Low severity, test fixture only.",
+   "suggested_fix": "Override apply: run the body in try/catch, collect the failures of all helpers, and add them to the body's failure (or to the first helper's) with addSuppressed, skipping the same instance. Add tests for both cases to HelperThreadsTest.",
+   "is_behavioral": true,
+   "tags": [
+    "test-only",
+    "diagnostics",
+    "low"
+   ]
+  },
+  {
+   "id": "FND-202",
+   "axis": "P7",
+   "verdict": "residual",
+   "evidence": {
+    "command": "DefaultRequest.newTransferMeter mutated to read transferAborted before it writes transferMeter; REL_HTTP_001_AC6_anAbortWhileTheBodyStreamIsMadeIsNotLost run 3 times beside 40 busy processes on 10 cores, 4 times on the idle machine.",
+    "output": "Loaded: 2 of 3 runs caught it, one run stayed green (2.1 s). Idle: 4 of 4 caught it; the mirrored mutant in abortTransfer also 4 of 4.",
+    "intent_output": "The test comment: 'on a slow machine once there were enough of them to meet the moment'."
+   },
+   "drop_reason": "",
+   "title": "Under extreme load the shortened abort race can miss the race it looks for",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+    "line_range": "570-622"
+   },
+   "description": "A trade for a bounded run time. Not proven as a defect: a normal run catches the mutants every time, and I did not measure the old 60000 rounds under the same load.",
+   "suggested_fix": "None needed; a larger leastRounds would lower the chance.",
+   "is_behavioral": false,
+   "tags": [
+    "race",
+    "load"
+   ]
+  },
+  {
+   "id": "FND-203",
+   "axis": "P7",
+   "verdict": "drop",
+   "evidence": {
+    "command": "TransferMeter.chunk mutated to Math.min(wanted, throttle.chunk()); TransferThrottleTest, TransferCoverageTest and TransferProgressTest run.",
+    "output": "BUILD SUCCESSFUL, 77 tests, 0 failures.",
+    "intent_output": ""
+   },
+   "drop_reason": "Equivalent mutant: the only caller, DefaultResponse.runTransfer, already limits wanted to the bytes left and awaits only what it read. The upload path uses awaitSome, whose mutant the new test catches.",
+   "title": "The bound in TransferMeter.chunk has no test",
+   "location": {
+    "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/TransferMeter.java",
+    "line_range": "30-35"
+   },
+   "description": "See drop_reason.",
+   "suggested_fix": "",
+   "is_behavioral": false,
+   "tags": [
+    "equivalent-mutant"
+   ]
+  }
+ ],
+ "clean_code": [
+  {
+   "id": "CC-201",
+   "principle": "Comments tell the truth",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+    "line_range": "115"
+   },
+   "description": "The comment of aThrottledUploadWaitsForNoBytePastItsDeclaredEnd names TransferMeter.chunk, but an upload is paced by TransferMeter.awaitSome; chunk is used only by responses. The test also cites no Requirement ID, unlike its neighbours."
+  },
+  {
+   "id": "CC-202",
+   "principle": "Clean up in finally",
+   "location": {
+    "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+    "line_range": "600-620"
+   },
+   "description": "done.set(true) is not in a finally block: when a round throws, the aborter thread goes on polling next with Thread.yield for the rest of the test JVM."
+  }
+ ],
+ "coverage_rows": [
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/FileResponder.java",
+   "hunks_total": 3,
+   "anchors": [
+    "            // In whole seconds, as Last-Modified, no real time is the -1 of an unknown one.",
+    "        private static long wholeSeconds(long millis) {",
+    "    static long wholeSeconds(long millis) {"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/main/java/com/snoworca/naruserve/internal/Preconditions.java",
+   "hunks_total": 2,
+   "anchors": [
+    "            require(req, exists, null, FileResponder.wholeSeconds(file.lastModified()));",
+    "        require(req, true, FileResponder.etag(stat[0], stat[1]), FileResponder.wholeSeconds(stat[1]));"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/CheckPreconditionsTest.java",
+   "hunks_total": 2,
+   "anchors": [
+    "import java.nio.file.attribute.FileTime;",
+    "IR_HTTP_017_AC7_fileTimeOfMinusOneIsAKnownTime"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/ContentSourceCloseTest.java",
+   "hunks_total": 8,
+   "anchors": [
+    "import com.snoworca.naruserve.testing.HelperThreads;",
+    "import org.junit.Rule;",
+    "    public final HelperThreads threads = new HelperThreads();",
+    "    private void onThread(HelperThreads.Task task) {",
+    "reachesTheCaller",
+    "                        AtomicReference<Throwable> thrown = new AtomicReference<>();",
+    "                                thrown.set(e);",
+    "                        assertSame(name, step.reachesTheCaller(failure) ? failure : null, thrown.get());"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/TransferCoverageTest.java",
+   "hunks_total": 4,
+   "anchors": [
+    "import com.snoworca.naruserve.testing.HelperThreads;",
+    "    public final HelperThreads threads = new HelperThreads();",
+    "        threads.run(\"transfer-coverage\", () -> {",
+    "        });"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferProgressTest.java",
+   "hunks_total": 5,
+   "anchors": [
+    "import com.snoworca.naruserve.testing.HelperThreads;",
+    "import org.junit.Rule;",
+    "    public final HelperThreads threads = new HelperThreads();",
+    "                readers[i] = threads.create(\"reader \" + i, () -> drain(in));",
+    "        assertEquals(Collections.<Throwable>emptyList(), http.log.errors);"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/internal/TransferThrottleTest.java",
+   "hunks_total": 9,
+   "anchors": [
+    "import java.util.concurrent.atomic.AtomicBoolean;",
+    "aThrottledUploadWaitsForNoBytePastItsDeclaredEnd",
+    "     * An abort on another thread at any moment of the {@code bodyStream} call is not lost. The rounds end after two",
+    "        int leastRounds = 4000;",
+    "        AtomicBoolean done = new AtomicBoolean();",
+    "            for (int i = 0; i < mostRounds; i++) {",
+    "                    if (done.get()) {",
+    "        long start = System.nanoTime();",
+    "        aborter.join();"
+   ],
+   "findings": [
+    "FND-202"
+   ]
+  },
+  {
+   "file": "NaruServe-api/src/test/java/com/snoworca/naruserve/testing/HelperThreadsTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "aFailureThatTheCodeUnderTestCaughtStillFailsTheTest"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-api/src/testFixtures/java/com/snoworca/naruserve/testing/HelperThreads.java",
+   "hunks_total": 1,
+   "anchors": [
+    "    protected void verify() {"
+   ],
+   "findings": [
+    "FND-201"
+   ]
+  },
+  {
+   "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ContentSourceCloseServletTest.java",
+   "hunks_total": 9,
+   "anchors": [
+    "import com.snoworca.naruserve.testing.HelperThreads;",
+    "import org.junit.Rule;",
+    "    public final HelperThreads threads = new HelperThreads();",
+    "    private void routes(RestApp app, ClosingSource source, CountDownLatch aborted) {",
+    "            threads.create(\"late-answer\", () -> {",
+    "            t.setDaemon(true);",
+    "            throw new AssertionError(\"interrupted\", e);",
+    "                        threads.create(\"stopping\", () -> {",
+    "                        }, \"stopping\").start();"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ServletAbortConnectionTest.java",
+   "hunks_total": 1,
+   "anchors": [
+    "IR_HTTP_009_AC8_anAbortInTheHandlerReportsNoAnswerOfTheAdapter"
+   ],
+   "findings": []
+  },
+  {
+   "file": "NaruServe-servlet/src/test/java/com/snoworca/naruserve/servlet/ServletAdapterTest.java",
+   "hunks_total": 5,
+   "anchors": [
+    "     * The batches end after two seconds, on a slow machine once there were enough rounds to race.",
+    "bindsOfTwoThreads",
+    "                    Thread.yield();",
+    "        for (Future<Void> f : pool.invokeAll(Arrays.asList(binder, binder))) {",
+    "        return bound.get();"
+   ],
+   "findings": []
+  }
+ ],
+ "summary": {
+  "base": "3cd2b3a",
+  "head": "11cf7bb",
+  "keep": 1,
+  "residual": 1,
+  "drop": 1,
+  "clean_code": 2,
+  "blocking": 0,
+  "previous_findings": {
+   "FND-001": "resolved: with either wholeSeconds call in Preconditions.check(Request, File) reverted, IR_HTTP_017_AC7_fileTimeOfMinusOneIsAKnownTime fails.",
+   "FND-101": "resolved: with the rethrow of an Error in DefaultResponse.runTransfer removed, ContentSourceCloseTest of 11cf7bb fails and that of 3cd2b3a passes. A text search of the other Java tests for assertions inside new Thread, submit or execute found five places; all five collect the failure or call Future.get."
+  },
+  "gaps": {
+   "FND-102": "closed: beside 40 busy processes on 10 cores TransferThrottleTest took 7.0 s and ServletAdapterTest 4.1 s in all, limits 60 s each; the bind race still caught a keep() without its lock in 3 of 3 loaded and 3 of 3 idle runs (abort race: FND-202).",
+   "FND-103": "closed: with left() removed from TransferMeter.awaitSome, aThrottledUploadWaitsForNoBytePastItsDeclaredEnd fails.",
+   "FND-104": "closed: with the async condition removed from refuse in ServletExchange.abort, IR_HTTP_009_AC8_anAbortInTheHandlerReportsNoAnswerOfTheAdapter fails."
+  },
+  "tests_run": "Unchanged 11cf7bb, all green, counted in the XML reports: api CheckPreconditionsTest 16, ContentSourceCloseTest 19, TransferCoverageTest 25, TransferProgressTest 20, TransferThrottleTest 32, HelperThreadsTest 4; servlet ContentSourceCloseServletTest 5, ServletAbortConnectionTest 16, ServletAdapterTest 6. The full build was not run.",
+  "note": "The axis letters were not defined in the task; P7 stands for tests here."
+ }
+}
