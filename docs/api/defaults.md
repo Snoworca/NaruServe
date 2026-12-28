@@ -54,6 +54,8 @@ NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모�
 
 시간 설정의 최소값은 1 ms, 나머지 설정의 최소값은 1입니다.
 
+TLS 포트는 소켓 수준 `503`을 보내지 않고 연결을 닫습니다([전송 수준 거부](#전송-수준-거부)).
+
 WebSocket 시간 한도는 `ServerOptions`가 아니라 `app.webSocket(o -> ...)`로, SSE heartbeat는 `app.sse(o -> ...)`로 정합니다([WebSocket](websocket.md#설정), [SSE](sse.md#설정)).
 
 | 항목 | 기본값 | 최대값 | 넘으면 | 설정 |
@@ -111,7 +113,7 @@ Pong timeout은 Ping 주기와 같습니다. TinyHttpd의 `WebSocketListener`에
 
 ### 전송 수준 거부
 
-TinyHttpd가 요청을 해석하기 전에 거부하는 `400`(요청 형식), `408`(헤더 시간 초과), `414`(요청 줄), `417`(`Expect`), `431`(헤더), `501`(`Transfer-Encoding`), `505`(HTTP 버전)와 소켓 용량 `503`은 짧은 평문입니다. 아직 앱 `Request`가 없어 `onError`·공통 HTML·접근 로그를 거치지 않습니다.
+TinyHttpd가 요청을 해석하기 전에 거부하는 `400`(요청 형식), `408`(헤더 시간 초과), `414`(요청 줄), `417`(`Expect`), `431`(헤더), `501`(`Transfer-Encoding`), `505`(HTTP 버전)와 소켓 용량 `503`은 짧은 평문입니다. 아직 앱 `Request`가 없어 `onError`·공통 HTML·표준 오류 JSON·접근 로그를 거치지 않습니다. TLS 포트에서는 연결 한도를 넘은 연결을 이 평문 `503` 없이 닫습니다.
 
 0.12.0 TinyHttpd 어댑터는 TinyHttpd 3.1.1의 RAW request-target 정책을 사용합니다. 공통 HTTP는 원본 경로를 매칭한 뒤 참여한 캡처만 엄격 UTF-8로 한 번 디코딩합니다. 인코딩된 `/`·NUL·`.`/`..`를 코어가 전역 거부하지는 않습니다. 잘못된 캡처는 오류 경로의 `400`이고, 정적 파일 및 WebSocket의 엄격 경로 검사·전송 형식/Host/framing 검사는 유지됩니다. 컨테이너 고유 제한은 [Servlet 경로 표](servlet.md#경로-처리)를 참고하세요.
 
@@ -131,5 +133,5 @@ TinyHttpd가 요청을 해석하기 전에 거부하는 `400`(요청 형식), `4
 - **CSRF**: 쿠키로 인증하는 API라면 미들웨어로 막으세요.
 - **WebSocket 인증**: 미들웨어로 구현하세요. 프레임워크는 Upgrade 전에 `Origin`을 검사하며, 기본값은 `Origin`이 없거나 같은 출처인 요청만 허용하고 나머지는 `403`으로 거부합니다. 다른 출처는 `app.webSocket(o -> o.allowedOrigins("https://app.example.com"))`로 허용하며, `allowedOrigins("*")`는 모든 `Origin`을 허용합니다. `Origin` 검사는 인증을 대신하지 않습니다. [WebSocket](websocket.md#인증과-origin)
 - **업로드 파일 이름·내용 검증**: [파일 업로드](multipart.md#보안)
-- **TLS**: 기본 TinyHttpd 어댑터(`NaruServe-tinyhttpd`)는 v1에서 TLS 리스너를 열지 않습니다. 인터넷에 노출하는 평문 서버는 안전하지 않으므로 TLS를 끝내는 리버스 프록시 뒤에 두고 `app.trustProxyHops(1)`(프록시 한 대) 또는 `app.trustProxyCidrs(...)`를 켜세요. `app.trustProxy(true)`는 클라이언트가 보낸 `X-Forwarded-For`의 맨 왼쪽 값을 믿으므로 auth를 쓰면 PROD 시작 점검이 거부합니다. TinyHttpd 어댑터의 TLS/WSS는 v1 이후 항목이며, 이유는 둘입니다. v1 개발 범위를 정한 epic #20의 하위 이슈 어디에도 이 작업이 없고, `object.md` §14.3과 §20.3이 요구하는 API 21 TLS provider와 인증서 시험을 따로 해야 하는데 Android 기기 검증이 v1 범위 밖이라 v1은 이 시험을 하지 않습니다.
+- **TLS**: TinyHttpd 어댑터(`NaruServe-tinyhttpd`)는 기본으로 평문 HTTP로 서비스하고, `new TinyHttpdAdapter(tls)`로 만들면 HTTPS, WSS, TLS 위의 SSE를 제공합니다([TLS로 서비스하기](app.md#tls로-서비스하기)). 그 대신 TLS를 끝내는 리버스 프록시 뒤에 두고 `app.trustProxyHops(1)`(프록시 한 대) 또는 `app.trustProxyCidrs(...)`를 켜도 됩니다. 인터넷에 노출하는 평문 서버는 안전하지 않으므로 둘 중 하나를 쓰세요. `app.trustProxy(true)`는 클라이언트가 보낸 `X-Forwarded-For`의 맨 왼쪽 값을 믿으므로 auth를 쓰면 PROD 시작 점검이 거부합니다. Android 기기에서의 TLS는 따로 시험하지 않았습니다.
 - **서비스의 스레드 안전성**: [수명주기와 서비스](lifecycle.md#저장소-범위)

@@ -54,6 +54,8 @@ Set socket timeouts through `headerTimeout`, `bodyReadTimeout` and `writeTimeout
 
 Socket timeout values must be at least 1 ms; the other numeric values above must be at least one.
 
+A TLS port closes the connection instead of sending the socket-level `503` ([Transport-level rejection](#transport-level-rejection)).
+
 WebSocket time settings belong to `app.webSocket(o -> ...)`, and the SSE heartbeat belongs to `app.sse(o -> ...)`, rather than `ServerOptions`. See [WebSocket](websocket.md#configuration) and [SSE](sse.md#configuration).
 
 | Item | Default | Maximum | Behavior | Setting |
@@ -111,7 +113,7 @@ The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE str
 
 ### Transport-level rejection
 
-TinyHttpd may reject a request before an application `Request` exists. These responses are short plain text and bypass `onError`, standard JSON errors and access logging: malformed request `400`, header receive timeout `408`, long request line `414`, unsupported `Expect` `417`, large headers `431`, unsupported `Transfer-Encoding` `501`, unsupported HTTP version `505`, and socket-level capacity `503`.
+TinyHttpd may reject a request before an application `Request` exists. These responses are short plain text and bypass `onError`, standard JSON errors and access logging: malformed request `400`, header receive timeout `408`, long request line `414`, unsupported `Expect` `417`, large headers `431`, unsupported `Transfer-Encoding` `501`, unsupported HTTP version `505`, and socket-level capacity `503`. On a TLS port a connection over the connection limits is closed without this plain-text `503`.
 
 The 0.12.0 TinyHttpd adapter uses the RAW request-target policy from TinyHttpd 3.1.1. Common HTTP matches the original pathname before decoding participating captures exactly once with strict UTF-8. The core does not globally reject encoded slash/NUL/dot segments before matching. Malformed captures enter error handling with `400`; strict static/WS path checks and transport syntax/Host/framing checks remain. See the [Servlet path matrix](servlet.md#path-handling) for container restrictions.
 
@@ -129,5 +131,5 @@ Standard JSON remains available through explicit error renderers/`StandardErrors
 - **CSRF:** protect APIs that authenticate with cookies in middleware.
 - **WebSocket authentication:** authenticate before Upgrade. Default Origin checks accept missing or same-origin headers and reject others with `403`. Set `app.webSocket(o -> o.allowedOrigins("https://app.example.com"))` to allow others; `"*"` allows every Origin. Origin checks do not authenticate users. See [WebSocket](websocket.md#authentication-and-origin).
 - **Upload filenames and contents:** validate them; see [uploads](multipart.md).
-- **TLS:** the TinyHttpd adapter has no v1 TLS listener. Put an internet-facing server behind a TLS-terminating reverse proxy and call `app.trustProxyHops(1)` (one proxy) or `app.trustProxyCidrs(...)`. `trustProxy(true)` believes the left-most `X-Forwarded-For` entry, which any client sets, so with auth the PROD start-up checks refuse it. TinyHttpd TLS/WSS is post-v1 because epic #20 has no sub-issue for it, and `object.md` §§14.3/20.3 require separate API 21 TLS-provider/certificate tests, which are outside v1's Android-device scope.
+- **TLS:** the TinyHttpd adapter (`NaruServe-tinyhttpd`) serves plain HTTP by default, and HTTPS, WSS and SSE over TLS when built with `new TinyHttpdAdapter(tls)` ([Serving over TLS](app.md#serving-over-tls)). It may instead stand behind a TLS-terminating reverse proxy with `app.trustProxyHops(1)` (one proxy) or `app.trustProxyCidrs(...)`. A plain HTTP server exposed to the internet is not safe, so use one of the two. `trustProxy(true)` believes the left-most `X-Forwarded-For` entry, which any client sets, so with auth the PROD start-up checks refuse it. TLS on Android devices has not been tested separately.
 - **Service thread safety:** see [lifecycle and services](lifecycle.md#storage-scopes).

@@ -90,6 +90,8 @@ Each artifactId is the module name in lower case (`NaruServe-api` is published a
 | `NaruServe-servlet` | `com.snoworca.naruserve:naruserve-servlet:0.12.0` | Runs a NaruServe app on a Servlet 3.1+ container (JVM only) |
 | `NaruServe-proxy` | `com.snoworca.naruserve:naruserve-proxy:0.12.0` | `Proxy.to(url)`, the reverse proxy middleware that depends only on `NaruServe-api`; new in 0.12.0, not in 0.11.0; guide: [Reverse proxy](docs/api/en/proxy.md), [리버스 프록시](docs/api/proxy.md) |
 
+An app that serves HTTPS itself declares `com.snoworca.naruserve:naruserve-tinyhttpd` in addition to `com.snoworca.naruserve:naruserve`, because `naruserve` brings it at runtime scope only; guide: [Serving over TLS](docs/api/en/app.md#serving-over-tls).
+
 ### Build from a source checkout
 
 Build from source only to work on NaruServe itself or to try changes that are not released yet; the released 0.12.0 comes from Maven Central as shown above.

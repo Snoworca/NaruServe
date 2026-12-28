@@ -87,6 +87,8 @@ artifactId는 모듈 이름을 소문자로 쓴 값입니다(`NaruServe-api` →
 | `NaruServe-servlet` | `com.snoworca.naruserve:naruserve-servlet:0.12.0` | Servlet 3.1 이상 컨테이너에서 NaruServe 앱을 실행하는 어댑터(JVM 전용) |
 | `NaruServe-proxy` | `com.snoworca.naruserve:naruserve-proxy:0.12.0` | `NaruServe-api`에만 의존하는 리버스 프록시 미들웨어 `Proxy.to(url)`. 0.12.0에서 새로 생겼고 0.11.0에는 없습니다. 가이드: [리버스 프록시](docs/api/proxy.md) |
 
+HTTPS로 직접 서비스하는 앱은 `com.snoworca.naruserve:naruserve`에 더해 `com.snoworca.naruserve:naruserve-tinyhttpd`도 직접 의존성에 넣습니다. `naruserve`는 이 모듈을 runtime 범위로만 가져오기 때문입니다. 가이드: [TLS로 서비스하기](docs/api/app.md#tls로-서비스하기).
+
 ### 소스 체크아웃 빌드
 
 NaruServe 자체를 고치거나 아직 릴리스되지 않은 변경을 써 볼 때만 소스에서 빌드합니다. 릴리스된 0.12.0은 위처럼 Maven Central에서 받습니다.

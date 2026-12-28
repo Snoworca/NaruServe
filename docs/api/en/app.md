@@ -40,6 +40,10 @@ The factory SPI lets the API expose `create()` without compiling against TinyHtt
 ```java
 public interface AppFactory {   // com.snoworca.naruserve.spi
     RestApp create();
+
+    default RestApp create(HttpAdapter adapter) {
+        throw new UnsupportedOperationException();   // thrown unless the provider overrides this
+    }
 }
 ```
 
@@ -219,6 +223,7 @@ app.routerPolicy(RouterPolicy.builder().ignoreTrailingSlash(true).build())
 | `onStop(ctx -> ...)` | Runs once during normal shutdown, while services are still available |
 | `listen(port)` | Start and return a ServerHandle |
 | `RestApp.start(port, routes)` | Create, configure, listen, log and install a JVM shutdown hook; return a ServerHandle |
+| `RestApp.start(port, adapter, routes)` | The same on the adapter you pass; a TLS app uses this form ([Serving over TLS](#serving-over-tls)) |
 | `shutdown(timeout, unit)` | Graceful shutdown |
 | `state()` | NEW, STARTING, RUNNING, STOPPING, FAILED or TERMINATED |
 
@@ -427,4 +432,58 @@ app.put("/archive") { req, res ->
     val bytes = req.bodyStream(8L * 1024 * 1024).use { it.readBytes() }
     res.send("stored ${bytes.size} bytes")
 }
+```
+
+## Serving over TLS
+
+An app on a TinyHttpd adapter that got a `TlsConfig` serves HTTPS, WSS and SSE over TLS itself. This corresponds to Express `https.createServer(options, app).listen(port)`.
+
+| Method | Meaning |
+|---|---|
+| `RestApp.start(port, adapter, routes)` | Works in the same order as [start](#start) but serves on `adapter`. With a TLS adapter the address in the start log and in `handle.url()` begins with `https://`. |
+| `RestApp.create(adapter)` | Creates an app with the same JSON codec and logger as `create()` that serves on `adapter`. |
+
+- A TLS app must declare `com.snoworca.naruserve:naruserve-tinyhttpd` itself in addition to `com.snoworca.naruserve:naruserve`. `naruserve` brings that module at runtime scope only, so without the declaration `TinyHttpdAdapter` and `TlsConfig` do not compile.
+- One app serves one listener, and that listener is either plain HTTP or TLS. A plain HTTP request sent to the TLS port reaches no route.
+- A redirect from HTTP to HTTPS needs a second app that serves plain HTTP on another port.
+- The app supplies and renews its certificate. `TlsConfig` reads the certificate when it is built, so a renewed certificate takes effect when you start an app built with a new `TlsConfig` and a new adapter.
+- Create a new `TinyHttpdAdapter` object for each app. Starting on an adapter that was already used throws `AdapterInUseException`.
+- Size limits and timeouts are the same as over plain HTTP, but a connection over the connection limits is closed without a `503` ([Transport-level rejection](defaults.md#transport-level-rejection)).
+- TLS on Android devices has not been tested separately.
+
+```java
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.File;
+
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+TlsConfig tls = TlsConfig.builder().keyStore(new File("server.p12"), "PKCS12", password).build();   // the certificate and its private key
+
+ServerHandle server = RestApp.start(8443, new TinyHttpdAdapter(tls), app ->
+    app.get("/hello", (req, res) -> res.send("hello")));
+System.out.println(server.url());                            // https://127.0.0.1:8443
+
+RestApp admin = RestApp.create(new TinyHttpdAdapter(tls));   // a new adapter for each app
+admin.get("/status", (req, res) -> res.send("ok"));
+admin.listen(8444);
+```
+
+Kotlin:
+
+```kotlin
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter
+import com.snoworca.tinyhttpd.TlsConfig
+import java.io.File
+
+val password = System.getenv("KEYSTORE_PASSWORD").toCharArray()
+val tls = TlsConfig.builder().keyStore(File("server.p12"), "PKCS12", password).build()
+
+val server = RestApp.start(8443, TinyHttpdAdapter(tls)) { app ->
+    app.get("/hello") { _, res -> res.send("hello") }
+}
+println(server.url())
+
+val admin = RestApp.create(TinyHttpdAdapter(tls))
+admin.get("/status") { _, res -> res.send("ok") }
+admin.listen(8444)
 ```

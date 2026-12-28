@@ -13,6 +13,7 @@
 - Servlet **3.1 or later** using `javax.servlet`.
 - JVM only; not for Android.
 - v1 has no `jakarta.servlet` module and does not support Servlet 5+ containers using that namespace. A Jakarta adapter is a post-v1 item.
+- Configure TLS in the container. The `new TinyHttpdAdapter(tls)` constructor belongs to the TinyHttpd adapter, and a servlet app does not use it.
 
 ```groovy
 // Dependencies for a web application running in a Servlet container.

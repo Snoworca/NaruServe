@@ -42,6 +42,10 @@ No com.snoworca.naruserve.spi.AppFactory provider found. Add the com.snoworca.na
 ```java
 public interface AppFactory {   // com.snoworca.naruserve.spi
     RestApp create();
+
+    default RestApp create(HttpAdapter adapter) {
+        throw new UnsupportedOperationException();   // 재정의하지 않은 구현은 이 예외를 던집니다
+    }
 }
 ```
 
@@ -225,6 +229,7 @@ app.routerPolicy(RouterPolicy.builder().ignoreTrailingSlash(true).build())
 | `onStop(ctx -> ...)` | 정상 종료 때 한 번 실행. 서비스가 아직 살아 있습니다. |
 | `listen(port)` | 서버 시작. `ServerHandle` 반환 |
 | `RestApp.start(port, app -> ...)` | `create()`·설정·`listen`을 한 번에 하고 시작 로그와 JVM 종료 훅까지 붙인 정적 진입점. `ServerHandle` 반환 ([start](#start)) |
+| `RestApp.start(port, adapter, app -> ...)` | 위와 같되 준 어댑터로 서비스합니다. TLS 앱이 쓰는 형태입니다([TLS로 서비스하기](#tls로-서비스하기)) |
 | `shutdown(timeout, unit)` | 정상 종료 |
 | `state()` | 현재 상태: `NEW`, `STARTING`, `RUNNING`, `STOPPING`, `FAILED`, `TERMINATED` |
 
@@ -442,4 +447,58 @@ app.put("/archive") { req, res ->
     val bytes = req.bodyStream(8L * 1024 * 1024).use { it.readBytes() }
     res.send("stored ${bytes.size} bytes")
 }
+```
+
+## TLS로 서비스하기
+
+`TlsConfig`를 준 TinyHttpd 어댑터로 앱을 만들면 HTTPS, WSS, TLS 위의 SSE를 앱이 직접 제공합니다. Express의 `https.createServer(options, app).listen(port)`에 해당합니다.
+
+| 메서드 | 설명 |
+|---|---|
+| `RestApp.start(port, adapter, routes)` | [start](#start)와 같은 순서로 일하되 `adapter`로 서비스합니다. TLS 어댑터이면 시작 로그와 `handle.url()`의 주소가 `https://`로 시작합니다. |
+| `RestApp.create(adapter)` | `create()`와 같은 JSON 코덱과 로거를 쓰되 `adapter`로 서비스하는 앱을 만듭니다. |
+
+- TLS 앱은 `com.snoworca.naruserve:naruserve`에 더해 `com.snoworca.naruserve:naruserve-tinyhttpd`도 직접 의존성에 넣어야 합니다. `naruserve`는 이 모듈을 runtime 범위로만 가져오므로, 넣지 않으면 `TinyHttpdAdapter`와 `TlsConfig`가 컴파일되지 않습니다.
+- 앱 하나는 리스너 하나로 서비스하고, 그 리스너는 평문 HTTP와 TLS 중 하나입니다. TLS 포트에 평문 HTTP로 보낸 요청은 어떤 라우트에도 닿지 않습니다.
+- HTTP를 HTTPS로 넘기는 redirect에는 다른 포트에서 평문 HTTP로 서비스하는 두 번째 앱이 필요합니다.
+- 인증서는 앱이 준비하고 갱신합니다. `TlsConfig`는 만들 때 인증서를 읽으므로, 갱신한 인증서를 쓰려면 새 `TlsConfig`와 새 어댑터로 만든 앱을 시작해야 합니다.
+- 앱마다 새 `TinyHttpdAdapter` 객체를 만드세요. 이미 쓴 어댑터로 시작하면 `AdapterInUseException`이 납니다.
+- 크기 한도와 timeout은 평문 HTTP일 때와 같습니다. 다만 연결 한도를 넘은 연결은 `503` 없이 닫힙니다([전송 수준 거부](defaults.md#전송-수준-거부)).
+- Android 기기에서의 TLS는 따로 시험하지 않았습니다.
+
+```java
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.File;
+
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+TlsConfig tls = TlsConfig.builder().keyStore(new File("server.p12"), "PKCS12", password).build();   // 인증서와 그 개인 키
+
+ServerHandle server = RestApp.start(8443, new TinyHttpdAdapter(tls), app ->
+    app.get("/hello", (req, res) -> res.send("hello")));
+System.out.println(server.url());                            // https://127.0.0.1:8443
+
+RestApp admin = RestApp.create(new TinyHttpdAdapter(tls));   // 앱마다 새 어댑터
+admin.get("/status", (req, res) -> res.send("ok"));
+admin.listen(8444);
+```
+
+Kotlin:
+
+```kotlin
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter
+import com.snoworca.tinyhttpd.TlsConfig
+import java.io.File
+
+val password = System.getenv("KEYSTORE_PASSWORD").toCharArray()
+val tls = TlsConfig.builder().keyStore(File("server.p12"), "PKCS12", password).build()
+
+val server = RestApp.start(8443, TinyHttpdAdapter(tls)) { app ->
+    app.get("/hello") { _, res -> res.send("hello") }
+}
+println(server.url())
+
+val admin = RestApp.create(TinyHttpdAdapter(tls))
+admin.get("/status") { _, res -> res.send("ok") }
+admin.listen(8444)
 ```
