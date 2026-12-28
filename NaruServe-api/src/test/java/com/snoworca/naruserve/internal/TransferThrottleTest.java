@@ -16,7 +16,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
@@ -741,7 +740,7 @@ public class TransferThrottleTest {
         List<String> seen = new ArrayList<>();
         Field waiting = ThrottleWaits.class.getDeclaredField("waiting");
         waiting.setAccessible(true);
-        waiting.set(waits, new HashSet<TransferThrottle>() {
+        waiting.set(waits, new ArrayList<TransferThrottle>() {
             @Override
             public boolean add(TransferThrottle throttle) {
                 seen.add("add " + Thread.holdsLock(waits));
@@ -766,6 +765,63 @@ public class TransferThrottleTest {
         waits.end();
         assertEquals(Arrays.asList("add true", "remove true", "add true", "copy true, another may begin false"), seen);
         assertEquals("the running one is released", Long.MAX_VALUE, first.chunk());
+    }
+
+    /**
+     * Two threads that read one upload wait side by side; neither ends the limit, and a shutdown or an
+     * abort ends both waits.
+     */
+    @Test(timeout = 60000)
+    public void PERF_HTTP_001_AC4_REL_HTTP_001_AC6_AC9_twoReadersOfOneUploadKeepTheLimit() throws Exception {
+        for (String end : new String[] {"shutdown", "shutdown after one left", "abort"}) {
+            boolean oneLeaves = end.equals("shutdown after one left");
+            CountDownLatch leave = new CountDownLatch(1);
+            AtomicInteger held = new AtomicInteger();
+            ThrottleWaits waits = new ThrottleWaits();
+            TransferThrottle throttle = new TransferThrottle(1, new TransferTime() {
+                @Override
+                public long nanoTime() {
+                    return 0;
+                }
+
+                @Override
+                public void await(Object monitor, long nanos) throws InterruptedException {
+                    held.incrementAndGet();
+                    if (Thread.currentThread().getName().equals("leaves")) {
+                        while (leave.getCount() > 0) {
+                            monitor.wait(1);
+                        }
+                        throw new InterruptedException("as if its transfer ended");
+                    }
+                    monitor.wait(); // only a notification ends it
+                }
+            }, waits);
+            pass(throttle, 1);
+            Thread stays = new Thread(() -> throttle.await(1), "stays");
+            Thread other = new Thread(() -> throttle.await(1), oneLeaves ? "leaves" : "stays too");
+            for (Thread reader : new Thread[] {stays, other}) {
+                int before = held.get();
+                reader.setDaemon(true);
+                reader.start();
+                while (held.get() == before && reader.isAlive()) {
+                    Thread.sleep(1);
+                }
+                assertTrue(reader.getName() + " waits", reader.isAlive());
+            }
+            assertEquals("the limit holds", 1, throttle.chunk());
+            if (oneLeaves) {
+                leave.countDown();
+                other.join();
+            }
+            if (end.equals("abort")) {
+                throttle.release();
+            } else {
+                waits.end();
+            }
+            stays.join(TimeUnit.SECONDS.toMillis(10));
+            other.join(TimeUnit.SECONDS.toMillis(10));
+            assertFalse("a reader waits on after the " + end, stays.isAlive() || other.isAlive());
+        }
     }
 
     /** The shutdown meets a transfer that holds its throttle and is about to leave its wait. */
@@ -868,18 +924,18 @@ public class TransferThrottleTest {
     }
 
     private void assertNothingWaits() {
-        assertEquals(Collections.emptySet(), waiting());
+        assertEquals(Collections.emptyList(), waiting());
     }
 
     /** The throttles that the app knows of now. */
-    private Set<?> waiting() {
+    private List<?> waiting() {
         try {
             Field waits = Dispatcher.class.getDeclaredField("throttleWaits");
             waits.setAccessible(true);
             Object registry = waits.get(http.app.dispatcher());
             Field waiting = registry.getClass().getDeclaredField("waiting");
             waiting.setAccessible(true);
-            return (Set<?>) waiting.get(registry);
+            return (List<?>) waiting.get(registry);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }

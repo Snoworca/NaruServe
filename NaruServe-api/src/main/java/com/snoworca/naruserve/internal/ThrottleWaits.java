@@ -1,9 +1,7 @@
 package com.snoworca.naruserve.internal;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * The throttles of one app that wait right now. The shutdown ends their waits, and none begins after it, so every
@@ -12,13 +10,18 @@ import java.util.Set;
 // @req REL-HTTP-001
 final class ThrottleWaits {
 
-    // Guarded by this; a throttle comes in holding its own monitor, so none is called while this one is held.
-    private final Set<TransferThrottle> waiting = new HashSet<>();
+    // Guarded by this; a throttle comes in holding its own monitor, so none is called while this one is held. It is
+    // here once for each of its waits: threads that read one upload together wait side by side.
+    private final List<TransferThrottle> waiting = new ArrayList<>();
     private boolean ended;
 
     /** Notes that {@code throttle} is about to wait; false when it must not, because the app shuts down. */
     synchronized boolean enter(TransferThrottle throttle) {
-        return !ended && waiting.add(throttle);
+        if (ended) {
+            return false;
+        }
+        waiting.add(throttle);
+        return true;
     }
 
     synchronized void leave(TransferThrottle throttle) {
