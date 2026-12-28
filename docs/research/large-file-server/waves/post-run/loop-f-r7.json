@@ -1,0 +1,108 @@
+{
+  "scope": "final",
+  "round": 7,
+  "verifier": "loop-f-r7",
+  "head": "ab3e97bf76b98a41d420b1637e564efde162a472",
+  "rows": [
+    {
+      "id": "LF-1",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR7Test.java::lf1_fallbackBodyKeepsTheContentRangeOfTheException",
+      "verdict": "red",
+      "kept": true,
+      "evidence": "LfR7Test > lf1_fallbackBodyKeepsTheContentRangeOfTheException FAILED: java.lang.AssertionError: expected:<[bytes */9]> but was:<[]> at LfR7Test.java:83 (status 416, code HTTP_416 and X-Reason passed before it); 10 tests completed, 1 failed",
+      "note": "A route throws HttpException(416) with its own Content-Range: bytes */9 and the AuthResponses fails. Auth.respond (Auth.java:2663) then calls ResponseValues.errorHeaders(res, null), which removes Content-Range and Content-Encoding whoever set them, so the headers that the first errorHeaders(res, error) added from the exception are lost, while its other headers (X-Reason) stay. AC-1 drops only what was set before by a handler, a middleware or the failed AuthResponses, and an HttpException adds its headers. Cause confirmed in the scratch worktree: passing error instead of null there and setting the auth challenge again makes all 10 tests green."
+    },
+    {
+      "id": "LF-2",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR7Test.java::lf2_framingHeadersOfTheHandlerAreReplaced",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Content-Length and Transfer-Encoding of the handler and the exception, with default, custom and failing AuthResponses"
+    },
+    {
+      "id": "LF-3",
+      "cites": "IR-AUTH-006 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR7Test.java::lf3_fallbackKeepsAuthsChallengeAndCors",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "401 of an exception with Digest, Vary and Access-Control-* behind app.cors and a failing AuthResponses"
+    },
+    {
+      "id": "LF-4",
+      "cites": "IR-AUTH-006 AC-3",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR7Test.java::lf4_registerAndBeforeUserCreateKeepHeaders",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "POST /auth/register: duplicate of the store and rejection of beforeUserCreate, DEV and PROD"
+    },
+    {
+      "id": "LF-5",
+      "cites": "IR-AUTH-006 AC-1",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR7Test.java::lf5_refusalsOfAuthRoutesDropBodyHeaders",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "503 and 409 of PATCH users, 405, 404 and 403 behind a middleware that set the three body headers"
+    },
+    {
+      "id": "LF-6",
+      "cites": "INT-32",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR7Test.java::lf6_sourceBehindBasicWithMeterAndPreconditions",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "ContentSource download with throttle and progress behind Basic in PROD: 206, 412, 404, 304; closed once each"
+    },
+    {
+      "id": "LF-7",
+      "cites": "INT-14",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR7Test.java::lf7_basicPutPreconditionAndLimit",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "Basic PUT in every transport: checkPreconditions 412, declared length 413, foreign Origin 403, 204. A first draft was red only because the test omitted Content-Length; corrected"
+    },
+    {
+      "id": "LF-8",
+      "cites": "IR-AUTH-006 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR7Test.java::lf8_ownErrorHandler",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "errorHeaders in app.onError without app.cors, HttpException and other exceptions"
+    },
+    {
+      "id": "LF-9",
+      "cites": "FR-HTTP-040 AC-2",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR7Test.java::lf9_staticMountBehindBasicIsMeteredForTheAnsweredBytes",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "static mount behind Basic, 206 and 412 metered"
+    },
+    {
+      "id": "LF-10",
+      "cites": "FR-HTTP-041 AC-4",
+      "test": "NaruServe-api/src/test/java/com/snoworca/naruserve/utils/auth/LfR7Test.java::lf10_uploadProgressEndsOnceForEmptyDeclaredAndUndeclaredBodies",
+      "verdict": "green",
+      "kept": false,
+      "evidence": "",
+      "note": "one final call each. A first draft was red only because the route was public for GET only; corrected"
+    }
+  ],
+  "summary": {
+    "tests_written": 10,
+    "kept": 1,
+    "areas_examined": [
+      "IR-AUTH-006 code at head: ResponseValues, DefaultResponse.errorHeaders, Auth.respond and its callers, AdminEndpoints.writeApplied, AuthResponses javadoc; its tests; middleware.md, auth.md and release-note lines (read, mainly the English pages)",
+      "by reading: FileResponder, Preconditions, transfer meter, throttle and progress, DefaultRequest and DefaultResponse diffs, multipart save, spool and proxy limit diffs, 0.13.0 release notes (English)",
+      "by test: ContentSource, static mount, preconditions, throttle/progress and upload limits behind Basic in PROD, on the in-memory adapter",
+      "not examined: servlet adapter, TinyHttpd and TLS code, long-running tests, API 21 and release checks, acceptance criteria of the OPS, CON and PERF requirements"
+    ]
+  }
+}
