@@ -2647,9 +2647,21 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         ErrorBodies.write(req, res, status, code, text, retryAfterSeconds);
     }
 
-    /** Answers {@code rejection} with its status, code, message, retry delay and headers. */
+    /**
+     * Answers a {@code rejection} of auth itself, before a handler ran, with its status, code, message, retry delay and
+     * headers. Without headers of its own it leaves those that the app set for every answer as they are.
+     */
     // @req IR-AUTH-006 AC-3
     void respond(Request req, Response res, AuthRejection rejection) {
+        if (rejection.headers().isEmpty()) {
+            respond(req, res, rejection.getStatus(), rejection.getCode(), rejection.getMessage(),
+                    rejection.getRetryAfterSeconds());
+        } else {
+            respondToRejection(req, res, rejection);
+        }
+    }
+
+    private void respondToRejection(Request req, Response res, AuthRejection rejection) {
         respond(req, res, rejection, rejection.getStatus(), rejection.getCode(), rejection.getMessage(),
                 rejection.getRetryAfterSeconds());
     }
@@ -2891,7 +2903,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     // @req OPS-AUTH-008
     private boolean authError(Throwable err, Request req, Response res, boolean coreLogged) {
         if (err instanceof AuthRejection) {
-            respond(req, res, (AuthRejection) err);
+            respondToRejection(req, res, (AuthRejection) err);
         } else if (err instanceof DuplicateUserException) {
             respond(req, res, err, AuthErrorCode.DUPLICATE_USER.getStatus(), AuthErrorCode.DUPLICATE_USER.getCode(),
                     "the username is taken", null);

@@ -532,6 +532,11 @@ public final class ReleaseNotesDocsTest {
         assertTrue(Pattern.compile("\n- .*auth의 JSON 오류 응답은 .*`HttpException`의 헤더도 보냅니다\\. "
                 + "0\\.12\\.0은 이 헤더를 빠뜨렸습니다\\.")
                 .matcher(korean).find());
+        String body = "`Content-Encoding`, `Content-Language`";
+        assertTrue(Pattern.compile("\n- .*answer to an exception no longer carries the " + body
+                + " and `Content-Range`.*`AuthResponses`.*`Content-Type`").matcher(english).find());
+        assertTrue(Pattern.compile("\n- .*예외에 대한 JSON 응답은 .*" + body
+                + ", `Content-Range`를 더는 보내지 않습니다.*`AuthResponses`.*`Content-Type`").matcher(korean).find());
     }
 
     // IR-AUTH-006 AC-4: both pages show the method in Java and Kotlin and name the Express counterpart

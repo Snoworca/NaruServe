@@ -32,7 +32,7 @@ public final class ResponseValues {
 
     /**
      * Prepares the headers of {@code res} for an error handler that writes the body itself. Removes the Content-Type,
-     * Content-Encoding, Content-Language and Content-Range that the failed handler set for its own body. Then adds the
+     * Content-Encoding, Content-Language and Content-Range that were set for the body that failed. Then adds the
      * headers of a {@link com.snoworca.naruserve.HttpException}, each in place of those of the same name, except its
      * Content-Type and, once {@code app.cors} ran for the request, its {@code Access-Control-*} and {@code Vary}
      * headers. The other headers of {@code res} stay. Does nothing to a {@link Response} that is not Core's.

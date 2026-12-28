@@ -245,7 +245,7 @@ app.get("/api/busy") { req, res ->
 
 ### 직접 쓰는 오류 응답에 예외 헤더 붙이기
 
-오류 핸들러가 본문을 직접 쓰면 `HttpException`의 헤더는 저절로 붙지 않습니다. 본문을 쓰기 전에 `ResponseValues.errorHeaders(res, error)`를 부르세요. 먼저 실패한 핸들러가 자기 본문에 맞춰 정한 `Content-Type`, `Content-Encoding`, `Content-Language`, `Content-Range`를 지웁니다. 이것은 모든 오류에 적용됩니다. 그다음 `HttpException`의 헤더를 붙이며, 헤더마다 앞서 정한 같은 이름의 헤더를 바꿉니다. 응답의 나머지 헤더는 그대로 둡니다. 예외의 `Content-Type`은 직접 쓴 본문과 맞지 않으므로 붙이지 않습니다. 그 요청에서 `app.cors`가 이미 실행됐으면 예외의 `Access-Control-*`와 `Vary` 헤더도 붙이지 않습니다. 이 핸들러는 라우트 뒤에 등록하세요. Express에서는 오류 핸들러의 `res.set(err.headers)`에 해당합니다.
+오류 핸들러가 본문을 직접 쓰면 `HttpException`의 헤더는 저절로 붙지 않습니다. 본문을 쓰기 전에 `ResponseValues.errorHeaders(res, error)`를 부르세요. 먼저 실패한 핸들러나 미들웨어가 그때까지 응답에 정한 `Content-Type`, `Content-Encoding`, `Content-Language`, `Content-Range`를 지웁니다. 이것은 모든 오류에 적용됩니다. 그다음 `HttpException`의 헤더를 붙이며, 헤더마다 앞서 정한 같은 이름의 헤더를 바꿉니다. 응답의 나머지 헤더는 그대로 둡니다. 예외의 `Content-Type`은 직접 쓴 본문과 맞지 않으므로 붙이지 않습니다. 그 요청에서 `app.cors`가 이미 실행됐으면 예외의 `Access-Control-*`와 `Vary` 헤더도 붙이지 않습니다. 이 핸들러는 라우트 뒤에 등록하세요. Express에서는 오류 핸들러의 `res.set(err.headers)`에 해당합니다.
 
 ```java
 import com.snoworca.naruserve.common.ResponseValues;
