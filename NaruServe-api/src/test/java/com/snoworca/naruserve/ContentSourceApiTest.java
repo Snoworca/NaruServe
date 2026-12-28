@@ -267,7 +267,7 @@ public class ContentSourceApiTest {
                 .collect(Collectors.toList());
         assertTrue(changed.toString(), changed.size() >= 4);
         for (String name : changed) {
-            assertEquals(name, 52, TestSupport.classFileMajorVersion(new ByteArrayInputStream(apiClass(name))));
+            assertEquals(name, 52, TestSupport.classFileMajorVersion(name, new ByteArrayInputStream(apiClass(name))));
         }
     }
 

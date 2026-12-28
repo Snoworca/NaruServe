@@ -2149,9 +2149,14 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     // @req SEC-FLOW-019
     private @Nullable String csrfRefusal(Request req, Credential c) {
         String basic = basicPaths.originRefusal(req, trustedOrigins);
-        return basic != null ? basic : !csrfRequired(req, c) || csrfTokens.passes(req, c.getUserId(), c.getFamilyId())
-                && com.snoworca.naruserve.utils.auth.internal.Origins.passes(req, trustedOrigins)
-                ? null : csrfFailure(req, c.getUserId(), c.getFamilyId());
+        if (basic != null) {
+            return basic;
+        }
+        if (!csrfRequired(req, c) || csrfTokens.passes(req, c.getUserId(), c.getFamilyId())
+                && com.snoworca.naruserve.utils.auth.internal.Origins.passes(req, trustedOrigins)) {
+            return null;
+        }
+        return csrfFailure(req, c.getUserId(), c.getFamilyId());
     }
 
     /**

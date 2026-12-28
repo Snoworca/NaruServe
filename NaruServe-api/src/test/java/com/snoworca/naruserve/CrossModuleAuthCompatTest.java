@@ -44,7 +44,8 @@ public class CrossModuleAuthCompatTest {
     @Test
     public void CON_AUTH_007_AC2_trustProxyStaysBinaryCompatible() throws Exception {
         byte[] probe = resource("compat/TrustProxyProbe-0.10.0.class.bin");
-        assertEquals(52, TestSupport.classFileMajorVersion(new ByteArrayInputStream(probe)));
+        assertEquals(52,
+                TestSupport.classFileMajorVersion("naruprobe.TrustProxyProbe", new ByteArrayInputStream(probe)));
         Class<?> c = new ProbeLoader(getClass().getClassLoader()).define("naruprobe.TrustProxyProbe", probe);
         Method run = c.getMethod("run", Object.class);
         TestApp t = TestApp.create();

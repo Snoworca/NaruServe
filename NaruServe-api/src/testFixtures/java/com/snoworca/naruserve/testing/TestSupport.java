@@ -48,13 +48,14 @@ public final class TestSupport {
     /** The major version in the class file of {@code type}: 52 is Java 8. */
     public static int classFileMajorVersion(Class<?> type) throws IOException {
         String name = type.getName();
-        return classFileMajorVersion(type.getResourceAsStream(name.substring(name.lastIndexOf('.') + 1) + ".class"));
+        return classFileMajorVersion(name,
+                type.getResourceAsStream(name.substring(name.lastIndexOf('.') + 1) + ".class"));
     }
 
-    /** The major version in {@code classFile}, which is closed; anything but a class file fails the test. */
-    public static int classFileMajorVersion(InputStream classFile) throws IOException {
+    /** The major version in {@code classFile}, which is closed; anything else fails the test, naming {@code name}. */
+    public static int classFileMajorVersion(String name, InputStream classFile) throws IOException {
         try (DataInputStream in = new DataInputStream(classFile)) {
-            Assert.assertEquals("the magic number of a class file", 0xCAFEBABE, in.readInt());
+            Assert.assertEquals("the magic number of the class file " + name, 0xCAFEBABE, in.readInt());
             in.readUnsignedShort(); // minor version
             return in.readUnsignedShort();
         }

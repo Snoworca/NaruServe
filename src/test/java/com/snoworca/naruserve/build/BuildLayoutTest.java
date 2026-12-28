@@ -164,7 +164,7 @@ public class BuildLayoutTest {
                 for (String sourceSet : new String[] {"main", "test"}) {
                     for (File classFile : walk(new File(language, sourceSet), ".class")) {
                         assertEquals(classFile.getPath(), 52,
-                                TestSupport.classFileMajorVersion(new FileInputStream(classFile)));
+                                TestSupport.classFileMajorVersion(classFile.getPath(), new FileInputStream(classFile)));
                         seenOutputs.add(module + "/" + language.getName() + "/" + sourceSet);
                         checked++;
                     }
@@ -926,7 +926,8 @@ public class BuildLayoutTest {
         assertFalse("NaruServe-proxy main output holds class files (a package annotation such as @NullMarked on "
                 + "package-info.java, or a class)", classes.isEmpty());
         for (File classFile : classes) {
-            assertEquals(classFile.getPath(), 52, TestSupport.classFileMajorVersion(new FileInputStream(classFile)));
+            assertEquals(classFile.getPath(), 52,
+                    TestSupport.classFileMajorVersion(classFile.getPath(), new FileInputStream(classFile)));
         }
     }
 

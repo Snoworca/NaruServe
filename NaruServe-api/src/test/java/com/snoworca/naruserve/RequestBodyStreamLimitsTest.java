@@ -707,7 +707,7 @@ public class RequestBodyStreamLimitsTest {
         for (String name : new String[] {"Request", "RestApp", "MultipartOptions", "internal/DefaultRequest",
                 "internal/DefaultRestApp", "internal/LimitedInputStream", "internal/MultipartSettings"}) {
             assertEquals(name, 52,
-                    TestSupport.classFileMajorVersion(Request.class.getResourceAsStream(name + ".class")));
+                    TestSupport.classFileMajorVersion(name, Request.class.getResourceAsStream(name + ".class")));
         }
     }
 }
