@@ -360,17 +360,18 @@ public class TransferThrottleTest {
                 assertEquals(1, taken);
                 assertTrue("a read after the abort", failure != null);
             }
-            TransferHarness.Exchange answered = upload(1000);
-            Thread transfer = http.start(answered, late, (req, res) -> {
-                res.send("early");
-                up().on(req, res);
-            });
-            http.time.awaitHeld();
-            answered.abort();
-            http.join(transfer);
-            assertEquals(1, taken);
-            assertTrue(failure != null);
         }
+        // the request lives until its handler returns, also when the answer is complete
+        TransferHarness.Exchange answered = upload(1000);
+        Thread transfer = http.start(answered, false, (req, res) -> {
+            res.send("early");
+            up().on(req, res);
+        });
+        http.time.awaitHeld();
+        answered.abort();
+        http.join(transfer);
+        assertEquals(1, taken);
+        assertTrue(failure != null);
         assertNothingWaits();
     }
 
