@@ -32,10 +32,10 @@ public final class ResponseValues {
     }
 
     /**
-     * Puts the headers of an {@link HttpException} on {@code res} by the rule of Core's own error answer, for an error
-     * layer that writes the body itself: each replaces the same-name headers set before, and the CORS decision of the
-     * app stays. Call it before setting the Content-Type of the body. A {@link Response} that is not Core's and any
-     * other exception change nothing.
+     * Puts the headers of an {@link HttpException} on {@code res}, for an error handler that writes the body itself.
+     * Each replaces the headers of the same name; the other headers of {@code res} stay. The Content-Type of the
+     * exception is left out, and with {@code app.cors} also its {@code Access-Control-*} and {@code Vary} headers. A
+     * {@link Response} that is not Core's and any other exception change nothing.
      */
     // @req IR-AUTH-006
     public static void errorHeaders(Response res, Throwable error) {

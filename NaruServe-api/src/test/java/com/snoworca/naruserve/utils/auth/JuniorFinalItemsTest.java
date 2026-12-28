@@ -432,6 +432,40 @@ public class JuniorFinalItemsTest {
         assertEquals(Collections.singletonList("Origin"), values(r, "Vary"));
     }
 
+    // IR-AUTH-006 AC-1, IR-AUTH-006 AC-2: with app.cors the app's own Vary and Access-Control-Expose-Headers stay too,
+    // whether or not the exception has headers
+    @Test
+    public void IR_AUTH_006_AC2_theAppsOwnHeadersStayBesideCors() {
+        W8 f = fixture();
+        f.errors = null;
+        f.attach = (a, app) -> {
+            app.cors(c -> c.allowedOrigins(W8.SAME));
+            app.use((req, res, next) -> {
+                res.append("Vary", "Accept-Language").header("Access-Control-Expose-Headers", "Retry-After");
+                next.run();
+            });
+            a.install(app);
+        };
+        f.routes = w -> {
+            w.app.get("/plain", (req, res) -> {
+                throw new HttpException(503);
+            });
+            w.app.get("/busy", (req, res) -> {
+                throw new HttpException(503).withHeader("Retry-After", "7").withHeader("vary", "Accept")
+                        .withHeader("access-control-expose-headers", "X-Other");
+            });
+        };
+        f.start(b -> b.permit("/plain").permit("/busy"));
+        ClientResponse plain = f.get("/plain", "Origin", W8.SAME);
+        ClientResponse busy = f.get("/busy", "Origin", W8.SAME);
+        assertEquals("7", busy.header("Retry-After"));
+        assertEquals("Origin, Accept-Language", String.join(", ", values(plain, "Vary")));
+        for (String name : new String[] {"Vary", "Access-Control-Expose-Headers", "Access-Control-Allow-Origin"}) {
+            assertEquals(name, values(plain, name), values(busy, name));
+        }
+        assertEquals(Collections.singletonList("Retry-After"), values(busy, "Access-Control-Expose-Headers"));
+    }
+
     // IR-AUTH-006 AC-3: the auth exceptions are HttpExceptions too and keep the headers the app gave them, in DEV as in PROD
     @Test
     public void IR_AUTH_006_AC3_authExceptionsKeepTheirHeaders() throws Exception {

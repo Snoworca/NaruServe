@@ -534,6 +534,21 @@ public final class ReleaseNotesDocsTest {
                 .matcher(korean).find());
     }
 
+    // IR-AUTH-006 AC-4: both pages show the method in Java and Kotlin and name the Express counterpart
+    @Test
+    public void IR_AUTH_006_AC4_theGuideShowsTheMethodInBothLanguages() throws IOException {
+        String[][] sections = {{"middleware.md", "### 직접 쓰는 오류 응답에 예외 헤더 붙이기"},
+            {"en/middleware.md", "### Exception headers in your own error answer"}};
+        for (String[] section : sections) {
+            String text = part(DocsStatements.page(section[0]), section[1]);
+            assertTrue(section[0], text.contains("Express") && text.contains("`res.set(err.headers)`"));
+            for (String language : new String[] {"java", "kotlin"}) {
+                assertTrue(section[0] + " " + language, Pattern.compile("```" + language
+                        + "\n[^`]*ResponseValues\\.errorHeaders\\(res, error\\)").matcher(text).find());
+            }
+        }
+    }
+
     // OPS-REL-018 AC-9: the pages link each other, have the same outline and name the same code and numbers
     @Test
     public void OPS_REL_018_AC9_bothLanguagesStateTheSame() throws IOException {

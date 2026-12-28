@@ -227,7 +227,7 @@ app.onError((error, req, res) -> {
 
 ### 거부 응답 헤더
 
-`HttpException.status()`는 400..599이고 `code()`는 기존 표준 코드 편의 값입니다. `UnsupportedMediaTypeException`은 415 하위 타입입니다. 상태를 구분하지 않고 모두 500으로 바꾸지 마세요. `withHeader(name, value)`는 같은 예외에 헤더를 추가하고 `headers()`는 순서 있는 읽기 전용 목록입니다. 오류 핸들러가 본문을 직접 쓰면 이 헤더는 저절로 붙지 않습니다. 본문을 쓰기 전에 `com.snoworca.naruserve.common` 패키지의 `ResponseValues.errorHeaders(res, error)`를 부르면 기본 오류 응답과 같은 규칙으로 붙습니다.
+`HttpException.status()`는 400..599이고 `code()`는 기존 표준 코드 편의 값입니다. `UnsupportedMediaTypeException`은 415 하위 타입입니다. 상태를 구분하지 않고 모두 500으로 바꾸지 마세요. `withHeader(name, value)`는 같은 예외에 헤더를 추가하고 `headers()`는 순서 있는 읽기 전용 목록입니다.
 
 ```java
 app.get("/api/busy", (req, res) -> {
@@ -242,6 +242,30 @@ app.get("/api/busy") { req, res ->
 ```
 
 일반 HTTP 최종 처리에서는 예외 헤더를 적용하고, 본문에 맞춰 Content-Encoding·Content-Language·Content-Range를 제거합니다. 명시 CORS의 개인정보 보호 규칙은 위와 같습니다. 이름/값 CR·LF 등 잘못된 헤더는 `IllegalArgumentException`이고 framing 헤더는 응답 작성자가 정합니다. 같은 이름을 여러 번 추가할 수 있으므로 매 요청 새 예외를 만드세요.
+
+### 직접 쓰는 오류 응답에 예외 헤더 붙이기
+
+오류 핸들러가 본문을 직접 쓰면 `HttpException`의 헤더는 저절로 붙지 않습니다. 본문을 쓰기 전에 `ResponseValues.errorHeaders(res, error)`를 부르세요. 헤더마다 앞서 정한 같은 이름의 헤더를 바꾸고, 응답의 나머지 헤더는 그대로 둡니다. 예외의 `Content-Type`은 직접 쓴 본문과 맞지 않으므로 붙이지 않습니다. `app.cors`를 쓰는 앱에서는 예외의 `Access-Control-*`와 `Vary` 헤더도 붙이지 않습니다. `HttpException`이 아닌 오류에는 아무것도 바꾸지 않습니다. 이 핸들러는 라우트 뒤에 등록하세요. Express에서는 오류 핸들러의 `res.set(err.headers)`에 해당합니다.
+
+```java
+import com.snoworca.naruserve.common.ResponseValues;
+
+app.onError((error, req, res) -> {
+    ResponseValues.errorHeaders(res, error);
+    int status = error instanceof HttpException ? ((HttpException) error).status() : 500;
+    res.status(status).json(Collections.singletonMap("status", status));
+});
+```
+
+```kotlin
+import com.snoworca.naruserve.common.ResponseValues
+
+app.onError { error, req, res ->
+    ResponseValues.errorHeaders(res, error)
+    val status = (error as? HttpException)?.status() ?: 500
+    res.status(status).json(mapOf("status" to status))
+}
+```
 
 ### 표준 오류 형식
 

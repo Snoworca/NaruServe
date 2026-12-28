@@ -227,7 +227,7 @@ Alternatively register four-argument `ErrorMiddleware` with `app.use((error, req
 
 ### Rejection headers
 
-`HttpException.status()` is 400..599; `code()` retains standard-code convenience values. `UnsupportedMediaTypeException` is the 415 subclass. Do not turn every error into 500 without inspecting status. `withHeader(name, value)` appends to the same exception; `headers()` is an ordered read-only list. An error handler that writes its own body does not send these headers by itself. Call `ResponseValues.errorHeaders(res, error)` of the `com.snoworca.naruserve.common` package before writing the body to add them by the rule of the default error answer.
+`HttpException.status()` is 400..599; `code()` retains standard-code convenience values. `UnsupportedMediaTypeException` is the 415 subclass. Do not turn every error into 500 without inspecting status. `withHeader(name, value)` appends to the same exception; `headers()` is an ordered read-only list.
 
 ```java
 app.get("/api/busy", (req, res) -> {
@@ -242,6 +242,30 @@ app.get("/api/busy") { req, res ->
 ```
 
 Common HTTP final handling applies exception headers and removes Content-Encoding, Content-Language and Content-Range to suit the generated body. Explicit CORS retains its privacy rules above. Invalid headers, including CR/LF, throw `IllegalArgumentException`; the response writer controls framing headers. Duplicate names can be appended, so create a new exception for each request.
+
+### Exception headers in your own error answer
+
+An error handler that writes its own body does not send the headers of the `HttpException` by itself. Call `ResponseValues.errorHeaders(res, error)` before writing the body. Each header replaces the headers of the same name set before, and the other headers of the response stay. The `Content-Type` of the exception is left out, because it does not describe your body. In an app that uses `app.cors`, the exception's `Access-Control-*` and `Vary` headers are left out too. An error that is not an `HttpException` changes nothing. Register the handler after the routes. In Express, the counterpart is `res.set(err.headers)` in the error handler.
+
+```java
+import com.snoworca.naruserve.common.ResponseValues;
+
+app.onError((error, req, res) -> {
+    ResponseValues.errorHeaders(res, error);
+    int status = error instanceof HttpException ? ((HttpException) error).status() : 500;
+    res.status(status).json(Collections.singletonMap("status", status));
+});
+```
+
+```kotlin
+import com.snoworca.naruserve.common.ResponseValues
+
+app.onError { error, req, res ->
+    ResponseValues.errorHeaders(res, error)
+    val status = (error as? HttpException)?.status() ?: 500
+    res.status(status).json(mapOf("status" to status))
+}
+```
 
 ### Standard error format
 

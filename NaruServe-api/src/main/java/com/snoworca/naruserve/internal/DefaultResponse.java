@@ -1043,8 +1043,7 @@ public final class DefaultResponse implements Response {
     synchronized void restoreCorsHeaders() {
         if(!corsApplied)return;
         for(java.util.Iterator<Map.Entry<String,String>> it=headers.iterator();it.hasNext();) {
-            String name=it.next().getKey();
-            if(name.regionMatches(true,0,"Access-Control-",0,15))it.remove();
+            if(isAccessControl(it.next().getKey()))it.remove();
         }
         for(Map.Entry<String,String> header:corsHeaders)put(header.getKey(),header.getValue());
     }
@@ -1058,23 +1057,38 @@ public final class DefaultResponse implements Response {
     }
 
     /**
-     * The headers of {@code error} for an error answer that a caller outside Core writes. That caller gives its body
-     * the Content-Type, so none is left from the exception or the failed handler. Does nothing without headers.
+     * The headers of {@code error} for an error answer that a caller outside Core writes on this response, whose other
+     * headers stay. The caller's body has its own Content-Type, and app.cors decides the CORS headers and Vary.
      */
     // @req IR-AUTH-006
     public synchronized void errorHeaders(HttpException error) {
         requireNew();
-        if(error.headers().isEmpty())return;
-        applyErrorHeaders(error);
-        remove("Content-Type");
+        List<Map.Entry<String, String>> extra = new ArrayList<>();
+        for (Map.Entry<String, String> header : error.headers()) {
+            String name = header.getKey();
+            boolean ofCors = corsApplied && (isAccessControl(name) || name.equalsIgnoreCase("Vary"));
+            if (!ofCors && !name.equalsIgnoreCase("Content-Type")) {
+                extra.add(header);
+            }
+        }
+        replaceHeaders(extra);
+    }
+
+    private void replaceHeaders(List<Map.Entry<String, String>> replacements) {
+        for (Map.Entry<String, String> header : replacements) {
+            remove(header.getKey());
+        }
+        headers.addAll(replacements);
+    }
+
+    private static boolean isAccessControl(String name) {
+        return name.regionMatches(true, 0, "Access-Control-", 0, 15);
     }
 
     /** One exception-header/CORS policy shared by retained JSON and common HTML final responses. */
     private void applyErrorHeaders(@Nullable Throwable error) {
         if(error instanceof HttpException) {
-            List<Map.Entry<String,String>> extra=((HttpException)error).headers();
-            for(Map.Entry<String,String> header:extra)remove(header.getKey());
-            headers.addAll(extra);
+            replaceHeaders(((HttpException)error).headers());
         }
         restoreCorsHeaders();
     }
