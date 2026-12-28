@@ -288,6 +288,27 @@ public class TransferCoverageTest {
         assertEquals(Collections.singletonList("1:" + SIZE), heard.get(1));
     }
 
+    /** The settings are fixed from the start of the commit, not from its end. */
+    @Test
+    public void IR_HTTP_018_AC7_aRunningCommitRefusesBoth() { // IR-HTTP-018 AC-7
+        RecordingExchange ex = new RecordingExchange("GET", "/s");
+        AtomicInteger refused = new AtomicInteger();
+        ex.onCommit = () -> {
+            for (Runnable set : Arrays.<Runnable>asList(() -> response.get().throttle(5),
+                    () -> response.get().onProgress(listener()))) {
+                try {
+                    set.run();
+                } catch (IllegalStateException e) {
+                    refused.incrementAndGet();
+                }
+            }
+        };
+        handle(ex, (req, res) -> res.send("ok"));
+        assertEquals(200, ex.status);
+        assertEquals(2, refused.get());
+        assertEquals(Collections.emptyList(), calls);
+    }
+
     /** Only the last of repeated settings counts on the response side too. */
     @Test
     public void IR_HTTP_018_AC6_onlyTheLastRateAndListenerOfAResponseCount() { // IR-HTTP-018 AC-6
