@@ -681,6 +681,45 @@ public class TransferThrottleTest {
         }
     }
 
+    /**
+     * Transfers share the list of waits: every access holds its lock, and the shutdown closes it before it takes the
+     * running ones, so no wait can begin unseen in between.
+     */
+    @Test
+    public void REL_HTTP_001_AC9_noWaitIsLostBetweenTransfersAndTheShutdown() throws Exception { // REL-HTTP-001 AC-9
+        ThrottleWaits waits = new ThrottleWaits();
+        TransferThrottle first = new TransferThrottle(1, time, waits);
+        TransferThrottle second = new TransferThrottle(1, time, waits);
+        List<String> seen = new ArrayList<>();
+        Field waiting = ThrottleWaits.class.getDeclaredField("waiting");
+        waiting.setAccessible(true);
+        waiting.set(waits, new HashSet<TransferThrottle>() {
+            @Override
+            public boolean add(TransferThrottle throttle) {
+                seen.add("add " + Thread.holdsLock(waits));
+                return super.add(throttle);
+            }
+
+            @Override
+            public boolean remove(Object throttle) {
+                seen.add("remove " + Thread.holdsLock(waits));
+                return super.remove(throttle);
+            }
+
+            @Override
+            public Object[] toArray() {
+                seen.add("copy " + Thread.holdsLock(waits) + ", another may begin " + waits.enter(second));
+                return super.toArray();
+            }
+        });
+        assertTrue(waits.enter(first));
+        waits.leave(first);
+        assertTrue(waits.enter(first));
+        waits.end();
+        assertEquals(Arrays.asList("add true", "remove true", "add true", "copy true, another may begin false"), seen);
+        assertEquals("the running one is released", Long.MAX_VALUE, first.chunk());
+    }
+
     /** The shutdown meets a transfer that holds its throttle and is about to leave its wait. */
     @Test(timeout = 60000)
     public void REL_HTTP_001_AC9_theShutdownAndAnEndingWaitDoNotBlockEachOther() throws Exception { // REL-HTTP-001 AC-9
