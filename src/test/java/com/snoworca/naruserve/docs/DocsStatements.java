@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +64,18 @@ class DocsStatements {
                 for (String line : section.getValue()) {
                     assertTrue(page + " lacks: " + line, holds(page, line));
                 }
+            }
+        }
+    }
+
+    /** Every line of the file stands in its page, at least as often as in its section. */
+    final void assertAllStated() throws IOException {
+        for (Map.Entry<String, List<String>> section : sections().entrySet()) {
+            String page = section.getKey().substring(section.getKey().lastIndexOf(' ') + 1);
+            assertFalse(section.getKey(), section.getValue().isEmpty());
+            for (String line : section.getValue()) {
+                assertTrue(page + " lacks: " + line, Collections.frequency(section.getValue(), line)
+                        <= Collections.frequency(Arrays.asList(page(page).split("\n")), line));
             }
         }
     }
