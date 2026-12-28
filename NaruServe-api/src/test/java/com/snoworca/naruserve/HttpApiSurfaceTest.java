@@ -729,7 +729,11 @@ public class HttpApiSurfaceTest {
         assertEquals(Arrays.<Class<?>>asList(Exception.class), Arrays.asList(call.getExceptionTypes()));
         String source = read(new java.io.File(System.getProperty("user.dir"),
                 "src/main/java/com/snoworca/naruserve/ProgressListener.java"));
-        assertTrue(source, source.contains("{@code total} is -1 when the length is unknown"));
+        String javadoc = source.substring(source.lastIndexOf("/**"), source.lastIndexOf("*/"))
+                .replaceAll("(?m)^\\s*(/\\*\\*|\\*)", "").replaceAll("\\s+", " ").trim();
+        assertEquals("{@code transferred} body bytes were handed to or taken from the HTTP engine so far; it buffers, so the "
+                + "peer may have received fewer. {@code total} is -1 when the length is unknown. An exception is logged and "
+                + "the transfer goes on.", javadoc);
     }
 
     // IR-HTTP-018 AC-2, IR-HTTP-018 AC-3: the bare test doubles compile unchanged and inherit the four defaults

@@ -127,11 +127,16 @@ public class TransferApiTest {
     }
 
     @Test
-    public void IR_HTTP_018_AC8_aTakenBodyStreamRefusesBoth() throws Exception { // IR-HTTP-018 AC-8
+    public void IR_HTTP_018_AC8_aCalledBodyStreamRefusesBothAlsoWhenTheCallFailed() throws Exception { // IR-HTTP-018 AC-8
         List<Body> takes = Arrays.asList(
                 (req, res) -> req.bodyStream(),
                 (req, res) -> req.bodyStream(100),
-                (req, res) -> refused(HttpException.class, () -> req.bodyStream(7)));
+                (req, res) -> refused(HttpException.class, () -> req.bodyStream(7)),
+                (req, res) -> refused(IllegalArgumentException.class, () -> req.bodyStream(0)),
+                (req, res) -> {
+                    req.body(String.class);
+                    refused(BodyAlreadyConsumedException.class, () -> req.bodyStream());
+                });
         for (Body take : takes) {
             ClientResponse answer = new TransferApiTest().run((req, res) -> {
                 req.throttle(5).onProgress((transferred, total) -> { });

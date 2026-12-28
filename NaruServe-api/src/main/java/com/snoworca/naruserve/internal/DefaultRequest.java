@@ -281,7 +281,7 @@ public final class DefaultRequest implements Request {
     // @req FR-HTTP-038
     @Override
     public InputStream bodyStream(long maxBytes) {
-        return rawStream(LimitedInputStream.streamedByteLimit("maxBytes", maxBytes));
+        return rawStream(maxBytes);
     }
 
     // @req IR-HTTP-018
@@ -326,17 +326,18 @@ public final class DefaultRequest implements Request {
 
     /**
      * Takes the body for the RAW reader on the first call and returns one {@link RawBodyStream} over the counted
-     * exchange input, limited to {@code limit} bytes by a {@link LimitedInputStream}. A declared Content-Length over
-     * {@code limit} throws {@link HttpException} 413 from this call, before the exchange input is touched, and leaves
+     * exchange input, limited to {@code maxBytes} by a {@link LimitedInputStream}. A declared Content-Length over
+     * {@code maxBytes} throws {@link HttpException} 413 from this call, before the exchange input is touched, and leaves
      * the body consumed as the JSON reader does. A repeated call returns that same stream while none of its bytes was
-     * consumed and {@code limit} is equal; after consumption it throws {@link BodyAlreadyConsumedException}, with
+     * consumed and {@code maxBytes} is equal; after consumption it throws {@link BodyAlreadyConsumedException}, with
      * another limit {@link IllegalStateException}.
      */
     // @req FR-HTTP-030
     // @req FR-HTTP-031
-    private InputStream rawStream(long limit) {
+    private InputStream rawStream(long maxBytes) {
         synchronized (rawLock) {
-            rawCalled = true;
+            rawCalled = true; // also when the call fails below (IR-HTTP-018 AC-8)
+            long limit = LimitedInputStream.streamedByteLimit("maxBytes", maxBytes);
             RawBodyStream s = raw;
             if (s != null) {
                 if (s.consumed || released) {

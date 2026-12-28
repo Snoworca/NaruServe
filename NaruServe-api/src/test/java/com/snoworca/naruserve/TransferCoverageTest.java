@@ -22,8 +22,11 @@ import com.snoworca.naruserve.testing.StubJsonCodec;
 import com.snoworca.naruserve.testing.TestApp;
 import com.snoworca.naruserve.testing.TransferRoutes;
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -34,6 +37,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -620,6 +625,31 @@ public class TransferCoverageTest {
         assertEquals(null, thrown.get());
         assertEquals(Arrays.asList(12345, 7655), upload.reads);
         assertFalse("a clock was read", time.used());
+    }
+
+    /** Only settings make the objects of a paced or reported transfer, and only throttle and onProgress make settings. */
+    @Test
+    public void FR_HTTP_040_AC8_onlySettingsCreateTransferObjects() throws Exception { // FR-HTTP-040 AC-8
+        List<String> created = new ArrayList<>();
+        Pattern creation = Pattern.compile("new (Transfer\\w+)\\(|(TransferSettings\\.with\\w+)\\(");
+        File[] sources = new File(System.getProperty("user.dir"), "src/main/java/com/snoworca/naruserve/internal").listFiles();
+        Arrays.sort(sources);
+        for (File source : sources) {
+            Matcher m = creation.matcher(source.isFile()
+                    ? new String(Files.readAllBytes(source.toPath()), StandardCharsets.UTF_8) : "");
+            while (m.find()) {
+                String what = m.group(1) != null ? m.group(1) : m.group(2);
+                if (!what.equals("TransferTime")) { // the one shared system clock
+                    created.add(source.getName().replace(".java", "") + ": " + what);
+                }
+            }
+        }
+        assertEquals(Arrays.asList(
+                "DefaultRequest: TransferSettings.withRate", "DefaultRequest: TransferSettings.withListener",
+                "DefaultResponse: TransferSettings.withRate", "DefaultResponse: TransferSettings.withListener",
+                "TransferSettings: TransferSettings", "TransferSettings: TransferSettings",
+                "TransferSettings: TransferMeter", "TransferSettings: TransferThrottle",
+                "TransferSettings: TransferProgress"), created);
     }
 
     private static void assertNoSettings(Request req, Response res, InputStream in) throws Exception {
