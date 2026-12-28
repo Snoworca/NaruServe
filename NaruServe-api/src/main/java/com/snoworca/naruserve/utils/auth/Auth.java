@@ -21,6 +21,7 @@ import com.snoworca.naruserve.Router;
 import com.snoworca.naruserve.WebSocketHandler;
 import com.snoworca.naruserve.WebSocketSession;
 import com.snoworca.naruserve.common.MediaTypes;
+import com.snoworca.naruserve.common.ResponseValues;
 import com.snoworca.naruserve.utils.TimeSource;
 import com.snoworca.naruserve.utils.auth.apikey.ApiKeyStore;
 import com.snoworca.naruserve.utils.auth.apikey.StoredApiKey;
@@ -2070,7 +2071,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         try {
             c = credentials.resolve(req);
         } catch (AuthRejection r) {
-            respond(req, res, r.getStatus(), r.getCode(), r.getMessage(), r.getRetryAfterSeconds());
+            respond(req, res, r);
             return;
         } catch (Exception e) {
             credentialUnavailable(req, res, e);
@@ -2196,7 +2197,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             }
             keys.verifyHeader(req, authorization.get(0));
         } catch (AuthRejection r) {
-            respond(req, res, r.getStatus(), r.getCode(), r.getMessage(), r.getRetryAfterSeconds());
+            respond(req, res, r);
             return false;
         } catch (Exception e) {
             credentialUnavailable(req, res, e);
@@ -2646,6 +2647,14 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         ErrorBodies.write(req, res, status, code, text, retryAfterSeconds);
     }
 
+    /** Answers {@code rejection} with its status, code, message, retry delay and headers. */
+    // @req IR-AUTH-006 AC-3
+    void respond(Request req, Response res, AuthRejection rejection) {
+        ResponseValues.errorHeaders(res, rejection);
+        respond(req, res, rejection.getStatus(), rejection.getCode(), rejection.getMessage(),
+                rejection.getRetryAfterSeconds());
+    }
+
     /**
      * IR-FLOW-001: the one {@code WWW-Authenticate} value of an auth error, or null. Every 401 carries the Bearer
      * challenge, with {@code error="invalid_token"} only for {@code invalid_token}, followed by the key scheme without
@@ -2694,6 +2703,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             respond(req, res, status, coreCode(status), err.getMessage(), null);
         } else if (err instanceof HttpException) {
             int status = ((HttpException) err).status();
+            ResponseValues.errorHeaders(res, err);
             respond(req, res, status, coreCode(status), null, null);
         } else if (err instanceof BodyTooLargeException) {
             // FR-APP-027: an unwrapped overrun is 413. BodyTooLargeException is an IOException, so this branch must
@@ -2845,11 +2855,12 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
     /**
      * OPS-AUTH-033 AC-1: in PROD the auth error layer is the last word, so an app exception never reaches Core's HTML
-     * page and its stack trace; a Core HttpException keeps its status and, below 500, its message. Core has already
-     * logged a 500. An unwrapped BodyTooLargeException is 413 as in Core's status classification (FR-APP-027). DEV
+     * page and its stack trace; a Core HttpException keeps its status, its headers and, below 500, its message. Core has
+     * already logged a 500. An unwrapped BodyTooLargeException is 413 as in Core's status classification (FR-APP-027). DEV
      * leaves it to the next layer, where the stack trace helps.
      */
     // @req FR-APP-027
+    // @req IR-AUTH-006 AC-1
     private boolean prodAnswer(Throwable err, Request req, Response res) {
         if (mode != AuthMode.PROD || res.isCommitted()) {
             return false;
@@ -2859,6 +2870,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         if (status < 400 || status > 599) {
             status = 500;
         }
+        ResponseValues.errorHeaders(res, err);
         respond(req, res, status, coreCode(status), err instanceof HttpException && status < 500 ? err.getMessage()
                 : null, null);
         return true;
@@ -2874,9 +2886,9 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     // @req OPS-AUTH-008
     private boolean authError(Throwable err, Request req, Response res, boolean coreLogged) {
         if (err instanceof AuthRejection) {
-            AuthRejection r = (AuthRejection) err;
-            respond(req, res, r.getStatus(), r.getCode(), r.getMessage(), r.getRetryAfterSeconds());
+            respond(req, res, (AuthRejection) err);
         } else if (err instanceof DuplicateUserException) {
+            ResponseValues.errorHeaders(res, err);
             respond(req, res, AuthErrorCode.DUPLICATE_USER.getStatus(), AuthErrorCode.DUPLICATE_USER.getCode(),
                     "the username is taken", null);
         } else if (err instanceof AuthUnavailableException) {

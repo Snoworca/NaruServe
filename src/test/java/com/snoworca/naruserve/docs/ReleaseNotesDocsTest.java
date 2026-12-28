@@ -518,6 +518,22 @@ public final class ReleaseNotesDocsTest {
                 part(DocsStatements.page("en/servlet.md"), "## Large transfers"));
     }
 
+    // IR-AUTH-006 AC-5: both notes list the method and say that 0.12.0 dropped the headers
+    @Test
+    public void IR_AUTH_006_AC5_theHeadersOfAuthErrors() throws IOException {
+        String english = read(NOTES_013);
+        String korean = read(NOTES_013_KO);
+        String method = "\n- `ResponseValues.errorHeaders(Response, Throwable)`";
+        assertTrue(part(english, "### Other additions").contains(method));
+        assertTrue(part(korean, "### 그 밖의 추가").contains(method));
+        assertTrue(Pattern.compile("\n- .*error answers of auth send the headers of the `HttpException`"
+                + ".* 0\\.12\\.0 dropped them\\.")
+                .matcher(english).find());
+        assertTrue(Pattern.compile("\n- .*auth의 JSON 오류 응답은 .*`HttpException`의 헤더도 보냅니다\\. "
+                + "0\\.12\\.0은 이 헤더를 빠뜨렸습니다\\.")
+                .matcher(korean).find());
+    }
+
     // OPS-REL-018 AC-9: the pages link each other, have the same outline and name the same code and numbers
     @Test
     public void OPS_REL_018_AC9_bothLanguagesStateTheSame() throws IOException {

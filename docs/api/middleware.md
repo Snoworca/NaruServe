@@ -227,7 +227,7 @@ app.onError((error, req, res) -> {
 
 ### 거부 응답 헤더
 
-`HttpException.status()`는 400..599이고 `code()`는 기존 표준 코드 편의 값입니다. `UnsupportedMediaTypeException`은 415 하위 타입입니다. 상태를 구분하지 않고 모두 500으로 바꾸지 마세요. `withHeader(name, value)`는 같은 예외에 헤더를 추가하고 `headers()`는 순서 있는 읽기 전용 목록입니다.
+`HttpException.status()`는 400..599이고 `code()`는 기존 표준 코드 편의 값입니다. `UnsupportedMediaTypeException`은 415 하위 타입입니다. 상태를 구분하지 않고 모두 500으로 바꾸지 마세요. `withHeader(name, value)`는 같은 예외에 헤더를 추가하고 `headers()`는 순서 있는 읽기 전용 목록입니다. 오류 핸들러가 본문을 직접 쓰면 이 헤더는 저절로 붙지 않습니다. 본문을 쓰기 전에 `com.snoworca.naruserve.common` 패키지의 `ResponseValues.errorHeaders(res, error)`를 부르면 기본 오류 응답과 같은 규칙으로 붙습니다.
 
 ```java
 app.get("/api/busy", (req, res) -> {

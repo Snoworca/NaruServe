@@ -1057,6 +1057,18 @@ public final class DefaultResponse implements Response {
         applyErrorHeaders(error);
     }
 
+    /**
+     * The headers of {@code error} for an error answer that a caller outside Core writes. That caller gives its body
+     * the Content-Type, so none is left from the exception or the failed handler. Does nothing without headers.
+     */
+    // @req IR-AUTH-006
+    public synchronized void errorHeaders(HttpException error) {
+        requireNew();
+        if(error.headers().isEmpty())return;
+        applyErrorHeaders(error);
+        remove("Content-Type");
+    }
+
     /** One exception-header/CORS policy shared by retained JSON and common HTML final responses. */
     private void applyErrorHeaders(@Nullable Throwable error) {
         if(error instanceof HttpException) {

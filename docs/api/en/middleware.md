@@ -227,7 +227,7 @@ Alternatively register four-argument `ErrorMiddleware` with `app.use((error, req
 
 ### Rejection headers
 
-`HttpException.status()` is 400..599; `code()` retains standard-code convenience values. `UnsupportedMediaTypeException` is the 415 subclass. Do not turn every error into 500 without inspecting status. `withHeader(name, value)` appends to the same exception; `headers()` is an ordered read-only list.
+`HttpException.status()` is 400..599; `code()` retains standard-code convenience values. `UnsupportedMediaTypeException` is the 415 subclass. Do not turn every error into 500 without inspecting status. `withHeader(name, value)` appends to the same exception; `headers()` is an ordered read-only list. An error handler that writes its own body does not send these headers by itself. Call `ResponseValues.errorHeaders(res, error)` of the `com.snoworca.naruserve.common` package before writing the body to add them by the rule of the default error answer.
 
 ```java
 app.get("/api/busy", (req, res) -> {

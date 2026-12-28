@@ -358,8 +358,7 @@ final class AccountEndpoints {
             }
             pair = auth.tokens().issue(user);
         } catch (final AuthRejection r) {
-            floored(floor, start, done, () -> auth.respond(req, res, r.getStatus(), r.getCode(), r.getMessage(),
-                    r.getRetryAfterSeconds()));
+            floored(floor, start, done, () -> auth.respond(req, res, r));
             return;
         } catch (final RuntimeException e) {
             floored(floor, start, done, () -> {
