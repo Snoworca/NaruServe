@@ -239,6 +239,18 @@ public class TransferThrottleTest {
         }
     }
 
+    // PERF-HTTP-001 AC-1, REL-HTTP-001 AC-7: System.nanoTime has no fixed origin, it may be below 0
+    @Test
+    public void PERF_HTTP_001_AC1_REL_HTTP_001_AC7_aNegativeClockMakesNoDifference() {
+        time.advance(-TimeUnit.HOURS.toNanos(1));
+        TransferThrottle throttle = new TransferThrottle(1000, time);
+        for (int i = 0; i < 10; i++) {
+            pass(throttle, throttle.chunk());
+        }
+        assertEquals(400000000L, time.waited(), 100);
+        assertTrue(time.waits().toString(), Collections.max(time.waits()) <= 100000000L);
+    }
+
     /** The bytes behind the first pass over the time they took. */
     private static void assertRate(long rate, TransferHarness.Passes passes) {
         double seconds = (passes.at.get(passes.at.size() - 1) - passes.at.get(0)) / 1e9;
@@ -470,6 +482,68 @@ public class TransferThrottleTest {
             http.join(transfer);
             assertEquals(download ? "download" : "upload", 0, waitingStill.get());
         }
+    }
+
+    /** The read that an abort wakes must see it, so the abort is on record before the wait can end. */
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC6_theAbortIsOnRecordBeforeTheWaitEnds() throws Exception { // REL-HTTP-001 AC-6
+        TransferThrottle throttle = new TransferThrottle(1, time);
+        TransferMeter meter = new TransferMeter(-1, throttle, null);
+        Thread abort = new Thread(meter::abort, "abort");
+        abort.setDaemon(true);
+        synchronized (throttle) { // as a waiting read that wakes up has it
+            abort.start();
+            while (abort.getState() != Thread.State.BLOCKED) {
+                Thread.yield();
+            }
+            Field aborted = TransferMeter.class.getDeclaredField("aborted");
+            aborted.setAccessible(true);
+            assertTrue(aborted.getBoolean(meter));
+        }
+        abort.join();
+        assertEquals(0, meter.awaitSome(100));
+    }
+
+    /** An abort on another thread at any moment of the {@code bodyStream} call is not lost. */
+    @Test(timeout = 60000)
+    public void REL_HTTP_001_AC6_anAbortWhileTheBodyStreamIsMadeIsNotLost() throws Exception { // REL-HTTP-001 AC-6
+        int rounds = 60000;
+        AtomicReference<DefaultRequest> next = new AtomicReference<>();
+        AtomicInteger aborted = new AtomicInteger();
+        Thread aborter = new Thread(() -> {
+            for (int i = 0; i < rounds; i++) {
+                DefaultRequest request;
+                while ((request = next.getAndSet(null)) == null) {
+                    Thread.yield();
+                }
+                for (long until = System.nanoTime() + i % 40 * 50; System.nanoTime() < until; ) {
+                    // spreads the abort over the call
+                }
+                request.abortTransfer();
+                aborted.incrementAndGet();
+            }
+        }, "aborter");
+        aborter.setDaemon(true);
+        aborter.start();
+        AtomicInteger delivered = new AtomicInteger();
+        for (int i = 1; i <= rounds; i++) {
+            int round = i;
+            http.run(upload(100), (req, res) -> {
+                req.throttle(1);
+                next.set((DefaultRequest) req);
+                InputStream in = req.bodyStream();
+                while (aborted.get() < round) {
+                    Thread.yield();
+                }
+                try {
+                    in.read(new byte[100]);
+                    delivered.incrementAndGet();
+                } catch (IOException expected) {
+                    // the request was aborted
+                }
+            });
+        }
+        assertEquals("reads that deliver after the abort", 0, delivered.get());
     }
 
     private void abort(TransferHarness.Exchange ex, boolean byAdapter) {

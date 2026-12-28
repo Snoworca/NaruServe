@@ -136,6 +136,21 @@ public class TransferProgressTest {
         }
     }
 
+    @Test
+    public void FR_HTTP_041_AC5_singleBytesCountToo() { // FR-HTTP-041 AC-5
+        for (boolean skip : new boolean[] {true, false}) {
+            http.calls.clear();
+            http.run(http.post(http.new Source(3), "Content-Length", "3"), (req, res) -> {
+                InputStream in = req.onProgress(http::listen).bodyStream();
+                for (int i = 0; i < 3; i++) {
+                    assertEquals(skip ? 1 : 0, skip ? in.skip(1) : in.read());
+                }
+                res.send("ok");
+            });
+            assertEquals(Collections.singletonList("3/3"), http.calls);
+        }
+    }
+
     /** {@code System.nanoTime} has no fixed origin and may overflow during a transfer. */
     @Test
     public void FR_HTTP_041_AC2_theIntervalSurvivesAnOverflowOfTheClock() { // FR-HTTP-041 AC-2
