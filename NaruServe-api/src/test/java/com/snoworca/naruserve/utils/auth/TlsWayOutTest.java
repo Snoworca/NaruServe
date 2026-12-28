@@ -107,6 +107,7 @@ public class TlsWayOutTest {
     public void OPS_AUTH_034_AC2_conditionsAndContentOfTheWarn() throws Exception {
         start("127.0.0.1", false, b -> b);
         login();
+        assertEquals(401, f.get("/api/x").status());
         assertEquals("local", 0, warns().size());
         start(REMOTE, true, b -> b);
         login();

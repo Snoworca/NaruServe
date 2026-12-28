@@ -11,12 +11,26 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.UnaryOperator;
 import org.junit.After;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.junit.runners.Parameterized.Parameter;
+import org.junit.runners.Parameterized.Parameters;
 
 /**
  * The Origin check of writes authenticated by Basic, in every transport mode (SEC-FLOW-019). A test about a request that
  * passes also shows that a foreign Origin does not, so the pass is about the Origin and not about a missing check.
  */
+@RunWith(Parameterized.class)
 public class BasicOriginTest {
+
+    /** The rules hold in both modes; only the secure-transport check depends on it. */
+    @Parameters(name = "{0}")
+    public static AuthMode[] modes() {
+        return AuthMode.values();
+    }
+
+    @Parameter
+    public AuthMode mode;
 
     private static final String[] WRITES = {"PUT", "POST", "PATCH", "DELETE", "PROPFIND", "MKCOL", "COPY", "MOVE"};
     private static final String[] SAFE = {"GET", "HEAD", "OPTIONS"};
@@ -51,7 +65,7 @@ public class BasicOriginTest {
                 }
             }
         };
-        f.start(b -> config.apply(b.transport(transport).apiKeys(new InMemoryApiKeyStore()).basicAuth("/dav")
+        f.start(b -> config.apply(b.mode(mode).transport(transport).apiKeys(new InMemoryApiKeyStore()).basicAuth("/dav")
                 .permitPrefix("/dav/public")));
         key = f.auth.apiKeys().issue(kim, "drive", null, "posts:read").getPlainKey();
         basic = BasicCredentialsTest.basic("kim", key);

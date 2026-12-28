@@ -25,22 +25,28 @@ A PROD auth app that serves HTTPS itself, so it needs neither a proxy nor `.allo
 @ OPS-AUTH-035 AC-1 auth.md
 `.basicAuth(prefix...)`는 각 접두사와 그 아래 전부에서 `Authorization: Basic`을 받습니다. 사용자 이름과 비밀번호만 아는 클라이언트(WebDAV 클라이언트, 파일 관리자)를 위한 것입니다. 기본은 꺼짐이고, `.apiKeys(store)`가 있어야 합니다. 사용자 이름은 키 소유자의 이름이고 비밀번호는 API 키입니다. 계정 비밀번호는 받지 않습니다(401 `invalid_api_key`). 그 뒤로 키는 키 스킴과 똑같이 동작합니다. 만료, 스코프, IP 제한이 같습니다([API 키 인증](#api-키-인증)).
 **받는 곳:** `build()`가 거부하는 접두사: `/`로 시작하지 않는 값, ASCII가 아닌 문자나 공백이 든 값, `?`, `#`, `%`가 든 값, `.`·`..` 세그먼트가 든 값, auth 마운트(기본 `/auth`) 안의 경로, 모든 경로가 공개인 접두사(`.permitPrefix` 안이거나 `.protectOnly` 범위 밖). auth 마운트의 엔드포인트, 관리 엔드포인트, WebSocket upgrade는 접두사가 `"/"`여도 Basic을 받지 않습니다. 그 밖의 경로에서 Basic 헤더는 자격 증명이 아닙니다.
+| 사용자 이름과 비밀번호만 아는 클라이언트 받기 | [이름 붙인 경로의 Basic](#이름-붙인-경로의-basic-basicauth) |
+키는 `Authorization: <스킴> nk_<prefix8>_<secret32>`로만 받고, `.basicAuth(prefix...)`의 경로에서는 [Basic](#이름-붙인-경로의-basic-basicauth)의 비밀번호로도 받습니다. 스킴은 `.apiKeyScheme(..)`(기본 `ApiKey`, 대소문자 무시)이고 값은 RFC 9110 `token68` 하나여야 합니다(`ApiKey a=b`는 401 `invalid_api_key`). 키와 JWT는 값 모양이 아니라 **스킴**으로 가르므로 `Bearer nk_...`는 잘못된 JWT(401 `invalid_token`)입니다. 쿼리 문자열이나 쿠키의 키는 읽지 않습니다. COOKIE·BOTH에서 키와 `naru_at`을 함께 보내면 보호 경로는 400 `invalid_request`, 공개 경로는 익명입니다(`naru_rt`는 자격 증명으로 세지 않음). `Authorization` 헤더가 둘이면 보호 경로와 자격 증명 엔드포인트는 400, 다른 공개 경로는 읽지 않고 익명입니다. 프록시가 둘을 한 줄로 합친 값은 첫 스킴으로 판정하는 잘못된 자격 증명 하나입니다.
 
 @ OPS-AUTH-035 AC-1 en/auth.md
 `.basicAuth(prefix...)` accepts `Authorization: Basic` at each prefix and everything below it, for clients that know only a user name and a password (a WebDAV client, a file manager). It is off by default and needs `.apiKeys(store)`. The user name is the key owner's and the password is an API key. The account password is never accepted (401 `invalid_api_key`). The key then works as in the key scheme: the same expiry, scopes and per-IP limit ([API key authentication](#api-key-authentication)).
 **Where:** `build()` refuses a prefix that does not start with `/`, holds a space or a character outside ASCII, holds `?`, `#` or `%`, holds a `.` or `..` segment, lies in the auth mount (default `/auth`) or names only public paths (inside `.permitPrefix`, or outside every `.protectOnly` prefix). The endpoints of the auth mount, the admin endpoints and WebSocket upgrades never accept Basic, also under the prefix `"/"`. On every other path a Basic header is no credential.
+| Serve a client that knows only a user name and a password | [Basic on named paths](#basic-on-named-paths-basicauth) |
+A key is read only from `Authorization: <scheme> nk_<prefix8>_<secret32>` and, on the paths of `.basicAuth(prefix...)`, as the password of [Basic](#basic-on-named-paths-basicauth). The scheme is `.apiKeyScheme(..)` (default `ApiKey`, compared ignoring case) and the value must be exactly one RFC 9110 `token68` (`ApiKey a=b` is 401 `invalid_api_key`). Keys and JWTs are told apart by the **scheme**, not by the value's shape, so `Bearer nk_...` is a bad JWT (401 `invalid_token`). A key in the query string or a cookie is never read. In COOKIE and BOTH mode, a key together with a `naru_at` is 400 `invalid_request` on a protected path and anonymous on a public one (`naru_rt` is not counted as a credential). Two `Authorization` headers are 400 on a protected path or a credential endpoint and are not read (anonymous) on other public paths; a value a proxy merged into one line is one malformed credential judged by its first scheme.
 
 @ OPS-AUTH-035 AC-2 auth.md
 **`naru_at` 쿠키와 함께:** COOKIE·BOTH 모드에서 Basic과 `naru_at` 쿠키를 함께 보내면 400 `invalid_request`입니다. HEADER 모드는 쿠키를 읽지 않으므로 Basic만으로 판정합니다. (공개 경로에서는 400 대신 익명 요청이 됩니다.) 클라이언트마다 둘 가운데 하나만 보내므로, 한 앱이 쿠키 웹 페이지와 Basic 경로를 함께 서비스할 수 있습니다.
 **챌린지:** 이름 붙인 경로의 401에만 `WWW-Authenticate`의 다른 스킴 앞에 `Basic realm="NaruServe", charset="UTF-8"`이 붙습니다. 다른 경로의 401에는 붙지 않으므로 앱의 웹 페이지에서 브라우저의 비밀번호 창이 뜨지 않습니다.
 **보안 연결:** PROD에서 로컬이 아닌 평문 요청은 403 `insecure_transport`이고, 자격 증명을 읽지 않습니다. 챌린지도 없습니다. HTTPS로 서비스하세요([보안 연결 규칙](#보안-연결-규칙)).
 **Origin:** 브라우저는 Basic을 스스로 다시 보내므로, 쓰기는 모든 전달 모드에서 출처를 검사합니다. CSRF 토큰은 필요 없습니다. GET·HEAD·OPTIONS가 아닌 요청에 `Origin`이 있으면 요청 자신의 출처이거나 `.trustedOrigins(...)`에 있어야 하고, 아니면(`null` 포함) 403 `csrf_failed`입니다. `Origin`이 없는 요청은 통과합니다.
+**401·403 챌린지**: auth의 401은 모두 `WWW-Authenticate` 헤더 하나를 답니다. `Bearer`이고, 읽은 JWT가 무효나 만료일 때만 `Bearer error="invalid_token"`이며, 키를 켜면 뒤에 속성 없는 키 스킴이 붙습니다(`Bearer, ApiKey`, `.apiKeyScheme("ak")`면 `Bearer error="invalid_token", ak`). `.basicAuth(prefix...)`의 경로에서는 그 앞에 Basic 챌린지가 옵니다. JWT 요청의 403 `insufficient_scope`는 `Bearer error="insufficient_scope"`를 달고, 키 요청의 403(`insufficient_scope`, `api_key_not_allowed`)에는 `WWW-Authenticate`가 없습니다. `invalid_api_key`는 본문 코드로만 알립니다.
 
 @ OPS-AUTH-035 AC-2 en/auth.md
 **With a `naru_at` cookie:** In COOKIE and BOTH mode, Basic together with a `naru_at` cookie is 400 `invalid_request`. HEADER mode does not read the cookie, so Basic alone decides. (On a public path the 400 becomes an anonymous request.) One app can still serve cookie pages and a Basic path, because each client sends only one of the two.
 **Challenge:** a 401 carries `Basic realm="NaruServe", charset="UTF-8"` in `WWW-Authenticate`, before the other schemes, only on a named path. A 401 on any other path does not carry it, so the browser opens no password prompt over the pages of the app.
 **Secure transport:** In PROD a plain-text request that is not local is 403 `insecure_transport`; the credential is not read, and there is no challenge. Serve HTTPS ([The secure-transport rule](#the-secure-transport-rule)).
 **Origin:** browsers resend Basic by themselves, so a write checks its origin in every transport mode. No CSRF token is needed. When a request other than GET, HEAD and OPTIONS carries an `Origin`, it must be the request's own origin or listed in `.trustedOrigins(...)`; any other value, `null` included, is 403 `csrf_failed`. A request without an `Origin` passes.
+**401 and 403 challenges**: every auth 401 carries one `WWW-Authenticate` header. It is `Bearer`, with `error="invalid_token"` only when a JWT that was read is invalid or expired, followed with keys on by the key scheme without attributes (`Bearer, ApiKey`; with `.apiKeyScheme("ak")`, `Bearer error="invalid_token", ak`). On a path of `.basicAuth(prefix...)` the Basic challenge stands before them. A 403 `insufficient_scope` of a JWT request carries `Bearer error="insufficient_scope"`; a 403 of a key request (`insufficient_scope`, `api_key_not_allowed`) carries no `WWW-Authenticate`. `invalid_api_key` is signalled only by the body code.
 
 @ OPS-AUTH-035 AC-3 auth.md
 | `.basicAuth(prefix...)` | `Authorization: Basic`(사용자 이름과 API 키)을 받는 경로 접두사. 그 경로와 아래 전부이고, 여러 번 부르면 더해집니다. 부르지 않으면 꺼짐. `.apiKeys(store)`가 있어야 하고, auth 마운트와 모든 upgrade는 `"/"`를 써도 Basic을 받지 않습니다. 잘못된 접두사와 모든 경로가 공개인 접두사는 `build()`가 거부. [이름 붙인 경로의 Basic](#이름-붙인-경로의-basic-basicauth) | `app.use("/dav", basicAuth({...}))` (`express-basic-auth`) |
@@ -84,7 +90,7 @@ One app whose web pages use auth cookies while `/dav` takes a user name and an A
 @ OPS-AUTH-035 AC-7 en/auth.md
 **A user name with a colon:** the credential is split at its first colon (RFC 7617), so an owner whose user name holds a `:` cannot use Basic. Such an owner sends the key in the API-key scheme instead: `Authorization: ApiKey <key>`.
 
-@ OPS-AUTH-034 AC-3 java
+@ OPS-AUTH-034 AC-3 java auth.md
 import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
 import com.snoworca.tinyhttpd.TlsConfig;
 import java.io.FileInputStream;
@@ -92,22 +98,40 @@ import java.io.InputStream;
 import java.security.KeyStore;
 char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
 KeyStore keys = KeyStore.getInstance("PKCS12");
-try (InputStream in = new FileInputStream("server.p12")) {
+try (InputStream in = new FileInputStream("server.p12")) {   // 인증서와 그 개인 키
     keys.load(in, password);
 }
 TlsConfig tls = TlsConfig.builder().keyStore(keys, password).build();
 RestApp app = RestApp.create(new TinyHttpdAdapter(tls));
-app.server(o -> o.bindAddress("0.0.0.0"));
-Auth auth = Auth.builder(System.getenv("JWT_SECRET")).build();
+app.server(o -> o.bindAddress("0.0.0.0"));   // 다른 기기에서 접속 가능
+Auth auth = Auth.builder(System.getenv("JWT_SECRET")).build();   // PROD(기본 모드)
 app.use(auth);
 app.listen(8443);
 
-@ OPS-AUTH-035 AC-5 java
+@ OPS-AUTH-034 AC-3 java en/auth.md
+import com.snoworca.naruserve.tinyhttpd.TinyHttpdAdapter;
+import com.snoworca.tinyhttpd.TlsConfig;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.security.KeyStore;
+char[] password = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+KeyStore keys = KeyStore.getInstance("PKCS12");
+try (InputStream in = new FileInputStream("server.p12")) {   // the certificate and its private key
+    keys.load(in, password);
+}
+TlsConfig tls = TlsConfig.builder().keyStore(keys, password).build();
+RestApp app = RestApp.create(new TinyHttpdAdapter(tls));
+app.server(o -> o.bindAddress("0.0.0.0"));   // reachable from other devices
+Auth auth = Auth.builder(System.getenv("JWT_SECRET")).build();   // PROD, the default mode
+app.use(auth);
+app.listen(8443);
+
+@ OPS-AUTH-035 AC-5 java auth.md
 Auth auth = Auth.builder(System.getenv("JWT_SECRET"))
         .roles(RolePolicy.builder().role("member", "files:read", "files:write").build())
-        .transport(TokenTransport.COOKIE)
+        .transport(TokenTransport.COOKIE)   // 웹 페이지: auth 쿠키
         .apiKeys(new InMemoryApiKeyStore())
-        .basicAuth("/dav")
+        .basicAuth("/dav")                  // 클라이언트: 사용자 이름과 API 키
         .build();
 app.use(auth);
 app.get("/api/files", (req, res) -> res.send("page of " + auth.user(req).getUsername()));
@@ -115,4 +139,21 @@ app.get("/dav/*path", auth.require("files:read"),
         (req, res) -> res.send("drive of " + auth.user(req).getUsername()));
 app.put("/dav/*path", auth.require("files:write"), (req, res) -> res.status(201).send("stored"));
 String kim = auth.users().create("kim", "kim-password-1".toCharArray(), "member").getId();
-String key = auth.apiKeys().issue(kim, "drive", null, "files:read", "files:write").getPlainKey();
+String key = auth.apiKeys().issue(kim, "drive", null, "files:read", "files:write").getPlainKey();   // 한 번만 보여 줍니다
+// curl -u "kim:$NARU_KEY" https://files.example.com/dav/report.txt
+
+@ OPS-AUTH-035 AC-5 java en/auth.md
+Auth auth = Auth.builder(System.getenv("JWT_SECRET"))
+        .roles(RolePolicy.builder().role("member", "files:read", "files:write").build())
+        .transport(TokenTransport.COOKIE)   // web pages: auth cookies
+        .apiKeys(new InMemoryApiKeyStore())
+        .basicAuth("/dav")                  // clients: user name and API key
+        .build();
+app.use(auth);
+app.get("/api/files", (req, res) -> res.send("page of " + auth.user(req).getUsername()));
+app.get("/dav/*path", auth.require("files:read"),
+        (req, res) -> res.send("drive of " + auth.user(req).getUsername()));
+app.put("/dav/*path", auth.require("files:write"), (req, res) -> res.status(201).send("stored"));
+String kim = auth.users().create("kim", "kim-password-1".toCharArray(), "member").getId();
+String key = auth.apiKeys().issue(kim, "drive", null, "files:read", "files:write").getPlainKey();   // show it once
+// curl -u "kim:$NARU_KEY" https://files.example.com/dav/report.txt

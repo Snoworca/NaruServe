@@ -29,7 +29,7 @@ public final class AuthTlsAndBasicDocsTest {
 
     /**
      * What {@code docs-statements/auth-tls-and-basic.txt} holds for each {@code <criterion> <page>}. Each is a whole line
-     * of the page (for Auth.java a whole Javadoc, for {@code java} a line of the example without its comment), so that no
+     * of the page (for Auth.java a whole Javadoc, for {@code java} a line of the example), so that no
      * part of it changes unnoticed. A deliberate change of a page changes that file as well.
      */
     private static Map<String, List<String>> expected() throws IOException {
@@ -60,18 +60,17 @@ public final class AuthTlsAndBasicDocsTest {
         }
     }
 
-    /** The one Java block of {@code example} is the code of {@code criterion}, whatever its comments say. */
+    /** The one Java block of {@code example} is the code that {@code criterion} has for {@code page}. */
     private static void javaExample(String criterion, String page, String example) throws IOException {
         List<String> blocks = ReadmeDocsTest.blocks(example, "java");
         assertEquals(page, 1, blocks.size());
         List<String> code = new ArrayList<>();
         for (String line : blocks.get(0).split("\n")) {
-            String bare = line.replaceAll("\\s*// .*$", "");
-            if (!bare.trim().isEmpty()) {
-                code.add(bare);
+            if (!line.trim().isEmpty()) {
+                code.add(line);
             }
         }
-        assertEquals(page, expected().get(criterion + " java"), code);
+        assertEquals(page, expected().get(criterion + " java " + page), code);
     }
 
     /** Auth.java with every Javadoc on one line. */

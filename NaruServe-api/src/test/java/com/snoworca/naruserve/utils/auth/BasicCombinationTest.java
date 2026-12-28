@@ -13,12 +13,26 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.UnaryOperator;
 import org.junit.After;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.junit.runners.Parameterized.Parameter;
+import org.junit.runners.Parameterized.Parameters;
 
 /**
  * Basic beside the other credentials, in every transport mode, on protected and on public paths (SEC-FLOW-016). Every
  * route answers the name of its user, or {@code anon}.
  */
+@RunWith(Parameterized.class)
 public class BasicCombinationTest {
+
+    /** The rules hold in both modes; only the secure-transport check depends on it. */
+    @Parameters(name = "{0}")
+    public static AuthMode[] modes() {
+        return AuthMode.values();
+    }
+
+    @Parameter
+    public AuthMode mode;
 
     private static final TokenTransport[] COOKIE_MODES = {TokenTransport.COOKIE, TokenTransport.BOTH};
     private static final String[] METHODS = {"GET", "HEAD", "OPTIONS", "PUT", "POST", "DELETE", "PROPFIND"};
@@ -56,7 +70,7 @@ public class BasicCombinationTest {
                 });
             }
         };
-        f.start(b -> config.apply(b.transport(transport).apiKeys(keys).apiKeyFailureLimit(100, WINDOW)
+        f.start(b -> config.apply(b.mode(mode).transport(transport).apiKeys(keys).apiKeyFailureLimit(100, WINDOW)
                 .basicAuth("/dav").permitPrefix("/dav/public")));
         key = f.auth.apiKeys().issue(kim, "drive", null, "posts:read").getPlainKey();
         basic = BasicCredentialsTest.basic("kim", key);
@@ -222,6 +236,8 @@ public class BasicCombinationTest {
             assertEquals(METHODS.length, ran.getAndSet(0));
             assertRuns(c.getKey(), "kim", get("/dav/a", "Authorization", basic, "Cookie", c.getValue()));
         }
+        assertEquals("the unread cookie does not lift the Origin rule", 403, send("PUT", "/dav/a", "Authorization",
+                basic, "Cookie", "naru_at=" + token, "Origin", W8.EVIL).status());
         ClientResponse refused = get("/dav/a", "Authorization", basics().get("wrong name"), "Cookie",
                 "naru_at=" + token);
         assertEquals(refused.text(), 401, refused.status());
