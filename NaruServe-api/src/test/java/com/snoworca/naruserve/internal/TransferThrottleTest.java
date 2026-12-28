@@ -214,8 +214,8 @@ public class TransferThrottleTest {
             http.time.takes = timer;
             for (long rate : new long[] {1000, 100000, 1048576, 10485760}) {
                 for (int most : new int[] {1, 7, 1460, 4096}) {
-                    if (rate / most > 100000) {
-                        continue; // millions of reads
+                    if (rate / most > 3000) {
+                        continue; // the test keeps a record of each read
                     }
                     int size = (int) (5 * rate + rate / 10);
                     for (int buffer : new int[] {8192, 1 << 17, 1 << 20}) {
