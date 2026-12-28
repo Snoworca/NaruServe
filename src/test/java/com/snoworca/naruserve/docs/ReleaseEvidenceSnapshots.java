@@ -96,12 +96,9 @@ final class ReleaseEvidenceSnapshots {
         assertTrue("version declaration missing",version.find());String actualVersion=version.group(1);
         assertFalse("version declaration ambiguous",version.find());
         assertTrue("unsupported release version: "+actualVersion,actualVersion.equals("0.9.0")||RELEASES.contains(actualVersion));
-        // OPS-REL-020: 0.13.0 is prepared ahead of its release run. While neither of its records exists the gate checks
-        // those of 0.12.0 and answers pending (false); once one exists it needs both (OPS-REL-021 AC-3).
-        // OPS-REL-011 AC-4, OPS-REL-015 AC-4: every other version is checked against its own records only
-        boolean pending=actualVersion.equals("0.13.0")&&!new File(root,results(actualVersion)).isFile()
-                &&!new File(root,scan(actualVersion)).isFile();
-        String checked=pending?"0.12.0":actualVersion.equals("0.9.0")?"0.10.0":actualVersion;
+        // OPS-REL-021 AC-3 (replaces the pending interval of OPS-REL-020), OPS-REL-015 AC-4, OPS-REL-011 AC-4: every
+        // version is checked against its own records only; those of the earlier releases stay as historical files
+        String checked=actualVersion.equals("0.9.0")?"0.10.0":actualVersion;
         String resultsPath=results(checked), scanPath=scan(checked);
         boolean results=new File(root,resultsPath).isFile(),report=new File(root,scanPath).isFile();
         if(!results&&!report&&actualVersion.equals("0.9.0"))return false;
@@ -114,6 +111,6 @@ final class ReleaseEvidenceSnapshots {
         String scan=record(root,scanPath,null,true);
         assertTrue("current scan must be completed",Pattern.compile("(?m)^Status: completed$").matcher(scan).find());
         scan(root,scanPath,null,runtime);
-        return !pending;
+        return true;
     }
 }
