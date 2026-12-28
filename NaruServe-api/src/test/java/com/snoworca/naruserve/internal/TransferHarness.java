@@ -173,11 +173,13 @@ final class TransferHarness {
         return new Exchange("POST", upload, headers);
     }
 
-    /** {@code left} zero bytes that fill every read; it notes the length asked of each read and skip. */
+    /** {@code left} zero bytes that fill every read, up to {@link #most}; it notes the length asked of each. */
     final class Source extends InputStream {
         final Passes asked = new Passes();
         volatile Runnable beforeRead = () -> { };
         volatile int closes;
+        /** The most bytes that one read or skip gives. */
+        volatile int most = Integer.MAX_VALUE;
         private long left;
 
         Source(long left) {
@@ -186,7 +188,7 @@ final class TransferHarness {
 
         private int take(long wanted) {
             beforeRead.run();
-            int n = (int) Math.min(wanted, left);
+            int n = (int) Math.min(Math.min(wanted, most), left);
             left -= n;
             asked.add(time.nanoTime(), (int) wanted);
             return n;

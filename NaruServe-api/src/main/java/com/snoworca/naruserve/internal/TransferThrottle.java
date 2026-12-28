@@ -78,6 +78,16 @@ final class TransferThrottle {
         }
     }
 
+    /**
+     * Returns once some of {@code wanted} bytes, at most {@link #burst}, may pass, and how many. It waits for half a
+     * burst at most: a source may give less than it was asked for, and credit that waits at its cap earns nothing.
+     */
+    synchronized long awaitSome(long wanted) {
+        long least = Math.min(wanted, Math.max(1, burst / 2));
+        await(least);
+        return released ? wanted : Math.max(least, Math.min(wanted, (long) credit));
+    }
+
     /** {@code bytes} passed. The time that they took earns first, so that a pause in it counts for one burst only. */
     synchronized void spend(long bytes) {
         earn();

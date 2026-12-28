@@ -400,6 +400,11 @@ public final class DefaultRequest implements Request {
         }
     }
 
+    /** One read or skip of at most {@code allowed} bytes. */
+    private interface Taking {
+        long take(long allowed) throws java.io.IOException;
+    }
+
     /**
      * The stream {@code bodyStream} hands out. A read that returns a byte, a skip that advances and close mark it
      * consumed; available does not. Its close and the request cleanup only close this view: the exchange input is
@@ -425,10 +430,9 @@ public final class DefaultRequest implements Request {
             if (m == null || wanted <= 0) {
                 return wanted;
             }
-            long allowed = m.chunk(wanted);
-            boolean passes = m.await(allowed);
+            long allowed = m.awaitSome(wanted);
             ensureOpen(); // the request may have ended during the wait
-            if (!passes) {
+            if (allowed == 0) {
                 throw new java.io.IOException("request aborted");
             }
             return allowed;
@@ -455,6 +459,22 @@ public final class DefaultRequest implements Request {
             }
         }
 
+        /** Takes some of {@code wanted} bytes, as many as pass now; after a failure the listener hears no more. */
+        // @req FR-HTTP-041
+        private long take(long wanted, Taking taking) throws java.io.IOException {
+            ensureOpen();
+            long allowed = pace(wanted);
+            try {
+                return taking.take(allowed);
+            } catch (java.io.IOException | RuntimeException | Error e) {
+                TransferMeter m = meter;
+                if (m != null) {
+                    m.broke();
+                }
+                throw e;
+            }
+        }
+
         // @req FR-HTTP-030
         private void ensureOpen() throws java.io.IOException {
             if (closed || released) {
@@ -465,9 +485,7 @@ public final class DefaultRequest implements Request {
         // @req FR-HTTP-030
         @Override
         public int read() throws java.io.IOException {
-            ensureOpen();
-            pace(1);
-            int b = in.read();
+            int b = (int) take(1, allowed -> in.read());
             if (b >= 0) {
                 took(1);
             } else {
@@ -479,8 +497,7 @@ public final class DefaultRequest implements Request {
         // @req FR-HTTP-030
         @Override
         public int read(byte[] b, int off, int len) throws java.io.IOException {
-            ensureOpen();
-            int n = in.read(b, off, (int) pace(len));
+            int n = (int) take(len, allowed -> in.read(b, off, (int) allowed));
             if (n > 0) {
                 took(n);
             } else if (n < 0) {
@@ -492,8 +509,7 @@ public final class DefaultRequest implements Request {
         // @req FR-HTTP-030
         @Override
         public long skip(long n) throws java.io.IOException {
-            ensureOpen();
-            long s = in.skip(pace(n));
+            long s = take(n, allowed -> in.skip(allowed));
             if (s > 0) {
                 took(s);
             }

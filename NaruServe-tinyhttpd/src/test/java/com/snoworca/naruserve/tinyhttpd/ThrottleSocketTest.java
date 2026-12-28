@@ -113,7 +113,7 @@ public class ThrottleSocketTest {
         int length = 11 * MIB / 2;
         app.post("/x", (req, res) -> {
             req.throttle(MIB);
-            res.send("" + drain(req));
+            res.send("" + drain(req, MIB)); // more than a tenth of a second at the rate, and than one engine read
         });
         assertEquals("200 " + length, upload(app.listen(0).port(), "/x", length));
         assertEquals(length, tap.read().bytes());

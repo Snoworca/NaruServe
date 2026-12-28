@@ -4,7 +4,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Paces and counts one body transfer with settings, on the thread that transfers. For every chunk it goes:
- * {@link #chunk}, {@link #await}, the transfer itself, {@link #passed}; then {@link #finish} at the normal end.
+ * {@link #chunk} and {@link #await}, or {@link #awaitSome}, the transfer itself, {@link #passed}; then {@link #finish} at the normal end.
  */
 // @req FR-HTTP-040
 // @req FR-HTTP-041
@@ -17,6 +17,7 @@ final class TransferMeter {
     private long transferred;
     private boolean finished;
     private volatile boolean aborted;
+    private volatile boolean silent;
 
     /** {@code total} is the body length, or -1 when unknown. */
     TransferMeter(long total, @Nullable TransferThrottle throttle, @Nullable TransferProgress progress) {
@@ -46,13 +47,22 @@ final class TransferMeter {
         return !aborted;
     }
 
+    /** Returns how many of {@code wanted} bytes, above 0, may pass now, after the wait for them; 0 once aborted. */
+    long awaitSome(long wanted) {
+        if (throttle == null || finished) {
+            return wanted;
+        }
+        long granted = throttle.awaitSome(chunk(wanted));
+        return aborted ? 0 : granted;
+    }
+
     /** {@code bytes} went through; the last ones of a known length are left to the call of {@link #finish}. */
     void passed(long bytes) {
         transferred += bytes;
         if (throttle != null) {
             throttle.spend(bytes);
         }
-        if (progress != null && !aborted && !complete()) {
+        if (progress != null && !silent && !complete()) {
             progress.advanced(transferred);
         }
     }
@@ -73,10 +83,15 @@ final class TransferMeter {
     void finish() {
         if (!finished) {
             finished = true;
-            if (progress != null && !aborted) {
+            if (progress != null && !silent) {
                 progress.call(transferred);
             }
         }
+    }
+
+    /** A read failed: no call of the listener starts from here on, also when the transfer goes on. */
+    void broke() {
+        silent = true;
     }
 
     /**
@@ -84,6 +99,7 @@ final class TransferMeter {
      * listener starts from here on.
      */
     void abort() {
+        broke();
         aborted = true;
         if (throttle != null) {
             throttle.release();

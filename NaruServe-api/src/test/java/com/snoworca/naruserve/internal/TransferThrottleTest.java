@@ -175,6 +175,39 @@ public class TransferThrottleTest {
         }
     }
 
+    // PERF-HTTP-001 AC-2: an engine that gives 4096 bytes at most, as the TinyHttpd adapter does, or that has less
+    @Test
+    public void PERF_HTTP_001_AC2_shortReadsDoNotSlowTheUpload() {
+        long ms = TimeUnit.MILLISECONDS.toNanos(1);
+        for (LongUnaryOperator timer : Arrays.<LongUnaryOperator>asList(n -> n, n -> n + ms, n -> n + 5 * ms)) {
+            http.time.takes = timer;
+            for (long rate : new long[] {1000, 100000, 1048576, 10485760}) {
+                for (int most : new int[] {1, 7, 1460, 4096}) {
+                    if (rate / most > 100000) {
+                        continue; // millions of reads
+                    }
+                    int size = (int) (5 * rate + rate / 10);
+                    for (int buffer : new int[] {8192, 1 << 17, 1 << 20}) {
+                        TransferHarness.Source upload = http.new Source(size);
+                        upload.most = most;
+                        TransferHarness.Passes taken = new TransferHarness.Passes();
+                        http.run(http.post(upload, "Content-Length", "" + size), (req, res) -> {
+                            req.throttle(rate);
+                            InputStream in = req.bodyStream(size);
+                            byte[] b = new byte[buffer];
+                            for (int n; (n = in.read(b)) >= 0; ) {
+                                taken.add(http.time.nanoTime(), n);
+                            }
+                            res.send("ok");
+                        });
+                        assertEquals(size, taken.sum());
+                        assertRate(rate, taken);
+                    }
+                }
+            }
+        }
+    }
+
     /** The bytes behind the first pass over the time they took. */
     private static void assertRate(long rate, TransferHarness.Passes passes) {
         double seconds = (passes.at.get(passes.at.size() - 1) - passes.at.get(0)) / 1e9;

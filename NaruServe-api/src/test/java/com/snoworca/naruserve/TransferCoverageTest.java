@@ -141,10 +141,13 @@ public class TransferCoverageTest {
             assertEquals(0, time.waited());
             assertEquals(1, in.read(new byte[1]));
             assertEquals(20000L, time.waited());
-            assertEquals("a skip counts as well", 5000, in.skip(SIZE));
-            assertEquals(5000, in.skip(4999) + (in.read() >= 0 ? 1 : 0));
-            assertEquals(4999, in.read(new byte[8192]));
-            assertEquals(Arrays.asList("15000/20000", "20000/20000"), calls);
+            assertEquals("a skip counts as well", 2500, in.skip(SIZE));
+            assertEquals(2500, in.skip(2499) + (in.read() >= 0 ? 1 : 0));
+            assertEquals(2500, in.read(new byte[8192]));
+            for (int left = 7499; left > 0; ) {
+                left -= in.read(new byte[left]);
+            }
+            assertEquals(Arrays.asList("15001/20000", "20000/20000"), calls);
             assertEquals(300000000L, time.waited());
             assertEquals(-1, in.read());
             assertEquals(-1, in.read(new byte[1]));
@@ -172,8 +175,8 @@ public class TransferCoverageTest {
             res.send("ok");
         });
         assertEquals(null, thrown.get());
-        // 0.3 s for the bytes, and 0.1 s of the read that finds the end: it could have brought another 5000
-        assertEquals(400000000L, time.waited(), 100);
+        // 0.3 s for the bytes, and 0.05 s of the read that finds the end: it could have brought another 2500
+        assertEquals(350000000L, time.waited(), 100);
         assertEquals(SIZE + "/-1", calls.get(calls.size() - 1));
     }
 

@@ -1,6 +1,7 @@
 package com.snoworca.naruserve.internal;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -359,7 +360,7 @@ public class TransferProgressTest {
                 for (int size : new int[] {20000, SIZE}) { // the last chunk of the body, and one in it
                     TransferHarness.Source source = http.new Source(size);
                     source.beforeRead = () -> {
-                        if (source.asked.sizes.size() == 3) {
+                        if (source.asked.sizes.size() == 5) { // 15000 bytes, a call at 200 ms
                             http.time.advance(TimeUnit.SECONDS.toNanos(1));
                             end.getValue().run();
                         }
@@ -387,6 +388,64 @@ public class TransferProgressTest {
             }
         });
         assertHeardOnce("too large");
+    }
+
+    /** The input recovers after a failure and the app reads on: the transfer broke all the same. */
+    @Test
+    public void FR_HTTP_041_AC8_noCallFollowsAFailureThatTheAppSurvives() { // FR-HTTP-041 AC-8
+        Throwable[] failures = {new IOException("x"), new IllegalStateException("x"), new AssertionError("x")};
+        for (String framing : new String[] {"Content-Length", "Transfer-Encoding"}) {
+            for (int way = 0; way < 3; way++) {
+                for (Throwable failure : failures) {
+                    int how = way;
+                    TransferHarness.Source source = http.new Source(100);
+                    source.beforeRead = () -> {
+                        if (source.asked.sizes.size() == 1) {
+                            source.asked.add(0, 0);
+                            TransferProgressTest.<RuntimeException>raise(failure);
+                        }
+                    };
+                    String length = framing.equals("Content-Length") ? "100" : "chunked";
+                    http.run(http.post(source, framing, length), (req, res) -> {
+                        InputStream in = req.onProgress(http::listen).bodyStream();
+                        assertEquals(10, in.read(new byte[10]));
+                        try {
+                            long n = how == 0 ? in.read(new byte[10]) : how == 1 ? in.read() : in.skip(10);
+                            throw new AssertionError("no failure but " + n);
+                        } catch (Throwable expected) {
+                            assertSame(failure, expected);
+                        }
+                        http.time.advance(TimeUnit.SECONDS.toNanos(1));
+                        drain(in);
+                        res.send("ok");
+                    });
+                    assertEquals(framing + " " + way, Collections.emptyList(), http.calls);
+                }
+            }
+        }
+    }
+
+    /** The answer completes and the request is cleaned up while a read runs. */
+    @Test
+    public void FR_HTTP_041_AC8_noCallFollowsTheCleanupOfTheRequest() { // FR-HTTP-041 AC-8
+        TransferHarness.Source source = http.new Source(20000);
+        source.beforeRead = () -> {
+            if (source.asked.sizes.size() == 1) {
+                http.time.advance(TimeUnit.SECONDS.toNanos(1));
+                http.response.send("done");
+                assertEquals(1, source.closes);
+            }
+        };
+        http.run(http.post(source, "Content-Length", "20000"), true, (req, res) -> {
+            InputStream in = req.onProgress(http::listen).bodyStream();
+            try {
+                drain(in);
+                fail("read past the cleanup");
+            } catch (IOException expected) {
+                // the stream is closed
+            }
+        });
+        assertEquals(Collections.emptyList(), http.calls);
     }
 
     private volatile InputStream stream;
