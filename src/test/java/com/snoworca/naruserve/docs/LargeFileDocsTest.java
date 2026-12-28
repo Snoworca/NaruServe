@@ -15,6 +15,7 @@ import org.junit.Test;
 /** TLS on the TinyHttpd adapter, raw body limits, preconditions and transfer rates in the pages of both languages. */
 // @req OPS-ENGINE-003
 // @req OPS-DX-012
+// @req OPS-DX-014
 public final class LargeFileDocsTest {
 
     private static final DocsStatements STATEMENTS = new DocsStatements("large-file-server.txt");
@@ -146,5 +147,42 @@ public final class LargeFileDocsTest {
                         && (line.contains("rawBodyLimit") || line.contains("bodyStream") || line.contains("bodyLimit")));
             }
         }
+    }
+
+    // OPS-DX-014 AC-1
+    @Test
+    public void OPS_DX_014_AC1_theConditionalRequestTable() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-014 AC-1", "static.md", "en/static.md");
+    }
+
+    // OPS-DX-014 AC-2
+    @Test
+    public void OPS_DX_014_AC2_theFailedPreconditionOfAFileAnswer() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-014 AC-2", "response.md", "en/response.md");
+    }
+
+    // OPS-DX-014 AC-3
+    @Test
+    public void OPS_DX_014_AC3_whatCheckPreconditionsCompares() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-014 AC-3", "request.md", "en/request.md");
+    }
+
+    // OPS-DX-014 AC-4: LargeFileDocsKotlinTest runs the Kotlin block
+    @Test
+    public void OPS_DX_014_AC4_putAndDeleteUnderTheLockOfTheApp() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-014 AC-4", "request.md", "en/request.md");
+        examples("OPS-DX-014 AC-4", "request.md", "## 바꾸기 전에 조건 확인", "## Checking preconditions before a change");
+    }
+
+    // OPS-DX-014 AC-5
+    @Test
+    public void OPS_DX_014_AC5_expressHasNoMethodForPreconditions() throws IOException {
+        STATEMENTS.assertStated("OPS-DX-014 AC-5", "express-migration.md", "en/express-migration.md");
+    }
+
+    // OPS-DX-014 AC-6: DocsExamplesCompileTest and KotlinDocsMarkersTest hold the rules for the blocks
+    @Test
+    public void OPS_DX_014_AC6_theEnglishPagesStateTheSameFacts() throws IOException {
+        STATEMENTS.assertMirrored("OPS-DX-014", 5);
     }
 }

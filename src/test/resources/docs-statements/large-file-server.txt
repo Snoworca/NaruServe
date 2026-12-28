@@ -397,3 +397,185 @@ TinyHttpd 어댑터는 `413`으로 답한 뒤 아직 읽지 않은 본문이 655
 
 @ OPS-DX-012 AC-5 en/request.md
 After a `413` the TinyHttpd adapter closes the connection when more than 65536 bytes of the body are still unread. A client that is still sending a large body can therefore see a connection reset instead of the `413` response.
+
+@ OPS-DX-014 AC-1 static.md
+## Range와 조건부 요청
+`staticFiles`, `res.file`, `res.download`는 다음을 처리합니다. 큰 영상·파일의 이어받기와 탐색에 필요합니다.
+조건부 헤더는 표의 순서대로 평가합니다: `If-Match`, 없으면 `If-Unmodified-Since`, 그다음 `If-None-Match`, 없으면 `If-Modified-Since`, 그다음 `Range`와 `If-Range`.
+| 요청 | 응답 |
+|---|---|
+| `If-Match`에 현재 `ETag`가 없음 | `412`. 강한 비교를 하므로 약한 ETag(`W/"..."`)는 맞지 않고, `*`는 파일이 있으면 맞습니다. `If-Match`가 있으면 `If-Unmodified-Since`는 무시 |
+| `If-Unmodified-Since` 뒤에 바뀜 (`If-Match` 없음) | `412` |
+| `If-None-Match`가 현재 `ETag`와 같음 | `304` (본문 없음). `If-Modified-Since`보다 우선 |
+| `If-Modified-Since` 이후 바뀌지 않음 | `304` |
+| `Range: bytes=0-1023` (올바른 범위 하나) | `206` + `Content-Range` |
+| 끝이 파일 크기를 넘는 범위 (`bytes=0-99999`, 파일 1000바이트) | 끝을 잘라서 `206` |
+| 시작 위치가 파일 크기 이상인 범위 (`bytes=5000-`, 파일 1000바이트) | `416` + `Content-Range: bytes */크기` |
+| 범위 여러 개 (`bytes=0-1,5-9`) | `Range`를 무시하고 `200` 전체 응답 |
+| `If-Range`가 현재 값과 다름 | `200` 전체 응답 |
+응답에는 `Accept-Ranges: bytes`, `ETag`, `Last-Modified`가 붙습니다. 약한 ETag(`W/"..."`)는 `If-Range` 비교에 쓰지 않습니다.
+파일은 메모리에 올리지 않고 스트리밍합니다.
+
+@ OPS-DX-014 AC-1 en/static.md
+## Range and conditional requests
+staticFiles, res.file and res.download support resumable downloads and media seeking.
+Conditional headers are evaluated in the order of the table: `If-Match`, else `If-Unmodified-Since`, then `If-None-Match`, else `If-Modified-Since`, then `Range` with `If-Range`.
+| Request | Response |
+|---|---|
+| If-Match without the current ETag | 412. The comparison is strong, so a weak ETag (W/...) never matches; * matches any existing file. Next to If-Match, If-Unmodified-Since is ignored |
+| Modified after If-Unmodified-Since (no If-Match) | 412 |
+| Matching If-None-Match | 304 without body; precedes If-Modified-Since |
+| Not modified since If-Modified-Since | 304 |
+| One valid Range, bytes=0-1023 | 206 with Content-Range |
+| End exceeds size | Clamp end and return 206 |
+| Start at/beyond size | 416 with Content-Range: bytes */size |
+| Multiple ranges, bytes=0-1,5-9 | Ignore Range and send full 200 |
+| If-Range differs | Full 200 |
+Responses include Accept-Ranges: bytes, ETag and Last-Modified. Weak ETags (W/...) do not satisfy If-Range.
+Files stream without loading the complete contents into memory.
+
+@ OPS-DX-014 AC-2 response.md
+- `GET`과 `HEAD` 요청의 `If-Match`나 `If-Unmodified-Since`가 맞지 않으면 `res.file`과 `res.download`는 파일을 열지 않고 `412`로 답합니다. 이 오류는 상태 `412`인 `HttpException`으로 `app.onError`에 도착합니다. 다른 메서드에서는 두 메서드가 이 헤더들을 보지 않으므로, 파일을 바꾸는 요청에는 [`req.checkPreconditions`](request.md#바꾸기-전에-조건-확인)를 쓰세요.
+
+@ OPS-DX-014 AC-2 en/response.md
+- When `If-Match` or `If-Unmodified-Since` of a `GET` or `HEAD` request fails, `res.file` and `res.download` answer `412` without opening the file. The error reaches `app.onError` as an `HttpException` with status `412`. For other methods the two methods do not look at these headers, so use [`req.checkPreconditions`](request.md#checking-preconditions-before-a-change) in a request that changes a file.
+
+@ OPS-DX-014 AC-3 request.md
+## 바꾸기 전에 조건 확인
+`req.checkPreconditions(...)`는 리소스를 바꾸기 전에 요청의 조건부 헤더를 리소스의 현재 상태와 비교해, 다른 클라이언트의 변경을 덮어쓰는 일을 막습니다. Express에는 해당하는 메서드가 없고, Express 앱은 `req.headers['if-match']`를 직접 비교합니다.
+| 메서드 | 비교하는 현재 상태 |
+|---|---|
+| `checkPreconditions(etag, lastModified)` | 앱이 넘긴 `ETag`와 수정 시각 |
+| `checkPreconditions(file)` | `res.file(file)`이 보내는 `ETag`와 수정 시각 |
+- **결과**: 조건이 맞거나 조건부 헤더가 없으면 그대로 반환하고, 맞지 않으면 상태 `412`인 `HttpException`을 던집니다. 본문은 읽지 않으므로 본문을 읽거나 무엇을 쓰기 전에 부르세요.
+- **평가 순서**: `If-Match`를 보고, 없으면 `If-Unmodified-Since`를 봅니다. `GET`과 `HEAD`가 아닌 메서드에서는 그다음에 `If-None-Match`도 보며, 태그가 맞으면 `412`입니다.
+- **생성 전용**: `GET`과 `HEAD`가 아닌 메서드에서 `If-None-Match: *`는 리소스가 없을 때만 통과합니다. 이 헤더를 보낸 `PUT`은 새로 만들기만 하고 있는 것을 덮어쓰지 않습니다.
+- **`etag`**: 큰따옴표까지 포함한 엔터티 태그입니다(Java로 `"\"v1\""`, 약한 태그는 `"W/\"v1\""`). `null`은 태그를 모른다는 뜻이고, 이때 `If-Match`는 `*`만 맞습니다.
+- **`lastModified`**: 에포크 밀리초입니다. `-1`은 시각을 모른다는 뜻이고, 이때 `If-Unmodified-Since`는 무시합니다.
+- **`(null, -1)`**: 둘을 함께 넘기면 리소스가 없다는 뜻입니다. 이때 `If-Match`는 `*`여도 `412`입니다.
+- **파일 형태**: 없는 파일은 `(null, -1)`과 같습니다. 디렉터리처럼 있지만 `res.file`이 거부하는 것은 태그를 모르는 리소스입니다.
+- **잘못된 인자**: 큰따옴표로 감싸지 않은 `etag`와 `-1`보다 작은 `lastModified`는 `IllegalArgumentException`입니다.
+
+@ OPS-DX-014 AC-4 request.md
+- **잠금은 앱의 몫**: 이 메서드는 부른 순간만 확인하고, 확인과 쓰기는 원자적이지 않습니다. 앱이 확인과 쓰기를 함께 감싸는 잠금을 직접 잡고, 같은 리소스를 바꾸는 코드는 모두 그 잠금을 써야 합니다.
+아래 예제는 파일 하나를 바꾸고 지웁니다. 본문을 받다가 실패하면 파일이 일부만 쓰인 채 남으므로, 중요한 파일은 임시 파일에 쓴 뒤 이름을 바꾸세요.
+
+@ OPS-DX-014 AC-4 java request.md
+File note = new File("note.txt");
+Object lock = new Object();                      // 이 파일을 바꾸는 코드는 모두 이 잠금을 씁니다
+app.put("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);            // 본문을 읽기 전에 412
+        boolean created = !note.exists();
+        try (InputStream in = req.bodyStream(); OutputStream out = new FileOutputStream(note)) {
+            byte[] buf = new byte[8192];
+            for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+                out.write(buf, 0, n);
+            }
+        }
+        res.sendStatus(created ? 201 : 204);
+    }
+});
+app.delete("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);
+        if (!note.delete()) {
+            throw new HttpException(404, "no such note");
+        }
+        res.sendStatus(204);
+    }
+});
+
+@ OPS-DX-014 AC-4 kotlin request.md
+val note = File("note.txt")
+val lock = Any()
+app.put("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        val created = !note.exists()
+        req.bodyStream().use { input -> note.outputStream().use { input.copyTo(it) } }
+        res.sendStatus(if (created) 201 else 204)
+    }
+}
+app.delete("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        if (!note.delete()) {
+            throw HttpException(404, "no such note")
+        }
+        res.sendStatus(204)
+    }
+}
+
+@ OPS-DX-014 AC-3 en/request.md
+## Checking preconditions before a change
+`req.checkPreconditions(...)` compares the conditional headers of the request with the current state of a resource before you change it, so that a client does not overwrite another client's change. Express has no method for it; an Express app compares `req.headers['if-match']` itself.
+| Method | Current state it compares with |
+|---|---|
+| `checkPreconditions(etag, lastModified)` | the `ETag` and modification time the app passes |
+| `checkPreconditions(file)` | the `ETag` and modification time that `res.file(file)` sends |
+- **Result**: it returns normally when the conditions hold or no conditional header is present, and throws an `HttpException` with status `412` when they fail. It does not read the body, so call it before you read the body or write anything.
+- **Evaluation order**: `If-Match`, else `If-Unmodified-Since`. For methods other than `GET` and `HEAD` it then also evaluates `If-None-Match`, and a matching tag gives `412`.
+- **Create only**: for methods other than `GET` and `HEAD`, `If-None-Match: *` passes only when the resource does not exist. A `PUT` with this header only creates and never overwrites what is there.
+- **`etag`**: the entity tag with its double quotes (in Java `"\"v1\""`, and `"W/\"v1\""` for a weak tag). `null` means that the tag is unknown, and then only `*` satisfies `If-Match`.
+- **`lastModified`**: epoch milliseconds. `-1` means that the time is unknown, and then `If-Unmodified-Since` is ignored.
+- **`(null, -1)`**: both together mean that the resource does not exist. Then `If-Match` gives `412`, even for `*`.
+- **File form**: a missing file is the same as `(null, -1)`. Something that exists but that `res.file` refuses, such as a directory, is a resource whose tag is unknown.
+- **Invalid arguments**: an `etag` that is not in double quotes and a `lastModified` below `-1` throw `IllegalArgumentException`.
+
+@ OPS-DX-014 AC-4 en/request.md
+- **The lock is the app's job**: the method checks only the moment of the call, and the check and the write are not atomic. The app has to hold its own lock around both, and all code that changes the resource has to use that lock.
+The example below changes and deletes one file. When receiving the body fails, the file stays partly written, so write an important file to a temporary file first and then rename it.
+
+@ OPS-DX-014 AC-4 java en/request.md
+File note = new File("note.txt");
+Object lock = new Object();                      // all code that changes the file takes this lock
+app.put("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);            // 412 before the body is read
+        boolean created = !note.exists();
+        try (InputStream in = req.bodyStream(); OutputStream out = new FileOutputStream(note)) {
+            byte[] buf = new byte[8192];
+            for (int n = in.read(buf); n != -1; n = in.read(buf)) {
+                out.write(buf, 0, n);
+            }
+        }
+        res.sendStatus(created ? 201 : 204);
+    }
+});
+app.delete("/note", (req, res) -> {
+    synchronized (lock) {
+        req.checkPreconditions(note);
+        if (!note.delete()) {
+            throw new HttpException(404, "no such note");
+        }
+        res.sendStatus(204);
+    }
+});
+
+@ OPS-DX-014 AC-4 kotlin en/request.md
+val note = File("note.txt")
+val lock = Any()
+app.put("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        val created = !note.exists()
+        req.bodyStream().use { input -> note.outputStream().use { input.copyTo(it) } }
+        res.sendStatus(if (created) 201 else 204)
+    }
+}
+app.delete("/note") { req, res ->
+    synchronized(lock) {
+        req.checkPreconditions(note)
+        if (!note.delete()) {
+            throw HttpException(404, "no such note")
+        }
+        res.sendStatus(204)
+    }
+}
+
+@ OPS-DX-014 AC-5 express-migration.md
+| 없음. 앱이 `req.headers['if-match']`를 직접 비교 | `req.checkPreconditions(etag, lastModified)` / `req.checkPreconditions(file)` | Express에는 해당하는 메서드가 없음. 조건이 맞지 않으면 `412`. [바꾸기 전에 조건 확인](request.md#바꾸기-전에-조건-확인) |
+
+@ OPS-DX-014 AC-5 en/express-migration.md
+| None; the app compares `req.headers['if-match']` itself | `req.checkPreconditions(etag, lastModified)` / `req.checkPreconditions(file)` | Express has no method of its own for it; a failed condition gives `412`. See [Checking preconditions before a change](request.md#checking-preconditions-before-a-change) |
