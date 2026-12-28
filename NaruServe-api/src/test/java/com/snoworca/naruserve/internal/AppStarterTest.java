@@ -15,6 +15,7 @@ import com.snoworca.naruserve.spi.ServerSettings;
 import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.testing.SettingsCapturingAdapter;
 import com.snoworca.naruserve.testing.StubJsonCodec;
+import com.snoworca.naruserve.testing.TestSupport;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -279,19 +280,13 @@ public class AppStarterTest {
         app.shutdown(1, TimeUnit.SECONDS);
     }
 
-    /** Throws {@code t} without declaring it, as a Kotlin lambda may do with a checked exception. */
-    @SuppressWarnings("unchecked")
-    private static <T extends Throwable> void sneak(Throwable t) throws T {
-        throw (T) t;
-    }
-
     // FR-DX-016 AC-4; FR-DX-012 AC-6: an Error and an undeclared checked exception end the app too
     @Test
     public void FR_DX_016_AC4_anyThrowableOfTheLambdaTerminatesTheAppAndIsRethrown() {
         for (Throwable failure : new Throwable[] {new AssertionError("error"), new IOException("checked")}) {
             RestApp app = app();
             try {
-                AppStarter.start(app, 0, a -> AppStarterTest.<RuntimeException>sneak(failure), JVM, hooks);
+                AppStarter.start(app, 0, a -> TestSupport.<RuntimeException>raise(failure), JVM, hooks);
                 fail("lambda failure swallowed");
             } catch (Throwable e) {
                 assertSame(failure, e);

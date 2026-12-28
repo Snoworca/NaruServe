@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import com.snoworca.naruserve.HttpException;
+import com.snoworca.naruserve.testing.MadeUpBytes;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -191,28 +192,10 @@ public class MultipartParserTest {
 
     /** The size the parser counts for a file part of {@code length} zero bytes that are made up and never stored. */
     private long parsedSize(long length, long maxFileSize) throws IOException {
-        InputStream zeros = new InputStream() {
-            private long left = length;
-
-            @Override
-            public int read() {
-                return left-- > 0 ? 0 : -1;
-            }
-
-            @Override
-            public int read(byte[] b, int off, int len) {
-                if (left <= 0) {
-                    return -1;
-                }
-                int n = (int) Math.min(len, left);
-                Arrays.fill(b, off, off + n, (byte) 0);
-                left -= n;
-                return n;
-            }
-        };
         String head = "--XyZ\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.bin\"\r\n\r\n";
         InputStream body = new SequenceInputStream(new ByteArrayInputStream(head.getBytes(StandardCharsets.ISO_8859_1)),
-                new SequenceInputStream(zeros, new ByteArrayInputStream("\r\n--XyZ--\r\n".getBytes(StandardCharsets.ISO_8859_1))));
+                new SequenceInputStream(new MadeUpBytes(length),
+                        new ByteArrayInputStream("\r\n--XyZ--\r\n".getBytes(StandardCharsets.ISO_8859_1))));
         SpoolRegistry spool = new SpoolRegistry();
         spool.opener(f -> new OutputStream() {
             @Override

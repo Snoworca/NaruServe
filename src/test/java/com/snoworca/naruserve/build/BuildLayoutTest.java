@@ -6,8 +6,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.snoworca.naruserve.testing.TestSupport;
 import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -150,14 +150,6 @@ public class BuildLayoutTest {
                 read(new File(ROOT, "build.gradle")).contains("group = 'com.snoworca.naruserve'"));
     }
 
-    private static int majorVersion(File classFile) throws IOException {
-        try (DataInputStream in = new DataInputStream(new FileInputStream(classFile))) {
-            assertEquals(classFile + " is a class file", 0xCAFEBABE, in.readInt());
-            in.readUnsignedShort();
-            return in.readUnsignedShort();
-        }
-    }
-
     // SDS-AC-6; CON-BUILD-004 AC-1, CON-BUILD-004 AC-2
     @Test
     public void sdsAc6_CON_BUILD_004_AC1_AC2_allMainAndTestClassesAreMajor52() throws IOException {
@@ -171,7 +163,8 @@ public class BuildLayoutTest {
             for (File language : languages) {
                 for (String sourceSet : new String[] {"main", "test"}) {
                     for (File classFile : walk(new File(language, sourceSet), ".class")) {
-                        assertEquals(classFile.getPath(), 52, majorVersion(classFile));
+                        assertEquals(classFile.getPath(), 52,
+                                TestSupport.classFileMajorVersion(new FileInputStream(classFile)));
                         seenOutputs.add(module + "/" + language.getName() + "/" + sourceSet);
                         checked++;
                     }
@@ -933,7 +926,7 @@ public class BuildLayoutTest {
         assertFalse("NaruServe-proxy main output holds class files (a package annotation such as @NullMarked on "
                 + "package-info.java, or a class)", classes.isEmpty());
         for (File classFile : classes) {
-            assertEquals(classFile.getPath(), 52, majorVersion(classFile));
+            assertEquals(classFile.getPath(), 52, TestSupport.classFileMajorVersion(new FileInputStream(classFile)));
         }
     }
 

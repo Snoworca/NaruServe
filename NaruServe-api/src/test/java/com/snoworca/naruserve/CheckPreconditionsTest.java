@@ -12,8 +12,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.snoworca.naruserve.RequestBodyStreamLimitsTest.CountingInput;
 import com.snoworca.naruserve.internal.DefaultRestApp;
-import com.snoworca.naruserve.spi.HttpExchange;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.testing.RecordingExchange;
 import com.snoworca.naruserve.testing.TestApp;
@@ -21,8 +21,6 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.attribute.FileTime;
@@ -282,46 +280,10 @@ public class CheckPreconditionsTest {
         }
     }
 
-    /** A request input that counts the reads that reach it. */
-    private static final class CountingInput extends ByteArrayInputStream {
-        final AtomicInteger reads = new AtomicInteger();
-
-        CountingInput(byte[] bytes) {
-            super(bytes);
-        }
-
-        @Override
-        public synchronized int read() {
-            reads.incrementAndGet();
-            return super.read();
-        }
-
-        @Override
-        public synchronized int read(byte[] b, int off, int len) {
-            reads.incrementAndGet();
-            return super.read(b, off, len);
-        }
-
-        @Override
-        public synchronized long skip(long n) {
-            reads.incrementAndGet();
-            return super.skip(n);
-        }
-    }
-
     /** Dispatches {@code ex} with {@code input} as its request body. */
     private static void dispatch(DefaultRestApp app, RecordingExchange ex, InputStream input) {
-        app.dispatcher().handle((HttpExchange) Proxy.newProxyInstance(HttpExchange.class.getClassLoader(),
-                new Class<?>[] {HttpExchange.class}, (proxy, method, args) -> {
-                    if (method.getName().equals("requestBody")) {
-                        return input;
-                    }
-                    try {
-                        return method.invoke(ex, args);
-                    } catch (InvocationTargetException e) {
-                        throw e.getCause();
-                    }
-                }));
+        ex.requestBody = input;
+        app.dispatcher().handle(ex);
     }
 
     // IR-HTTP-017 AC-9
@@ -348,7 +310,7 @@ public class CheckPreconditionsTest {
         for (String method : new String[] {"PUT", "DELETE"}) {
             for (String[] header : failing) {
                 String what = method + " " + header[0];
-                CountingInput input = new CountingInput(body);
+                CountingInput input = new CountingInput(new ByteArrayInputStream(body));
                 RecordingExchange ex = new RecordingExchange(method, "/f", header[0], header[1],
                         "Content-Length", String.valueOf(body.length));
                 dispatch(app, ex, input);
@@ -359,14 +321,14 @@ public class CheckPreconditionsTest {
             }
         }
 
-        CountingInput input = new CountingInput(body);
+        CountingInput input = new CountingInput(new ByteArrayInputStream(body));
         RecordingExchange put = new RecordingExchange("PUT", "/f", "If-Match", "*");
         dispatch(app, put, input);
         assertEquals(204, put.status);
         assertNotEquals("the counter sees a read", 0, input.reads.get());
         assertArrayEquals(body, Files.readAllBytes(f.toPath()));
         RecordingExchange delete = new RecordingExchange("DELETE", "/f", "If-Match", "*");
-        dispatch(app, delete, new CountingInput(new byte[0]));
+        dispatch(app, delete, new ByteArrayInputStream(new byte[0]));
         assertEquals(204, delete.status);
         assertFalse(f.exists());
     }

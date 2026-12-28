@@ -465,7 +465,7 @@ public class BasicCredentialsTest {
         return message(r);
     }
 
-    private static String message(ClientResponse r) {
+    static String message(ClientResponse r) {
         return String.valueOf(((Map<?, ?>) W8.object(r).get("error")).get("message"));
     }
 }

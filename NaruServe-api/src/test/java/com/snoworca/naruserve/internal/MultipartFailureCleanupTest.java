@@ -14,6 +14,7 @@ import com.snoworca.naruserve.UploadFile;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.StubJsonCodec;
+import com.snoworca.naruserve.testing.TestSupport;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -520,10 +521,7 @@ public class MultipartFailureCleanupTest {
     public void FR_MULTIPART_007_AC10_changedClassesAreJava8Bytecode() throws IOException {
         for (Class<?> c : new Class<?>[] {DefaultUploadFile.class, MultipartParser.class, SpoolingBuffer.class,
             SpoolRegistry.class, SpoolRegistry.Opener.class}) {
-            try (InputStream in = c.getResourceAsStream(c.getName().substring(c.getName().lastIndexOf('.') + 1) + ".class")) {
-                byte[] b = MultipartParserTest.readAll(in);
-                assertEquals(c.getName(), 52, (b[6] & 0xff) << 8 | b[7] & 0xff);
-            }
+            assertEquals(c.getName(), 52, TestSupport.classFileMajorVersion(c));
         }
     }
 }

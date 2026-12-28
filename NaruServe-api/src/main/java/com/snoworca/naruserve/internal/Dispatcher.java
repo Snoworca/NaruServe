@@ -238,11 +238,7 @@ public final class Dispatcher implements ExchangeHandler {
         if(!ex.rawPath().startsWith("/")) { automatic(ex,400,null,false,rid,start);return; }
         Method method=methodOf(ex.methodToken());
         DefaultRequest req=new DefaultRequest(ex,method,Collections.emptyMap(),context,codec,jsonLimit,trustProxy,multipart,formLimit,spool,true);
-        req.requestId(rid);req.startNanos(start);req.proxyTrust(proxyTrust);req.rawBodyLimit(rawBodyLimit);
-        DefaultResponse res=new DefaultResponse(ex,method==Method.HEAD,codec);
-        res.mimeTypes(statics.mimeTypes());res.resolverTap(statics.resolverTap());res.request(req);
-        res.applyDefaultCache(statics.defaultCache());res.sseRegistry(sse);
-        req.throttleWaits(throttleWaits);res.throttleWaits(throttleWaits);
+        DefaultResponse res=wiredResponse(ex,method==Method.HEAD,req,rid,start);
         Runnable terminal=()->{
             if(res.state()!=ResponseState.NEW)return;
             try {
@@ -271,6 +267,23 @@ public final class Dispatcher implements ExchangeHandler {
         new HttpExecution(Objects.requireNonNull(http),req,res,Objects.requireNonNull(lifecycle),errors,terminal,log).start(ex);
     }
 
+    /** The response of {@code req}, after both got every setting of the app that the two request paths share. */
+    private DefaultResponse wiredResponse(HttpExchange ex, boolean head, DefaultRequest req, String rid, long start) {
+        req.requestId(rid);
+        req.startNanos(start);
+        req.proxyTrust(proxyTrust);
+        req.rawBodyLimit(rawBodyLimit);
+        req.throttleWaits(throttleWaits);
+        DefaultResponse res = new DefaultResponse(ex, head, codec);
+        res.mimeTypes(statics.mimeTypes());
+        res.resolverTap(statics.resolverTap());
+        res.request(req);
+        res.applyDefaultCache(statics.defaultCache());
+        res.sseRegistry(sse);
+        res.throttleWaits(throttleWaits);
+        return res;
+    }
+
     private void handleLegacy(HttpExchange ex) {
         String rid = RequestIds.next();
         long start = System.nanoTime();
@@ -290,18 +303,7 @@ public final class Dispatcher implements ExchangeHandler {
         DefaultRequest req = new DefaultRequest(ex, method,
                 matched ? m.params() : Collections.<String, String>emptyMap(), context, codec, jsonLimit, trustProxy,
                 multipart, formLimit, spool);
-        req.requestId(rid);
-        req.startNanos(start);
-        req.proxyTrust(proxyTrust);
-        req.rawBodyLimit(rawBodyLimit);
-        DefaultResponse res = new DefaultResponse(ex, method == Method.HEAD, codec);
-        res.mimeTypes(statics.mimeTypes());
-        res.resolverTap(statics.resolverTap());
-        res.request(req);
-        res.applyDefaultCache(statics.defaultCache());
-        res.sseRegistry(sse);
-        req.throttleWaits(throttleWaits);
-        res.throttleWaits(throttleWaits);
+        DefaultResponse res = wiredResponse(ex, method == Method.HEAD, req, rid, start);
         res.listenerLogger(errors.logger); // FR-HTTP-035 AC-4: no HttpExecution hands it over on this path
         req.listenerLogger(errors.logger);
         // FR-HTTP-035 AC-7: as HttpExecution.cancel, an adapter-reported disconnect aborts the response (a no-op

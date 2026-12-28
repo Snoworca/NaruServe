@@ -1,5 +1,6 @@
 package com.snoworca.naruserve.utils.auth;
 
+import static com.snoworca.naruserve.utils.auth.BasicCredentialsTest.message;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -10,7 +11,6 @@ import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.testing.InMemoryWebSocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -53,7 +53,7 @@ public class BasicPathsTest {
         };
         f.start(b -> config.apply(b.apiKeys(keys)));
         key = f.auth.apiKeys().issue(owner, "drive", null, "posts:read").getPlainKey();
-        basic = "Basic " + Base64.getEncoder().encodeToString(("kim:" + key).getBytes(StandardCharsets.UTF_8));
+        basic = BasicCredentialsTest.basic("kim", key);
     }
 
     private ClientResponse withBasic(String path) {
@@ -197,10 +197,6 @@ public class BasicPathsTest {
             assertTrue(message(f.get("/dav/a", "Authorization", "Digest x")).contains("Authorization: Bearer"));
             assertEquals("authentication is required", message(f.get("/api/x")));
         }
-    }
-
-    private static String message(ClientResponse r) {
-        return String.valueOf(((Map<?, ?>) W8.object(r).get("error")).get("message"));
     }
 
     // component evidence only, not a citation (the credential rules are SEC-APIKEY-013): a value that does not decode to

@@ -6,6 +6,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import com.snoworca.naruserve.testing.TestApp;
+import com.snoworca.naruserve.testing.TestSupport;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Method;
@@ -42,9 +44,7 @@ public class CrossModuleAuthCompatTest {
     @Test
     public void CON_AUTH_007_AC2_trustProxyStaysBinaryCompatible() throws Exception {
         byte[] probe = resource("compat/TrustProxyProbe-0.10.0.class.bin");
-        assertEquals(0xCAFEBABE, ((probe[0] & 0xff) << 24) | ((probe[1] & 0xff) << 16) | ((probe[2] & 0xff) << 8)
-                | (probe[3] & 0xff));
-        assertEquals(52, probe[7]); // Java 8 class file
+        assertEquals(52, TestSupport.classFileMajorVersion(new ByteArrayInputStream(probe)));
         Class<?> c = new ProbeLoader(getClass().getClassLoader()).define("naruprobe.TrustProxyProbe", probe);
         Method run = c.getMethod("run", Object.class);
         TestApp t = TestApp.create();

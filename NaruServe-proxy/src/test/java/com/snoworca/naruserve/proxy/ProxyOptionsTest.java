@@ -10,7 +10,7 @@ import com.snoworca.naruserve.RestApp;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.testing.TestApp;
-import java.io.DataInputStream;
+import com.snoworca.naruserve.testing.TestSupport;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.Socket;
@@ -189,11 +189,7 @@ public class ProxyOptionsTest {
     // against android-api-level-21
     @Test
     public void fr_PROXY_023_AC8_proxyIsJava8Bytecode() throws IOException {
-        try (DataInputStream in = new DataInputStream(Proxy.class.getResourceAsStream("Proxy.class"))) {
-            assertEquals(0xCAFEBABE, in.readInt());
-            in.readUnsignedShort();
-            assertEquals(52, in.readUnsignedShort());
-        }
+        assertEquals(52, TestSupport.classFileMajorVersion(Proxy.class));
     }
 
     // FR-PROXY-002 AC-3, IR-HTTP-013: the bodyLimit range Proxy accepts is the range req.bodyStream(n) accepts, where

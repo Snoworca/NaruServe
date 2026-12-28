@@ -2109,10 +2109,9 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         if (!keyOnAdmin && !jsonBodyOk(req, credentialEndpoint || isAdminPath(req), res)) {
             return;
         }
-        if (!csrfPasses(req, c)) {
-            String basic = basicPaths.originRefusal(req, trustedOrigins);
-            reject(req, res, AuthErrorCode.CSRF_FAILED, basic != null ? basic
-                    : csrfFailure(req, c.getUserId(), c.getFamilyId()));
+        String refusal = csrfRefusal(req, c);
+        if (refusal != null) {
+            reject(req, res, AuthErrorCode.CSRF_FAILED, refusal);
             return;
         }
         req.attribute(PRINCIPAL, p);
@@ -2126,7 +2125,6 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         return mode == AuthMode.DEV || insecureReason != null || req.isSecure() || isLocal(req);
     }
 
-    /** SEC-FLOW-006/007: true unless {@code c} is a cookie write whose CSRF token or Origin does not match. */
     // @req SEC-FLOW-006
     /** OPS-AUTH-025 AC-2: which check of a cookie request failed. */
     String csrfFailure(Request req, String userId, @Nullable String familyId) {
@@ -2147,11 +2145,13 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
                 + ".trustedOrigins(...)";
     }
 
+    /** SEC-FLOW-006/007/019: why a write with {@code c} is refused (Basic: Origin; cookie: CSRF, Origin), or null. */
     // @req SEC-FLOW-019
-    private boolean csrfPasses(Request req, Credential c) {
-        return basicPaths.originRefusal(req, trustedOrigins) == null
-                && (!csrfRequired(req, c) || csrfTokens.passes(req, c.getUserId(), c.getFamilyId())
-                && com.snoworca.naruserve.utils.auth.internal.Origins.passes(req, trustedOrigins));
+    private @Nullable String csrfRefusal(Request req, Credential c) {
+        String basic = basicPaths.originRefusal(req, trustedOrigins);
+        return basic != null ? basic : !csrfRequired(req, c) || csrfTokens.passes(req, c.getUserId(), c.getFamilyId())
+                && com.snoworca.naruserve.utils.auth.internal.Origins.passes(req, trustedOrigins)
+                ? null : csrfFailure(req, c.getUserId(), c.getFamilyId());
     }
 
     /**
@@ -2277,7 +2277,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     private void attachOptional(Request req) {
         try {
             Credential c = credentials.resolve(req);
-            if (c != null && csrfPasses(req, c)) {
+            if (c != null && csrfRefusal(req, c) == null) {
                 AuthPrincipal p = statelessAccess
                         ? AuthPrincipal.minimal(c.getUserId(), c.getTokenVersion(), c.getApiKeyId(), c.getKeyScopes())
                         : load(c.getUserId(), c.getTokenVersion(), c.getApiKeyId(), c.getKeyScopes());

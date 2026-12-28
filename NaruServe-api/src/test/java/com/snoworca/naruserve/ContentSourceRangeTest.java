@@ -13,6 +13,7 @@ import com.snoworca.naruserve.ContentSourceApiTest.RecordingSource;
 import com.snoworca.naruserve.internal.DefaultRestApp;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
+import com.snoworca.naruserve.testing.MadeUpBytes;
 import com.snoworca.naruserve.testing.RecordingExchange;
 import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.testing.StubJsonCodec;
@@ -248,22 +249,7 @@ public class ContentSourceRangeTest {
         return new RecordingSource(length, MODIFIED, "\"virtual\"") {
             @Override
             public InputStream open(long offset) {
-                return new InputStream() {
-                    private long left = length - offset;
-
-                    @Override
-                    public int read() {
-                        return left == 0 ? -1 : (int) (left-- & 0);
-                    }
-
-                    @Override
-                    public int read(byte[] b, int off, int len) {
-                        assertTrue("asked for " + len + " bytes", len > 0);
-                        int n = left == 0 ? -1 : (int) Math.min(len, left);
-                        left -= Math.max(0, n);
-                        return n;
-                    }
-                };
+                return new MadeUpBytes(length - offset);
             }
         };
     }

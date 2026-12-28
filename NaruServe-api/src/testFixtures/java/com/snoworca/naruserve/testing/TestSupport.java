@@ -2,12 +2,16 @@ package com.snoworca.naruserve.testing;
 
 import com.snoworca.naruserve.SseClient;
 import com.snoworca.naruserve.spi.ServerSettings;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
+import org.junit.Assert;
 
 /** Small helpers the tests of every module repeat: settings, header lists, the SSE end cause and the request id mask. */
 @NullMarked
@@ -41,14 +45,25 @@ public final class TestSupport {
         return body.replaceAll("\"requestId\":\"[^\"]*\"", "\"requestId\":\"*\"");
     }
 
-    /** The major version in the class file of a top-level {@code type}: 52 is Java 8. */
-    public static int classFileMajorVersion(Class<?> type) throws java.io.IOException {
-        try (java.io.DataInputStream in = new java.io.DataInputStream(
-                type.getResourceAsStream(type.getSimpleName() + ".class"))) {
-            in.readInt(); // magic
+    /** The major version in the class file of {@code type}: 52 is Java 8. */
+    public static int classFileMajorVersion(Class<?> type) throws IOException {
+        String name = type.getName();
+        return classFileMajorVersion(type.getResourceAsStream(name.substring(name.lastIndexOf('.') + 1) + ".class"));
+    }
+
+    /** The major version in {@code classFile}, which is closed; anything but a class file fails the test. */
+    public static int classFileMajorVersion(InputStream classFile) throws IOException {
+        try (DataInputStream in = new DataInputStream(classFile)) {
+            Assert.assertEquals("the magic number of a class file", 0xCAFEBABE, in.readInt());
             in.readUnsignedShort(); // minor version
             return in.readUnsignedShort();
         }
+    }
+
+    /** Throws {@code failure} without declaring it, as a Kotlin lambda may do with a checked exception. */
+    @SuppressWarnings("unchecked")
+    public static <T extends Throwable> void raise(Throwable failure) throws T {
+        throw (T) failure;
     }
 
     /** The value of every instance field {@code target}'s class declares, to show that a refused call changed none. */

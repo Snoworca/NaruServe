@@ -274,27 +274,27 @@ public final class TransferRoutes {
         for (Kind kind : Kind.values()) {
             for (String when : new String[] {"/now/", "/late/"}) {
                 String target = when + kind;
-                compare(client, "GET", target, null, false, 200, kind.known ? whole : unknown, WAIT_NANOS);
+                compare(client, "GET", target, 200, kind.known ? whole : unknown, WAIT_NANOS);
                 awaitCloses(target, kind.closes() ? 1 : 0);
-                compare(client, "HEAD", target, null, false, 200, none, 0);
+                compare(client, "HEAD", target, 200, none, 0);
                 awaitCloses("HEAD " + target, kind.closes() ? 1 : 0);
                 if (kind.source() || kind == Kind.FILE || kind == Kind.DOWNLOAD) {
-                    compare(client, "GET", target, null, false, 304, none, 0, "If-None-Match", "*");
+                    compare(client, "GET", target, 304, none, 0, "If-None-Match", "*");
                 } else {
-                    compare(client, "GET", target + "?status=204", null, false, 204, none, 0);
-                    compare(client, "GET", target + "?status=304", null, false, 304, none, 0);
+                    compare(client, "GET", target + "?status=204", 204, none, 0);
+                    compare(client, "GET", target + "?status=304", 304, none, 0);
                 }
                 awaitCloses("bodyless " + target, kind.closes() ? 1 : 0);
                 if (kind.source() && kind.known) {
-                    compare(client, "GET", target, null, false, 206, Collections.singletonList("1000/1000"), 0,
+                    compare(client, "GET", target, 206, Collections.singletonList("1000/1000"), 0,
                             "Range", "bytes=100-1099");
                     awaitCloses("range of " + target, 1);
                 }
             }
         }
-        compare(client, "GET", "/static/transfer.txt", null, false, 200, whole, WAIT_NANOS);
-        compare(client, "HEAD", "/static/transfer.txt", null, false, 200, none, 0);
-        compare(client, "GET", "/events", null, false, 200, none, 0);
+        compare(client, "GET", "/static/transfer.txt", 200, whole, WAIT_NANOS);
+        compare(client, "HEAD", "/static/transfer.txt", 200, none, 0);
+        compare(client, "GET", "/events", 200, none, 0);
     }
 
     /** Sends an upload with a declared length and a chunked one, each read inside the handler and after it. */
@@ -316,13 +316,13 @@ public final class TransferRoutes {
         }
     }
 
-    private void compare(Client client, String method, String target, byte @Nullable [] body, boolean chunked,
-            int status, List<String> calls, long wait, String... headers) throws Exception {
+    private void compare(Client client, String method, String target, int status, List<String> calls, long wait,
+            String... headers) throws Exception {
         String name = method + " " + target + " " + Arrays.toString(headers);
-        Answer plain = client.send(method, target, body, chunked, headers);
+        Answer plain = client.send(method, target, null, false, headers);
         Transfer unpaced = last;
         Assert.assertEquals(name, status, plain.status);
-        Answer paced = client.send(method, target + (target.indexOf('?') < 0 ? "?" : "&") + "paced", body, chunked,
+        Answer paced = client.send(method, target + (target.indexOf('?') < 0 ? "?" : "&") + "paced", null, false,
                 headers);
         Assert.assertNotSame(name, unpaced, last);
         Assert.assertFalse(name, unpaced.time.used());

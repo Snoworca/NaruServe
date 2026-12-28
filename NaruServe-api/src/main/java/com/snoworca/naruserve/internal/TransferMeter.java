@@ -38,16 +38,11 @@ final class TransferMeter {
         return total < 0 ? wanted : Math.max(1, Math.min(wanted, total - transferred));
     }
 
-    /**
-     * Returns once {@code bytes}, at most a {@link #chunk}, may pass: true, or false when they may not, because the
-     * throttled transfer was aborted.
-     */
-    boolean await(long bytes) {
-        if (throttle == null || finished) {
-            return true;
+    /** Returns once {@code bytes}, at most a {@link #chunk}, may pass or the throttled transfer was aborted. */
+    void await(long bytes) {
+        if (throttle != null && !finished) {
+            throttle.await(bytes);
         }
-        throttle.await(bytes);
-        return !aborted;
     }
 
     /** Returns how many of {@code wanted} bytes, above 0, may pass now, after the wait for them; 0 once aborted. */

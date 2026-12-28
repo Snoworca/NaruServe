@@ -10,6 +10,7 @@ import com.snoworca.naruserve.ProgressListener;
 import com.snoworca.naruserve.testing.ClosingSource;
 import com.snoworca.naruserve.testing.HelperThreads;
 import com.snoworca.naruserve.testing.RecordingLogger;
+import com.snoworca.naruserve.testing.TestSupport;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -431,7 +432,7 @@ public class TransferProgressTest {
                 write.beforeWrite = () -> {
                     if (write.writes.sum() >= 20000) {
                         http.time.advance(TimeUnit.SECONDS.toNanos(1));
-                        TransferProgressTest.<RuntimeException>raise(failure);
+                        TestSupport.<RuntimeException>raise(failure);
                     }
                 };
                 broken(write, late, (req, res) -> res.send(new byte[SIZE]));
@@ -487,7 +488,7 @@ public class TransferProgressTest {
     public void FR_HTTP_041_AC8_noCallFollowsABrokenUpload() { // FR-HTTP-041 AC-8
         Map<String, Runnable> ends = new LinkedHashMap<>();
         ends.put("abort by the app", () -> http.response.abort(null));
-        ends.put("read failure", () -> TransferProgressTest.<RuntimeException>raise(new IOException("x")));
+        ends.put("read failure", () -> TestSupport.<RuntimeException>raise(new IOException("x")));
         ends.put("closed", () -> {
             try {
                 stream.close();
@@ -542,7 +543,7 @@ public class TransferProgressTest {
                     source.beforeRead = () -> {
                         if (source.asked.sizes.size() == 1) {
                             source.asked.add(0, 0);
-                            TransferProgressTest.<RuntimeException>raise(failure);
+                            TestSupport.<RuntimeException>raise(failure);
                         }
                     };
                     String length = framing.equals("Content-Length") ? "100" : "chunked";
@@ -590,11 +591,6 @@ public class TransferProgressTest {
 
     private volatile InputStream stream;
 
-    @SuppressWarnings("unchecked")
-    private static <T extends Throwable> void raise(Throwable failure) throws T {
-        throw (T) failure;
-    }
-
     // FR-HTTP-041 AC-9, FR-HTTP-041 AC-10: a listener that fails on every call, in the handler and after it
     @Test
     public void FR_HTTP_041_AC9_AC10_aFailingListenerIsLoggedOnceAndHarmsNothing() {
@@ -602,7 +598,7 @@ public class TransferProgressTest {
             new IllegalStateException("x")}) {
             ProgressListener failing = (transferred, total) -> {
                 http.listen(transferred, total);
-                TransferProgressTest.<RuntimeException>raise(failure);
+                TestSupport.<RuntimeException>raise(failure);
             };
             for (boolean late : new boolean[] {false, true}) {
                 ClosingSource source = new ClosingSource(SIZE);

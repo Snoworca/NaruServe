@@ -10,6 +10,8 @@ import static org.junit.Assert.fail;
 
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.testing.TestApp;
+import com.snoworca.naruserve.testing.TestSupport;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -265,8 +267,7 @@ public class ContentSourceApiTest {
                 .collect(Collectors.toList());
         assertTrue(changed.toString(), changed.size() >= 4);
         for (String name : changed) {
-            byte[] b = apiClass(name);
-            assertEquals(name, 52, (b[6] & 0xff) << 8 | b[7] & 0xff);
+            assertEquals(name, 52, TestSupport.classFileMajorVersion(new ByteArrayInputStream(apiClass(name))));
         }
     }
 

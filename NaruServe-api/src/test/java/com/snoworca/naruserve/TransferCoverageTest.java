@@ -17,10 +17,12 @@ import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
 import com.snoworca.naruserve.testing.InMemoryWebSocketChannel;
+import com.snoworca.naruserve.testing.MadeUpBytes;
 import com.snoworca.naruserve.testing.RecordingExchange;
 import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.testing.StubJsonCodec;
 import com.snoworca.naruserve.testing.TestApp;
+import com.snoworca.naruserve.testing.TestSupport;
 import com.snoworca.naruserve.testing.TransferRoutes;
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -491,7 +493,7 @@ public class TransferCoverageTest {
             ClosingSource source = new ClosingSource(SIZE);
             RecordingExchange ex = get((req, res) -> res.throttle(50000).onProgress((transferred, total) -> {
                 calls.add("" + transferred);
-                TransferCoverageTest.<RuntimeException>raise(failure);
+                TestSupport.<RuntimeException>raise(failure);
             }).file(source, TYPE));
             assertArrayEquals(ContentSourceApiTest.content(0, SIZE), ex.body.toByteArray());
             assertEquals(1, ex.finishes.get());
@@ -501,11 +503,6 @@ public class TransferCoverageTest {
             calls.clear();
             log.errors.clear();
         }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T extends Throwable> void raise(Throwable failure) throws T {
-        throw (T) failure;
     }
 
     @Test
@@ -547,7 +544,7 @@ public class TransferCoverageTest {
         takes.add(() -> stream.get().read(new byte[10]));
         takes.add(() -> stream.get().skip(10));
         for (Callable<?> take : takes) {
-            Asked source = new Asked(SIZE, true);
+            MadeUpBytes source = MadeUpBytes.noting(SIZE);
             handle(post(source, "Content-Length", "" + SIZE), (req, res) -> {
                 req.throttle(10).onProgress(listener());
                 stream.set(req.bodyStream());
@@ -559,14 +556,14 @@ public class TransferCoverageTest {
             });
             assertEquals(null, thrown.getAndSet(null));
             assertEquals(Collections.singletonList(1), source.reads);
-            assertEquals(SIZE - 1, source.left);
+            assertEquals(SIZE - 1, source.left());
         }
         assertEquals(Collections.emptyList(), calls);
     }
 
     @Test(timeout = 30000)
     public void FR_HTTP_040_AC4_anEmptyUploadEndsAtOnceWithOneCall() { // FR-HTTP-040 AC-4
-        handle(post(new Asked(0, false), "Content-Length", "0"), (req, res) -> {
+        handle(post(new MadeUpBytes(0), "Content-Length", "0"), (req, res) -> {
             req.throttle(10).onProgress(listener());
             InputStream in = req.bodyStream();
             assertEquals(-1, in.read(new byte[10]));
@@ -584,7 +581,7 @@ public class TransferCoverageTest {
         get((req, res) -> res.throttle(50000).onProgress(listener()).send(new byte[15000]));
         assertEquals(once, calls);
         calls.clear();
-        handle(post(new Asked(15000, false), "Content-Length", "15000"), (req, res) -> {
+        handle(post(new MadeUpBytes(15000), "Content-Length", "15000"), (req, res) -> {
             req.throttle(50000).onProgress(listener());
             InputStream in = req.bodyStream();
             while (in.read(new byte[8192]) >= 0) {
@@ -597,7 +594,7 @@ public class TransferCoverageTest {
 
     @Test
     public void FR_HTTP_040_AC7_anUploadThatMissesBytesHasNoLastCall() { // FR-HTTP-040 AC-7
-        handle(post(new Asked(50, false), "Content-Length", "100"), (req, res) -> {
+        handle(post(new MadeUpBytes(50), "Content-Length", "100"), (req, res) -> {
             req.onProgress(listener());
             InputStream in = req.bodyStream();
             assertEquals(50, in.read(new byte[100]));
@@ -623,7 +620,7 @@ public class TransferCoverageTest {
     @Test
     public void FR_HTTP_040_AC7_aFailingUploadListenerIsLoggedOnceByTheApp() { // FR-HTTP-040 AC-7
         IOException failure = new IOException("listener");
-        RecordingExchange ex = handle(post(new Asked(SIZE, false), "Content-Length", "" + SIZE), (req, res) -> {
+        RecordingExchange ex = handle(post(new MadeUpBytes(SIZE), "Content-Length", "" + SIZE), (req, res) -> {
             req.throttle(50000).onProgress((transferred, total) -> {
                 calls.add("" + transferred);
                 throw failure;
@@ -650,48 +647,11 @@ public class TransferCoverageTest {
         fail("no " + type.getSimpleName());
     }
 
-    /** A stream of {@code left} bytes that notes the length of every read asked of it and does not fill the buffer. */
-    private static final class Asked extends InputStream {
-        final List<Integer> reads = new ArrayList<>();
-        final boolean note;
-        long left;
-
-        Asked(long left, boolean note) {
-            this.left = left;
-            this.note = note;
-        }
-
-        @Override
-        public int read() {
-            return read(new byte[1], 0, 1) < 0 ? -1 : 0;
-        }
-
-        @Override
-        public int read(byte[] b, int off, int len) {
-            if (note) {
-                reads.add(len);
-            }
-            if (left == 0) {
-                return -1;
-            }
-            int n = (int) Math.min(len, left);
-            left -= n;
-            return n;
-        }
-
-        @Override
-        public long skip(long n) {
-            long k = Math.min(n, left);
-            left -= k;
-            return k;
-        }
-    }
-
     // The sizes are those of 0.12.0: FR-HTTP-014 AC-4 fixed the 8192 bytes, and send always wrote once
     @Test
     public void FR_HTTP_040_AC8_withoutASettingTheReadsAndWritesAreThoseOf0120() throws Exception { // FR-HTTP-040 AC-8
-        Asked streamed = new Asked(SIZE, true);
-        Asked relayed = new Asked(SIZE, true);
+        MadeUpBytes streamed = MadeUpBytes.noting(SIZE);
+        MadeUpBytes relayed = MadeUpBytes.noting(SIZE);
         assertEquals(Arrays.asList(8192, 8192, 3616), writes((req, res) -> res.stream(streamed, TYPE)));
         assertEquals(Arrays.asList(8192, 8192, 8192, 8192), streamed.reads);
         assertEquals(Arrays.asList(8192, 8192, 3616), writes((req, res) -> res.relay(relayed, SIZE)));
@@ -701,7 +661,7 @@ public class TransferCoverageTest {
         assertEquals(Collections.singletonList(SIZE), writes((req, res) -> res.html(new String(new char[SIZE]))));
         assertEquals(Collections.emptyList(), writes((req, res) -> res.end()));
 
-        Asked upload = new Asked(SIZE, true);
+        MadeUpBytes upload = MadeUpBytes.noting(SIZE);
         handle(post(upload, "Content-Length", "" + SIZE), (req, res) -> {
             InputStream in = req.bodyStream();
             assertEquals(12345, in.read(new byte[12345]));
@@ -765,7 +725,7 @@ public class TransferCoverageTest {
 
     @Test
     public void FR_HTTP_040_AC10_theLimitOfBodyStreamHoldsUnderAThrottle() { // FR-HTTP-040 AC-10
-        Asked declared = new Asked(SIZE, true);
+        MadeUpBytes declared = MadeUpBytes.noting(SIZE);
         RecordingExchange refused = handle(post(declared, "Content-Length", "" + SIZE), (req, res) -> {
             req.throttle(1).onProgress(listener());
             req.bodyStream(SIZE - 1);
@@ -777,7 +737,7 @@ public class TransferCoverageTest {
         thrown.set(null);
 
         for (boolean skip : new boolean[] {false, true}) {
-            handle(post(new Asked(SIZE, false), "Transfer-Encoding", "chunked"), (req, res) -> {
+            handle(post(new MadeUpBytes(SIZE), "Transfer-Encoding", "chunked"), (req, res) -> {
                 req.throttle(50000).onProgress(listener());
                 InputStream in = req.bodyStream(7000);
                 long taken = 0;
@@ -805,12 +765,12 @@ public class TransferCoverageTest {
             RecordingExchange ex = new RecordingExchange("GET", "/s");
             ex.keepBody = false;
             handle(ex, (req, res) -> res.throttle(TIB).onProgress(listener())
-                    .relay(new Asked(FIVE_GIB, false), total));
+                    .relay(new MadeUpBytes(FIVE_GIB), total));
             assertEquals(FIVE_GIB, ex.bodyBytes.get());
             assertEquals(FIVE_GIB + "/" + total, calls.get(calls.size() - 1));
             calls.clear();
         }
-        handle(post(new Asked(FIVE_GIB, false), "Content-Length", "" + FIVE_GIB), (req, res) -> {
+        handle(post(new MadeUpBytes(FIVE_GIB), "Content-Length", "" + FIVE_GIB), (req, res) -> {
             req.throttle(TIB).onProgress(listener());
             InputStream in = req.bodyStream(TIB);
             assertEquals("a skip beyond int", 3L << 30, in.skip(3L << 30));

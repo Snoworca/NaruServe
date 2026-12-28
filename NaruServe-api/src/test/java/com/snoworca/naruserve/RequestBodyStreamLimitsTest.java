@@ -14,12 +14,13 @@ import com.snoworca.naruserve.spi.UpgradeHandler;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
+import com.snoworca.naruserve.testing.MadeUpBytes;
 import com.snoworca.naruserve.testing.RecordingExchange;
 import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.testing.StubJsonCodec;
+import com.snoworca.naruserve.testing.TestSupport;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -612,31 +613,6 @@ public class RequestBodyStreamLimitsTest {
         assertEquals("returned", declared(limit, 10, "5368709120", Request::bodyStream)[0]);
     }
 
-    /** {@code length} zero bytes that exist only as a position, so skipping gigabytes costs nothing. */
-    private static final class VirtualBody extends InputStream {
-        private long left;
-
-        VirtualBody(long length) {
-            left = length;
-        }
-
-        @Override
-        public int read() {
-            if (left == 0) {
-                return -1;
-            }
-            left--;
-            return 0;
-        }
-
-        @Override
-        public long skip(long n) {
-            long s = Math.max(0, Math.min(n, left));
-            left -= s;
-            return s;
-        }
-    }
-
     /**
      * Takes three single bytes, skips to two bytes before {@code end}, takes one with a single and one with a bulk
      * read, so that every way of reading counts beyond int, and returns what the next read does.
@@ -645,7 +621,7 @@ public class RequestBodyStreamLimitsTest {
         RecordingLogger log = new RecordingLogger();
         DefaultRestApp app = (DefaultRestApp) RestApp.builder().httpAdapter(new InMemoryHttpAdapter())
                 .jsonCodec(new StubJsonCodec()).logger(log).build();
-        CountingExchange ex = new CountingExchange(new VirtualBody(bodyLength), headerPairs);
+        CountingExchange ex = new CountingExchange(new MadeUpBytes(bodyLength), headerPairs);
         List<Object> seen = Collections.synchronizedList(new ArrayList<>());
         app.post("/p", (req, res) -> {
             InputStream in = req.bodyStream(limit);
@@ -730,12 +706,8 @@ public class RequestBodyStreamLimitsTest {
     public void FR_HTTP_038_AC9_theChangedClassesAreJava8Bytecode() throws Exception {
         for (String name : new String[] {"Request", "RestApp", "MultipartOptions", "internal/DefaultRequest",
                 "internal/DefaultRestApp", "internal/LimitedInputStream", "internal/MultipartSettings"}) {
-            try (InputStream in = Request.class.getResourceAsStream(name + ".class")) {
-                DataInputStream data = new DataInputStream(in);
-                assertEquals(name, 0xCAFEBABE, data.readInt());
-                data.readUnsignedShort();
-                assertEquals(name, 52, data.readUnsignedShort());
-            }
+            assertEquals(name, 52,
+                    TestSupport.classFileMajorVersion(Request.class.getResourceAsStream(name + ".class")));
         }
     }
 }

@@ -112,7 +112,7 @@ public class TransferThrottleTest {
 
     private final TransferHarness http = new TransferHarness();
 
-    /** The bound that TransferMeter.chunk documents: no chunk is awaited whole when fewer bytes are left. */
+    // PERF-HTTP-001, no criterion of its own: TransferMeter.awaitSome waits for no byte that the declared length lacks
     @Test
     public void aThrottledUploadWaitsForNoBytePastItsDeclaredEnd() {
         for (boolean skip : new boolean[] {false, true}) {
@@ -573,7 +573,7 @@ public class TransferThrottleTest {
      */
     @Test(timeout = 60000)
     public void REL_HTTP_001_AC6_anAbortWhileTheBodyStreamIsMadeIsNotLost() throws Exception { // REL-HTTP-001 AC-6
-        int leastRounds = 4000;
+        int leastRounds = 30000;
         int mostRounds = 60000;
         AtomicReference<DefaultRequest> next = new AtomicReference<>();
         AtomicInteger aborted = new AtomicInteger();
@@ -598,25 +598,28 @@ public class TransferThrottleTest {
         aborter.start();
         AtomicInteger delivered = new AtomicInteger();
         long start = System.nanoTime();
-        for (int i = 1; i <= mostRounds
-                && (i <= leastRounds || System.nanoTime() - start < TimeUnit.SECONDS.toNanos(2)); i++) {
-            int round = i;
-            http.run(upload(100), (req, res) -> {
-                req.throttle(1);
-                next.set((DefaultRequest) req);
-                InputStream in = req.bodyStream();
-                while (aborted.get() < round) {
-                    Thread.yield();
-                }
-                try {
-                    in.read(new byte[100]);
-                    delivered.incrementAndGet();
-                } catch (IOException expected) {
-                    // the request was aborted
-                }
-            });
+        try {
+            for (int i = 1; i <= mostRounds
+                    && (i <= leastRounds || System.nanoTime() - start < TimeUnit.SECONDS.toNanos(2)); i++) {
+                int round = i;
+                http.run(upload(100), (req, res) -> {
+                    req.throttle(1);
+                    next.set((DefaultRequest) req);
+                    InputStream in = req.bodyStream();
+                    while (aborted.get() < round) {
+                        Thread.yield();
+                    }
+                    try {
+                        in.read(new byte[100]);
+                        delivered.incrementAndGet();
+                    } catch (IOException expected) {
+                        // the request was aborted
+                    }
+                });
+            }
+        } finally {
+            done.set(true);
         }
-        done.set(true);
         aborter.join();
         assertEquals("reads that deliver after the abort", 0, delivered.get());
     }

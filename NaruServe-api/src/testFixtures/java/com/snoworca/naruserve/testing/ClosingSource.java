@@ -73,10 +73,9 @@ public class ClosingSource implements ContentSource {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T extends Throwable> void raise(@Nullable Throwable failure) throws T {
+    private static void raiseIfSet(@Nullable Throwable failure) throws IOException {
         if (failure != null) {
-            throw (T) failure;
+            TestSupport.<IOException>raise(failure);
         }
     }
 
@@ -100,7 +99,7 @@ public class ClosingSource implements ContentSource {
     public InputStream open(long offset) throws IOException {
         event("open(" + offset + ")");
         onOpen.run();
-        ClosingSource.<IOException>raise(openFailure);
+        raiseIfSet(openFailure);
         return openNull ? null : new Body(offset);
     }
 
@@ -108,7 +107,7 @@ public class ClosingSource implements ContentSource {
     public void close() throws IOException {
         event("source.close");
         closed.countDown();
-        ClosingSource.<IOException>raise(closeFailure);
+        raiseIfSet(closeFailure);
     }
 
     private final class Body extends InputStream {
@@ -129,7 +128,7 @@ public class ClosingSource implements ContentSource {
             event("read");
             onRead.run();
             if (at >= failAt) {
-                ClosingSource.<IOException>raise(readFailure);
+                raiseIfSet(readFailure);
             }
             if (at >= end) {
                 return -1;
@@ -144,7 +143,7 @@ public class ClosingSource implements ContentSource {
         @Override
         public void close() throws IOException {
             event("stream.close");
-            ClosingSource.<IOException>raise(streamCloseFailure);
+            raiseIfSet(streamCloseFailure);
         }
     }
 }
