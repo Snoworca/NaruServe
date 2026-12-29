@@ -114,6 +114,7 @@ public final class DefaultRestApp implements RestApp {
     private volatile long jsonLimit = JsonBodyReader.DEFAULT_LIMIT;
     private volatile MultipartSettings multipartSettings = new MultipartSettings();
     private volatile long formLimit = 1048576L;
+    private volatile int parameterLimit = UrlencodedParameters.DEFAULT_LIMIT;
     private volatile long rawBodyLimit = JsonBodyReader.DEFAULT_LIMIT;
     private volatile DefaultWebSocketOptions webSocketOptions = new DefaultWebSocketOptions();
     /** The copy freeze took for the upgrade step; null before freeze. */
@@ -310,6 +311,17 @@ public final class DefaultRestApp implements RestApp {
         synchronized (this) {
             lifecycle.requireConfigurable("formLimit");
             this.formLimit = LimitedInputStream.byteLimit("formLimit", bytes);
+            return this;
+        }
+    }
+
+    // @req SEC-HTTP-011
+    @Override
+    public RestApp parameterLimit(int count) {
+        refuseForeignWatcher();
+        synchronized (this) {
+            lifecycle.requireConfigurable("parameterLimit");
+            this.parameterLimit = UrlencodedParameters.checkLimit(count);
             return this;
         }
     }
@@ -1331,6 +1343,7 @@ public final class DefaultRestApp implements RestApp {
                     streams);
             dispatcher.proxyTrust(proxyTrust);
             dispatcher.rawBodyLimit(rawBodyLimit());
+            dispatcher.parameterLimit(parameterLimit);
             dispatcher.commonHttp(http,lifecycle);
             webSocketRegistry = registry;
             sseRegistry = streams;

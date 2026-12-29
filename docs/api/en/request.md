@@ -115,6 +115,8 @@ These two lines are alternatives for different body types. Running both on one r
 
 Text parts use UploadFile too, giving every part one type while preserving order. `formLimit(bytes)` limits the whole urlencoded body and aggregate multipart text contents, default 1 MiB, inclusive range 1..1073741824 bytes. Requests above it receive 413. The name mirrors jsonLimit and Express's express.urlencoded({ limit }).
 
+`app.parameterLimit(count)` limits the name-value pairs of one urlencoded body and of one query string, default 1000, inclusive range 1..1000000, as `express.urlencoded({ parameterLimit })`. Repeated names count one by one. A form with more pairs receives `413`, a query string with more `400`. Express drops query pairs past its limit silently; NaruServe refuses the request, because a dropped value can change what the request means.
+
 ```java
 app.formLimit(2L * 1024 * 1024);   // 2 MiB
 

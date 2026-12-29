@@ -98,6 +98,7 @@ See [middleware and errors](middleware.md).
 | `jsonCodec(codec)` | Replace the JSON engine | [JSON](json.md) |
 | `jsonLimit(bytes)` | JSON body limit; default 1 MiB, maximum 1 GiB | [Limits](json.md#limits) |
 | `formLimit(bytes)` | Urlencoded body and aggregate multipart text limit; default 1 MiB, maximum 1 GiB | [Forms](request.md#forms-and-files) |
+| `parameterLimit(count)` | Name-value pairs of the query string and of an urlencoded body; default 1000, maximum 1000000 | [Forms](request.md#forms-and-files) |
 | `rawBodyLimit(bytes)` | Default raw body limit of `req.bodyStream()`; default 1 MiB, maximum 1 TiB | [Raw body limit](#raw-body-limit) |
 | `cors(options -> ...)` | HTTP allowed origins and preflight | [CORS](middleware.md#http-cors) |
 | `group(prefix, configurer)` | Routes sharing a prefix and middleware | [Groups](middleware.md#route-groups) |

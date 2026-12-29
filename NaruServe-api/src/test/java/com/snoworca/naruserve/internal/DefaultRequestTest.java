@@ -109,13 +109,13 @@ public class DefaultRequestTest {
     // SDS-AC-17 of docs/sds/2026-10-19.naruserve.naruserve-v1-wave-4-5.sds.md; FR-HTTP-025 AC-2
     @Test
     public void sdsAc17_FR_HTTP_025_AC2_pairWithoutEqualsIsEmptyValueAndEmptyNameIsKept() {
-        Map<String, List<String>> q = DefaultRequest.parseQuery("flag&=v&k=a=b&p=%2B");
+        Map<String, List<String>> q = UrlencodedParameters.parse("flag&=v&k=a=b&p=%2B", UrlencodedParameters.DEFAULT_LIMIT);
         assertEquals(Collections.singletonList(""), q.get("flag"));
         assertEquals(Collections.singletonList("v"), q.get(""));
         assertEquals(Collections.singletonList("a=b"), q.get("k"));
         assertEquals(Collections.singletonList("+"), q.get("p"));
-        assertTrue(DefaultRequest.parseQuery(null).isEmpty());
-        assertTrue(DefaultRequest.parseQuery("").isEmpty());
+        assertTrue(UrlencodedParameters.parse(null, UrlencodedParameters.DEFAULT_LIMIT).isEmpty());
+        assertTrue(UrlencodedParameters.parse("", UrlencodedParameters.DEFAULT_LIMIT).isEmpty());
     }
 
     // SDS-AC-17 of docs/sds/2026-10-19.naruserve.naruserve-v1-wave-4-5.sds.md; FR-HTTP-025 AC-1
@@ -135,7 +135,7 @@ public class DefaultRequestTest {
     public void sdsAc16_FR_HTTP_025_AC3_parseQueryRejectsMalformedPercentAndInvalidUtf8() {
         for (String raw : new String[] {"x=%zz", "x=%E0%A4", "x=%C3%28", "x=%4", "%zz=1"}) {
             try {
-                DefaultRequest.parseQuery(raw);
+                UrlencodedParameters.parse(raw, UrlencodedParameters.DEFAULT_LIMIT);
                 fail("expected IllegalArgumentException for " + raw);
             } catch (IllegalArgumentException expected) {
                 // rejected

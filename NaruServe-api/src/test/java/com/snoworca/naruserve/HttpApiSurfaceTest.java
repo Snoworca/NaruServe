@@ -409,6 +409,8 @@ public class HttpApiSurfaceTest {
                 "trustProxyHops()->int", "trustProxyCidrs()->List",
                 // 0.12.0: IR-APP-009 AC-5
                 "rawBodyLimit(long)->RestApp",
+                // 0.13.1: SEC-HTTP-011 AC-3
+                "parameterLimit(int)->RestApp",
                 // 0.13.0: FR-DX-016 AC-10
                 "create(HttpAdapter)->RestApp", "start(int,HttpAdapter,Configurer)->ServerHandle"),
                 signatures(RestApp.class));

@@ -96,6 +96,19 @@ class WaveSixKotlinTest {
                 .header("Content-Length", body.size.toString()),
         )
 
+    // SEC-HTTP-011 AC-5
+    @Test
+    fun `SEC-HTTP-011 AC-5 parameterLimit chains without a platform type`() {
+        val adapter = InMemoryHttpAdapter()
+        val t = TestApp.create(adapter)
+        val app: RestApp = t.app().parameterLimit(5).formLimit(2048)
+        app.post("/f") { req, res -> res.send("${req.form("a")}") }
+        t.start()
+        val form = "application/x-www-form-urlencoded"
+        assertEquals(200, post(adapter, "/f", form, "a=1&b&c&d&e".toByteArray(Charsets.UTF_8)).status())
+        assertEquals(413, post(adapter, "/f", form, "a=1&b&c&d&e&f".toByteArray(Charsets.UTF_8)).status())
+    }
+
     // IR-MULTIPART-001 AC-7
     @Test
     fun `IR-MULTIPART-001 AC-7 multipart and formLimit as SAM lambdas with non-platform returns`() {
