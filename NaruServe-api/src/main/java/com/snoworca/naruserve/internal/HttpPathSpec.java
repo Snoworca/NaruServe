@@ -15,6 +15,8 @@ final class HttpPathSpec {
     final boolean rootPrefix;
     /** Of a prefix: the patterns that {@link CoveringPath#text} is compared with. */
     private final List<Object> covering;
+    /** {@link #covering} for {@link CoveringPath#sent}. */
+    private final List<Object> sent;
     /** {@link #covering} for {@link CoveringPath#folded()}; null when the letter case counts. */
     private final @Nullable List<Object> folded;
     /** Whether a literal of this prefix is written with escapes, so that even an ordinary path can need them decoded. */
@@ -29,7 +31,7 @@ final class HttpPathSpec {
         collect(Objects.requireNonNull(source,"path"),originals,Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>()));
         this.sources=Collections.unmodifiableList(originals);
         rootPrefix=!end && originals.size()==1 && ("".equals(originals.get(0)) || "/".equals(originals.get(0)));
-        List<Object> compiled=new ArrayList<>(),decoded=new ArrayList<>(),folds=new ArrayList<>();boolean escapes=false;
+        List<Object> compiled=new ArrayList<>(),decoded=new ArrayList<>(),asSent=new ArrayList<>(),folds=new ArrayList<>();boolean escapes=false;
         for(Object item:originals) {
             if(item instanceof String) {
                 String path=(String)item;
@@ -38,14 +40,15 @@ final class HttpPathSpec {
                     String literal=CoveringPath.pattern(path,false),fold=CoveringPath.pattern(path,true);
                     escapes|=path.indexOf('%')>=0 && !literal.equals(path) || !sensitive && CoveringPath.foldsToAscii(literal);
                     decoded.add(compile(mergePatternSlashes(literal),sensitive,strict,true));
+                    asSent.add(compile(mergePatternSlashes(CoveringPath.sentPattern(literal)),sensitive,strict,true));
                     folds.add(compile(mergePatternSlashes(fold),sensitive,strict,true));
                 }
             } else {
                 Object pattern=item instanceof Pattern?RegexPathPattern.compile((Pattern)item):item;
-                compiled.add(pattern);decoded.add(pattern); // a Pattern has its own rule for the letter case
+                compiled.add(pattern);decoded.add(pattern);asSent.add(pattern); // a Pattern has its own rule for the letter case
             }
         }
-        patterns=Collections.unmodifiableList(compiled);covering=decoded;folded=sensitive?null:folds;encoded=escapes;
+        patterns=Collections.unmodifiableList(compiled);covering=decoded;sent=asSent;folded=sensitive?null:folds;encoded=escapes;
     }
     private HttpPathPattern compile(String path,boolean sensitive,boolean strict,boolean everyTrailingSlash) {
         if(!strict && !path.equals("/")) {
@@ -124,7 +127,7 @@ final class HttpPathSpec {
     // @req SEC-ROUTE-001 AC-1 AC-2 AC-14 AC-15
     @Nullable Match matchSent(CoveringPath path) {
         if(rootPrefix)return null;
-        try { return matchCovering(path,path.sent,covering,true); }
+        try { return matchCovering(path,path.sent,sent,true); }
         catch(PathDecodeException malformed) { return null; } // a value that cannot be decoded names nothing
     }
     /** The comparison of a use or mount with the covering form; captures come out of it decoded already. */

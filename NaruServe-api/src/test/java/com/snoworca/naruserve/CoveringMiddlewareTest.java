@@ -580,6 +580,9 @@ public class CoveringMiddlewareTest {
             {"/my docs/:id", "/:k/:id", "/my%20docs/7", "200"}, {"/%6Dy%20docs/:id", "/:k/:id", "/my%20docs/7", "200"},
             {"/:id/\uBB38", "/:id/:k", "/a%2Fb/%EB%AC%B8", "400"}, {"/:id/\uBB38", "/:id/:k", "/./%EB%AC%B8", "400"},
             {"/*id/\uBB38", "/:id/:k", "/a/../%EB%AC%B8", "400"}, {"/*id/\uBB38", "/*id/:k", "/a/././%EB%AC%B8", "400"},
+            {"/50% \uBB38/:id", "/:k/:id", "/50%25%20%EB%AC%B8/7", "200"}, {"/100%:id", "/:k%25:id", "/100%25a%25b", "400"},
+            {"/100%/:id", "/:k/:id", "/100%25/a%2525", "200"}, {"/50\\%25 \uBB38/:id", "/:k/:id", "/50%2525%20%EB%AC%B8/7", "200"},
+            {"/50%25 \uBB38/:id", "/:k/:id", "/50%25%20%EB%AC%B8/7", "200"}, {"/100%/:id", "/:k/:id", "/10%30%25/7", "400"},
             {"/\uBB38/:id", "/*k/:id", "/%EB%AC%B8//x", "400"}, {"/files/:id", "/:k/:id", "/%66iles/x", "400"},
         };
         for (String[] c : cases) {
@@ -597,6 +600,17 @@ public class CoveringMiddlewareTest {
             assertEquals(c[2], c[3].equals("200") ? 2 : 0, seen.size());
             assertEquals(c[2], seen.isEmpty() ? 0 : 1, new java.util.HashSet<>(seen).size());
         }
+    }
+
+    // SEC-ROUTE-001 AC-1 AC-2: an escaped combining mark belongs to the letter before it
+    @Test
+    public void aPrefixWrittenWithACombiningMarkCoversEveryForm() {
+        for (String prefix : Arrays.asList("/cafe%CC%81", "/caf%65%CC%81", "/caf%C3%A9", "/caf\u00E9", "/cafe\u0301")) {
+            for (String path : Arrays.asList("/cafe%CC%81/x", "/caf%65%CC%81/x", "//cafe%CC%81/x", "/caf%C3%A9/x")) {
+                assertDenied(files().use(prefix, deny()), path);
+            }
+        }
+        assertDenied(files().use("/:id%CC%81x", deny()), "/a%CC%81x");
     }
 
     // SEC-ROUTE-001 AC-5

@@ -235,6 +235,7 @@ final class CoveringPath {
         boolean name = false;
         for (int i = 0; i < source.length();) {
             int c = source.codePointAt(i);
+            boolean afterName = name;
             name = !quoted && (c == ':' || c == '*' || name && (c == '$' || Character.isUnicodeIdentifierPart(c)));
             if (c == '\\' && i + 1 < source.length()) {
                 int escaped = source.codePointAt(i + 1);
@@ -247,11 +248,11 @@ final class CoveringPath {
                 }
                 String decoded = end == i ? null : PercentDecoder.decode(source.substring(i, end), false);
                 if (decoded == null) {
-                    end = Math.max(end, i + 1);
-                    out.append(source, i, end);
+                    end = i + 1;
+                    out.append('%');
                 } else {
                     String text = compose(decoded);
-                    literal(fold ? UnicodeCase.fold(text) : text, out);
+                    literal(fold ? UnicodeCase.fold(text) : text, afterName, out);
                 }
                 i = end;
             } else {
@@ -271,14 +272,38 @@ final class CoveringPath {
         return UnicodeCase.fold(text(codePoint));
     }
 
-    private static void literal(String text, StringBuilder out) {
+    /** The {@link #pattern} for {@link #sent}, which holds a percent sign only as {@code %25}. */
+    // @req SEC-ROUTE-001 AC-15
+    static String sentPattern(String pattern) {
+        StringBuilder out = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < pattern.length(); i++) {
+            char c = pattern.charAt(i);
+            quoted ^= c == '"';
+            out.append(c);
+            if (c == '\\' && i + 1 < pattern.length()) {
+                c = pattern.charAt(++i);
+                out.append(c);
+            }
+            if (c == '%' && !quoted) {
+                out.append("25");
+            }
+        }
+        return out.toString();
+    }
+
+    /** Escapes {@code text}; a mark that follows a letter stays bare, so that both can be composed. */
+    private static void literal(String text, boolean afterName, StringBuilder out) {
         for (int i = 0; i < text.length();) {
             int c = text.codePointAt(i);
             i += Character.charCount(c);
             if (c == '/' || c == '\\') {
                 out.append('/');
             } else {
-                out.append('\\').appendCodePoint(c);
+                if (c <= 0x7E || afterName && i == Character.charCount(c)) {
+                    out.append('\\');
+                }
+                out.appendCodePoint(c);
             }
         }
     }
