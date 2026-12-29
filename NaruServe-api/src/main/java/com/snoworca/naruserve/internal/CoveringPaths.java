@@ -7,7 +7,8 @@ import org.jspecify.annotations.Nullable;
 final class CoveringPaths {
 
     private final String requestPath;
-    private @Nullable Boolean parentSegment;
+    private @Nullable CoveringPath whole;
+    private boolean wholeRead;
     private @Nullable String path;
     private boolean differs;
     private @Nullable CoveringPath form;
@@ -18,13 +19,23 @@ final class CoveringPaths {
 
     /** Whether the whole request path holds a {@code ..} segment, also when the current view has cut it off. */
     boolean parentSegment() {
-        Boolean known = parentSegment;
-        if (known == null) {
-            CoveringPath whole = of(requestPath, false);
-            known = whole != null && whole.parent;
-            parentSegment = known;
+        CoveringPath form = whole();
+        return form != null && form.parent;
+    }
+
+    /** {@link CoveringPath#redivided} of the whole request path. */
+    // @req SEC-ROUTE-001 AC-10
+    boolean redivided() {
+        CoveringPath form = whole();
+        return form != null && form.redivided;
+    }
+
+    private @Nullable CoveringPath whole() {
+        if (!wholeRead) {
+            whole = of(requestPath, false);
+            wholeRead = true;
         }
-        return known;
+        return whole;
     }
 
     /**

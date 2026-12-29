@@ -29,6 +29,8 @@ public class CoveringMiddlewareTest {
             "/files/./private/x.txt", "/files/%2e/private/x.txt", "/files/%2E/private/x.txt",
             "/files%5Cprivate%5cx.txt", "/files/%50RIVATE/x.txt", "/files/%70rivate");
 
+    private static final Pattern REDIVIDED = Pattern.compile("(?i)%2f|%5c|/(\\.|%2e)(/|$)");
+
     private static final List<String> PARENT_SEGMENTS = Arrays.asList("/files/public/../private/x.txt",
             "/files/public/%2e%2E/private/x.txt", "/files/public%2F..%2Fprivate/x.txt", "/files/public%5C..%5Cprivate",
             "/files/../files/private/x.txt", "/files/../nas/x", "/files/..%2Fnas/x", "/files/a/..", "/a/..");
@@ -58,6 +60,12 @@ public class CoveringMiddlewareTest {
         assertEquals(path, 400, get(app, path).status());
     }
 
+    /** The middleware ran, or the path is divided otherwise than its slashes say and was refused before it (AC-10). */
+    private static void assertKeptOut(RestApp app, String path) {
+        app.get("/*path", (req, res) -> res.send("reached"));
+        assertEquals(path, REDIVIDED.matcher(path).find() ? 400 : 401, get(app, path).status());
+    }
+
     private static void assertReached(RestApp app, String path) {
         app.get("/*path", (req, res) -> res.send("reached"));
         assertEquals(path, 200, get(app, path).status());
@@ -67,8 +75,8 @@ public class CoveringMiddlewareTest {
     @Test
     public void everySpellingRunsTheMountedMiddleware() {
         for (String path : SPELLINGS) {
-            assertDenied(files().use("/files/private", deny()), path);
-            assertDenied(files().useAsync("/files/private", (req, res, next) -> {
+            assertKeptOut(files().use("/files/private", deny()), path);
+            assertKeptOut(files().useAsync("/files/private", (req, res, next) -> {
                 res.status(401).end();
                 return Deferred.resolved();
             }), path);
@@ -111,11 +119,7 @@ public class CoveringMiddlewareTest {
             for (String path : Arrays.asList("/files/private/x", "/files/%70rivate/x")) {
                 assertDenied(files().use(prefix, deny()), path);
             }
-            if (prefix.equals("/*parts/private")) { // the wildcard captures "." or not (AC-9)
-                assertRefused(files().use(prefix, deny()), "/files/./private/x");
-            } else {
-                assertDenied(files().use(prefix, deny()), "/files/./private/x");
-            }
+            assertRefused(files().use(prefix, deny()), "/files/./private/x"); // AC-9 or AC-10
         }
         assertDenied(files().use("/files/a%20b", deny()), "/files/%61%20b/x");
         assertDenied(files().use(KOREAN_NFC, deny()), KOREAN_NFC.replace("%EB", "%eb") + "/x");
@@ -134,7 +138,7 @@ public class CoveringMiddlewareTest {
         assertReached(files().use("/files/:dir/in", (req, res, next) -> {
             seen.add(req.param("dir"));
             next.run();
-        }), "/files/./%2561/in");
+        }), "/files//%2561/in");
         assertEquals(Arrays.asList("a%2Fb", "%61"), seen);
     }
 
@@ -262,6 +266,31 @@ public class CoveringMiddlewareTest {
         }
     }
 
+    // SEC-ROUTE-001 AC-10: the check may not see another resource than the route that answers
+    @Test
+    public void aMountReachedByTheCoveringFormOnlyCannotCheckAnotherResource() {
+        for (String[] c : new String[][] {
+                {"/v1/projects/:id", "/:version/projects/:id", "/v1%2Fprojects%2Fmine/projects/victim"},
+                {"/v1/projects/:id", "/:version/projects/:id", "/v1%5Cprojects%5Cmine/projects/victim"},
+                {"/projects/:id", "/:kind/:id", "/projects%2Fmine/victim"},
+                {"/projects/:id", "/:kind/projects/:id", "/./projects/mine"},
+                {"/조직/:id", "/%EC%A1%B0%EC%A7%81/:id", "/%EC%A1%B0%EC%A7%81/mine%2Fvictim"}}) {
+            Middleware check = (req, res, next) -> {
+                if ("mine".equals(req.param("id"))) {
+                    next.run();
+                } else {
+                    res.status(403).end();
+                }
+            };
+            Router child = Router.create(true);
+            child.use(check);
+            for (RestApp app : Arrays.asList(files().use(c[0], check), files().use(c[0], child))) {
+                app.get(c[1], (req, res) -> res.send(req.param("id")));
+                assertEquals(c[2], 400, get(app, c[2]).status());
+            }
+        }
+    }
+
     // SEC-ROUTE-001 AC-9: error middleware that continues does not open the refused path
     @Test
     public void theRefusalOfACapturedValueStays() {
@@ -359,7 +388,8 @@ public class CoveringMiddlewareTest {
         assertEquals(404, get(app, "/%61dmin/in/x").status());
         assertEquals(Arrays.asList("child /%61dmin /in/x", "inner /%61dmin/in /x"), trace);
         assertEquals(401, get(app, "/admin/in/x").status());
-        assertEquals(404, get(app, "/./admin/in/x").status());
+        assertEquals(404, get(app, "//admin/in/x").status());
+        assertEquals(400, get(app, "/./admin/in/x").status()); // AC-10
         assertEquals(400, get(app, "/x/../admin/in/x").status());
     }
 
@@ -370,12 +400,12 @@ public class CoveringMiddlewareTest {
             Router child = Router.create();
             child.use("/private", deny());
             child.get("/*path", (req, res) -> res.send("child route"));
-            assertDenied(files().use("/files", child), path);
+            assertKeptOut(files().use("/files", child), path);
             Router nested = Router.create();
             nested.use("/private", deny());
             Router outer = Router.create();
             outer.use("/", nested);
-            assertDenied(files().use("/files", outer), path);
+            assertKeptOut(files().use("/files", outer), path);
         }
         // the raw and the covering comparison leave different remainders
         for (String path : Arrays.asList("/files%2Fprivate/x", "/./files/private/x")) {
@@ -402,10 +432,9 @@ public class CoveringMiddlewareTest {
     public void theViewIsTheNormalisedPathInTheClientsSpelling() {
         String[][] cases = {
             {"/files/%70rivate/a%20b/c", "/files/%70rivate", "/a%20b/c"},
-            {"/files/private%2Fx%2520", "/files/private", "/x%2520"},
+            {"/files//private/x%2520", "/files/private", "/x%2520"},
             {"/files//private//x/", "/files/private", "/x/"},
-            {"/files/%2e/private", "/files/private", "/"},
-            {"/files/./private/x/./y", "/files/private", "/x/y"},
+            {"/files//private", "/files/private", "/"},
             {"/files/private/x/%2e/y", "/files/private", "/x/%2e/y"},
             {"/files/private/a//b", "/files/private", "/a//b"},
         };

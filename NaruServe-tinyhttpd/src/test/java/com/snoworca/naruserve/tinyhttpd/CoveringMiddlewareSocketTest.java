@@ -74,12 +74,12 @@ public class CoveringMiddlewareSocketTest {
             res.status(inside && file.isFile() ? 200 : 404).end();
         });
         int port = app.listen(0).port();
-        for (String path : Arrays.asList("/files/%70rivate/x.txt", "/files/private%2Fx.txt", "/files//private/x.txt",
-                "/files/%2e/private/x.txt", "/files/%EB%B9%84%EA%B3%B5%EA%B0%9C/x.txt")) {
+        for (String path : Arrays.asList("/files/%70rivate/x.txt", "/files//private/x.txt",
+                "/files/%EB%B9%84%EA%B3%B5%EA%B0%9C/x.txt")) {
             assertEquals(path, 401, status(port, path));
         }
         for (String path : Arrays.asList("/files/public/../private/x.txt", "/files/public/%2e%2e/private/x.txt",
-                "/files/..%2Fnas/private/x.txt")) {
+                "/files/..%2Fnas/private/x.txt", "/files/private%2Fx.txt", "/files/%2e/private/x.txt")) {
             assertEquals(path, 400, status(port, path));
         }
         assertEquals(200, status(port, "/files/public/x.txt"));

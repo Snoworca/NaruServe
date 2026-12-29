@@ -19,6 +19,11 @@ final class CoveringPath {
     final String text;
     /** Whether the path holds a {@code ..} segment. */
     final boolean parent;
+    /**
+     * Whether the path is divided into other segments than its slashes say, by an encoded slash, a backslash or a
+     * {@code .} segment, so that a route can capture other values than {@link #text} gives.
+     */
+    final boolean redivided;
     /** Whether {@link #text} holds ASCII only, whose letter case every matcher folds alike. */
     final boolean ascii;
     private final List<String> raw = new ArrayList<>();
@@ -26,6 +31,7 @@ final class CoveringPath {
     CoveringPath(String path) {
         List<String> decoded = new ArrayList<>();
         boolean parents = false;
+        boolean divided = false;
         boolean trailing = false;
         int start = 0;
         for (int i = 0; i <= path.length();) {
@@ -36,6 +42,7 @@ final class CoveringPath {
             }
             String spelled = path.substring(start, i);
             String segment = decode(spelled);
+            divided |= segment.equals(".") || separator == 3 || i < path.length() && path.charAt(i) == '\\';
             trailing = segment.isEmpty() || segment.equals(".") || segment.equals("..");
             if (!trailing) {
                 raw.add(spelled);
@@ -56,6 +63,7 @@ final class CoveringPath {
         }
         this.text = join(decoded, 0, decoded.size());
         this.parent = parents;
+        this.redivided = divided;
         this.ascii = ascii(text);
     }
 

@@ -18,6 +18,11 @@ final class UnansweredRequests {
     /** The default {@code responseTimeout}: 5 minutes. */
     static final long DEFAULT_TIMEOUT_MILLIS = 300000;
 
+    /** Takes what a failed answer threw. */
+    interface FailedAnswer {
+        void report(Throwable failure);
+    }
+
     private static final long IDLE_THREAD_SECONDS = 1;
 
     private final ScheduledThreadPoolExecutor exec;
@@ -46,14 +51,22 @@ final class UnansweredRequests {
 
     /**
      * Runs what answers an expired request apart from the clock. Every such request still holds a worker of the engine,
-     * which bounds the threads; without a free one the clock runs it.
+     * which bounds the threads; without a free one the clock runs it. A failure goes to {@code failed}, because an
+     * uncaught exception ends the process on Android.
      */
-    // @req SEC-ENGINE-012 AC-7
-    void answer(Runnable action) {
+    // @req SEC-ENGINE-012 AC-7 AC-8
+    void answer(Runnable action, FailedAnswer failed) {
+        Runnable guarded = () -> {
+            try {
+                action.run();
+            } catch (Throwable failure) {
+                failed.report(failure);
+            }
+        };
         try {
-            answers.execute(action);
+            answers.execute(guarded);
         } catch (RejectedExecutionException | OutOfMemoryError noThread) {
-            action.run();
+            guarded.run();
         }
     }
 

@@ -74,6 +74,9 @@ final class HttpExecution {
             if(!leased)submit(()->{
                 if(response.state()==ResponseState.NEW)FinalHandler.finish(request,response,new HttpException(503),errors);
             });
+        },failure->{
+            // An answer of the app that came first makes this one fail and leaves nothing to report.
+            if(response.state()==ResponseState.NEW)request.logFailure(failure,errors.logger);
         });
     }
     void start(com.snoworca.naruserve.spi.HttpExchange exchange) {
@@ -327,16 +330,19 @@ final class HttpExecution {
         }
         /**
          * Whether the path names more than one place for this use or mount: it holds a parent segment, or the raw path
-         * and its covering form give the layer other captured values or a mounted Router another remainder. Running the
+         * and its covering form give the layer other captured values or a mounted Router another remainder, or only the
+         * covering form matches although a route may divide the raw path into other segments. Running the
          * layer for one reading skips a check of the other one, and running it for both lets one grant what only the
          * other may use, so neither runs. A Router that guards nothing takes the raw reading, like its routes.
          */
-        // @req SEC-ROUTE-001 AC-3 AC-6 AC-9
+        // @req SEC-ROUTE-001 AC-3 AC-6 AC-9 AC-10
         private boolean refuses(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match raw,HttpPathSpec.@Nullable Match other) {
             if(layer.path.rootPrefix || layer.middleware instanceof ExactPathMiddleware)return false;
             if(covered.parentSegment())return true;
+            if(other==null || layer.child!=null && !layer.child.guards())return false;
+            if(raw==null)return covered.redivided();
             String path=request.view().raw;
-            return raw!=null && other!=null && (layer.child==null || layer.child.guards()) && !(CoveringPath.sameCaptures(raw.params,other.params)
+            return !(CoveringPath.sameCaptures(raw.params,other.params)
                     && (layer.child==null || CoveringPath.sameRest(other.rest(path),raw.rest(path))));
         }
         /** The match of a use or mount with the covering form of the path; null where that form cannot differ. */
