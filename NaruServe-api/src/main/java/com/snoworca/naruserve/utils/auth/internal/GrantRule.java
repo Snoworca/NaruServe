@@ -15,7 +15,8 @@ import org.jspecify.annotations.Nullable;
  * what is bigger than you". The actor and the target are re-read from the store, never from the principal cache.
  * (1) every scope the target newly gains must be covered by the actor's effective scopes A, and every role by its
  * effective roles or {@code *} ({@link #checkRoles}); (2) for modify, password
- * reset, disable, delete, member removal and role removal the target's current effective scopes must be covered by A;
+ * reset, disable, delete, member removal and role removal the target's current effective scopes must be covered by A
+ * and its current effective roles held by the actor, unless the actor holds {@code *};
  * (3) the actor may not change its own roles or groups nor disable or delete itself. (1) and (2) answer 403
  * {@code insufficient_scope}; (3) answers 403 {@code insufficient_scope} too and leaves a
  * {@code self_change_denied} audit event naming the actor as actor and target. An actor the re-read finds missing or
@@ -23,6 +24,7 @@ import org.jspecify.annotations.Nullable;
  * the app's own paths ({@code auth.users()}, {@code auth.apiKeys()}).
  */
 // @req SEC-IAM-004
+// @req SEC-IAM-011
 public final class GrantRule {
 
     /** What an admin write does to its target. */
@@ -75,36 +77,76 @@ public final class GrantRule {
         return grants.scopesOf(u);
     }
 
+    /** What an actor may grant and touch, read from the store once for one write. */
+    // @req SEC-IAM-011
+    public final class Actor {
+        private final String id;
+        private final Set<String> roles;
+        private final Set<String> scopes;
+        private final @Nullable Set<String> keyScopes;
+
+        private Actor(AuthUser user, String id, @Nullable Set<String> keyScopes) throws Exception {
+            this.id = id;
+            this.roles = grants.rolesOf(user);
+            this.scopes = grants.scopesOfRoles(roles);
+            this.keyScopes = keyScopes;
+        }
+
+        /** The first of {@code wanted} this actor does not cover, or null. */
+        private @Nullable String uncovered(Set<String> wanted) {
+            for (String scope : wanted) {
+                if (!covers(scopes, keyScopes, scope)) {
+                    return scope;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * The first of {@code wanted} this actor neither holds nor passes through {@code *}, or null. An API key is
+         * judged by its scopes, which say nothing about a role that confers none, so a key holds no such role.
+         */
+        // @req SEC-IAM-009
+        private @Nullable String unheld(Set<String> wanted) throws Exception {
+            for (String role : wanted) {
+                if (!scopes.contains("*") && !roles.contains(role)
+                        || keyScopes != null && grants.scopesOfRoles(Collections.singleton(role)).isEmpty()) {
+                    return role;
+                }
+            }
+            return null;
+        }
+
+        /** True when this actor holds every role of {@code wanted} and covers every scope they confer. */
+        // @req SEC-IAM-005
+        // @req SEC-IAM-011 AC-3
+        public boolean holds(Set<String> wanted) throws Exception {
+            return uncovered(grants.scopesOfRoles(wanted)) == null && unheld(wanted) == null;
+        }
+    }
+
     /**
-     * The effective scopes of the actor {@code actorId} re-read now from the store for a write; an actor that is
-     * missing or disabled there (deleted or disabled while the principal cache still admits it) is refused with 403
-     * {@code insufficient_scope} and a grant_denied event, before any coverage test.
+     * The actor {@code actorId} re-read now from the store for a write; {@code keyScopes} is null unless it acts by an
+     * API key. An actor that is missing or disabled there (deleted or disabled while the principal cache still admits
+     * it) is refused with 403 {@code insufficient_scope} and a grant_denied event, before any coverage test.
      */
     // @req SEC-IAM-004
-    public Set<String> actorScopes(@Nullable Request req, String actorId, @Nullable String targetId, String action)
-            throws Exception {
-        return grants.scopesOf(enabledActor(req, actorId, targetId, action));
-    }
-
-    private AuthUser enabledActor(@Nullable Request req, String actorId, @Nullable String targetId, String action)
-            throws Exception {
+    public Actor actor(@Nullable Request req, String actorId, @Nullable Set<String> keyScopes,
+            @Nullable String targetId, String action) throws Exception {
         AuthUser u = users.findById(actorId);
         if (u == null || !u.isEnabled()) {
-            String why = "the actor is no longer an enabled user";
-            audit.emit(actorEvent(AuditEvent.GRANT_DENIED, action, req, actorId).targetId(targetId)
-                    .outcome(AuditEvent.Outcome.DENIED).reason(why).build());
-            throw refusal(why);
+            throw denied(req, actorId, targetId, action, "the actor is no longer an enabled user", null);
         }
-        return u;
+        return new Actor(u, actorId, keyScopes);
     }
 
     /**
-     * The scopes a target holds for target protection: its roles' and groups' scopes even while it is disabled, so a
+     * The roles a target holds for target protection, its own and its groups', even while it is disabled, so a
      * disabled admin stays protected from a smaller actor; empty only for a missing user.
      */
-    private Set<String> targetScopesOf(String userId) throws Exception {
+    private Set<String> targetRolesOf(String userId) throws Exception {
         AuthUser u = users.findById(userId);
-        return u == null ? Collections.<String>emptySet() : grants.scopesOf(u);
+        return u == null ? Collections.<String>emptySet() : grants.rolesOf(u);
     }
 
     /**
@@ -131,17 +173,22 @@ public final class GrantRule {
                     .reason("an actor cannot change its own roles or groups, or disable or delete itself").build());
             throw refusal("an actor cannot change its own roles or groups, or disable or delete itself");
         }
-        Set<String> actor = actorScopes(req, actorId, targetId, action.name());
-        for (String g : gained) {
-            if (!covers(actor, actorKeyScopes, g)) {
-                denied(req, actorId, targetId, action, "the actor does not hold a scope it grants", g);
-            }
+        Actor actor = actor(req, actorId, actorKeyScopes, targetId, action.name());
+        String scope = actor.uncovered(gained);
+        if (scope != null) {
+            throw denied(req, actorId, targetId, action.name(), "the actor does not hold a scope it grants", scope);
         }
         if (action.protectsTarget) {
-            for (String t : targetScopesOf(targetId)) {
-                if (!covers(actor, actorKeyScopes, t)) {
-                    denied(req, actorId, targetId, action, "the target holds a scope the actor does not hold", t);
-                }
+            Set<String> held = targetRolesOf(targetId);
+            scope = actor.uncovered(grants.scopesOfRoles(held));
+            if (scope != null) {
+                throw denied(req, actorId, targetId, action.name(),
+                        "the target holds a scope the actor does not hold", scope);
+            }
+            String role = actor.unheld(held);
+            if (role != null) {
+                throw denied(req, actorId, targetId, action.name(), "the target holds a role the actor does not hold",
+                        role);
             }
         }
     }
@@ -154,14 +201,9 @@ public final class GrantRule {
     // @req SEC-IAM-004
     public void checkGrant(@Nullable Request req, String actorId, @Nullable Set<String> actorKeyScopes,
             @Nullable String targetId, String action, Set<String> gained) throws Exception {
-        Set<String> actor = actorScopes(req, actorId, targetId, action);
-        for (String g : gained) {
-            if (!covers(actor, actorKeyScopes, g)) {
-                audit.emit(actorEvent(AuditEvent.GRANT_DENIED, action, req, actorId).targetId(targetId)
-                        .outcome(AuditEvent.Outcome.DENIED).reason("the actor does not hold a scope it grants")
-                        .build());
-                throw refusal("the actor does not hold a scope it grants: " + g); // OPS-AUTH-021 AC-7
-            }
+        String scope = actor(req, actorId, actorKeyScopes, targetId, action).uncovered(gained);
+        if (scope != null) { // OPS-AUTH-021 AC-7
+            throw denied(req, actorId, targetId, action, "the actor does not hold a scope it grants", scope);
         }
     }
 
@@ -178,38 +220,29 @@ public final class GrantRule {
         if (gained.isEmpty()) {
             return;
         }
-        Set<String> held = grants.rolesOf(enabledActor(req, actorId, targetId, action));
-        boolean all = grants.scopesOfRoles(held).contains("*");
-        for (String role : gained) {
-            boolean visible = actorKeyScopes == null || !grants.scopesOfRoles(Collections.singleton(role)).isEmpty();
-            if (visible && (all || held.contains(role))) {
-                continue;
-            }
-            audit.emit(actorEvent(AuditEvent.GRANT_DENIED, action, req, actorId).targetId(targetId)
-                    .outcome(AuditEvent.Outcome.DENIED).reason("the actor does not hold a role it grants").build());
-            throw refusal("the actor does not hold a role it grants: " + role);
+        String role = actor(req, actorId, actorKeyScopes, targetId, action).unheld(gained);
+        if (role != null) {
+            throw denied(req, actorId, targetId, action, "the actor does not hold a role it grants", role);
         }
     }
 
     /**
      * Rule (2) for one affected user of a group write (delete or edge removal), re-read from the store: the user's
-     * current effective scopes must be covered by {@code actorScopes}, which the caller reads once with
-     * {@link #actorScopes} (refusing a missing or disabled actor); the actor among the affected users is refused
-     * under rule (3).
+     * current effective scopes must be covered and its roles held by {@code actor}, which the caller reads once with
+     * {@link #actor}; the actor among the affected users is refused under rule (3).
      */
     // @req SEC-IAM-005
-    public void checkAffected(@Nullable Request req, String actorId, Set<String> actorScopes,
-            @Nullable Set<String> actorKeyScopes, String userId, String action) throws Exception {
-        if (actorId.equals(userId)) {
-            selfDenied(req, actorId, action);
+    // @req SEC-IAM-011 AC-3
+    public void checkAffected(@Nullable Request req, Actor actor, String userId, String action) throws Exception {
+        if (actor.id.equals(userId)) {
+            selfDenied(req, actor.id, action);
         }
-        for (String t : targetScopesOf(userId)) {
-            if (!covers(actorScopes, actorKeyScopes, t)) {
-                audit.emit(actorEvent(AuditEvent.GRANT_DENIED, action, req, actorId).targetId(userId)
-                        .outcome(AuditEvent.Outcome.DENIED)
-                        .reason("an affected user holds a scope the actor does not hold").build());
-                throw refusal("an affected user holds a scope the actor does not hold");
-            }
+        Set<String> held = targetRolesOf(userId);
+        if (actor.uncovered(grants.scopesOfRoles(held)) != null) {
+            throw denied(req, actor.id, userId, action, "an affected user holds a scope the actor does not hold", null);
+        }
+        if (actor.unheld(held) != null) {
+            throw denied(req, actor.id, userId, action, "an affected user holds a role the actor does not hold", null);
         }
     }
 
@@ -222,11 +255,12 @@ public final class GrantRule {
         throw refusal("an actor cannot change its own roles or groups, or disable or delete itself");
     }
 
-    private void denied(@Nullable Request req, String actorId, String targetId, Action action, String why,
-            String scope) {
-        audit.emit(actorEvent(AuditEvent.GRANT_DENIED, action.name(), req, actorId).targetId(targetId)
+    /** Records the grant_denied event and returns the refusal; only its message names {@code what}. */
+    private AuthRejection denied(@Nullable Request req, String actorId, @Nullable String targetId, String action,
+            String why, @Nullable String what) {
+        audit.emit(actorEvent(AuditEvent.GRANT_DENIED, action, req, actorId).targetId(targetId)
                 .outcome(AuditEvent.Outcome.DENIED).reason(why).build());
-        throw refusal(why + ": " + scope); // OPS-AUTH-021 AC-7: the audit reason stays the rule
+        return refusal(what == null ? why : why + ": " + what); // OPS-AUTH-021 AC-7: the audit reason stays the rule
     }
 
     /** An event of {@code actorId}: its key id from the request, and the service-account mark of its row. */

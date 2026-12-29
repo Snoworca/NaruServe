@@ -954,10 +954,10 @@ final class AdminEndpoints {
     }
 
     /**
-     * G4 (00 R31 (2)): when the actor covers every scope the group and its ancestors confer, the group is deleted
-     * without enumerating its members; otherwise the affected users (direct and indirect members) are enumerated up to
-     * 1,001, more than 1,000 answer 409 {@code group_too_large}, and each must be covered by the actor and not be the
-     * actor. The actor among the affected users is refused in both cases (00 R31 (3)), found through its own groups.
+     * G4 (00 R31 (2)): when the actor covers every scope and holds every role the group and its ancestors confer,
+     * the group is deleted without enumerating its members; otherwise the affected users (direct and indirect members)
+     * are enumerated up to 1,001, more than 1,000 answer 409 {@code group_too_large}, and each must be covered by the
+     * actor and not be the actor. The actor among the affected users is refused in both cases (00 R31 (3)), found through its own groups.
      */
     // @req SEC-IAM-005
     private void deleteGroup(Request req, Response res, Next next) throws Exception {
@@ -971,26 +971,19 @@ final class AdminEndpoints {
 
     /**
      * The R31 checks of a write that takes away what {@code conferring} (and their ancestors) confer from every user
-     * at or below {@code top}: the skip when the actor covers the conferred scopes, else the bounded enumeration.
+     * at or below {@code top}: the skip when the actor covers the conferred scopes and holds the conferred roles,
+     * else the bounded enumeration.
      */
+    // @req SEC-IAM-011 AC-3
     private void protectAffected(Request req, GroupAdminStore g, String top, Set<String> conferring, String action)
             throws Exception {
         String actorId = actor(req);
         GrantRule rule = auth.grantRule();
-        Set<String> actorScopes = rule.actorScopes(req, actorId, top, action);
-        AuthPrincipal p = auth.user(req);
+        GrantRule.Actor actor = rule.actor(req, actorId, key(req), top, action);
         if (auth.grants().groupsOf(actorId).contains(top)) {
             rule.selfDenied(req, actorId, action);
         }
-        Set<String> conferred = conferredBy(g, conferring);
-        boolean skip = true;
-        for (String s : conferred) {
-            if (!GrantRule.covers(actorScopes, p.keyScopes(), s)) {
-                skip = false;
-                break;
-            }
-        }
-        if (skip) {
+        if (actor.holds(rolesConferredBy(g, conferring))) {
             return;
         }
         Set<String> affected = affectedUsers(g, top);
@@ -1000,13 +993,8 @@ final class AdminEndpoints {
                     + " users; split it into smaller changes");
         }
         for (String u : affected) {
-            rule.checkAffected(req, actorId, actorScopes, p.keyScopes(), u, action);
+            rule.checkAffected(req, actor, u, action);
         }
-    }
-
-    /** The scopes the roles of {@code groups} and all their ancestors confer. */
-    private Set<String> conferredBy(GroupAdminStore g, Set<String> groups) throws Exception {
-        return auth.grants().scopesOfRoles(rolesConferredBy(g, groups));
     }
 
     /** The roles {@code groups} and all their ancestors confer. */
