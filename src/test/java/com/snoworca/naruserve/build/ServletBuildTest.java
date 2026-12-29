@@ -173,6 +173,15 @@ public class ServletBuildTest {
             // SEC-ENGINE-004 AC-1: the default is 64 since 0.13.1; any other initial value still fails.
             stripped = stripped.replace("private int maxConnectionsPerAddress = 64;",
                     "private int maxConnectionsPerAddress = 256;");
+            // SEC-ENGINE-013 AC-1: these exact members, added in 0.13.1; any other form of them still fails.
+            for (String added : new String[] {"private final int minResponseRate;",
+                "this.minResponseRate = b.minResponseRate;",
+                "public int minResponseRate() { return minResponseRate; }",
+                "private int minResponseRate = 240;",
+                "public Builder minResponseRate(int bytesPerSecond) {"
+                    + " this.minResponseRate = bytesPerSecond; return this; }"}) {
+                stripped = stripped.replace(added, "");
+            }
         }
         return fileName.equals("StreamDrain.java") ? originalDrainDeclarations(stripped)
                 : normalizedJavaSource(stripped);
