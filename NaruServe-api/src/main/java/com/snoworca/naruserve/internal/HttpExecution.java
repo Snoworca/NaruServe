@@ -20,7 +20,7 @@ final class HttpExecution {
     private final Set<Object> leases=Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>());
     private final RouterCursor root;
     private final CoveringPaths covered;
-    /** Set once path-mounted middleware was reached with a parent segment in the path; no later layer may answer. */
+    /** Set once path-mounted middleware was reached with a path that names more than one place; no later layer may answer. */
     private @Nullable HttpException refusal;
     /** Of a WebSocket upgrade; null for every other request. */
     private final @Nullable UpgradeChain upgrade;
@@ -60,17 +60,20 @@ final class HttpExecution {
     /** An open Deferred keeps its request and is only reported; any other unanswered request gets 503. */
     // @req SEC-ENGINE-012
     private void expire() {
-        boolean leased;long millis;
+        boolean leased;UnansweredRequests requests;
         synchronized(state) {
-            expiry=null;
-            if(unanswered==null || terminal || cancelled || handedOver || owner!=null || response.state()!=ResponseState.NEW)return;
-            leased=!leases.isEmpty();millis=unanswered.timeoutMillis();
+            expiry=null;requests=unanswered;
+            if(requests==null || terminal || cancelled || handedOver || owner!=null || response.state()!=ResponseState.NEW)return;
+            leased=!leases.isEmpty();
         }
-        errors.logger.warn("request "+request.requestId()+" "+AccessLog.escape(request.methodToken())+" "+AccessLog.escape(request.rawPath())
-                +" has no answer "+millis+" ms after its handler returned; "
-                +(leased?"its Deferred is still open and holds a worker":"answering 503"));
-        if(!leased)submit(()->{
-            if(response.state()==ResponseState.NEW)FinalHandler.finish(request,response,new HttpException(503),errors);
+        // The logger and the write of the answer may block; the clock of every other request must not wait for them.
+        requests.answer(()->{
+            errors.logger.warn("request "+request.requestId()+" "+AccessLog.escape(request.methodToken())+" "+AccessLog.escape(request.rawPath())
+                    +" has no answer "+requests.timeoutMillis()+" ms after its handler returned; "
+                    +(leased?"its Deferred is still open and holds a worker":"answering 503"));
+            if(!leased)submit(()->{
+                if(response.state()==ResponseState.NEW)FinalHandler.finish(request,response,new HttpException(503),errors);
+            });
         });
     }
     void start(com.snoworca.naruserve.spi.HttpExchange exchange) {
@@ -246,8 +249,6 @@ final class HttpExecution {
         final Set<String> options=new TreeSet<>();
         /** Only the middleware of this Router runs: its mount matched the covering form and not the raw path. */
         final boolean guardsOnly;
-        /** The mount before {@link #index} ran for its covering form and now runs for its raw match. */
-        boolean rawPass;
         int index,sync;
         RouterCursor(HttpRouter router,@Nullable RouterCursor parent,@Nullable RequestView savedMount,boolean guardsOnly) {
             this.router=router;this.parent=parent;this.savedMount=savedMount;this.guardsOnly=guardsOnly;
@@ -293,7 +294,6 @@ final class HttpExecution {
                 HttpRouter.Layer[] layers=router.layers;
                 if(index>=layers.length) { end(pending);return; }
                 HttpRouter.Layer layer=layers[index++];HttpPathSpec.Match matched;
-                boolean onlyRaw=rawPass;rawPass=false;
                 if(guardsOnly && (layer.route!=null || layer.middleware instanceof ExactPathMiddleware))continue;
                 if(upgrade!=null && (layer.route!=null || layer.middleware instanceof HttpRouter.StaticMiddleware))continue;
                 String path=request.view().raw;
@@ -301,19 +301,18 @@ final class HttpExecution {
                 catch(Exception failure) { if(upgrade!=null) { exit(failure);return; }if(pending==null){pending=failure;request.logFailure(failure,errors.logger);}continue; }
                 if(matched==null && layer.route!=null)continue;
                 if(pending!=null && layer.error==null || pending==null && layer.error!=null)continue;
-                if(pending==null && refuses(layer)) {
-                    refusal=new HttpException(400);
-                    if(upgrade!=null) { exit(refusal);return; }
-                    pending=refusal;request.logFailure(refusal,errors.logger);continue;
+                if(layer.route==null) {
+                    HttpPathSpec.Match other=covering(layer);
+                    if(pending==null && refuses(layer,matched,other)) {
+                        refusal=new HttpException(400);
+                        if(upgrade!=null) { exit(refusal);return; }
+                        pending=refusal;request.logFailure(refusal,errors.logger);continue;
+                    }
+                    if(matched==null)matched=other;
                 }
                 if(layer.route!=null && !layer.route.handles(request.methodToken())) {
                     if(request.methodToken().equals("OPTIONS"))options.addAll(layer.route.methods());
                     if(!request.methodToken().equals("HEAD"))continue;
-                }
-                if(layer.route==null && !onlyRaw) {
-                    HttpPathSpec.Match other=covering(layer,matched);
-                    if(other!=null && matched!=null) { index--;rawPass=true; }
-                    if(other!=null)matched=other;
                 }
                 if(matched==null)continue;
                 HttpPathSpec.Match match=matched;
@@ -327,29 +326,25 @@ final class HttpExecution {
             }
         }
         /**
-         * Whether the path has a parent segment and this layer is mounted on a path. Such a path names one place as it
-         * is written and another one resolved: running too little skips a check, running too much grants what only
-         * another mount may grant.
+         * Whether the path names more than one place for this use or mount: it holds a parent segment, or the raw path
+         * and its covering form give the layer other captured values or a mounted Router another remainder. Running the
+         * layer for one reading skips a check of the other one, and running it for both lets one grant what only the
+         * other may use, so neither runs. A Router that guards nothing takes the raw reading, like its routes.
          */
-        // @req SEC-ROUTE-001 AC-3 AC-6
-        private boolean refuses(HttpRouter.Layer layer) {
-            return layer.route==null && !layer.path.rootPrefix && !(layer.middleware instanceof ExactPathMiddleware)
-                    && covered.parentSegment();
-        }
-        /**
-         * The match of a use or mount with the covering form of the path when it is needed: the raw path did not match,
-         * or it matched but captured other values or leaves another remainder for the middleware of a mounted Router.
-         */
-        // @req SEC-ROUTE-001 AC-4 AC-6 AC-7 AC-9
-        private HttpPathSpec.@Nullable Match covering(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match raw) {
-            if(layer.middleware instanceof ExactPathMiddleware)return null;
+        // @req SEC-ROUTE-001 AC-3 AC-6 AC-9
+        private boolean refuses(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match raw,HttpPathSpec.@Nullable Match other) {
+            if(layer.path.rootPrefix || layer.middleware instanceof ExactPathMiddleware)return false;
+            if(covered.parentSegment())return true;
             String path=request.view().raw;
-            CoveringPath form=covered.of(path,layer.path.encoded);
-            HttpPathSpec.Match match=form==null?null:layer.path.matchCovering(form);
-            if(raw==null || match==null)return match;
-            boolean same=match.params.equals(raw.params)
-                    && (layer.child==null || CoveringPath.sameRest(match.rest(path),raw.rest(path)));
-            return same?null:match;
+            return raw!=null && other!=null && (layer.child==null || layer.child.guards()) && !(CoveringPath.sameCaptures(raw.params,other.params)
+                    && (layer.child==null || CoveringPath.sameRest(other.rest(path),raw.rest(path))));
+        }
+        /** The match of a use or mount with the covering form of the path; null where that form cannot differ. */
+        // @req SEC-ROUTE-001 AC-4 AC-6 AC-7
+        private HttpPathSpec.@Nullable Match covering(HttpRouter.Layer layer) {
+            if(layer.middleware instanceof ExactPathMiddleware)return null;
+            CoveringPath form=covered.of(request.view().raw,layer.path.encoded);
+            return form==null?null:layer.path.matchCovering(form);
         }
         void dispatch(HttpRouter.Layer layer,HttpPathSpec.Match matched,@Nullable Throwable layerError) {
             if(layer.route!=null) { new RouteCursor(this,layer.route).advance(null);return; }

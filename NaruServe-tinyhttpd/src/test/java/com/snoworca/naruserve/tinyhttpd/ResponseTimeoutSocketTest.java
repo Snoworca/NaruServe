@@ -17,7 +17,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.After;
 import org.junit.Test;
 
@@ -26,7 +29,7 @@ public class ResponseTimeoutSocketTest {
 
     private static final long TIMEOUT_MS = 700;
 
-    private final RecordingLogger log = new RecordingLogger();
+    private RecordingLogger log = new RecordingLogger();
     private final Timer later = new Timer(true);
     private RestApp app;
     private int port;
@@ -94,6 +97,38 @@ public class ResponseTimeoutSocketTest {
 
     private String get(String path) throws Exception {
         return Http.send(port, Http.get(path));
+    }
+
+    // SEC-ENGINE-012 AC-7: a slow logger or client holds up only the request it belongs to
+    @Test(timeout = 30000)
+    public void SEC_ENGINE_012_AC7_oneBlockedAnswerDoesNotDelayTheOthers() throws Exception {
+        CountDownLatch blocked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicBoolean first = new AtomicBoolean(true);
+        log = new RecordingLogger() {
+            @Override
+            public void warn(String message) {
+                if (message.contains("has no answer") && first.getAndSet(false)) {
+                    blocked.countDown();
+                    try {
+                        release.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                super.warn(message);
+            }
+        };
+        start(TIMEOUT_MS);
+        FutureTask<String> slow = new FutureTask<>(() -> get("/forgotten"));
+        new Thread(slow, "slow-client").start();
+        assertTrue(blocked.await(10, TimeUnit.SECONDS));
+        try {
+            assertTrue(get("/forgotten").startsWith("HTTP/1.1 503"));
+        } finally {
+            release.countDown();
+        }
+        assertTrue(slow.get(10, TimeUnit.SECONDS).startsWith("HTTP/1.1 503"));
     }
 
     // SEC-ENGINE-012 AC-1

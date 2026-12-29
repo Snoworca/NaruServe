@@ -182,10 +182,11 @@ app.use((req, res, next) -> {
 
 - 라우트와 `staticFiles`는 바뀌지 않고 raw 경로로만 맞춥니다. raw 경로로 닿지 않던 Router는 안의 미들웨어만 실행하고 라우트는 실행하지 않습니다.
 - 경로에 `..` 구간이 있으면(인코딩한 것도 포함) 경로에 붙인 미들웨어나 `Router`에 닿는 순간 `400`이 되고 그 미들웨어는 실행되지 않습니다. 이런 경로는 두 곳을 가리킬 수 있어 어느 미들웨어를 실행해야 맞는지 정할 수 없기 때문입니다. 브라우저와 보통의 HTTP 클라이언트는 `..`을 풀어서 보냅니다.
-- `app.use("/files/:folder", guard)`처럼 캡처한 값을 검사하는 미들웨어는 두 비교에서 값이 다르면 두 번 실행됩니다. `/files/private%2Fx`이면 먼저 `private`, 다음에 `private/x`로 실행됩니다.
+- `app.use("/files/:folder", guard)`처럼 값을 캡처하는 미들웨어나 `Router`에서 두 비교의 값이 다르면 같은 이유로 `400`이 됩니다. `/files/private%2Fx`의 `folder`는 `private`일 수도 있고 `private/x`일 수도 있습니다. `%20`이나 한글처럼 구간을 나누지 않는 이스케이프는 해당하지 않습니다.
+- `group%2Fapp`처럼 구분자가 든 ID를 받아야 하면 라우트나, 미들웨어가 없는 `Router`에서 처리하거나, `app.use("/projects/:id", (ExactPathMiddleware) (req, res, next) -> { ... })`로 붙이세요. raw 경로의 값(`group/app`) 하나로만 실행됩니다. 다른 표기에서는 실행되지 않으므로 접근을 막는 검사에는 쓰지 마세요.
 - 이렇게 맞은 미들웨어의 `req.baseUrl()`과 `req.path()`는 정리한 경로를 나눈 것이고, 각 구간의 글자는 클라이언트가 보낸 그대로입니다. `req.originalUrl()`과 `req.rawPath()`는 바뀌지 않습니다.
 - **Express와 다릅니다.** Express 5의 `use(path)`는 raw 경로만 비교합니다. 검사가 빠지는 것보다 더 실행되는 쪽이 안전하므로 일부러 다르게 했습니다. `%`, 백슬래시, ASCII가 아닌 글자, 반복 슬래시, 점으로 시작하는 구간이 없는 보통 경로에서는 차이가 없습니다.
-- 검사하지 않고 스스로 응답하는 코드는 `use(path, ...)` 대신 라우트로 등록하거나 `ExactPathMiddleware`로 만드세요. `ExactPathMiddleware`는 raw 경로가 맞을 때만 실행되며, [`Proxy`](proxy.md)가 그렇습니다.
+- 검사하지 않고 스스로 응답하는 코드는 `use(path, ...)` 대신 라우트로 등록하거나 `ExactPathMiddleware`로 만드세요. `ExactPathMiddleware`는 raw 경로가 맞을 때만 실행되며, [`Proxy`](proxy.md)가 그렇습니다. `..`이 든 경로도 거절하지 않으므로, 여기서 권한을 주는 표시를 남기지 마세요. `/public/../private`이 `/public`의 표시를 얻습니다.
 - 검사는 보호할 핸들러와 `staticFiles`보다 먼저 등록하세요. 핸들러 안에서 `req.path()` 문자열을 비교하는 검사는 이 규칙의 도움을 받지 못합니다.
 
 ### WebSocket과 미들웨어

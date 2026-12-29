@@ -108,8 +108,13 @@ public class CoveringMiddlewareTest {
         for (Object prefix : Arrays.<Object>asList("/files/%70rivate", "/files%2Fprivate", "/:dir/private",
                 "/files{/v1}/private", "/*parts/private", Pattern.compile("^/files/private"),
                 Arrays.asList("/other", "/files/private"), new String[] {"/other", "/files/private"})) {
-            for (String path : Arrays.asList("/files/private/x", "/files/%70rivate/x", "/files/./private/x")) {
+            for (String path : Arrays.asList("/files/private/x", "/files/%70rivate/x")) {
                 assertDenied(files().use(prefix, deny()), path);
+            }
+            if (prefix.equals("/*parts/private")) { // the wildcard captures "." or not (AC-9)
+                assertRefused(files().use(prefix, deny()), "/files/./private/x");
+            } else {
+                assertDenied(files().use(prefix, deny()), "/files/./private/x");
             }
         }
         assertDenied(files().use("/files/a%20b", deny()), "/files/%61%20b/x");
@@ -209,41 +214,119 @@ public class CoveringMiddlewareTest {
         }
     }
 
-    // SEC-ROUTE-001 AC-9: a check of a captured value sees the value of both readings of the path
+    // SEC-ROUTE-001 AC-9: a path that gives a captured value two readings is refused before the middleware runs
     @Test
-    public void aCheckOfACapturedValueSeesBothReadings() {
+    public void aPathWithTwoReadingsOfACapturedValueIsRefused() {
         for (String path : Arrays.asList("/files/private%2Fx.txt", "/files/private%5Cx.txt", "/files/./private/x.txt",
-                "/files/private%2F", "/files/%70rivate/x.txt", "/files//private/x.txt")) {
-            for (Object prefix : Arrays.<Object>asList("/files/:folder", Pattern.compile("^/files/(?<folder>[^/]*)"))) {
-                assertDenied(files().use(prefix, (req, res, next) -> {
-                    if ("private".equals(req.param("folder"))) {
-                        res.status(401).end();
-                    } else {
-                        next.run();
-                    }
+                "/files/private%2F", "/files/a%2Fb")) {
+            for (Object prefix : Arrays.<Object>asList("/files/:folder", "/files/*parts",
+                    Pattern.compile("^/files/(?<folder>[^/]*)"))) {
+                List<String> seen = new ArrayList<>();
+                Middleware trace = (req, res, next) -> {
+                    seen.add(req.path());
+                    next.run();
+                };
+                Router child = Router.create();
+                child.use(trace);
+                assertRefused(files().use(prefix, trace), path);
+                assertRefused(files().use(prefix, child), path);
+                assertRefused(files().useAsync(prefix, (req, res, next) -> {
+                    seen.add(req.path());
+                    next.run();
+                    return Deferred.resolved();
                 }), path);
+                assertEquals(Collections.emptyList(), seen);
             }
         }
         // an optional capture that takes part in one reading only
-        assertDenied(files().use("/files{/:folder}", (req, res, next) -> {
-            if ("private".equals(req.param("folder"))) {
-                res.status(401).end();
-            } else {
+        assertRefused(files().use("/files{/:folder}", (req, res, next) -> next.run()), "/files//private/x.txt");
+    }
+
+    // SEC-ROUTE-001 AC-9: a mark for one resource cannot be borrowed for another one
+    @Test
+    public void aCapturedValueCannotBorrowTheMarkOfAnotherOne() {
+        for (String path : Arrays.asList("/orgs/a%2Fprojects%2Fmine/projects/victim/secret",
+                "/orgs/a%5Cprojects%5Cmine/projects/victim/secret")) {
+            RestApp app = files();
+            app.use("/orgs/:org/projects/:project", (req, res, next) -> {
+                if ("mine".equals(req.param("project"))) {
+                    req.attribute("member", true);
+                }
                 next.run();
-            }
-        }), "/files//private/x.txt");
+            });
+            app.get("/orgs/:org/projects/:project/secret",
+                    (req, res) -> res.send(String.valueOf(req.attributeAs("member", Boolean.class))));
+            assertEquals("true", get(app, "/orgs/a/projects/mine/secret").text());
+            assertEquals("null", get(app, "/orgs/a/projects/victim/secret").text());
+            assertEquals(path, 400, get(app, path).status());
+        }
+    }
+
+    // SEC-ROUTE-001 AC-9: error middleware that continues does not open the refused path
+    @Test
+    public void theRefusalOfACapturedValueStays() {
+        RestApp app = files();
+        app.use("/files/:folder", (req, res, next) -> next.run());
+        app.use((Throwable error, Request req, Response res, Next next) -> next.run());
+        assertRefused(app, "/files/nosuch%2Fprivate/x");
+    }
+
+    // SEC-ROUTE-001 AC-9: one reading, one run with the value the client sent
+    @Test
+    public void aPathWithOneReadingRunsTheMiddlewareOnce() {
+        String nfd = "%E1%84%80%E1%85%A1"; // the decomposed spelling macOS clients send
+        for (String[] c : new String[][] {{"/files/%61/b%2Fc", "a"}, {"/files/a%20b/c", "a b"},
+                {"/files/a%252Fb", "a%2Fb"}, {"/files/" + nfd + "/x", "\u1100\u1161"}, {"/files/a/./b", "a"}}) {
+            List<String> seen = new ArrayList<>();
+            assertReached(files().use("/files/:folder", (req, res, next) -> {
+                seen.add(req.param("folder"));
+                next.run();
+            }), c[0]);
+            assertEquals(c[0], Collections.singletonList(c[1]), seen);
+        }
+    }
+
+    // SEC-ROUTE-001 AC-6 AC-9: middleware that loads by an id with an encoded slash takes the raw reading
+    @Test
+    public void exactPathMiddlewareKeepsIdsWithAnEncodedSlash() {
         List<String> seen = new ArrayList<>();
-        assertReached(files().use("/files/:folder", (req, res, next) -> {
-            seen.add(req.param("folder"));
+        ExactPathMiddleware load = (req, res, next) -> {
+            seen.add(req.param("id"));
             next.run();
-        }), "/files/a%2Fb");
-        assertEquals(Arrays.asList("a", "a/b"), seen);
-        seen.clear();
-        assertReached(files().use("/files/:folder", (req, res, next) -> {
-            seen.add(req.param("folder"));
-            next.run();
-        }), "/files/%61/b%2Fc");
-        assertEquals(Collections.singletonList("a"), seen);
+        };
+        assertReached(files().use("/projects/:id", load), "/projects/group%2Fapp/issues");
+        assertEquals(Collections.singletonList("group/app"), seen);
+    }
+
+    // SEC-ROUTE-001 AC-9: a Router that only answers has nothing to skip and keeps the raw reading of its routes
+    @Test
+    public void aRouterWithoutMiddlewareTakesTheRawReading() {
+        Router answers = Router.create(true);
+        answers.get("/issues", (req, res) -> res.send(req.param("id")));
+        Router outer = Router.create(true);
+        outer.use("/", answers);
+        assertEquals("group/app", get(files().use("/projects/:id", outer), "/projects/group%2Fapp/issues").text());
+        Router guarded = Router.create(true);
+        guarded.use((req, res, next) -> next.run());
+        outer.use("/", guarded);
+        assertEquals(400, get(files().use("/projects/:id", outer), "/projects/group%2Fapp/issues").status());
+    }
+
+    // SEC-ROUTE-001 AC-9: a client cannot make many mounts overflow the stack, a small one included
+    @Test(timeout = 60000)
+    public void manyMountsAnswerARefusedPath() throws Exception {
+        for (String[] c : new String[][] {{"/ok/x%2Fy", "400"}, {"/ok/../x", "400"}}) {
+            RestApp app = files();
+            for (int i = 0; i < 300; i++) {
+                app.use("/ok/:x", (req, res, next) -> next.run());
+            }
+            app.get("/*path", (req, res) -> res.send("reached"));
+            int[] status = new int[1];
+            Thread small = new Thread(null, () -> status[0] = get(app, c[0]).status(), "small-stack", 256 * 1024);
+            small.start();
+            small.join();
+            assertEquals(c[0], Integer.parseInt(c[1]), status[0]);
+        }
     }
 
     // SEC-ROUTE-001 AC-4
@@ -299,7 +382,7 @@ public class CoveringMiddlewareTest {
             Router child = Router.create();
             child.use("/private", deny());
             child.get("/*path", (req, res) -> res.send("child route"));
-            assertDenied(files().use("/:root", child), path);
+            assertRefused(files().use("/:root", child), path);
         }
     }
 

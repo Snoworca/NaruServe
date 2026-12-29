@@ -106,6 +106,22 @@ public class LogFileSafetyTest {
         assertEquals("[naruserve.log, naruserve.log.1]", Arrays.toString(names));
     }
 
+    // SEC-APP-012 AC-5
+    @Test
+    public void SEC_APP_012_AC5_aLinkToAMissingFileStaysALink() throws IOException {
+        assumePosix();
+        File dir = tmp.newFolder("linked");
+        File target = new File(tmp.getRoot(), "target.log");
+        File live = new File(dir, "naruserve.log");
+        Files.createSymbolicLink(live.toPath(), target.toPath());
+        try (RotatingFileLogger logger = RotatingFileLogger.builder().directory(dir).build()) {
+            logger.info("through the link");
+        }
+        assertTrue(Files.isSymbolicLink(live.toPath()));
+        assertTrue(new String(Files.readAllBytes(target.toPath()), StandardCharsets.UTF_8).contains("through the link"));
+        assertEquals("rw-------", mode(target));
+    }
+
     // SEC-APP-012 AC-3
     @Test
     public void SEC_APP_012_AC3_anExistingDirectoryAndFileKeepTheirPermissions() throws IOException {

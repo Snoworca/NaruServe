@@ -42,12 +42,22 @@ public final class InMemoryRefreshTokenStore implements RefreshTokenStore {
         if (records.containsKey(record.getTokenId())) {
             throw new IllegalArgumentException("token id " + record.getTokenId() + " is stored already");
         }
+        dropRevoked(); // a revoked record answers like an unknown token (401), as in the file store
         if (holdsFamily(record.getFamilyId())) {
             RefreshSessions.pruneUsed(records, record.getFamilyId());
         } else {
             RefreshSessions.endOldest(records, record, maxSessionsPerUser);
         }
         records.put(record.getTokenId(), record);
+    }
+
+    // @req SEC-TOKEN-010 AC-7
+    private void dropRevoked() {
+        for (Iterator<RefreshRecord> it = records.values().iterator(); it.hasNext();) {
+            if (it.next().isRevoked()) {
+                it.remove();
+            }
+        }
     }
 
     private boolean holdsFamily(String familyId) {

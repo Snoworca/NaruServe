@@ -58,6 +58,33 @@ public class LoginAttemptsInFlightTest {
         return out;
     }
 
+    // SEC-FLOW-020 AC-6: guesses sent at once with one device token from many addresses
+    @Test(timeout = 60_000)
+    public void SEC_FLOW_020_AC6_parallelGuessesWithOneDeviceTokenStayWithinItsLimit() throws Exception {
+        f.proxied = true;
+        start(32);
+        String device = (String) f.loginBody("alice", W8.PW, "X-Forwarded-For", "192.0.2.200").get("deviceToken");
+        gate.close();
+        List<Future<ClientResponse>> sent = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            String ip = "192.0.2." + (i + 1);
+            sent.add(clients.submit(() -> f.post("/auth/login", W8.login("alice", "wrong password!"),
+                    "X-Forwarded-For", ip, "Naru-Device", device)));
+        }
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (answered(sent).size() < 15 && System.nanoTime() < end) {
+            Thread.sleep(5);
+        }
+        gate.hold.countDown();
+        List<ClientResponse> all = new ArrayList<>();
+        for (Future<ClientResponse> s : sent) {
+            all.add(s.get(30, TimeUnit.SECONDS));
+        }
+        assertEquals(5, gate.computations.get());
+        assertEquals(5, count(all, 401));
+        assertEquals(15, count(all, 429));
+    }
+
     private static int count(List<ClientResponse> all, int status) {
         int n = 0;
         for (ClientResponse r : all) {

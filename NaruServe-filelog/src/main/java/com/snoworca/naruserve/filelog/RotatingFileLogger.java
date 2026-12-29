@@ -10,6 +10,7 @@ import java.io.Flushable;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.Charset;
+import java.util.Arrays;
 import java.util.Objects;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
@@ -291,24 +292,37 @@ public final class RotatingFileLogger implements Logger, Flushable, AutoCloseabl
 
     /**
      * Creates a new log file for its owner only, before the first record; an existing one keeps its permissions. Where
-     * the file cannot be made privately and moved, it is narrowed right after its creation: logging goes on.
+     * the file cannot be made privately and moved, it is narrowed right after its creation: logging goes on. So is the
+     * missing target of a link, which a moved file would replace.
      */
-    // @req SEC-APP-012 AC-2 AC-4
+    // @req SEC-APP-012 AC-2 AC-4 AC-5
     private static OutputStream openOwnerOnly(File file, boolean append) throws IOException {
-        if (!file.exists()) {
-            try {
-                OwnerOnlyFiles.create(file.getAbsoluteFile().getParentFile(), "." + file.getName() + "-", staging -> {
-                    File made = new File(staging, file.getName());
-                    new FileOutputStream(made).close();
-                    return made;
-                });
-            } catch (IOException notMoved) {
-                if (file.createNewFile()) {
-                    OwnerOnlyFiles.restrict(file);
-                }
+        if (file.exists()) {
+            return new FileOutputStream(file, append);
+        }
+        if (isLink(file)) {
+            OutputStream target = new FileOutputStream(file, append);
+            OwnerOnlyFiles.restrict(file);
+            return target;
+        }
+        try {
+            OwnerOnlyFiles.create(file.getAbsoluteFile().getParentFile(), "." + file.getName() + "-", staging -> {
+                File made = new File(staging, file.getName());
+                new FileOutputStream(made).close();
+                return made;
+            });
+        } catch (IOException notMoved) {
+            if (file.createNewFile()) {
+                OwnerOnlyFiles.restrict(file);
             }
         }
         return new FileOutputStream(file, append);
+    }
+
+    /** Whether {@code missing}, a file that does not exist, is in its directory all the same: a link without target. */
+    private static boolean isLink(File missing) {
+        String[] names = missing.getAbsoluteFile().getParentFile().list();
+        return names != null && Arrays.asList(names).contains(missing.getName());
     }
 
     private void write(String record) {

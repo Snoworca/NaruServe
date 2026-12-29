@@ -132,14 +132,28 @@ public final class LoginLimits {
             return reserve(ThrottleKeys.loginUser(name), userMax);
         }
 
-        private long reserve(String key, int max) throws Exception {
-            int others;
+        /**
+         * The wait when {@code max} attempts with the device token {@code deviceId} are already in flight, else 0. Its
+         * counted failures are not a wait: they end the trust in the device.
+         */
+        // @req SEC-FLOW-020 AC-6
+        public long deviceWait(String deviceId, int max) {
+            return hold("device:" + deviceId) >= max ? IN_FLIGHT_WAIT_MILLIS : 0L;
+        }
+
+        /** Reserves {@code key} and returns how many others hold it. */
+        private int hold(String key) {
             synchronized (inFlight) {
                 Integer n = inFlight.get(key);
-                others = n == null ? 0 : n;
+                int others = n == null ? 0 : n;
                 inFlight.put(key, others + 1);
                 reserved.add(key);
+                return others;
             }
+        }
+
+        private long reserve(String key, int max) throws Exception {
+            int others = hold(key);
             long wait = throttle.retryAfter(key, max, window);
             if (wait > 0 || others == 0) {
                 return wait;

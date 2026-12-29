@@ -190,20 +190,24 @@ final class PasswordLogin {
                 return;
             }
             user = valid(name) ? users.findByUsername(key) : null; // step 3
+            // reserved before the trust is read, so an attempt that ends the trust meanwhile is seen
+            long deviceWait = device == null ? 0 : attempt.deviceWait(device.getTokenId(), DEVICE_FAILURES);
             trusted = device != null && user != null && device.getUserId().equals(user.getId())
                     && device.getTokenVersion() == user.getTokenVersion() && !trust.isInvalidated(device);
-            if (!trusted) {
+            if (trusted) {
+                wait = deviceWait;
+            } else {
                 if (device != null) {
                     wait = attempt.ipWait(ip); // the deferred IP key
                 }
                 if (wait <= 0) {
                     wait = attempt.userWait(key);
                 }
-                if (wait > 0) {
-                    Arrays.fill(password, '\0');
-                    done.done(new Outcome(Kind.THROTTLED, null, wait, false, null, null));
-                    return;
-                }
+            }
+            if (wait > 0) {
+                Arrays.fill(password, '\0');
+                done.done(new Outcome(Kind.THROTTLED, null, wait, false, null, null));
+                return;
             }
         } catch (Exception | Error e) {
             attempt.release();

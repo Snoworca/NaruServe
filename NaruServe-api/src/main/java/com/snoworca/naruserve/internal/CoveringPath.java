@@ -4,6 +4,8 @@ import com.snoworca.naruserve.common.UnicodeCase;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The one form a request path has after a handler or file system resolved it: segments split at every raw or encoded
@@ -109,6 +111,34 @@ final class CoveringPath {
     /** Whether {@code other}, the rest another comparison left, names the same segments as {@code rest}. */
     static boolean sameRest(String rest, String other) {
         return rest.equals(other) || new CoveringPath(rest).text.equals(new CoveringPath(other).text);
+    }
+
+    /** Whether two matches captured the same values, whatever their letter case and Unicode composition. */
+    // @req SEC-ROUTE-001 AC-9
+    static boolean sameCaptures(Map<String, Object> captures, Map<String, Object> others) {
+        if (captures.equals(others)) {
+            return true;
+        }
+        if (!captures.keySet().equals(others.keySet())) {
+            return false;
+        }
+        for (Map.Entry<String, Object> e : captures.entrySet()) {
+            if (!comparable(e.getValue()).equals(comparable(others.get(e.getKey())))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Object comparable(@Nullable Object value) {
+        if (value instanceof List<?>) {
+            List<Object> all = new ArrayList<>();
+            for (Object item : (List<?>) value) {
+                all.add(comparable(item));
+            }
+            return all;
+        }
+        return UnicodeCase.fold(compose(String.valueOf(value)));
     }
 
     private static int segments(String matched) {

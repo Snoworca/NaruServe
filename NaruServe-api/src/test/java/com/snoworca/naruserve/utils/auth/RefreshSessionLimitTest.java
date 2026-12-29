@@ -166,4 +166,20 @@ public class RefreshSessionLimitTest {
         assertNotNull(s.find("a-68"));
         assertNotNull(s.find("a-100"));
     }
+
+    // SEC-TOKEN-010 AC-7: signing in and out does not grow a store
+    @Test
+    public void SEC_TOKEN_010_AC7_endedSessionsLeaveTheStore() throws Exception {
+        for (RefreshTokenStore s : new RefreshTokenStore[] {file(8 << 20), new InMemoryRefreshTokenStore()}) {
+            for (int i = 0; i < 100; i++) {
+                s.save(record("u", "f" + i, 0, i));
+                assertEquals(1, s.revokeFamily("f" + i));
+            }
+            s.save(record("u", "live", 0, 200));
+            for (int i = 0; i < 100; i++) {
+                assertNull(s.find("f" + i + "-0"));
+            }
+            assertNotNull(s.find("live-0"));
+        }
+    }
 }

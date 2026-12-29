@@ -182,10 +182,11 @@ Middleware mounted on a path (`use(path, ...)`, `useAsync(path, ...)`, and the m
 
 - Routes and `staticFiles` are unchanged and match the raw path only. A Router that the raw path does not reach runs its middleware but none of its routes.
 - A path that contains a `..` segment, also an encoded one, gets `400` as soon as it reaches middleware or a `Router` mounted on a path, and that middleware does not run. Such a path can name two places, so no choice of middleware is right for it. Browsers and ordinary HTTP clients resolve `..` before they send a request.
-- Middleware that checks a captured value, as in `app.use("/files/:folder", guard)`, runs twice when the two comparisons capture different values: for `/files/private%2Fx` first with `private`, then with `private/x`.
+- For the same reason middleware or a `Router` that captures a value, as in `app.use("/files/:folder", guard)`, answers `400` when the two comparisons capture different values: the `folder` of `/files/private%2Fx` can be `private` or `private/x`. Escapes that do not divide a segment, such as `%20` or a non-ASCII letter, are not affected.
+- To accept ids that contain a separator, such as `group%2Fapp`, handle them in a route or in a `Router` without middleware, or mount `app.use("/projects/:id", (ExactPathMiddleware) (req, res, next) -> { ... })`. It runs with the value of the raw path (`group/app`) only. It does not run for other spellings, so do not use it for a check that keeps requests out.
 - For middleware matched this way, `req.baseUrl()` and `req.path()` split the normalised path, with each segment spelled as the client sent it. `req.originalUrl()` and `req.rawPath()` do not change.
 - **This differs from Express.** `use(path)` in Express 5 compares the raw path only. The difference is deliberate: a check that runs too often is safer than one that is missed. An ordinary path, without `%`, a backslash, a non-ASCII character, a repeated slash or a segment starting with a dot, behaves the same.
-- Code that answers instead of checking should be a route, or an `ExactPathMiddleware`, rather than plain `use(path, ...)`. An `ExactPathMiddleware` runs only when the raw path matches; [`Proxy`](proxy.md) is one.
+- Code that answers instead of checking should be a route, or an `ExactPathMiddleware`, rather than plain `use(path, ...)`. An `ExactPathMiddleware` runs only when the raw path matches; [`Proxy`](proxy.md) is one. It does not refuse a path with `..`, so do not let it leave a mark that grants access: `/public/../private` would get the mark of `/public`.
 - Register a check before the handlers and `staticFiles` it protects. A check that compares the `req.path()` string inside a handler gets no help from this rule.
 
 ### WebSocket
