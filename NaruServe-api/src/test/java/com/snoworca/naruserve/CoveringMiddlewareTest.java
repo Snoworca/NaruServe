@@ -1,0 +1,290 @@
+package com.snoworca.naruserve;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import com.snoworca.naruserve.internal.DefaultRestApp;
+import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
+import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
+import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.regex.Pattern;
+import org.junit.Test;
+
+/** Path-mounted middleware runs for every spelling of a path below its prefix; routes keep the raw comparison. */
+// @req SEC-ROUTE-001
+public class CoveringMiddlewareTest {
+
+    private static final String KOREAN = "/files/비공개";
+    private static final String KOREAN_NFC = "/files/%EB%B9%84%EA%B3%B5%EA%B0%9C";
+    private static final String KOREAN_NFD = "/files/%E1%84%87%E1%85%B5%E1%84%80%E1%85%A9%E1%86%BC%E1%84%80%E1%85%A2";
+
+    /** Spellings that a wildcard handler or a static mount below /files resolves inside /files/private. */
+    private static final List<String> SPELLINGS = Arrays.asList("/files/private/x.txt", "/files/%70rivate/x.txt",
+            "/files/priv%61te/x.txt", "/files/pr%69%76ate/x.txt", "/%66iles/private/x.txt", "/files/private%2Fx.txt",
+            "/files/private%2fx.txt", "/files%2Fprivate/x.txt", "/files//private/x.txt", "//files/private/x.txt",
+            "/files/./private/x.txt", "/files/%2e/private/x.txt", "/files/%2E/private/x.txt",
+            "/files/public/../private/x.txt", "/files/public/%2e%2E/private/x.txt", "/files/public%2F..%2Fprivate/x.txt",
+            "/files/../files/private/x.txt", "/files%5Cprivate%5cx.txt", "/files/%50RIVATE/x.txt", "/files/%70rivate");
+
+    private static ClientResponse get(RestApp app, String path) {
+        ((DefaultRestApp) app).freeze();
+        InMemoryHttpAdapter adapter = new InMemoryHttpAdapter();
+        adapter.bind("127.0.0.1", 0, ((DefaultRestApp) app).dispatcher());
+        return adapter.send(ClientRequest.of("GET", path));
+    }
+
+    private static Middleware deny() {
+        return (req, res, next) -> res.status(401).end();
+    }
+
+    private static RestApp files() {
+        return new DefaultRestApp();
+    }
+
+    private static void assertDenied(RestApp app, String path) {
+        app.get("/*path", (req, res) -> res.send("reached"));
+        assertEquals(path, 401, get(app, path).status());
+    }
+
+    private static void assertReached(RestApp app, String path) {
+        app.get("/*path", (req, res) -> res.send("reached"));
+        assertEquals(path, 200, get(app, path).status());
+    }
+
+    // SEC-ROUTE-001 AC-1
+    @Test
+    public void everySpellingRunsTheMountedMiddleware() {
+        for (String path : SPELLINGS) {
+            assertDenied(files().use("/files/private", deny()), path);
+            assertDenied(files().useAsync("/files/private", (req, res, next) -> {
+                res.status(401).end();
+                return Deferred.resolved();
+            }), path);
+        }
+        for (String path : Arrays.asList(KOREAN_NFC, KOREAN_NFC.toLowerCase(java.util.Locale.ROOT), KOREAN_NFD,
+                KOREAN_NFC + "/k.txt")) {
+            assertDenied(files().use(KOREAN, deny()), path);
+        }
+    }
+
+    // SEC-ROUTE-001 AC-1
+    @Test
+    public void otherPathsDoNotRunIt() {
+        for (String path : Arrays.asList("/files/public/x.txt", "/files/%70ublic/x.txt", "/files/privateer",
+                "/files/%70rivateer", "/files/a%2Fprivate", "/files//public", "/files/%2570rivate/x")) {
+            assertReached(files().use("/files/private", deny()), path);
+        }
+    }
+
+    // SEC-ROUTE-001 AC-2: letter case is folded like the retained router folds it, also outside ASCII.
+    @Test
+    public void letterCaseOutsideAsciiIsFolded() {
+        String upper = "\uD801\uDC00";
+        for (String[] c : new String[][] {
+                {"/" + upper + "/:userId", "/%F0%90%90%A8/Kim"}, {"/\u017Fecret/:userId", "/secret/Kim"},
+                {"/secret/:userId", "/%C5%BFecret/Kim"}, {"/%C5%BFecret/:userId", "/SECRET/Kim"}}) {
+            ClientResponse answer = get(files().use(c[0],
+                    (req, res, next) -> res.status(401).send(String.valueOf(req.param("userId")))), c[1]);
+            assertEquals(c[0] + " <- " + c[1], 401, answer.status());
+            assertTrue(answer.text().equalsIgnoreCase("kim"));
+        }
+    }
+
+    // SEC-ROUTE-001 AC-2
+    @Test
+    public void thePrefixMayBeWrittenInAnyFormAndKind() {
+        for (Object prefix : Arrays.<Object>asList("/files/%70rivate", "/files%2Fprivate", "/:dir/private",
+                "/files{/v1}/private", "/*parts/private", Pattern.compile("^/files/private"),
+                Arrays.asList("/other", "/files/private"), new String[] {"/other", "/files/private"})) {
+            for (String path : Arrays.asList("/files/private/x", "/files/%70rivate/x", "/files/./private/x")) {
+                assertDenied(files().use(prefix, deny()), path);
+            }
+        }
+        assertDenied(files().use("/files/a%20b", deny()), "/files/%61%20b/x");
+        assertDenied(files().use(KOREAN_NFC, deny()), KOREAN_NFC.replace("%EB", "%eb") + "/x");
+        assertDenied(files().use("/files/a%3Ab", deny()), "/files/%61:b");
+    }
+
+    // SEC-ROUTE-001 AC-2
+    @Test
+    public void capturesAreDecodedOnce() {
+        List<String> seen = new ArrayList<>();
+        RestApp app = files().use("/%66iles/:dir", (req, res, next) -> {
+            seen.add(req.param("dir"));
+            next.run();
+        });
+        assertReached(app, "/files/a%252Fb");
+        assertReached(files().use("/files/:dir/in", (req, res, next) -> {
+            seen.add(req.param("dir"));
+            next.run();
+        }), "/files/./%2561/in");
+        assertEquals(Arrays.asList("a%2Fb", "%61"), seen);
+    }
+
+    // SEC-ROUTE-001 AC-3
+    @Test
+    public void aParentSegmentRunsEveryPathMountedMiddleware() {
+        for (String path : Arrays.asList("/files/../nas/x", "/files/%2e%2e/nas/x", "/files/..%2Fnas/x", "/a/..")) {
+            List<String> seen = new ArrayList<>();
+            assertReached(files().use("/guarded/:id", (req, res, next) -> {
+                seen.add(req.baseUrl() + "|" + req.path() + "|" + req.pathParams());
+                next.run();
+            }), path);
+            assertEquals(Collections.singletonList("|" + path + "|{}"), seen);
+            Router child = Router.create();
+            child.use("/private", deny());
+            assertDenied(files().use("/guarded", child), path);
+        }
+        for (String path : Arrays.asList("/files/..x/y", "/files/x../y", "/files/.../y")) {
+            assertReached(files().use("/guarded", deny()), path);
+        }
+    }
+
+    // SEC-ROUTE-001 AC-4
+    @Test
+    public void routesAndRoutersReachedByAnotherSpellingStayUnreachable() {
+        assertEquals(404, get(files().get("/files/private", (req, res) -> res.send("route")), "/files/%70rivate").status());
+        List<String> trace = new ArrayList<>();
+        Router inner = Router.create();
+        inner.use((req, res, next) -> {
+            trace.add("inner " + req.baseUrl() + " " + req.path());
+            next.run();
+        });
+        inner.get("/*path", (req, res) -> res.send("inner route"));
+        Router child = Router.create();
+        child.use((req, res, next) -> {
+            trace.add("child " + req.baseUrl() + " " + req.path());
+            next.run();
+        });
+        child.get("/*path", (req, res) -> res.send("child route"));
+        child.use("/in", inner);
+        RestApp app = files();
+        app.use((req, res, next) -> {
+            if (req.path().startsWith("/admin")) {
+                res.status(401).end();
+            } else {
+                next.run();
+            }
+        });
+        app.use("/admin", child);
+        assertEquals(404, get(app, "/%61dmin/in/x").status());
+        assertEquals(Arrays.asList("child /%61dmin /in/x", "inner /%61dmin/in /x"), trace);
+        assertEquals(401, get(app, "/admin/in/x").status());
+        assertEquals(404, get(app, "/x/../admin/in/x").status());
+    }
+
+    // SEC-ROUTE-001 AC-4
+    @Test
+    public void middlewareInsideARouterCoversTheSameSpellings() {
+        for (String path : SPELLINGS) {
+            Router child = Router.create();
+            child.use("/private", deny());
+            child.get("/*path", (req, res) -> res.send("child route"));
+            assertDenied(files().use("/files", child), path);
+            Router nested = Router.create();
+            nested.use("/private", deny());
+            Router outer = Router.create();
+            outer.use("/", nested);
+            assertDenied(files().use("/files", outer), path);
+        }
+        // the raw and the covering comparison leave different remainders
+        for (String path : Arrays.asList("/files%2Fprivate/x", "/./files/private/x")) {
+            Router child = Router.create();
+            child.use("/private", deny());
+            child.get("/*path", (req, res) -> res.send("child route"));
+            assertDenied(files().use("/:root", child), path);
+        }
+    }
+
+    // SEC-ROUTE-001 AC-4: an error raised by covering middleware reaches the Router's error middleware
+    @Test
+    public void errorMiddlewareTakesPart() {
+        Router child = Router.create();
+        child.use((req, res, next) -> {
+            throw new HttpException(403);
+        });
+        child.use((Throwable error, Request req, Response res, Next next) -> res.status(418).end());
+        assertEquals(418, get(files().use("/files", child), "/%66iles/x").status());
+    }
+
+    // SEC-ROUTE-001 AC-5
+    @Test
+    public void theViewIsTheNormalisedPathInTheClientsSpelling() {
+        String[][] cases = {
+            {"/files/%70rivate/a%20b/c", "/files/%70rivate", "/a%20b/c"},
+            {"/files/private%2Fx%2520", "/files/private", "/x%2520"},
+            {"/files//private//x/", "/files/private", "/x/"},
+            {"/files/%2e/private", "/files/private", "/"},
+            {"/files/public/../private/x/../y", "/files/private", "/y"},
+            {"/files/private/x/%2e%2e/y", "/files/private", "/x/%2e%2e/y"},
+            {"/files/private/a//b", "/files/private", "/a//b"},
+        };
+        for (String[] c : cases) {
+            List<String> seen = new ArrayList<>();
+            RestApp app = files();
+            app.use("/files/private", (req, res, next) -> {
+                seen.add(req.baseUrl());
+                seen.add(req.path());
+                seen.add(req.originalUrl());
+                seen.add(req.rawPath());
+                next.run();
+            });
+            app.use((req, res, next) -> {
+                seen.add(req.baseUrl());
+                seen.add(req.path());
+                next.run();
+            });
+            assertReached(app, c[0]);
+            assertEquals(Arrays.asList(c[1], c[2], c[0], c[0], "", c[0]), seen);
+        }
+    }
+
+    // SEC-ROUTE-001 AC-6
+    @Test
+    public void exactPathMiddlewareRunsForTheRawPathOnly() {
+        ExactPathMiddleware answer = (req, res, next) -> res.send("answered");
+        assertEquals("answered", get(files().use("/api", answer), "/api/x").text());
+        assertEquals("answered", get(files().use("/a%70i", answer), "/a%70i/x").text());
+        for (String path : Arrays.asList("/%61pi/x", "//api/x", "/api%2Fx", "/x/../api/y")) {
+            assertEquals(404, get(files().use("/api", answer), path).status());
+        }
+        Router child = Router.create();
+        child.use(answer);
+        assertEquals(404, get(files().use("/api", child), "/%61pi/x").status());
+        assertEquals(200, get(files().use("/api", child), "/api/x").status());
+    }
+
+    // SEC-ROUTE-001 AC-7: doubling a long path must not quadruple the work; the bound is generous
+    @Test(timeout = 60000)
+    public void theWorkGrowsLinearlyWithThePath() {
+        RestApp app = files();
+        for (int i = 0; i < 50; i++) {
+            app.use("/files/:a/private" + i, deny());
+        }
+        app.get("/*path", (req, res) -> res.send("reached"));
+        for (String unit : Arrays.asList("/%61", "//", "/a/..", "/%2e", "%2F")) {
+            time(app, unit, 500);
+            long small = time(app, unit, 500);
+            long large = time(app, unit, 8000);
+            assertTrue(unit + " " + small + " ns -> " + large + " ns", large < 16 * 6 * Math.max(small, 200000));
+        }
+    }
+
+    private static long time(RestApp app, String unit, int count) {
+        StringBuilder path = new StringBuilder("/x");
+        for (int i = 0; i < count; i++) {
+            path.append(unit);
+        }
+        long best = Long.MAX_VALUE;
+        for (int i = 0; i < 3; i++) {
+            long start = System.nanoTime();
+            get(app, path.toString());
+            best = Math.min(best, System.nanoTime() - start);
+        }
+        return best;
+    }
+}

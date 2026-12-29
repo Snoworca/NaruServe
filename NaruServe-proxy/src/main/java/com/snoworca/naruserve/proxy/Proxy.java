@@ -1,7 +1,7 @@
 package com.snoworca.naruserve.proxy;
 
 import com.snoworca.naruserve.HttpException;
-import com.snoworca.naruserve.Middleware;
+import com.snoworca.naruserve.ExactPathMiddleware;
 import com.snoworca.naruserve.Next;
 import com.snoworca.naruserve.Request;
 import com.snoworca.naruserve.Response;
@@ -39,7 +39,7 @@ import org.jspecify.annotations.Nullable;
  * several mounts.
  */
 // @req IR-PROXY-001
-public final class Proxy implements Middleware {
+public final class Proxy implements ExactPathMiddleware {
 
     private static final long DEFAULT_CONNECT_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(10);
     private static final long DEFAULT_WRITE_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(60);

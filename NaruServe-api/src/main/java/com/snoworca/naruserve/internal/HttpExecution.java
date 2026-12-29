@@ -19,11 +19,12 @@ final class HttpExecution {
     private Runnable releaseRequest=()->{};
     private final Set<Object> leases=Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>());
     private final RouterCursor root;
+    private final CoveringPaths covered;
 
     HttpExecution(HttpRouter router,DefaultRequest request,DefaultResponse response,AppLifecycle lifecycle,
                   ErrorPath errors,Runnable finalHandler,Runnable terminalLog) {
-        this.request=request; this.response=response; this.lifecycle=lifecycle; this.errors=errors;
-        this.finalHandler=finalHandler; this.terminalLog=terminalLog; this.root=new RouterCursor(router,null,null);
+        this.request=request; this.covered=new CoveringPaths(request.rawPath()); this.response=response; this.lifecycle=lifecycle; this.errors=errors;
+        this.finalHandler=finalHandler; this.terminalLog=terminalLog; this.root=new RouterCursor(router,null,null,false);
         response.listenerLogger(errors.logger); // FR-HTTP-035 AC-4: a failing onAbort listener logs to the app
         request.listenerLogger(errors.logger);
         response.onDone(this::responseDone);
@@ -171,9 +172,13 @@ final class HttpExecution {
         final Map<String,Object> inherited;
         final Map<String,ParamRecord> paramCache=new HashMap<>();
         final Set<String> options=new TreeSet<>();
+        /** Only the middleware of this Router runs: its mount matched the covering form and not the raw path. */
+        final boolean guardsOnly;
+        /** The mount before {@link #index} ran for its covering form and now runs for its raw match. */
+        boolean rawPass;
         int index,sync;
-        RouterCursor(HttpRouter router,@Nullable RouterCursor parent,@Nullable RequestView savedMount) {
-            this.router=router;this.parent=parent;this.savedMount=savedMount;
+        RouterCursor(HttpRouter router,@Nullable RouterCursor parent,@Nullable RequestView savedMount,boolean guardsOnly) {
+            this.router=router;this.parent=parent;this.savedMount=savedMount;this.guardsOnly=guardsOnly;
             inherited=savedMount==null?Collections.emptyMap():savedMount.params;
         }
         void exit(@Nullable Throwable error) {
@@ -199,37 +204,58 @@ final class HttpExecution {
                 HttpRouter.Layer[] layers=router.layers;
                 if(index>=layers.length) { exit(pending);return; }
                 HttpRouter.Layer layer=layers[index++];HttpPathSpec.Match matched;
-                try { matched=layer.path.match(request.path()); }
+                boolean onlyRaw=rawPass;rawPass=false;
+                if(guardsOnly && (layer.route!=null || layer.middleware instanceof ExactPathMiddleware))continue;
+                try { matched=layer.route!=null?layer.path.match(request.path()):layer.path.matchPrefix(request.path()); }
                 catch(Exception failure) { if(pending==null){pending=failure;request.logFailure(failure,errors.logger);}continue; }
-                if(matched==null)continue;
+                if(matched==null && layer.route!=null)continue;
                 if(pending!=null && layer.error==null || pending==null && layer.error!=null)continue;
                 if(layer.route!=null && !layer.route.handles(request.methodToken())) {
                     if(request.methodToken().equals("OPTIONS"))options.addAll(layer.route.methods());
                     if(!request.methodToken().equals("HEAD"))continue;
                 }
-                // Search regex routes are allowed; a use/mount must still be an actual prefix.
-                if(layer.route==null && (matched.start!=0 || matched.end<request.path().length() && request.path().charAt(matched.end)!='/'))continue;
-                Map<String,Object> params=router.mergeParams?HttpParameters.merge(matched.params,inherited):matched.params;
+                if(layer.route==null && !onlyRaw) {
+                    HttpPathSpec.Match other=covering(layer,matched);
+                    if(other!=null && matched!=null) { index--;rawPass=true; }
+                    if(other!=null)matched=other;
+                }
+                if(matched==null)continue;
+                HttpPathSpec.Match match=matched;
+                Map<String,Object> params=router.mergeParams?HttpParameters.merge(match.params,inherited):match.params;
                 request.applyView(new RequestView(request.path(),request.baseUrl(),params));
                 Throwable layerError=pending;
-                new Parameters(this,new ArrayList<>(matched.params.keySet()),layerError,()->{
-                    try { dispatch(layer,matched,layerError); } finally { sync=0; }
+                new Parameters(this,new ArrayList<>(match.params.keySet()),layerError,()->{
+                    try { dispatch(layer,match,layerError); } finally { sync=0; }
                 }).advance(RUN);
                 return;
             }
+        }
+        /**
+         * The match of a use or mount with the covering form of the path when it is needed: the raw path did not match,
+         * or it matched a mounted Router but leaves another remainder for the middleware in it.
+         */
+        // @req SEC-ROUTE-001 AC-4 AC-6 AC-7
+        private HttpPathSpec.@Nullable Match covering(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match raw) {
+            if(raw!=null && layer.child==null || layer.middleware instanceof ExactPathMiddleware)return null;
+            String path=request.path();
+            boolean parentSegment=covered.parentSegment();
+            if(raw!=null && parentSegment)return null; // the path-mounted middleware in the Router runs in any case
+            CoveringPath form=covered.of(path,layer.path.encoded);
+            HttpPathSpec.Match match=form==null?null:layer.path.matchCovering(form);
+            if(raw==null)return match==null && parentSegment?HttpPathSpec.ANYWHERE:match;
+            return match==null || CoveringPath.sameRest(match.rest(path),raw.rest(path))?null:match;
         }
         void dispatch(HttpRouter.Layer layer,HttpPathSpec.Match matched,@Nullable Throwable layerError) {
             if(layer.route!=null) { new RouteCursor(this,layer.route).advance(null);return; }
             RequestView saved=request.view();RequestView prefix=null;
             if(!matched.matchedPath.isEmpty()) {
-                String rest=saved.path.substring(matched.end);
-                if(rest.isEmpty() || rest.charAt(0)!='/')rest="/"+rest;
+                String rest=matched.rest(saved.path);
                 String consumed=matched.matchedPath;
                 String base=saved.baseUrl+(consumed.endsWith("/")?consumed.substring(0,consumed.length()-1):consumed);
                 request.applyView(new RequestView(rest,base,saved.params));prefix=saved;
             }
             if(layer.child!=null) {
-                new RouterCursor(layer.child,this,saved).advance(null);return;
+                new RouterCursor(layer.child,this,saved,guardsOnly || matched.rest!=null).advance(null);return;
             }
             Next next=new Continue(this,null,prefix);
             if(layer.error!=null)errorCallback(layer.error,Objects.requireNonNull(layerError),next);

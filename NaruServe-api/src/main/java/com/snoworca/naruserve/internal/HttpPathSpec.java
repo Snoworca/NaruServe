@@ -11,6 +11,12 @@ import org.jspecify.annotations.Nullable;
 final class HttpPathSpec {
     private final List<Object> patterns,sources;
     private final boolean rootPrefix,end,mergeSlashes;
+    /** Of a prefix: the patterns that {@link CoveringPath#text} is compared with. */
+    private final List<Object> covering;
+    /** {@link #covering} for {@link CoveringPath#folded()}; null when the letter case counts. */
+    private final @Nullable List<Object> folded;
+    /** Whether a literal of this prefix is written with escapes, so that even an ordinary path can need them decoded. */
+    final boolean encoded;
     HttpPathSpec(Object source,boolean end,boolean sensitive,boolean strict) {
         this(source,end,sensitive,strict,null);
     }
@@ -21,22 +27,32 @@ final class HttpPathSpec {
         collect(Objects.requireNonNull(source,"path"),originals,Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>()));
         this.sources=Collections.unmodifiableList(originals);
         rootPrefix=!end && originals.size()==1 && ("".equals(originals.get(0)) || "/".equals(originals.get(0)));
-        List<Object> compiled=new ArrayList<>();
+        List<Object> compiled=new ArrayList<>(),decoded=new ArrayList<>(),folds=new ArrayList<>();boolean escapes=false;
         for(Object item:originals) {
             if(item instanceof String) {
                 String path=(String)item;
-                if(mergeSlashes)path=mergePatternSlashes(path);
-                if(!strict && !path.equals("/")) {
-                    int n=path.length();
-                    if(policy==null || !end)while(n>0 && path.charAt(n-1)=='/')n--;
-                    else if(n>0 && path.charAt(n-1)=='/')n--;
-                    path=path.substring(0,n);
+                compiled.add(compile(mergeSlashes?mergePatternSlashes(path):path,sensitive,strict,policy==null || !end));
+                if(!end) {
+                    String literal=CoveringPath.pattern(path,false),fold=CoveringPath.pattern(path,true);
+                    escapes|=path.indexOf('%')>=0 && !literal.equals(path) || !sensitive && CoveringPath.foldsToAscii(literal);
+                    decoded.add(compile(mergePatternSlashes(literal),sensitive,strict,true));
+                    folds.add(compile(mergePatternSlashes(fold),sensitive,strict,true));
                 }
-                compiled.add(HttpPathPattern.compile(path,end,sensitive,!strict));
-            } else if(item instanceof Pattern)compiled.add(RegexPathPattern.compile((Pattern)item));
-            else compiled.add(item);
+            } else {
+                Object pattern=item instanceof Pattern?RegexPathPattern.compile((Pattern)item):item;
+                compiled.add(pattern);decoded.add(pattern);folds.add(pattern);
+            }
         }
-        patterns=Collections.unmodifiableList(compiled);
+        patterns=Collections.unmodifiableList(compiled);covering=decoded;folded=sensitive?null:folds;encoded=escapes;
+    }
+    private HttpPathPattern compile(String path,boolean sensitive,boolean strict,boolean everyTrailingSlash) {
+        if(!strict && !path.equals("/")) {
+            int n=path.length();
+            if(everyTrailingSlash)while(n>0 && path.charAt(n-1)=='/')n--;
+            else if(n>0 && path.charAt(n-1)=='/')n--;
+            path=path.substring(0,n);
+        }
+        return HttpPathPattern.compile(path,end,sensitive,!strict);
     }
     HttpPathSpec withPolicy(com.snoworca.naruserve.routing.RouterPolicy policy) {
         return new HttpPathSpec(sources,end,!policy.caseInsensitive(),end && !policy.ignoreTrailingSlash(),policy);
@@ -104,11 +120,58 @@ final class HttpPathSpec {
         }
         return null;
     }
+    /** The raw comparison of a use or mount: as {@link #match}, but the match must be a prefix up to a separator. */
+    @Nullable Match matchPrefix(String raw) {
+        Match match=match(raw);
+        return match==null || match.start!=0 || match.end<raw.length() && raw.charAt(match.end)!='/'?null:match;
+    }
+    /**
+     * The comparison of a use or mount with the covering form; captures come out of it decoded already.
+     */
+    // @req SEC-ROUTE-001 AC-1 AC-2 AC-5
+    @Nullable Match matchCovering(CoveringPath path) {
+        if(rootPrefix)return null; // the raw comparison always matches
+        Match exact=matchCovering(path,path.text,covering);
+        return exact!=null || folded==null || path.ascii && !encoded?exact:matchCovering(path,path.folded(),folded);
+    }
+    private static @Nullable Match matchCovering(CoveringPath path,String text,List<Object> patterns) {
+        for(Object compiled:patterns) {
+            String matched;Map<String,Object> params=new LinkedHashMap<>();
+            if(compiled instanceof HttpPathPattern) {
+                HttpPathPattern.Match match=((HttpPathPattern)compiled).match(text);
+                if(match==null)continue;
+                matched=match.matchedPath();
+                for(Map.Entry<String,List<String>> e:match.captures().entrySet())
+                    params.put(e.getKey(),match.wildcards().contains(e.getKey())?e.getValue():e.getValue().get(0));
+            }else{
+                RegexPathPattern.Match match=((RegexPathPattern)compiled).match(text);
+                if(match==null || match.start()!=0 || match.end()<text.length() && text.charAt(match.end())!='/')continue;
+                matched=match.matchedPath();
+                for(Map.Entry<String,List<String>> e:match.captures().entrySet())params.put(e.getKey(),e.getValue().get(0));
+            }
+            return new Match(path.consumed(matched),path.rest(matched),HttpParameters.ordered(params));
+        }
+        return null;
+    }
+    /** A match without a view of its own: the layer sees the path and the base URL as they are. */
+    // @req SEC-ROUTE-001 AC-3
+    static final Match ANYWHERE=new Match("","",Collections.emptyMap());
     static final class Match {
         final String matchedPath;final int start,end;
         final Map<String,Object> params;
+        /** The path left for the layer when the covering form matched; null for a raw match. */
+        final @Nullable String rest;
         Match(String matchedPath,int start,int end,Map<String,Object> params) {
-            this.matchedPath=matchedPath;this.start=start;this.end=end;this.params=params;
+            this.matchedPath=matchedPath;this.start=start;this.end=end;this.params=params;this.rest=null;
+        }
+        Match(String matchedPath,String rest,Map<String,Object> params) {
+            this.matchedPath=matchedPath;this.start=0;this.end=0;this.params=params;this.rest=rest;
+        }
+        /** The path the layer sees after this match of {@code path}. */
+        String rest(String path) {
+            if(rest!=null)return rest;
+            String left=path.substring(end);
+            return left.isEmpty() || left.charAt(0)!='/'?"/"+left:left;
         }
     }
 }

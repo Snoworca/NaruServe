@@ -25,7 +25,7 @@
 | 경로 배열 | 문자열·Pattern·RegexPathPattern의 중첩 Object[]/List | 원소 전체 검증 후 첫 매칭 선택 |
 | Express 5 `/:id`, `/*parts`, `{/:id}` | 같은 문자열 형태 | raw 매칭 후 참여 캡처만 한 번 디코딩 |
 | JavaScript RegExp | Java Pattern / RegexPathPattern | 검색 매칭, Java 플래그. ECMAScript/lastIndex 에뮬레이션 없음 |
-| `app.use('/api', mw)` | `app.use("/api", mw)` | 콜백 안의 path/url은 제거된 뷰 |
+| `app.use('/api', mw)` | `app.use("/api", mw)` | 콜백 안의 path/url은 제거된 뷰. 같은 경로의 다른 표기에도 실행됩니다([차이](middleware.md#경로에-붙인-미들웨어가-맡는-범위)) |
 | `next()`, `next(err)` | `next.run()`, `next.error(err)` | Java에서는 null 오류 거부 |
 | `next('route')`, `next('router')` | `next.route()`, `next.router()` | Route 건너뛰기 / 가까운 Router 이탈 |
 | 오류 미들웨어 | 네 인자 ErrorMiddleware를 `use` | 등록 위치, next로 전파·교체·정상 재개 |

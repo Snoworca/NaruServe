@@ -25,7 +25,7 @@ The **common HTTP routing profile of 0.13.0** provides common Express 5 string p
 | Path array | Nested Object[]/List of strings, Pattern and RegexPathPattern | Validate the whole tree, then select first match |
 | Express 5 `/:id`, `/*parts`, `{/:id}` | Same string forms | Raw match followed by one decode of participating captures |
 | JavaScript RegExp | Java Pattern / RegexPathPattern | Search matching and Java flags; no ECMAScript/lastIndex emulation |
-| `app.use('/api', mw)` | `app.use("/api", mw)` | path/url trimmed inside callback |
+| `app.use('/api', mw)` | `app.use("/api", mw)` | path/url trimmed inside callback; also runs for other spellings of the path ([difference](middleware.md#what-path-mounted-middleware-covers)) |
 | `next()`, `next(err)` | `next.run()`, `next.error(err)` | Java rejects null errors |
 | `next('route')`, `next('router')` | `next.route()`, `next.router()` | Skip Route / exit nearest Router |
 | Error middleware | Four-argument ErrorMiddleware through `use` | Positioned propagation/replacement/normal resumption |

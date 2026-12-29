@@ -109,6 +109,8 @@ Names use the supported Unicode identifier grammar or quoted names. Escape reser
 
 A literal such as `/a%20b` matches the encoded raw path. `/caf%C3%A9` and `/café` are different literals. `/literal/%ZZ` can match literally, but `/:value` capturing `%ZZ` produces a decoding error 400. Wildcards split on **literal `/` before decoding**: `/files/a%2Fb/c` yields `["a/b", "c"]`. A path capture preserves `+` as `+`. These HTTP rules do not relax static traversal/symlink checks or WS path rejection.
 
+The rule above is for routes. Middleware mounted with `use(path, ...)` also runs for other spellings that name the same place ([What path-mounted middleware covers](middleware.md#what-path-mounted-middleware-covers)).
+
 ### Matching rules
 
 Common HTTP defaults to **case-insensitive matching and one optional trailing slash**; repeated slashes remain meaningful. `use(path, ...)` matches a prefix, with string segment boundaries so `/api` does not match `/apix`. A child `Router.create(mergeParams, caseSensitive, strict)` owns its options.

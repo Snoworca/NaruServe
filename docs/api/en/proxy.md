@@ -28,6 +28,8 @@
 
 `Proxy` implements `Middleware` (not `Installable`), so it is mounted with `app.use(path, proxy)` or a router's `use`. A `Proxy` is immutable. Every option method returns a new `Proxy` and leaves its receiver unchanged, so one configured value can be shared by several mounts.
 
+`Proxy` answers rather than checks, so it is an `ExactPathMiddleware`: mounted on a path, it runs only when the raw path the client sent matches. Middleware that calls a `Proxy` itself follows its own rule and may run for other spellings ([What path-mounted middleware covers](middleware.md#what-path-mounted-middleware-covers)), so declare the wrapper an `ExactPathMiddleware` too.
+
 The example below shares one `Proxy` holding the common settings between two mounts. Every request gets the fixed header `X-Gateway-Source`; the read timeout is shortened to 30 seconds and the total timeout is raised to 10 minutes. A path whose request must never run twice, such as payments, is mounted first with the defaults (no retries); the rest of `/api` is mounted with `retries(2)`.
 
 ```java

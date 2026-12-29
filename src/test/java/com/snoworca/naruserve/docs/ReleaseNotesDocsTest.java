@@ -15,9 +15,11 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -467,6 +469,9 @@ public final class ReleaseNotesDocsTest {
         return version.find() && Integer.parseInt(version.group(1)) <= 13;
     }
 
+    /** Added by 0.13.1, after the notes of 0.13.0 were published; the notes of 0.13.1 name them (SEC-ROUTE-001). */
+    private static final Set<String> ADDED_BY_0_13_1 = Collections.singleton("ExactPathMiddleware");
+
     // OPS-REL-018 AC-3: both notes name every added type and every member added to an older type
     @Test
     public void OPS_REL_018_AC3_theOtherAdditions() throws IOException {
@@ -479,6 +484,7 @@ public final class ReleaseNotesDocsTest {
                 names.add(PublicApi.written(part));
             }
         }
+        names.removeAll(ADDED_BY_0_13_1);
         for (String page : new String[] {part(read(NOTES_013), "## Upgrading from 0.12.0"),
             part(read(NOTES_013_KO), "## 0.12.0에서 올리기")}) {
             TreeSet<String> missing = new TreeSet<>(names);
