@@ -471,11 +471,12 @@ public final class ReleaseNotesDocsTest {
     }
 
     /** Added by 0.13.1, after the notes of 0.13.0 were published; the notes of 0.13.1 name them. */
-    // SEC-ROUTE-001, SEC-TOKEN-010, IR-STATIC-003, SEC-APP-031, SEC-STATIC-002
-    private static final List<String> ADDED_BY_0_13_1 = Arrays.asList("ExactPathMiddleware",
+    // SEC-APP-011, SEC-HTTP-011, SEC-ENGINE-012, SEC-ROUTE-001, SEC-TOKEN-010, IR-STATIC-003, SEC-APP-031, SEC-STATIC-002
+    private static final List<String> ADDED_BY_0_13_1 = Arrays.asList("ConsoleLogger.stackTrace(Throwable)", "ExactPathMiddleware",
             "FileRefreshTokenStore.maxSessionsPerUser(int)", "InMemoryRefreshTokenStore.maxSessionsPerUser(int)",
             "Response.downloadFrom(File, String, String)", "Response.fileFrom(File, String)",
-            "RestApp.errorDetails(boolean)", "StaticOptions.untrustedContent(boolean)");
+            "RestApp.errorDetails(boolean)", "RestApp.parameterLimit(int)",
+            "ServerOptions.responseTimeout(long, TimeUnit)", "StaticOptions.untrustedContent(boolean)");
 
     // OPS-REL-018 AC-3: both notes name every added type and every member added to an older type
     @Test

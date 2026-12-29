@@ -17,7 +17,8 @@ It exits 1 and lists every failure when:
   or points at nothing in the site;
 * the workflow does not pin every action to a commit SHA, runs Gradle, or
   deploys from anything but a push to main or a manual dispatch;
-* a Python package in the docs requirements is not pinned with ``==``.
+* a Python package in the docs requirements is not pinned with ``==`` and
+  the SHA-256 of its files.
 
 Only the standard library is needed for the site checks; the workflow check
 uses PyYAML, which the pinned docs toolchain installs.
@@ -298,10 +299,11 @@ def check_workflow(failures):
 
 def check_requirements(failures):
     with open(REQUIREMENTS, encoding="utf-8") as handle:
-        for number, line in enumerate(handle, 1):
-            line = line.split("#", 1)[0].strip()
-            if line and not re.match(r"^[A-Za-z0-9_.-]+==[A-Za-z0-9_.+-]+(\s*;.*)?$", line):
-                failures.append("requirements.txt:%d is not pinned with ==: %s" % (number, line))
+        lines = [line for line in handle.read().split("\n") if not line.lstrip().startswith("#")]
+    pinned = re.compile(r"[A-Za-z0-9_.-]+==[A-Za-z0-9_.+-]+(\s*;.*?)?(\s+--hash=sha256:[0-9a-f]{64})+")
+    for line in "\n".join(lines).replace("\\\n", " ").split("\n"):  # a backslash joins the next line
+        if line.strip() and not pinned.fullmatch(line.strip()):
+            failures.append("requirements.txt: not pinned with == and hashes: %s" % line.split("--hash", 1)[0].strip())
 
 
 def main(argv=None):

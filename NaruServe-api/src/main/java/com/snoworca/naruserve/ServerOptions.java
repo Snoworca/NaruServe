@@ -31,6 +31,14 @@ public interface ServerOptions {
     /** Socket read timeout while reading a request body, 1 ms..1 h; default 30 s. */
     ServerOptions bodyReadTimeout(long timeout, TimeUnit unit);
 
+    /**
+     * Time for the answer to start once the last callback of a request returned, 1 ms..24 h; default 5 min. A request
+     * without an answer by then is logged as WARN and answered 503. One whose handler returned a {@link Deferred} that
+     * is still open is only logged and keeps waiting.
+     */
+    // @req SEC-ENGINE-012
+    ServerOptions responseTimeout(long timeout, TimeUnit unit);
+
     /** Socket write timeout, 1 ms..1 h; default 30 s. */
     ServerOptions writeTimeout(long timeout, TimeUnit unit);
 

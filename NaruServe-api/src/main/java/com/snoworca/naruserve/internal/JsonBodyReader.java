@@ -15,9 +15,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Reads one JSON request body: media type (415), declared and streamed size (413), empty body and malformed input
- * or UTF-8 (400), then the app codec. An {@link HttpException} in a failure's cause chain is rethrown as is.
+ * or UTF-8 (400), the number of structural tokens (413), then the app codec. An {@link HttpException} in a failure's cause chain is rethrown as is.
  */
 // @req FR-JSON-001
+// @req SEC-JSON-001
 final class JsonBodyReader {
 
     /** The default JSON body limit, 1 MiB, as Express {@code express.json}. */
@@ -38,10 +39,11 @@ final class JsonBodyReader {
         if (declared > limit) {
             throw new HttpException(413);
         }
-        LimitedInputStream in = new LimitedInputStream(req.exchangeInput(), limit, declared);
+        LimitedInputStream in = new LimitedInputStream(req.bufferedInput(limit), limit, declared);
         // REPORT, not the InputStreamReader default REPLACE: invalid UTF-8 must fail, not decode to U+FFFD.
-        PushbackReader reader = new PushbackReader(new InputStreamReader(in, StandardCharsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)), 1);
+        JsonTokenLimit tokens = new JsonTokenLimit(new InputStreamReader(in, StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)), limit);
+        PushbackReader reader = new PushbackReader(tokens, 1);
         try {
             int c;
             do {
@@ -54,6 +56,9 @@ final class JsonBodyReader {
             T value = codec.decode(reader, type);
             if (in.overrun()) {
                 throw new HttpException(413); // the codec swallowed the limit failure: the value is truncated
+            }
+            if (tokens.exceeded()) {
+                throw tokens.tooMany();
             }
             return value;
         } catch (IOException e) {

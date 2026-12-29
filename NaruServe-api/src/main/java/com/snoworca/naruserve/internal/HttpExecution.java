@@ -37,6 +37,40 @@ final class HttpExecution {
         request.listenerLogger(errors.logger);
         response.onDone(this::responseDone);
     }
+    /** Guarded by state: the pending check of {@link #expire}, and what schedules it. */
+    private java.util.concurrent.@Nullable ScheduledFuture<?> expiry;
+    private @Nullable UnansweredRequests unanswered;
+
+    // @req SEC-ENGINE-012
+    HttpExecution unanswered(UnansweredRequests requests) { synchronized(state) { unanswered=requests; } return this; }
+    /** Caller holds state. */
+    private void stopWatching() {
+        if(expiry!=null) { expiry.cancel(false);expiry=null; }
+    }
+    /** No callback runs any more: from here the answer must come within the response timeout. */
+    private void watchUnanswered() {
+        synchronized(state) {
+            if(unanswered==null || terminal || cancelled || handedOver || owner!=null || response.state()!=ResponseState.NEW)return;
+            stopWatching();
+            expiry=unanswered.watch(this::expire);
+        }
+    }
+    /** An open Deferred keeps its request and is only reported; any other unanswered request gets 503. */
+    // @req SEC-ENGINE-012
+    private void expire() {
+        boolean leased;long millis;
+        synchronized(state) {
+            expiry=null;
+            if(unanswered==null || terminal || cancelled || handedOver || owner!=null || response.state()!=ResponseState.NEW)return;
+            leased=!leases.isEmpty();millis=unanswered.timeoutMillis();
+        }
+        errors.logger.warn("request "+request.requestId()+" "+AccessLog.escape(request.methodToken())+" "+AccessLog.escape(request.rawPath())
+                +" has no answer "+millis+" ms after its handler returned; "
+                +(leased?"its Deferred is still open and holds a worker":"answering 503"));
+        if(!leased)submit(()->{
+            if(response.state()==ResponseState.NEW)FinalHandler.finish(request,response,new HttpException(503),errors);
+        });
+    }
     void start(com.snoworca.naruserve.spi.HttpExchange exchange) {
         // Adapter/user-provided hooks run outside our monitor. Even an already-closed lifecycle releases this hold.
         releaseRequest=Objects.requireNonNull(exchange.retainRequest(),"request retention release");
@@ -63,6 +97,7 @@ final class HttpExecution {
                 catch(InterruptedException interrupted) { Thread.currentThread().interrupt();stopped=true; }
             }
             handedOver=!stopped && !terminal && !cancelled && response.state()==ResponseState.NEW && owner==null;
+            if(handedOver)stopWatching();
             if(handedOver && chain.complete)unregister(); // the shutdown closes sessions itself
         }
         if(stopped)cancel();
@@ -72,12 +107,12 @@ final class HttpExecution {
     }
     /** Terminal cancellation revokes leases and queued callbacks; active user code keeps its ownership. */
     void cancel() {
-        synchronized(state) { if(cancelled)return;cancelled=true;leases.clear();queued.clear();state.notifyAll(); }
+        synchronized(state) { if(cancelled)return;cancelled=true;leases.clear();queued.clear();stopWatching();state.notifyAll(); }
         try { response.abortByExchange(); } finally { cleanupIfIdle(); }
     }
     private void responseDone() {
         synchronized(state) {
-            if(terminal)return;terminal=true;state.notifyAll();
+            if(terminal)return;terminal=true;stopWatching();state.notifyAll();
             if(response.state()==ResponseState.ABORTED){cancelled=true;leases.clear();queued.clear();}
         }
         try { terminalLog.run(); } finally { cleanupIfIdle(); }
@@ -136,7 +171,7 @@ final class HttpExecution {
                     if(!lifecycle.registerHttp(this))return;
                     registered=true;
                 }
-                owner=Thread.currentThread();
+                owner=Thread.currentThread();stopWatching();
             }
         }
         if(nested) { lifecycle.withRequest(task);return; }
@@ -159,6 +194,7 @@ final class HttpExecution {
             throw fatal;
         } finally {
             synchronized(state) { if(owner==Thread.currentThread())owner=null;state.notifyAll(); }
+            watchUnanswered();
             cleanupIfIdle();
         }
     }

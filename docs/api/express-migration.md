@@ -58,7 +58,7 @@
 
 ### 내장 확장과 보안
 
-- `express.json()`/`urlencoded()` 미들웨어 설치 대신 `body(...)`/`form(...)`이 필요할 때 읽습니다. `jsonLimit`, `formLimit`, `multipart`로 제한합니다. `express.raw()`/`text()`에 해당하는 별도 공개 raw/text 본문 파서는 없습니다. 받은 본문 그대로는 [`req.bodyStream()`](request.md#원시-본문-스트림)이 `InputStream`으로 줍니다. JSON 문자열은 `body(String.class)`로 읽을 수 있습니다.
+- `express.json()`/`urlencoded()` 미들웨어 설치 대신 `body(...)`/`form(...)`이 필요할 때 읽습니다. `jsonLimit`, `formLimit`, `parameterLimit`, `multipart`로 제한합니다. `express.raw()`/`text()`에 해당하는 별도 공개 raw/text 본문 파서는 없습니다. 받은 본문 그대로는 [`req.bodyStream()`](request.md#원시-본문-스트림)이 `InputStream`으로 줍니다. JSON 문자열은 `body(String.class)`로 읽을 수 있습니다.
 - `cors()` 대신 명시 `app.cors(...)`를 사용합니다. preflight `204`와 일반 OPTIONS `200`을 구분하고 WS Origin은 별도로 설정합니다. CORS 오류는 추적한 grant/Vary만 남기고 앱 헤더를 지우는 개인정보 보호 확장을 유지합니다.
 - `express.static`은 `staticFiles`입니다. 이제 일반 HTTP 등록 순서에 참여합니다. 정적 파일 canonical containment·symlink 거부·Range/조건부 응답은 유지합니다. cache(pattern, policy)는 먼저 맞는 정책을 씁니다.
 - multipart 기본 한도는 파일 32 MiB·요청 64 MiB·파트 20개·메모리 임계 64 KiB이며 무제한 설정을 추가하지 않습니다. `file.save(...)`로 보존하지 않은 임시 파일은 보유 중인 요청 작업이 끝난 뒤 정리합니다.

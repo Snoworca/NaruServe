@@ -71,6 +71,8 @@ SSE는 스트림이 끝날 때 요청 줄 뒤에 ` sse start=<epochMillis> cause
 
 로그에 들어가는 값의 줄바꿈 등은 이스케이프해서 로그 위조를 막습니다.
 
+콘솔 로거와 파일 로거는 스택 트레이스를 쓸 때 예외 메시지(원인과 suppressed 예외 포함) 속 줄바꿈과 제어 문자도 `\n`, `\r`, `\u001b`처럼 이스케이프합니다. `app.logger()`에 앱이 넘긴 메시지 문자열은 그대로 쓰므로, 요청에서 온 값을 넣을 때는 앱이 줄바꿈을 걸러야 합니다. SLF4J와 Logcat 로거는 예외를 그대로 넘기므로 표시 형식은 그쪽 설정을 따릅니다. 직접 만든 로거가 같은 형식으로 쓰려면 `ConsoleLogger.stackTrace(error)`가 이스케이프한 줄들을 `List<String>`으로 돌려줍니다.
+
 ### 공통 HTTP 오류 기록
 
 순서가 있는 오류 처리기가 원래 실패 기록을 없애지는 않습니다. 내부 `StandardErrors.statusOf` 분류가 500인 오류는 요청별·`Throwable` 객체별로 한 번 `logger.error(message, throwable)`에 전달됩니다. 이후 처리기가 응답했거나 성공 응답 뒤에 발생한 경우도 같습니다. 같은 객체를 다시 전달해도 중복 기록하지 않지만 서로 다른 서버 실패는 각각 기록될 수 있습니다. 기본 본문이 HTML이라는 이유만으로 클라이언트 오류를 ERROR로 기록하지 않습니다. 응답은 여전히 한 번만 확정됩니다.
@@ -148,6 +150,8 @@ val line = ConsoleLogger.format(LogLevel.WARN, "disk almost full")
 `RotatingFileLogger.builder()`의 기본값은 폴더 `./logs`, 파일당 5 MiB(5242880 바이트), 최대 5개, 대기 큐 1024건, 레벨 `INFO`이며, 파일 이름은 `naruserve.log`이고 가득 차면 `naruserve.log.1`, `naruserve.log.2` … `naruserve.log.4`로 밀려나고 가장 오래된 파일은 지워집니다.
 줄 형식은 콘솔 로거와 같은 `<timestamp> <LEVEL> <message>`입니다. 별도 스레드가 파일에 쓰며, 큐가 가득 차거나 쓰기가 실패하면(쓰기 중 `OutOfMemoryError` 같은 `Error`도 포함) 그 줄을 버리고 `droppedCount()`로 센 뒤 다음 줄부터 계속 씁니다.
 `naruserve.log`나 백업의 이름을 바꾸지 못해 회전이 실패하면(백업 이동이 하나라도 실패하면 `naruserve.log.1`을 덮어쓰지 않도록 회전을 멈춥니다) 기존 줄을 지우지 않고 같은 파일에 이어 쓰며, 실패 횟수는 `rotationFailureCount()`로 셉니다. 다음 회전은 그 파일이 `maxFileBytes`만큼 더 커진 뒤에 다시 시도하고, 백업은 빈 번호가 없을 때만 가장 오래된 것을 지우므로 실패가 되풀이되어도 백업이 더 지워지지 않습니다. 실패가 계속되는 동안 `naruserve.log`는 `maxFileBytes`보다 커질 수 있으니 `rotationFailureCount()`가 0이 아니면 폴더 권한과 디스크를 확인하세요.
+
+로거가 새로 만드는 로그 폴더와 파일은 소유자만 읽고 쓸 수 있습니다(POSIX에서 폴더 `rwx------`, 파일 `rw-------`). 이미 있는 폴더와 파일의 권한은 바꾸지 않습니다. 로그 수집기처럼 다른 계정이 읽어야 하면 폴더와 `naruserve.log`를 원하는 권한으로 미리 만들고, 회전으로 새로 생기는 파일은 소유자 전용이 된다는 점을 고려해 같은 계정으로 읽거나 SLF4J 로거를 쓰세요.
 
 Android에서는 작업 폴더 `./logs`에 쓸 수 없으므로 `context.getFilesDir()` 같은 쓰기 가능한 폴더를 넘기세요. 기본 폴더를 Android용으로 바꾸지 않은 이유는 `NaruServe-filelog`가 `android.*`에 의존하지 않기 때문입니다.
 

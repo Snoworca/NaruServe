@@ -16,13 +16,22 @@ public final class FormBodyReader {
     private FormBodyReader() {
     }
 
-    /**
-     * Name to values in body order; a pair without '=' has the value "", an empty pair is skipped. {@code
-     * contentLength} is the request Content-Length, or -1 when absent (chunked).
-     */
+    /** As {@link #read(InputStream, long, long, int)} with the default number of pairs. */
     // @req FR-MULTIPART-002
     public static Map<String, List<String>> read(InputStream body, long contentLength, long formLimit)
             throws IOException {
+        return read(body, contentLength, formLimit, UrlencodedParameters.DEFAULT_LIMIT);
+    }
+
+    /**
+     * Name to values in body order; a pair without '=' has the value "", an empty pair is skipped. {@code
+     * contentLength} is the request Content-Length, or -1 when absent (chunked); more than {@code parameterLimit} pairs
+     * are 413.
+     */
+    // @req FR-MULTIPART-002
+    // @req SEC-HTTP-011
+    public static Map<String, List<String>> read(InputStream body, long contentLength, long formLimit,
+            int parameterLimit) throws IOException {
         LimitedInputStream in = new LimitedInputStream(body, formLimit, contentLength);
         ByteArrayOutputStream buf = new ByteArrayOutputStream();
         try {
@@ -37,7 +46,9 @@ public final class FormBodyReader {
             throw new HttpException(400, null, e);
         }
         try {
-            return DefaultRequest.parseQuery(text);
+            return UrlencodedParameters.parse(text, parameterLimit);
+        } catch (UrlencodedParameters.TooManyParametersException e) {
+            throw new HttpException(413, e.getMessage(), e);
         } catch (IllegalArgumentException e) {
             throw new HttpException(400, "malformed form encoding", e);
         }

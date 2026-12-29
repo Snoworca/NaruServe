@@ -130,8 +130,8 @@ Express에는 서블릿 컨테이너에 앱을 끼워 넣는 기능이 없고, �
 
 컨테이너가 연결·스레드·가상 호스트를 맡으므로 아래에 나열한 내장 엔진의 연결 관련 `ServerOptions` 값은 이 어댑터에서 효과가 없습니다. `maxSseStreams`는 적용됩니다. `listen`의 포트 인자는 무시합니다.
 
-- 무시하는 `ServerOptions` 설정: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `bodyReadTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`
-- 적용하는 설정: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`
+- 무시하는 `ServerOptions` 설정: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`
+- 적용하는 설정: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`, `bodyReadTimeout`(JSON·폼 본문의 전체 시간), `responseTimeout`(컨테이너의 비동기 제한 시간이 더 짧으면 그쪽이 먼저 끝냄)
 
 본문 한도는 코어가 검사합니다. 어댑터는 컨테이너 쪽 한도를 걸지 않으므로 `jsonLimit`, `formLimit`, `app.multipart` 한도를 넘는 본문은 공통 오류 경로의 `413`이며 기본 본문은 HTML입니다. `allowedHosts`가 동작하지 않으므로 Host 제한은 컨테이너의 가상 호스트 설정으로 거세요. LAN 경고와 `ServerHandle.address()`는 설정한 `bindAddress` 값을 말할 뿐 컨테이너 커넥터의 주소가 아닙니다. 기본 설정(`127.0.0.1`)이면 LAN 경고는 나오지 않습니다.
 
@@ -170,6 +170,16 @@ Express에는 서블릿 컨테이너에 앱을 끼워 넣는 기능이 없고, �
 
 `req.param("x")`를 보내는 `/capture/:x` 라우트를 더하면 `GET /capture/a%2Fb`는 `200`과 `a/b`, `GET /capture/a%C3%28`는 `PathDecodeException`과 실패한 캡처를 담은 공통 HTML `400`입니다. `GET /a?x=%2F&v=1`은 여전히 `/a`로 매칭되고 원본 쿼리를 보존합니다. 유지되는 엄격 `routing.Router`는 위 열두 가지 과거 거부 경로를 모두 거부하며, 공통 매칭은 이 전역 거부를 상속하지 않습니다. 다른 컨테이너나 호환성 설정은 더 앞에서 거부할 수 있으므로 별도로 검증하세요.
 
+### 컨테이너의 경로 규칙
+
+컨테이너는 `web.xml`의 `<security-constraint>`와 필터 매핑을 **대소문자까지 구별해** 맞추지만, 라우트는 Express처럼 기본으로 대소문자를 구별하지 않습니다. 그래서 `/admin/*`에 건 규칙은 `/ADMIN/...`에 적용되지 않는데 라우트는 그 요청을 받습니다. 접근 제어는 다음 가운데 하나로 하세요.
+
+- 앱 안에서 `app.use("/admin", ...)`이나 [IAM](auth.md)으로 검사합니다. 라우트와 같은 방식으로 경로를 맞추므로 가장 안전합니다.
+- 컨테이너 규칙을 쓰려면 `app.routerPolicy(RouterPolicy.strict())`로 라우트가 대소문자를 구별하게 하고, 마운트하는 라우터는 `Router.create(false, true, true)`로 만드세요. 라우터는 앱의 정책을 물려받지 않습니다. 대소문자나 끝 슬래시가 다른 주소로 들어오던 요청은 `404`가 됩니다.
+- 규칙은 `/admin/*`처럼 접두사로 적으세요. `/admin` 하나만 적은 규칙은 `/admin/`에 적용되지 않습니다.
+
+앱 경로의 일부에만 걸린 제약이나 필터가 있으면 시작할 때 그 패턴을 적은 `WARN`을 한 번 남깁니다. 앱의 라우터 정책과 관계없이 남기며, 다른 초기화 코드가 나중에 더한 필터와 애너테이션·web fragment의 제약은 보지 못합니다. 기본값은 바꾸지 않았습니다. 바꾸면 내장 엔진과 Express에서 되던 주소가 컨테이너에서만 `404`가 되기 때문입니다.
+
 ## 지연 완료와 입력 보존
 
 초기 콜백이 반환해도 끝나지 않은 응답은 대기합니다. 어댑터는 서블릿 반환 전에 `AsyncContext`를 만들며, 앱이 실행 중이면 나중의 `Next`·응답 쓰기·스트림·SSE 등록이 가능합니다. 일반 지연 HTTP에는 컨테이너 비동기 제한 시간이 유지되고, SSE 시작은 이를 0으로 바꿉니다. 서블릿과 앞의 모든 필터는 비동기를 지원해야 합니다.
@@ -203,7 +213,7 @@ Servlet 어댑터에서 실행하는 앱은 0.13.0이 더한 코어 기능을 �
 컨테이너의 본문 크기 한도, 제한 시간, TLS는 NaruServe 밖에 있습니다. 큰 파일을 주고받으려면 컨테이너에서 올리거나 설정하세요.
 
 - **본문 크기**: 컨테이너가 요청 본문에 거는 한도는 `rawBodyLimit`, `app.multipart`와 별도로 적용됩니다. 앱이 받을 가장 큰 본문에 맞춰 올리세요.
-- **제한 시간**: `bodyReadTimeout`, `writeTimeout`, `minBodyRate`는 이 어댑터에서 효과가 없습니다. 컨테이너의 유휴 제한 시간은 너무 오래 조용한 연결을 끊습니다. 컨테이너의 비동기 제한 시간은 핸들러가 돌아온 뒤에도 보내고 있는 응답을 끝내므로, 그런 전송 가운데 가장 긴 것보다 길게 잡으세요.
+- **제한 시간**: `writeTimeout`과 `minBodyRate`는 이 어댑터에서 효과가 없습니다. `bodyReadTimeout`은 코어가 재는 JSON·폼 본문의 [전체 시간](defaults.md)에만 쓰입니다. 컨테이너의 유휴 제한 시간은 너무 오래 조용한 연결을 끊습니다. 컨테이너의 비동기 제한 시간은 핸들러가 돌아온 뒤에도 보내고 있는 응답을 끝내므로, 그런 전송 가운데 가장 긴 것보다 길게 잡으세요.
 - **TLS**: 인증서와 프로토콜은 컨테이너나 그 앞의 프록시에서 설정하세요.
 
 ## SSE

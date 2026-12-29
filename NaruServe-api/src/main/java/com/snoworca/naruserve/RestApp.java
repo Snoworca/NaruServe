@@ -217,6 +217,14 @@ public interface RestApp extends HttpRoutes<RestApp> {
     RestApp formLimit(long bytes);
 
     /**
+     * The most name-value pairs of one query string and of one urlencoded form body, {@code 1..1000000}; default 1000,
+     * as Express {@code express.urlencoded({ parameterLimit })}. A form body with more is answered 413, a query string
+     * with more 400. Out-of-range values throw {@link IllegalArgumentException}.
+     */
+    // @req SEC-HTTP-011
+    RestApp parameterLimit(int count);
+
+    /**
      * The app-wide limit in bytes of {@link Request#bodyStream()}, {@code 1..1099511627776} (1 TiB); default 1048576
      * (1 MiB), as the {@code limit} of Express {@code express.raw()}. A read past it throws {@link BodyTooLargeException};
      * {@link Request#bodyStream(long)} sets the limit for one call instead. Out-of-range values throw

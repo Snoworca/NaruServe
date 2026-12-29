@@ -61,6 +61,11 @@ public final class Dispatcher implements ExchangeHandler {
     private volatile ProxyTrustSetting proxyTrust;
     /** The app's raw body limit of req.bodyStream(); DefaultRestApp.freeze sets it before the first request. */
     private volatile long rawBodyLimit = JsonBodyReader.DEFAULT_LIMIT;
+    /** Set by DefaultRestApp.freeze with the common HTTP router. */
+    private volatile @Nullable UnansweredRequests unanswered;
+    /** The app's limit of query and form pairs; DefaultRestApp.freeze sets it before the first request. */
+    private volatile int parameterLimit = UrlencodedParameters.DEFAULT_LIMIT;
+    private volatile long bodyReadTimeoutMillis = BufferedBodyDeadline.DEFAULT_READ_TIMEOUT_MILLIS;
     private final MultipartSettings multipart;
     private final long formLimit;
     private final SpoolRegistry spool;
@@ -196,7 +201,10 @@ public final class Dispatcher implements ExchangeHandler {
         handleLegacy(ex);
     }
 
-    void commonHttp(HttpRouter http,AppLifecycle lifecycle) { this.http=http;this.lifecycle=lifecycle; }
+    // @req SEC-ENGINE-012
+    void commonHttp(HttpRouter http,AppLifecycle lifecycle,long responseTimeoutMillis) {
+        this.http=http;this.lifecycle=lifecycle;this.unanswered=new UnansweredRequests(responseTimeoutMillis);
+    }
 
     // Static layers use the same frozen resources and test hooks as legacy fallback, at their actual stack position.
     // @req FR-APP-021 AC-1; CON-APP-010 AC-4
@@ -220,6 +228,14 @@ public final class Dispatcher implements ExchangeHandler {
     // @req IR-APP-009
     void rawBodyLimit(long bytes) {
         this.rawBodyLimit = bytes;
+    }
+
+    /** Replaces the limit of query and form pairs and the bodyReadTimeout; DefaultRestApp.freeze calls it. */
+    // @req SEC-HTTP-011
+    // @req SEC-ENGINE-011
+    void bodyLimits(int parameters, long readTimeoutMillis) {
+        this.parameterLimit = parameters;
+        this.bodyReadTimeoutMillis = readTimeoutMillis;
     }
 
     /** Ends every throttle wait of the app's transfers and allows no other; the shutdown calls it. */
@@ -252,7 +268,7 @@ public final class Dispatcher implements ExchangeHandler {
             } catch(Exception failure) { FinalHandler.finish(req,res,failure,errors); }
         };
         new HttpExecution(Objects.requireNonNull(http),req,res,Objects.requireNonNull(lifecycle),errors,terminal,
-                accessLine(ex,req,res,rid,start)).start(ex);
+                accessLine(ex,req,res,rid,start)).unanswered(Objects.requireNonNull(unanswered)).start(ex);
     }
 
     /**
@@ -269,7 +285,8 @@ public final class Dispatcher implements ExchangeHandler {
         DefaultResponse res=wiredResponse(ex,false,req,rid,start);
         UpgradeChain chain=new UpgradeChain(req.pathParams(),failure->errors.handle(failure,req,res,rid));
         HttpExecution execution=new HttpExecution(Objects.requireNonNull(http),req,res,Objects.requireNonNull(lifecycle),errors,
-                ()->{ if(res.state()==ResponseState.NEW)error(res,404,rid); },accessLine(ex,req,res,rid,start),chain);
+                ()->{ if(res.state()==ResponseState.NEW)error(res,404,rid); },accessLine(ex,req,res,rid,start),chain)
+                .unanswered(Objects.requireNonNull(unanswered));
         if(!execution.runUpgrade(ex)) {
             if(res.state()==ResponseState.NEW)finish(req,res);
             return;
@@ -307,6 +324,7 @@ public final class Dispatcher implements ExchangeHandler {
         req.startNanos(start);
         req.proxyTrust(proxyTrust);
         req.rawBodyLimit(rawBodyLimit);
+        req.bodyLimits(parameterLimit, bodyReadTimeoutMillis);
         req.throttleWaits(throttleWaits);
         DefaultResponse res = new DefaultResponse(ex, head, codec);
         res.mimeTypes(statics.mimeTypes());

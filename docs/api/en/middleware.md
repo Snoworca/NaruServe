@@ -174,7 +174,7 @@ This measures callback work rather than total network transmission. Streams, SSE
 
 Captures after continuing in the same router are not blindly reset to earlier values. Exiting a mounted child restores parent path/url/baseUrl/params views. `next.route()` does not rewrite the URL or select a named route.
 
-Returning without response or next **leaves the request pending**, rather than logging a warning and automatically ending empty 200. A saved callback can later next, send, stream or start SSE. The application must provide completion, timeout and cancellation paths.
+Returning without response or next **leaves the request pending**, rather than logging a warning and automatically ending empty 200. A saved callback can later next, send, stream or start SSE. The application must provide completion, timeout and cancellation paths. The embedded engine cannot tell that the client left while a request waits, so a request whose response has not started within [`responseTimeout`](defaults.md) (5 minutes by default) of the return of its handler is logged as `WARN` and ends with `503`. Return a `Deferred` for work that takes longer: while it is open the request is only logged and keeps waiting, and it uses one worker.
 
 ### What path-mounted middleware covers
 

@@ -72,6 +72,8 @@ implementation 'com.snoworca.naruserve:naruserve-gson:0.13.0'
 | 중첩 깊이 | 64 | 255 | `400` | `new GsonJsonCodec(gson, maxDepth)` |
 
 - 크기 한도는 앱 설정입니다. Express의 `express.json({ limit })`에 해당하며 바이트 수를 받습니다. 범위 밖이면 `IllegalArgumentException`(`jsonLimit must be in 1..1073741824 bytes: <n>`)을 던지고, 다른 설정처럼 `listen()` 전에만 부를 수 있습니다.
+- 바이트 한도와 별도로, 문자열 밖의 `{`, `[`, `,`가 262144개를 넘는 본문은 `413`입니다. 빈 객체를 늘어놓은 본문처럼 크기에 비해 힙을 많이 쓰는 입력을 막으려는 한도이며, 작은 레코드나 좌표 배열 같은 보통 문서는 1 MiB를 가득 채워도 걸리지 않습니다. 1–3자리 수만 길게 늘어놓은 배열은 걸릴 수 있습니다. 그런 본문을 받아야 하면 `jsonLimit`을 올리세요. 한도가 4바이트에 하나꼴로 함께 커집니다.
+- `Object`나 `Map`으로 읽으면 본문의 20배 정도까지 힙을 쓸 수 있습니다. 메모리가 작은 기기에서는 필드가 정해진 클래스로 읽고 `jsonLimit`을 필요한 만큼으로 낮추세요.
 - 깊이 한도는 코덱 설정입니다. 직접 만든 `Gson`을 넘길 때도 `new GsonJsonCodec(gson)`은 64를 쓰고, 다른 깊이는 생성자의 두 번째 인자로 정합니다. 한도가 코덱에 있는 이유는 다른 `JsonCodec` 구현마다 깊이를 세는 방법이 다르기 때문입니다.
 - 값 뒤에 다른 데이터가 있거나(`{} {}`) 빈 본문이면 `400`입니다. 빈 본문은 JSON `null`과 다르게 취급합니다.
 - 직접 등록한 Gson `JsonDeserializer`가 `JsonParseException`을 던져 입력을 거부해도 `400`입니다. 기본 생성자가 없는 클래스처럼 타입 자체의 문제(`JsonIOException`)는 `500`입니다.

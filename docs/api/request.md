@@ -123,6 +123,7 @@ List<User> users = req.body(new TypeRef<List<User>>() {});
 | 설정 | 기본값 | Express | 설명 |
 |---|---|---|---|
 | `app.formLimit(bytes)` | 1 MiB | `express.urlencoded({ limit })` | urlencoded 본문의 최대 크기이자, 한 요청의 multipart 텍스트 필드 내용 합계 한도입니다. 범위는 1 – 1073741824(1 GiB)이고, 넘는 요청은 `413`입니다 |
+| `app.parameterLimit(count)` | 1000 | `express.urlencoded({ parameterLimit })` | urlencoded 본문 하나와 쿼리 문자열 하나에 담을 수 있는 이름-값 쌍 수입니다. 같은 이름을 되풀이해도 하나씩 셉니다. 범위는 1 – 1000000이고, 넘으면 폼은 `413`, 쿼리는 `400`입니다. Express는 한도를 넘은 쿼리 쌍을 말없이 버리지만, 버려진 값 때문에 요청의 뜻이 달라질 수 있어 거절합니다 |
 
 `jsonLimit`과 같은 모양으로 `formLimit`이라는 이름을 정한 이유는 Express의 `express.json({ limit })`/`express.urlencoded({ limit })` 짝을 그대로 옮기기 위해서입니다.
 

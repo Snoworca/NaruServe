@@ -368,6 +368,42 @@ public class ProxyForwardedHeadersTest {
         }
     }
 
+    // SEC-PROXY-006 AC-1, AC-2: an underscore in a name counts as a hyphen, as a CGI-style backend reads it
+    @Test
+    public void sec_PROXY_006_AC1_AC2_underscoreSpellingsOfManagedHeadersAreDropped() throws IOException {
+        for (Consumer<RestApp> trust : Arrays.asList(NO_TRUST, LEGACY)) {
+            RawBackend.Received got = forward("127.0.0.1", trust, request("GET", "Host", "gw.example",
+                    "X_Forwarded_For", "6.6.6.6", "X-Forwarded_Proto", "https", "x_forwarded_host", "evil.example",
+                    "X_Real_IP", "6.6.6.6", "X_Forwarded-Port", "443", "X_FORWARDED_PREFIX", "/evil",
+                    "X_Trace_Id", "7"));
+
+            assertEquals(got.head, NONE, linesNamed(got, "X_Forwarded_For", "X-Forwarded_Proto", "X_Forwarded_Host",
+                    "X_Real_IP", "X_Forwarded-Port", "X_Forwarded_Prefix"));
+            assertEquals(got.head, one("127.0.0.1"), values(got, "X-Forwarded-For"));
+            assertEquals(got.head, one("7"), values(got, "X_Trace_Id"));
+        }
+    }
+
+    // SEC-PROXY-006 AC-3: a rule of the mount covers both spellings of its name
+    @Test
+    public void sec_PROXY_006_AC3_aFixedOrRemovedHeaderCoversTheUnderscoreSpelling() throws IOException {
+        RawBackend backend = okBackend();
+        InMemoryHttpAdapter adapter = new InMemoryHttpAdapter("127.0.0.1", false);
+        TestApp t = TestApp.create(adapter);
+        t.app().use("/api", Proxy.to(backend.url()).requestHeader("X-Forwarded-Prefix", "/api")
+                .requestHeader("X-User", "gateway").removeRequestHeader("True-Client-IP"));
+        t.start();
+        started.add(t.app());
+
+        assertEquals(200, adapter.send(request("GET", "Host", "gw.example", "X_Forwarded_Prefix", "/evil",
+                "X_User", "admin", "True_Client_IP", "6.6.6.6")).status());
+
+        RawBackend.Received got = backend.onlyRequest();
+        assertEquals(got.head, NONE, linesNamed(got, "X_Forwarded_Prefix", "X_User", "True_Client_IP"));
+        assertEquals(got.head, one("/api"), values(got, "X-Forwarded-Prefix"));
+        assertEquals(got.head, one("gateway"), values(got, "X-User"));
+    }
+
     // SEC-PROXY-002 AC-7 (wave-13 LP-10): the client's X-Forwarded-Host never reaches the backend ahead of the
     // proxy's own line, so a backend that reads the first value sees the received Host
     @Test

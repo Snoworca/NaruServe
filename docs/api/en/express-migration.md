@@ -58,7 +58,7 @@ Request caches successful body reads for the same type. Different types, mixed J
 
 ### Built-in extensions and security
 
-- Instead of installing `express.json()`/`urlencoded()`, `body(...)`/`form(...)` reads when needed. Configure `jsonLimit`, `formLimit` and `multipart`. There is no separate public raw/text body parser corresponding to `express.raw()`/`text()`. [`req.bodyStream()`](request.md#raw-body-stream) gives the body as received as an `InputStream`. A JSON string is available through `body(String.class)`.
+- Instead of installing `express.json()`/`urlencoded()`, `body(...)`/`form(...)` reads when needed. Configure `jsonLimit`, `formLimit`, `parameterLimit` and `multipart`. There is no separate public raw/text body parser corresponding to `express.raw()`/`text()`. [`req.bodyStream()`](request.md#raw-body-stream) gives the body as received as an `InputStream`. A JSON string is available through `body(String.class)`.
 - Explicit `app.cors(...)` handles CORS. Distinguish preflight 204 from ordinary OPTIONS 200; WS Origin is separate. CORS error privacy retains tracked grants/Vary and drops ordinary application headers.
 - `staticFiles` replaces `express.static` and now participates in common HTTP registration order. Canonical containment, symlink rejection, Range and conditional responses remain. Cache(pattern, policy) uses the first matching policy.
 - Multipart defaults remain 32 MiB/file, 64 MiB/request, 20 parts and 64 KiB memory threshold, without an unlimited setting. Temporary files not persisted through `file.save(...)` are removed after owned request work ends.

@@ -14,7 +14,9 @@ NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모�
 |---|---:|---:|---|---|
 | JSON 요청 본문 | 1 MiB | 1 GiB | `413` | `app.jsonLimit(bytes)` |
 | JSON 중첩 깊이 | 64 | 255 | `400` | `new GsonJsonCodec(gson, maxDepth)` |
+| JSON 구조 토큰 수 | 262144 | `jsonLimit`의 4분의 1 | `413` | 따로 없습니다. 문자열 밖의 `{`, `[`, `,`를 셉니다. `app.jsonLimit(bytes)`를 1 MiB보다 크게 하면 4바이트에 하나꼴로 함께 커집니다. |
 | 폼 본문 | 1 MiB | 1 GiB | `413` | `app.formLimit(bytes)`. urlencoded 본문의 크기이자 한 요청의 multipart 텍스트 필드 내용 합계입니다. |
+| 폼·쿼리 이름-값 쌍 | 1000 | 1000000 | 폼 `413`, 쿼리 `400` | `app.parameterLimit(count)`. 쿼리 문자열과 urlencoded 본문을 따로 셉니다. |
 | 원시 본문(`req.bodyStream()`) | 1 MiB | 1 TiB | `413` | `app.rawBodyLimit(bytes)`. 큰 본문을 받는 라우트에서는 `req.bodyStream(maxBytes)`로 그 호출의 한도만 올리세요. |
 | 업로드 파일 하나 | 32 MiB | 1 TiB | `413` | `app.multipart(c -> c.maxFileSize(...))` |
 | 업로드 요청 전체 | 64 MiB | 1 TiB | `413` | `c.maxRequestSize(...)` |
@@ -44,6 +46,8 @@ NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모�
 |---|---:|---:|---|---|
 | 헤더 수신 시간 | 10초 | 1시간 | `408` | `headerTimeout(timeout, unit)` |
 | 본문 읽기 timeout | 30초 | 1시간 | `408` | `bodyReadTimeout(timeout, unit)` |
+| JSON·폼 본문 전체 시간 | 30초 + 8192바이트마다 1초 | — | `408` | `bodyReadTimeout`에서 계산합니다. 크기는 `Content-Length`, 없으면 바이트 한도로 셉니다. 1 MiB면 158초입니다. `req.bodyStream()`과 multipart에는 걸리지 않습니다. |
+| 응답 대기 시간 | 5분 | 24시간 | `WARN` 로그와 `503` | `responseTimeout(timeout, unit)`. 핸들러가 돌아온 뒤부터 셉니다. 아직 결정되지 않은 `Deferred`를 반환한 요청은 로그만 남기고 계속 기다립니다. |
 | 쓰기 timeout | 30초 | 1시간 | 연결 종료 | `writeTimeout(timeout, unit)` |
 | 최소 본문 전송 속도 | 240 B/s | 104857600 B/s | `408` | `minBodyRate(bytesPerSecond)` |
 | HTTP 작업 스레드 | 64 | 1024 | 대기 큐에서 기다림 | `maxWorkers(workers)`. 엔진 스레드 풀은 `maxWorkers + maxSseStreams`(기본 192)이고, SSE 스트림은 그중 `maxSseStreams`개까지만 쓰므로 일반 요청에는 항상 `maxWorkers`개 이상이 남습니다. 열린 SSE 스트림이 없으면 일반 요청이 풀 전체를 쓸 수 있어, `maxWorkers`는 일반 요청 스레드의 상한이 아니라 보장된 몫입니다. |

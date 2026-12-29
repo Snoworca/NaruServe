@@ -99,6 +99,7 @@ See [middleware and errors](middleware.md).
 | `jsonLimit(bytes)` | JSON body limit; default 1 MiB, maximum 1 GiB | [Limits](json.md#limits) |
 | `formLimit(bytes)` | Urlencoded body and aggregate multipart text limit; default 1 MiB, maximum 1 GiB | [Forms](request.md#forms-and-files) |
 | `rawBodyLimit(bytes)` | Default raw body limit of `req.bodyStream()`; default 1 MiB, maximum 1 TiB | [Raw body limit](#raw-body-limit) |
+| `parameterLimit(count)` | Name-value pairs of the query string and of an urlencoded body; default 1000, maximum 1000000 | [Forms](request.md#forms-and-files) |
 | `cors(options -> ...)` | HTTP allowed origins and preflight | [CORS](middleware.md#http-cors) |
 | `group(prefix, configurer)` | Routes sharing a prefix and middleware | [Groups](middleware.md#route-groups) |
 | `server(options -> ...)` | Bind address, allowed hosts, size, time and connection limits | [Server options](#server-options) |
@@ -133,6 +134,7 @@ See [middleware and errors](middleware.md).
 | `maxRequestLineLength(bytes)` | 8190 | 1..65534 |
 | `headerTimeout(timeout, unit)` | 10 s | 1 ms..1 h |
 | `bodyReadTimeout(timeout, unit)` | 30 s | 1 ms..1 h |
+| `responseTimeout(timeout, unit)` | 5 min | 1 ms..24 h |
 | `writeTimeout(timeout, unit)` | 30 s | 1 ms..1 h |
 | `minBodyRate(bytesPerSecond)` | 240 | 1..104857600 |
 | `maxWorkers(workers)` | 64 | 1..1024 |

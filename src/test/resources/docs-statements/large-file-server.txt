@@ -269,10 +269,10 @@ app.put("/backup") { req, res ->
 }
 
 @ OPS-DX-012 AC-1 express-migration.md
-- `express.json()`/`urlencoded()` 미들웨어 설치 대신 `body(...)`/`form(...)`이 필요할 때 읽습니다. `jsonLimit`, `formLimit`, `multipart`로 제한합니다. `express.raw()`/`text()`에 해당하는 별도 공개 raw/text 본문 파서는 없습니다. 받은 본문 그대로는 [`req.bodyStream()`](request.md#원시-본문-스트림)이 `InputStream`으로 줍니다. JSON 문자열은 `body(String.class)`로 읽을 수 있습니다.
+- `express.json()`/`urlencoded()` 미들웨어 설치 대신 `body(...)`/`form(...)`이 필요할 때 읽습니다. `jsonLimit`, `formLimit`, `parameterLimit`, `multipart`로 제한합니다. `express.raw()`/`text()`에 해당하는 별도 공개 raw/text 본문 파서는 없습니다. 받은 본문 그대로는 [`req.bodyStream()`](request.md#원시-본문-스트림)이 `InputStream`으로 줍니다. JSON 문자열은 `body(String.class)`로 읽을 수 있습니다.
 
 @ OPS-DX-012 AC-1 en/express-migration.md
-- Instead of installing `express.json()`/`urlencoded()`, `body(...)`/`form(...)` reads when needed. Configure `jsonLimit`, `formLimit` and `multipart`. There is no separate public raw/text body parser corresponding to `express.raw()`/`text()`. [`req.bodyStream()`](request.md#raw-body-stream) gives the body as received as an `InputStream`. A JSON string is available through `body(String.class)`.
+- Instead of installing `express.json()`/`urlencoded()`, `body(...)`/`form(...)` reads when needed. Configure `jsonLimit`, `formLimit`, `parameterLimit` and `multipart`. There is no separate public raw/text body parser corresponding to `express.raw()`/`text()`. [`req.bodyStream()`](request.md#raw-body-stream) gives the body as received as an `InputStream`. A JSON string is available through `body(String.class)`.
 
 @ OPS-DX-012 AC-2 app.md
 ## 원시 본문 한도

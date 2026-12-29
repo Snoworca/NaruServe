@@ -91,13 +91,19 @@ def releaseScanChild = tasks.register('releaseScanChild', Exec) {
         command << '--offline'
     }
     // The child must see the same command-line properties (-PtinyHttpdDir ...), or a settings error would be recorded as
-    // a pending scan.
+    // a pending scan. It needs no secret, and other local users can read a command line, so those stay here.
+    // @req SEC-BUILD-001
+    def secretName = ~/(?i)signing|password|secret|token|key|credential/
     gradle.startParameter.projectProperties.each { k, v ->
-        if (!(k in ['release', 'releaseScanChild'])) {
+        if (!(k in ['release', 'releaseScanChild']) && !(k =~ secretName)) {
             command << "-P${k}=${v}".toString()
         }
     }
-    gradle.startParameter.systemPropertiesArgs.each { k, v -> command << "-D${k}=${v}".toString() }
+    gradle.startParameter.systemPropertiesArgs.each { k, v ->
+        if (!(k =~ secretName)) {
+            command << "-D${k}=${v}".toString()
+        }
+    }
     commandLine(command + ['dependencyCheckAggregate'])
     ignoreExitValue = true
     def logFile = scanLog.get().asFile

@@ -51,7 +51,8 @@ jobs:
           cache-dependency-path: tools/docs-site/requirements.txt
 
       - name: Install the pinned docs toolchain
-        run: python -m pip install --disable-pip-version-check -r tools/docs-site/requirements.txt
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r tools/docs-site/requirements.txt
 
       - name: Test the link hook
         run: python -m unittest discover -s tools/docs-site -p "test_*.py"

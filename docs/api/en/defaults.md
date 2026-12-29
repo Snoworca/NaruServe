@@ -14,7 +14,9 @@ These are design defaults checked by JVM automated tests. They have not been val
 |---|---:|---:|---|---|
 | JSON request body | 1 MiB | 1 GiB | `413` | `app.jsonLimit(bytes)` |
 | JSON nesting depth | 64 | 255 | `400` | `new GsonJsonCodec(gson, maxDepth)` |
+| JSON structural tokens | 262144 | A quarter of `jsonLimit` | `413` | No setting of its own. Counts `{`, `[` and `,` outside strings; grows with `app.jsonLimit(bytes)` above 1 MiB, one per four bytes |
 | Form body | 1 MiB | 1 GiB | `413` | `app.formLimit(bytes)`; applies to the urlencoded body and the total multipart text-field contents per request |
+| Form and query pairs | 1000 | 1000000 | Form `413`, query `400` | `app.parameterLimit(count)`; the query string and the urlencoded body are counted separately |
 | Raw body (`req.bodyStream()`) | 1 MiB | 1 TiB | `413` | `app.rawBodyLimit(bytes)`; in a route that takes large bodies, raise the limit of that call only with `req.bodyStream(maxBytes)` |
 | One uploaded file | 32 MiB | 1 TiB | `413` | `app.multipart(c -> c.maxFileSize(...))` |
 | Entire upload request | 64 MiB | 1 TiB | `413` | `c.maxRequestSize(...)` |
@@ -44,6 +46,8 @@ Set socket timeouts through `headerTimeout`, `bodyReadTimeout` and `writeTimeout
 |---|---:|---:|---|---|
 | Header receive timeout | 10 seconds | 1 hour | `408` | `headerTimeout(timeout, unit)` |
 | Body read timeout | 30 seconds | 1 hour | `408` | `bodyReadTimeout(timeout, unit)` |
+| Total time of a JSON or form body | 30 seconds + 1 second per 8192 bytes | — | `408` | Derived from `bodyReadTimeout`. The size is the `Content-Length`, or the byte limit without one: 158 seconds for 1 MiB. Does not apply to `req.bodyStream()` or multipart |
+| Time without an answer | 5 minutes | 24 hours | `WARN` log and `503` | `responseTimeout(timeout, unit)`, counted from the return of the handler. A request whose handler returned a `Deferred` that is still open is only logged and keeps waiting |
 | Write timeout | 30 seconds | 1 hour | Close connection | `writeTimeout(timeout, unit)` |
 | Minimum body rate | 240 B/s | 104857600 B/s | `408` | `minBodyRate(bytesPerSecond)` |
 | HTTP worker allocation | 64 | 1024 | Wait in queue | `maxWorkers(workers)`; engine pool size is `maxWorkers + maxSseStreams` (192 by default). SSE uses at most its reserved `maxSseStreams`, leaving at least `maxWorkers` for ordinary requests. Without open SSE streams, HTTP can use the whole pool: this is a guaranteed allocation, not an upper bound on ordinary request threads |
