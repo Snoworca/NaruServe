@@ -38,14 +38,14 @@ final class BasicPaths {
         if (prefixes.isEmpty()) {
             return false;
         }
-        String wide = Auth.widePath(path);
+        String wide = PublicPaths.widePath(path);
         return wide != null && underAny(wide, prefixes) && !underAny(wide, authMount);
     }
 
     /** True when Basic is a credential of {@code req}: a covered path, and no protocol upgrade. */
     // @req SEC-APIKEY-012
     boolean accepts(Request req) {
-        return !prefixes.isEmpty() && !Auth.isUpgrade(req) && covers(req.baseUrl() + req.path());
+        return !prefixes.isEmpty() && !PublicPaths.isUpgrade(req) && covers(req.baseUrl() + req.path());
     }
 
     /**
@@ -109,7 +109,7 @@ final class BasicPaths {
     private static List<String> wide(List<String> paths) {
         List<String> out = new ArrayList<>();
         for (String path : paths) {
-            String wide = Auth.widePath(path);
+            String wide = PublicPaths.widePath(path);
             if (wide != null) {
                 out.add(wide);
             }
@@ -192,7 +192,7 @@ final class BasicPaths {
             if (prefix.indexOf('%') >= 0) {
                 return SETTER + " prefixes must not hold a %XX escape; write the plain character: " + shown;
             }
-            if (Auth.widePath(prefix) == null) {
+            if (PublicPaths.widePath(prefix) == null) {
                 return SETTER + " prefixes must not hold a . or .. segment: " + shown;
             }
             return null;

@@ -2354,14 +2354,13 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     }
 
     private boolean isPublic(Request req) {
-        if (isUpgrade(req)) {
-            return isWebSocket(req) && permitWebSockets.contains(req.path());
-        }
-        String canonical = canonical(req.path());
-        if (underPrefix(canonical, adminPath)) {
-            return false;
+        if (PublicPaths.isUpgrade(req)) {
+            return PublicPaths.opensWebSocket(req, permitWebSockets, app);
         }
         String path = req.path();
+        if (underPrefix(canonical(path), adminPath) || PublicPaths.widePath(path) == null) {
+            return false;
+        }
         for (PathRule p : permits) {
             if (p.matches(req.methodToken(), path)) {
                 return true;
@@ -2385,12 +2384,12 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
      */
     // @req SEC-AUTH-006
     private boolean inProtectedRange(String path) {
-        String wide = widePath(path);
+        String wide = PublicPaths.widePath(path);
         if (wide == null) {
             return true;
         }
         for (String prefix : protectedPrefixes()) {
-            String p = widePath(prefix);
+            String p = PublicPaths.widePath(prefix);
             if (p == null || underPrefix(wide, p)) {
                 return true; // a prefix the builder could not normalize closes everything (never reached: refused)
             }
@@ -2398,85 +2397,11 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         return false;
     }
 
-    /** The path percent-decoded (as UTF-8), lower-cased and slash-merged; null for a dot segment or a bad escape. */
-    // @req SEC-AUTH-006
-    static @Nullable String widePath(String path) {
-        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-        for (int i = 0; i < path.length(); i++) {
-            char c = path.charAt(i);
-            if (c == '%') {
-                if (i + 2 >= path.length()) {
-                    return null;
-                }
-                int hi = Character.digit(path.charAt(i + 1), 16);
-                int lo = Character.digit(path.charAt(i + 2), 16);
-                if (hi < 0 || lo < 0) {
-                    return null;
-                }
-                bytes.write(hi << 4 | lo);
-                i += 2;
-            } else if (c < 0x80) {
-                bytes.write(c);
-            } else {
-                byte[] utf8 = String.valueOf(c).getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                bytes.write(utf8, 0, utf8.length);
-            }
-        }
-        String decoded;
-        try {
-            decoded = java.nio.charset.StandardCharsets.UTF_8.newDecoder()
-                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
-                    .decode(java.nio.ByteBuffer.wrap(bytes.toByteArray())).toString();
-        } catch (java.nio.charset.CharacterCodingException e) {
-            return null;
-        }
-        String lower = canonical(decoded.toLowerCase(Locale.ROOT));
-        for (String segment : lower.split("/", -1)) {
-            if (segment.equals(".") || segment.equals("..")) {
-                return null;
-            }
-        }
-        return lower;
-    }
-
     static boolean underPrefix(String path, String prefix) {
         if (prefix.equals("/")) {
             return true;
         }
         return path.equals(prefix) || path.startsWith(prefix + "/");
-    }
-
-    /**
-     * A protocol upgrade on any header line: an {@code Upgrade} header, or an {@code upgrade} token in any
-     * {@code Connection} line (a WebSocket or an h2c upgrade alike); every line is read, not only the first.
-     */
-    // @req SEC-AUTH-006
-    static boolean isUpgrade(Request req) {
-        for (String up : req.headers("Upgrade")) {
-            if (!up.trim().isEmpty()) {
-                return true;
-            }
-        }
-        for (String line : req.headers("Connection")) {
-            for (String token : line.split(",")) {
-                if (token.trim().equalsIgnoreCase("upgrade")) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static boolean isWebSocket(Request req) {
-        for (String up : req.headers("Upgrade")) {
-            for (String token : up.split(",")) {
-                if (!token.trim().equalsIgnoreCase("websocket")) {
-                    return false;
-                }
-            }
-        }
-        return !req.headers("Upgrade").isEmpty();
     }
 
     /** Compares the wire token, because {@code Request.method()} throws for a method outside {@link Method}. */
@@ -4050,7 +3975,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
         private Builder permit(Set<Method> methods, String path) {
             Objects.requireNonNull(path, "path");
-            String bad = pathProblem(".permit", path, false);
+            String bad = literalPathProblem(".permit paths", ".permit", path, false);
             if (bad != null) {
                 pathViolations.add(bad);
             } else {
@@ -4059,11 +3984,14 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             return this;
         }
 
-        /** Makes every method of {@code prefix} and everything below {@code prefix + "/"} public. */
+        /**
+         * Makes every method of {@code prefix} and everything below {@code prefix + "/"} public, except a path that
+         * holds a {@code .} or {@code ..} segment (also after decoding) or an undecodable escape: that is never public.
+         */
         // @req FR-AUTH-001
         public Builder permitPrefix(String prefix) {
             Objects.requireNonNull(prefix, "prefix");
-            String bad = pathProblem(".permitPrefix", prefix, true);
+            String bad = literalPathProblem(".permitPrefix paths", ".permitPrefix", prefix, true);
             if (bad != null) {
                 pathViolations.add(bad);
             } else {
@@ -4080,10 +4008,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         public Builder protectOnly(String... prefixes) {
             for (String p : prefixes) {
                 Objects.requireNonNull(p, "prefix");
-                String bad = pathProblem(".protectOnly", p, false);
-                if (bad == null && widePath(p) == null) {
-                    bad = ".protectOnly paths must not hold a . or .. segment or an invalid %XX escape: " + quote(p);
-                }
+                String bad = literalPathProblem(".protectOnly paths", ".protectOnly", p, false);
                 if (bad != null) {
                     pathViolations.add(bad);
                 } else {
@@ -4096,7 +4021,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         /**
          * Lets WebSocket upgrades to exactly {@code path} (compared with the decoded WebSocket {@code req.path()})
          * open without a token; every other upgrade is protected, whatever {@code .permit} and {@code .protectOnly}
-         * say. A token on such an upgrade is still read (optional authentication).
+         * say. It opens the WebSocket route only: a request the app does not dispatch as a WebSocket upgrade stays
+         * protected. A token on such an upgrade is still read (optional authentication).
          */
         // @req SEC-AUTH-006
         public Builder permitWebSocket(String path) {
@@ -4128,10 +4054,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         // @req FR-AUTH-005
         public Builder mountPath(String path) {
             Objects.requireNonNull(path, "path");
-            String bad = pathProblem(".mountPath", path, false);
-            if (bad == null && widePath(path) == null) {
-                bad = ".mountPath must not hold a . or .. segment or an invalid %XX escape: " + quote(path);
-            }
+            String bad = literalPathProblem(".mountPath", ".mountPath", path, false);
             if (bad != null) {
                 pathViolations.add(bad);
             } else {
@@ -4587,6 +4510,15 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
         static String trimSlash(String p) {
             return p.length() > 1 && p.endsWith("/") ? p.substring(0, p.length() - 1) : p;
+        }
+
+        /** {@link #pathProblem}, or a path no rule can match: one with a dot segment or an undecodable escape. */
+        // @req SEC-AUTH-020 AC-5
+        private static @Nullable String literalPathProblem(String subject, String setter, String path,
+                boolean prefix) {
+            String bad = pathProblem(setter, path, prefix);
+            return bad != null || PublicPaths.widePath(path) != null ? bad
+                    : subject + " must not hold a . or .. segment or an invalid %XX escape: " + quote(path);
         }
 
         /** The violation of a configured path, or null. */
