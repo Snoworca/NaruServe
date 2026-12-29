@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import com.snoworca.naruserve.Method;
+import com.snoworca.naruserve.routing.RouterPolicy;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
@@ -13,6 +14,7 @@ import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.testing.TestApp;
 import com.snoworca.naruserve.utils.auth.user.AuthUser;
 import com.snoworca.naruserve.utils.auth.user.InMemoryUserStore;
+import java.util.ArrayList;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -216,5 +218,72 @@ public class PublicPathsTest {
         httpRoutes(t);
         assertEquals(401, adapter.send(ClientRequest.upgrade("/w")).status());
         assertEquals(0, handled.get());
+    }
+
+    /** The WebSocket route {@code route}, the permit {@code permit} and an HTTP route on {@code permit}. */
+    private RecordingLogger permitBeside(String route, String permit, RouterPolicy policy) throws Exception {
+        RecordingLogger log = new RecordingLogger();
+        TestApp t = app(builder().logger(log).permitWebSocket(permit));
+        t.app().routerPolicy(policy);
+        t.app().ws(route, (req, ws) -> { });
+        t.app().get(permit, (req, res) -> count(res));
+        t.start();
+        return log;
+    }
+
+    // SEC-AUTH-021 AC-5: a permit that differs from the WebSocket route in letter case or slashes opens nothing
+    @Test
+    public void SEC_AUTH_021_AC5_aPermitNeedsTheRouteAsWritten() throws Exception {
+        for (String[] pair : new String[][] {{"/Chat", "/chat"}, {"/chat/", "/chat"}, {"/chat", "/chat/"}}) {
+            permitBeside(pair[0], pair[1], RouterPolicy.strict());
+            assertEquals(pair[0], 401, adapter.send(ClientRequest.upgrade(pair[1])).status());
+        }
+        assertEquals(0, handled.get());
+    }
+
+    // SEC-AUTH-021 AC-6: a permit that only a lenient policy matches stays protected and start names the route to write
+    @Test
+    public void SEC_AUTH_021_AC6_aLenientMatchIsReportedAtStart() throws Exception {
+        RecordingLogger log = permitBeside("/Chat", "/chat",
+                RouterPolicy.builder().caseInsensitive(true).build());
+        assertEquals(401, adapter.send(ClientRequest.upgrade("/chat")).status());
+        assertEquals(0, handled.get());
+        assertTrue(log.lines.toString(), warns(log, ".permitWebSocket(\"/chat\")", ".permitWebSocket(\"/Chat\")") == 1);
+        assertEquals(0, warns(permitBeside("/chat", "/chat", RouterPolicy.strict()), ".permitWebSocket("));
+    }
+
+    private static int warns(RecordingLogger log, String... parts) {
+        int n = 0;
+        for (String line : new ArrayList<>(log.lines)) {
+            boolean all = line.startsWith("WARN");
+            for (String part : parts) {
+                all &= line.contains(part);
+            }
+            n += all ? 1 : 0;
+        }
+        return n;
+    }
+
+    // SEC-AUTH-022 AC-1: every spelling a file system may fold to the protected name is protected
+    @Test
+    public void SEC_AUTH_022_AC1_foldedSpellingsAreProtected() throws Exception {
+        wildcard(builder().protectOnly("/secret", "/keys", "/strasse", "/file"));
+        assertProtected("/secret/k.txt", "/SECRET/k.txt", "/%C5%BFecret/k.txt", "/%EF%BC%B3ecret/k.txt",
+                "/sec%E2%80%8Bret/k.txt", "/sec%EF%B8%8Fret/k.txt", "/sec%C2%ADret", "/%E2%84%AAeys", "/%E2%84%AAEYS/a",
+                "/stra%C3%9Fe/a", "/%EF%AC%81le/a");
+    }
+
+    // SEC-AUTH-022 AC-2: other names stay public
+    @Test
+    public void SEC_AUTH_022_AC2_otherNamesStayPublic() throws Exception {
+        wildcard(builder().protectOnly("/secret"));
+        assertPublic("/secrets", "/public/secret", "/%ED%95%9C%EA%B8%80/a.txt", "/s%C3%A9cret", "/a%C5%BF");
+    }
+
+    // SEC-AUTH-022 AC-3: a dot segment or a separator that appears under the normalization is judged
+    @Test
+    public void SEC_AUTH_022_AC3_separatorsAreJudgedAfterTheNormalization() throws Exception {
+        wildcard(builder().protectOnly("/secret"));
+        assertProtected("/a/%E2%80%A5/secret/k", "/a/.%E2%80%8B./k", "/%EF%BC%8Fsecret/k", "/secret%EF%BC%BCk");
     }
 }

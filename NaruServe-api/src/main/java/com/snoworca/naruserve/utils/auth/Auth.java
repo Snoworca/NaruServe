@@ -1038,6 +1038,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
                     + "getId() there, or add a guard");
         }
         webSocketItems(app, d);
+        PublicPaths.reportUnopened(app, permitWebSockets, d);
         apiKeyItems(d);
         startupItems(d);
         fileStateItems(d);
@@ -2378,18 +2379,19 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     }
 
     /**
-     * True when {@code path} lies in the protectOnly range: judged on a path normalized wider than the router
-     * (percent-decoded, lower case, repeated slashes merged), where a dot segment or an undecodable escape counts as
-     * protected (a wider range closes more).
+     * True when {@code path} lies in the protectOnly range: judged on a path normalized wider than the router and than
+     * a file system may fold a name ({@link PublicPaths#foldedPath}), where a dot segment or an undecodable escape
+     * counts as protected (a wider range closes more).
      */
     // @req SEC-AUTH-006
+    // @req SEC-AUTH-022
     private boolean inProtectedRange(String path) {
-        String wide = PublicPaths.widePath(path);
+        String wide = PublicPaths.foldedPath(path);
         if (wide == null) {
             return true;
         }
         for (String prefix : protectedPrefixes()) {
-            String p = PublicPaths.widePath(prefix);
+            String p = PublicPaths.foldedPath(prefix);
             if (p == null || underPrefix(wide, p)) {
                 return true; // a prefix the builder could not normalize closes everything (never reached: refused)
             }
