@@ -141,8 +141,8 @@ curl -X POST http://localhost:8080/posts -H "Authorization: Bearer eyJ..."   # 2
 | `.transport(TokenTransport)` | `HEADER` (default), `COOKIE` or `BOTH` | — |
 | `.users(UserStore)`, `.groups(GroupStore)`, `.groupLimits(GroupLimits)`, `.roles(RoleStore)` | The stores. Omitted: `InMemoryUserStore`, no groups, depth 8 and size 256, the built-in `RolePolicy` | passport `deserializeUser` |
 | `.events(AuthEvents)` | Adds a listener (run in the order added) | `app.on(...)` |
-| `.permit(path)`, `.permit(Method, path)`, `.permitPrefix(prefix)`, `.protectOnly(prefix...)` | Public paths. `.permit` matches GET and HEAD of exactly the raw, undecoded path; `.permitPrefix` that path and everything below `prefix + "/"`; `.protectOnly` protects only the listed prefixes (plus the auth mounts and every upgrade; see [The protected range](#the-protected-range-protectonly-and-upgrades)). Paths are ASCII only (write others as `%XX`) | `.unless({ path })` of `express-jwt` |
-| `.permitWebSocket(path)` | Lets WebSocket upgrades to exactly `path` open without a token; every other upgrade is protected whatever `.permit` and `.protectOnly` say | — |
+| `.permit(path)`, `.permit(Method, path)`, `.permitPrefix(prefix)`, `.protectOnly(prefix...)` | Public paths. `.permit` matches GET and HEAD of exactly the raw, undecoded path; `.permitPrefix` that path and everything below `prefix + "/"` ([except a path with a `.` or `..` segment](#paths-that-are-never-public)); `.protectOnly` protects only the listed prefixes (plus the auth mounts and every upgrade; see [The protected range](#the-protected-range-protectonly-and-upgrades)). Paths are ASCII only (write others as `%XX`) | `.unless({ path })` of `express-jwt` |
+| `.permitWebSocket(path)` | Lets WebSocket upgrades to exactly `path` open without a token, but no HTTP route on that path; every other upgrade is protected whatever `.permit` and `.protectOnly` say | — |
 | `.refreshTokens(RefreshTokenStore)` | The refresh-token store; when not called, the default that follows the user store ([Refresh-token storage](#refresh-token-storage-refreshtokenstore)) | the session store of `express-session` |
 | `.apiKeys(ApiKeyStore)` | Turns API keys on; off when not called. Deleting a user then deletes its keys, and the 10-minute cleanup deletes expired keys ([API key storage](#api-key-storage-apikeystore-and-the-key-types)) | — |
 | `.audit(AuditSink)` | Where audit events go; nowhere when not called ([Audit events](#audit-events-auditevent-auditsink-auditsinks)) | — |
@@ -176,7 +176,7 @@ curl -X POST http://localhost:8080/posts -H "Authorization: Bearer eyJ..."   # 2
 `AuthConfigException` (unchecked): `getViolations()` (one entry per violation, unmodifiable) and a `getMessage()` holding every entry. Messages never carry a secret value. `build()` refuses:
 
 - In PROD a missing secret (`JWT_SECRET is not set. Generate one with: openssl rand -base64 32 — or, for a temporary key, build with .mode(AuthMode.DEV), or with .mode(AuthMode.fromEnv()) with NARU_ENV=dev.`), fewer than 32 UTF-8 bytes (the message states the byte count and the minimum), fewer than 8 distinct byte values, and known examples (`secret`, `changeme`, `change-me-now`, `your-256-bit-secret` and the docs sample constant `naru-docs-sample-secret-do-not-use-in-production`, padded or not). In **DEV** a missing secret becomes a temporary key with one WARN saying that a restart invalidates all tokens, and a short or example key becomes a WARN.
-- `.permitPrefix("/")`, `.permit("")` or `.permitPrefix("")`, and non-ASCII `.permit`, `.permitPrefix` or `.protectOnly` paths.
+- `.permitPrefix("/")`, `.permit("")` or `.permitPrefix("")`, non-ASCII `.permit`, `.permitPrefix` or `.protectOnly` paths, and such paths with a `.` or `..` segment or an undecodable escape.
 - Under `MULTI_INSTANCE`, stores not shared between nodes: `InMemoryUserStore`, `FileUserStore`, `InMemoryGroupStore`, `FileGroupStore`, an `InMemoryRefreshTokenStore` or `FileRefreshTokenStore` given to `.refreshTokens(...)`, an explicitly given `InMemoryLoginThrottle` or `InMemoryApiKeyStore`, and the in-memory defaults of the unset refresh token, login throttle and device trust stores (a custom user store never falls back to an in-memory refresh store there). `MULTI_INSTANCE` passes only when the app gives stores shared between nodes (`.refreshTokens(...)`, `.loginThrottle(...)`, `.deviceTrust(...)` and the user and group stores).
 - `.mountPath("/")` with transport `COOKIE` or `BOTH`, an invalid `.apiKeyScheme`, and the violations of an `AuthConfig`.
 
@@ -1196,9 +1196,9 @@ val subject: String? = jwt.verify(t, "device").subject
 
 ## The protected range: protectOnly and upgrades
 
-With `.protectOnly(prefix...)`, default deny applies only below the listed prefixes and below the auth mounts (the mount path, default `/auth`, which holds the admin routes). The range is judged on a path normalized wider than the router: percent-decoded, lower case, repeated slashes merged; a `.` or `..` segment or an undecodable escape counts as protected. Paths outside the range get optional authentication like `.permitPrefix` paths: a valid token gives a principal, an invalid or expired one leaves the request anonymous, and a guard there still answers 401 without a principal.
+With `.protectOnly(prefix...)`, default deny applies only below the listed prefixes and below the auth mounts (the mount path, default `/auth`, which holds the admin routes). The range is judged on a path normalized wider than the router: percent-decoded, lower case, a backslash read as a slash, repeated slashes merged; a `.` or `..` segment or an undecodable escape counts as protected. Paths outside the range get optional authentication like `.permitPrefix` paths: a valid token gives a principal, an invalid or expired one leaves the request anonymous, and a guard there still answers 401 without a principal.
 
-- Every protocol upgrade is protected, whatever `.permit` and `.protectOnly` say: an `Upgrade` header, or an `upgrade` token on any `Connection` header line (a WebSocket or an h2c upgrade). `.permitWebSocket(path)` opens WebSocket upgrades to exactly that path (compared with the decoded WebSocket `req.path()`).
+- Every protocol upgrade is protected, whatever `.permit` and `.protectOnly` say: an `Upgrade` header, or an `upgrade` token on any `Connection` header line (a WebSocket or an h2c upgrade). `.permitWebSocket(path)` opens WebSocket upgrades to exactly that path (compared with the decoded WebSocket `req.path()`): only a request the app really passes to a WebSocket route, that is a `GET` with both `Connection: Upgrade` and `Upgrade: websocket` on a path that has an `app.ws` route. Any other request to that path needs a token.
 - Under `.protectOnly`, a registration whose path is a regular expression or an array cannot be judged: before start it is a doctor FAIL (`protectOnly range`), after start the registering call (`app.get(Pattern, ...)`, a route on a mounted router, `app.use(path, router)`) throws `IllegalStateException` and nothing is served. Without `.protectOnly` nothing is refused.
 - The doctor WARNs once for every route and WebSocket route outside the range, and the start logs `protected: /api, /auth` (the configured mount path in place of `/auth`).
 
@@ -1214,6 +1214,14 @@ app.get("/api/users", (req, res) -> res.json(Collections.emptyList()));   // pro
 ```kotlin
 val auth = Auth.builder(System.getenv("JWT_SECRET")).protectOnly("/api").permitWebSocket("/live").build()
 ```
+
+### Paths that are never public
+
+A request whose path, decoded once, holds a `.` or `..` segment, or that holds an undecodable escape, is not public, whatever `.permit`, `.permitPrefix` and `.protectOnly` say. Without a token it gets 401; with a valid token the handler receives it unchanged. The router does not clean up such a path and hands wildcard values over decoded.
+
+- A backslash (`\`, `%5C`) separates segments for this judgment too. Without a dot segment, a name with a backslash stays public below `.permitPrefix`.
+- Names such as `a..b` and `.hidden`, escapes such as `%20`, and repeated slashes stay public below `.permitPrefix`.
+- A handler that opens a file from a wildcard value must still check that the result lies in its base folder, with or without authentication. `staticFiles` checks this itself.
 
 ## describe() and the startup log
 

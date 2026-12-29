@@ -141,8 +141,8 @@ curl -X POST http://localhost:8080/posts -H "Authorization: Bearer eyJ..."   # 2
 | `.transport(TokenTransport)` | `HEADER`(기본)·`COOKIE`·`BOTH` | — |
 | `.users(UserStore)`, `.groups(GroupStore)`, `.groupLimits(GroupLimits)`, `.roles(RoleStore)` | 저장소. 생략하면 `InMemoryUserStore`, 그룹 없음, 깊이 8·크기 256, 내장 `RolePolicy` | passport `deserializeUser` |
 | `.events(AuthEvents)` | 리스너를 더합니다(더한 순서로 실행) | `app.on(...)` |
-| `.permit(path)`, `.permit(Method, path)`, `.permitPrefix(prefix)`, `.protectOnly(prefix...)` | 공개 경로. `.permit`은 디코딩하지 않은 원본 경로의 GET·HEAD 정확 일치, `.permitPrefix`는 그 경로와 `prefix + "/"` 아래 전부, `.protectOnly`는 나열한 접두사(그리고 auth 마운트와 모든 upgrade. [보호 범위](#보호-범위-protectonly와-upgrade) 참고)만 보호. 경로는 ASCII만(비ASCII는 `%XX`) | `express-jwt`의 `.unless({ path })` |
-| `.permitWebSocket(path)` | 정확히 `path`로 오는 WebSocket upgrade를 토큰 없이 엽니다. 다른 upgrade는 `.permit`·`.protectOnly`와 상관없이 늘 보호됩니다 | — |
+| `.permit(path)`, `.permit(Method, path)`, `.permitPrefix(prefix)`, `.protectOnly(prefix...)` | 공개 경로. `.permit`은 디코딩하지 않은 원본 경로의 GET·HEAD 정확 일치, `.permitPrefix`는 그 경로와 `prefix + "/"` 아래 전부([`.`·`..` 세그먼트가 든 경로는 예외](#공개되지-않는-경로)), `.protectOnly`는 나열한 접두사(그리고 auth 마운트와 모든 upgrade. [보호 범위](#보호-범위-protectonly와-upgrade) 참고)만 보호. 경로는 ASCII만(비ASCII는 `%XX`) | `express-jwt`의 `.unless({ path })` |
+| `.permitWebSocket(path)` | 정확히 `path`로 오는 WebSocket upgrade를 토큰 없이 엽니다. 그 경로의 HTTP 라우트는 열지 않습니다. 다른 upgrade는 `.permit`·`.protectOnly`와 상관없이 늘 보호됩니다 | — |
 | `.refreshTokens(RefreshTokenStore)` | refresh 토큰 저장소. 부르지 않으면 사용자 저장소를 따르는 기본값([refresh 토큰 저장소](#refresh-토큰-저장소-refreshtokenstore)) | `express-session`의 세션 store |
 | `.apiKeys(ApiKeyStore)` | API 키를 켭니다. 부르지 않으면 꺼짐. 켜면 사용자를 지울 때 그 키도 지우고, 10분 청소가 만료된 키를 지웁니다([API 키 저장소](#api-키-저장소-apikeystore와-키-타입)) | — |
 | `.audit(AuditSink)` | 감사 이벤트를 보낼 곳. 부르지 않으면 보내지 않습니다([감사 이벤트](#감사-이벤트-auditevent-auditsink-auditsinks)) | — |
@@ -176,7 +176,7 @@ curl -X POST http://localhost:8080/posts -H "Authorization: Bearer eyJ..."   # 2
 `AuthConfigException`(unchecked): `getViolations()`(위반마다 한 항목, 수정 불가)와 모든 항목을 담은 `getMessage()`. 메시지에 비밀값은 들어가지 않습니다. `build()`가 거부하는 것:
 
 - PROD에서 비밀키가 없음(`JWT_SECRET is not set. Generate one with: openssl rand -base64 32 — or, for a temporary key, build with .mode(AuthMode.DEV), or with .mode(AuthMode.fromEnv()) with NARU_ENV=dev.`), 32 UTF-8 바이트 미만(실제 바이트 수와 최소값을 적음), 서로 다른 바이트 값이 8개 미만, 알려진 예제(`secret`, `changeme`, `change-me-now`, `your-256-bit-secret`, 문서 예제 상수 `naru-docs-sample-secret-do-not-use-in-production`, 앞뒤 채움 문자 포함). **DEV**에서는 비밀키가 없으면 임시 키를 만들고 "재시작하면 모든 토큰이 무효"라는 WARN을 한 번 남기며, 짧거나 예제인 키는 WARN으로 바뀝니다.
-- `.permitPrefix("/")`, `.permit("")`/`.permitPrefix("")`, ASCII가 아닌 `.permit`·`.permitPrefix`·`.protectOnly` 경로.
+- `.permitPrefix("/")`, `.permit("")`/`.permitPrefix("")`, ASCII가 아닌 `.permit`·`.permitPrefix`·`.protectOnly` 경로, `.`·`..` 세그먼트나 디코딩할 수 없는 이스케이프가 든 `.permit`·`.permitPrefix`·`.protectOnly` 경로.
 - `MULTI_INSTANCE`에서 노드끼리 공유하지 않는 저장소: `InMemoryUserStore`, `FileUserStore`, `InMemoryGroupStore`, `FileGroupStore`, `.refreshTokens(...)`에 준 `InMemoryRefreshTokenStore`·`FileRefreshTokenStore`, 직접 준 `InMemoryLoginThrottle`·`InMemoryApiKeyStore`, 그리고 설정하지 않아 메모리 기본값이 되는 refresh 토큰·로그인 제한·기기 신뢰 저장소(그 배포에서는 앱이 만든 사용자 저장소도 메모리 refresh 저장소로 물러나지 않습니다). `MULTI_INSTANCE`는 앱이 노드끼리 공유하는 저장소(`.refreshTokens(...)`, `.loginThrottle(...)`, `.deviceTrust(...)`, 사용자·그룹 저장소)를 줄 때만 통과합니다.
 - `.mountPath("/")`와 `COOKIE`·`BOTH` 전송, 잘못된 `.apiKeyScheme`, `AuthConfig`의 위반.
 
@@ -1196,9 +1196,9 @@ val subject: String? = jwt.verify(t, "device").subject
 
 ## 보호 범위: protectOnly와 upgrade
 
-`.protectOnly(prefix...)`를 주면 기본 거부는 나열한 접두사 아래와 auth 마운트(마운트 경로, 기본 `/auth`. 관리 라우트가 그 안에 있습니다) 아래에만 걸립니다. 범위는 라우터보다 넓게 정규화한 경로로 판정합니다: 퍼센트 디코딩, 소문자, 겹친 슬래시 합침. `.`이나 `..` 세그먼트, 디코딩할 수 없는 이스케이프는 보호로 셉니다. 범위 밖 경로는 `.permitPrefix` 경로처럼 선택 인증입니다. 유효한 토큰이면 주체가 붙고, 잘못되거나 만료된 토큰이면 익명으로 남으며, 그곳의 가드는 주체가 없으면 여전히 401로 답합니다.
+`.protectOnly(prefix...)`를 주면 기본 거부는 나열한 접두사 아래와 auth 마운트(마운트 경로, 기본 `/auth`. 관리 라우트가 그 안에 있습니다) 아래에만 걸립니다. 범위는 라우터보다 넓게 정규화한 경로로 판정합니다: 퍼센트 디코딩, 소문자, 백슬래시를 슬래시로 보기, 겹친 슬래시 합침. `.`이나 `..` 세그먼트, 디코딩할 수 없는 이스케이프는 보호로 셉니다. 범위 밖 경로는 `.permitPrefix` 경로처럼 선택 인증입니다. 유효한 토큰이면 주체가 붙고, 잘못되거나 만료된 토큰이면 익명으로 남으며, 그곳의 가드는 주체가 없으면 여전히 401로 답합니다.
 
-- 프로토콜 upgrade는 `.permit`·`.protectOnly`와 상관없이 늘 보호됩니다: `Upgrade` 헤더가 있거나, 어느 `Connection` 헤더 줄에든 `upgrade` 토큰이 있으면(WebSocket이든 h2c든) 그렇습니다. `.permitWebSocket(path)`는 정확히 그 경로(디코딩한 WebSocket `req.path()`와 비교)로 오는 WebSocket upgrade만 엽니다.
+- 프로토콜 upgrade는 `.permit`·`.protectOnly`와 상관없이 늘 보호됩니다: `Upgrade` 헤더가 있거나, 어느 `Connection` 헤더 줄에든 `upgrade` 토큰이 있으면(WebSocket이든 h2c든) 그렇습니다. `.permitWebSocket(path)`는 정확히 그 경로(디코딩한 WebSocket `req.path()`와 비교)로 오는 WebSocket upgrade만 엽니다. 앱이 실제로 WebSocket 라우트로 넘기는 요청, 곧 `Connection: Upgrade`와 `Upgrade: websocket`을 모두 갖춘 `GET`이고 그 경로에 `app.ws` 라우트가 있는 요청만 해당합니다. 같은 경로의 다른 요청은 토큰이 필요합니다.
 - `.protectOnly` 아래에서 경로가 정규식이나 배열인 등록은 판정할 수 없습니다. 시작 전이면 doctor FAIL(`protectOnly range`), 시작 뒤면 그 등록 호출(`app.get(Pattern, ...)`, 마운트된 라우터의 라우트, `app.use(path, router)`)이 `IllegalStateException`을 던지고 아무것도 서비스하지 않습니다. `.protectOnly`가 없으면 아무것도 거부하지 않습니다.
 - doctor는 범위 밖 라우트와 WebSocket 라우트마다 WARN을 한 번 내고, 기동 로그에 `protected: /api, /auth`(마운트 경로를 바꾸면 `/auth` 대신 그 경로)를 남깁니다.
 
@@ -1214,6 +1214,14 @@ app.get("/api/users", (req, res) -> res.json(Collections.emptyList()));   // 보
 ```kotlin
 val auth = Auth.builder(System.getenv("JWT_SECRET")).protectOnly("/api").permitWebSocket("/live").build()
 ```
+
+### 공개되지 않는 경로
+
+한 번 디코딩한 경로에 `.`이나 `..` 세그먼트가 있거나 디코딩할 수 없는 이스케이프가 든 요청은 `.permit`, `.permitPrefix`, `.protectOnly`와 상관없이 공개되지 않습니다. 토큰이 없으면 401이고, 유효한 토큰이 있으면 핸들러가 그대로 받습니다. 라우터는 이런 경로를 정리하지 않고 와일드카드 값을 디코딩해서 넘기기 때문입니다.
+
+- 이 판정에서는 백슬래시(`\`, `%5C`)도 세그먼트를 나눕니다. 점 세그먼트가 없으면 백슬래시가 든 이름도 `.permitPrefix` 아래에서 공개입니다.
+- `a..b`, `.hidden` 같은 이름, `%20` 같은 이스케이프, 겹친 슬래시는 `.permitPrefix` 아래에서 그대로 공개입니다.
+- 와일드카드 값으로 파일을 여는 핸들러는 인증과 별개로 결과가 기준 폴더 안인지 직접 확인해야 합니다. `staticFiles`는 스스로 확인합니다.
 
 ## describe()와 기동 로그
 
