@@ -61,6 +61,8 @@ public final class Dispatcher implements ExchangeHandler {
     private volatile ProxyTrustSetting proxyTrust;
     /** The app's raw body limit of req.bodyStream(); DefaultRestApp.freeze sets it before the first request. */
     private volatile long rawBodyLimit = JsonBodyReader.DEFAULT_LIMIT;
+    /** Set by DefaultRestApp.freeze with the common HTTP router. */
+    private volatile @Nullable UnansweredRequests unanswered;
     /** The app's limit of query and form pairs; DefaultRestApp.freeze sets it before the first request. */
     private volatile int parameterLimit = UrlencodedParameters.DEFAULT_LIMIT;
     private volatile long bodyReadTimeoutMillis = BufferedBodyDeadline.DEFAULT_READ_TIMEOUT_MILLIS;
@@ -200,7 +202,10 @@ public final class Dispatcher implements ExchangeHandler {
         handleLegacy(ex);
     }
 
-    void commonHttp(HttpRouter http,AppLifecycle lifecycle) { this.http=http;this.lifecycle=lifecycle; }
+    // @req SEC-ENGINE-012
+    void commonHttp(HttpRouter http,AppLifecycle lifecycle,long responseTimeoutMillis) {
+        this.http=http;this.lifecycle=lifecycle;this.unanswered=new UnansweredRequests(responseTimeoutMillis);
+    }
 
     // Static layers use the same frozen resources and test hooks as legacy fallback, at their actual stack position.
     // @req FR-APP-021 AC-1; CON-APP-010 AC-4
@@ -275,7 +280,8 @@ public final class Dispatcher implements ExchangeHandler {
                         res.state()==ResponseState.ABORTED,start,req.body().bytesRead(),metrics.bytes,rid);
             }
         };
-        new HttpExecution(Objects.requireNonNull(http),req,res,Objects.requireNonNull(lifecycle),errors,terminal,log).start(ex);
+        new HttpExecution(Objects.requireNonNull(http),req,res,Objects.requireNonNull(lifecycle),errors,terminal,log)
+                .unanswered(Objects.requireNonNull(unanswered)).start(ex);
     }
 
     /** The response of {@code req}, after both got every setting of the app that the two request paths share. */

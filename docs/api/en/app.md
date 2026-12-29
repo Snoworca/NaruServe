@@ -133,6 +133,7 @@ See [middleware and errors](middleware.md).
 | `maxRequestLineLength(bytes)` | 8190 | 1..65534 |
 | `headerTimeout(timeout, unit)` | 10 s | 1 ms..1 h |
 | `bodyReadTimeout(timeout, unit)` | 30 s | 1 ms..1 h |
+| `responseTimeout(timeout, unit)` | 5 min | 1 ms..24 h |
 | `writeTimeout(timeout, unit)` | 30 s | 1 ms..1 h |
 | `minBodyRate(bytesPerSecond)` | 240 | 1..104857600 |
 | `maxWorkers(workers)` | 64 | 1..1024 |

@@ -103,6 +103,16 @@ class WaveSixKotlinTest {
         assertEquals("java.lang.IllegalStateException: a\\nb", lines[0])
     }
 
+    // SEC-ENGINE-012 AC-5
+    @Test
+    fun `SEC-ENGINE-012 AC-5 responseTimeout chains in the server options`() {
+        val t = TestApp.create(InMemoryHttpAdapter())
+        t.app().server { o ->
+            val same: ServerOptions = o.responseTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            assertEquals(o, same)
+        }
+    }
+
     // SEC-HTTP-011 AC-5
     @Test
     fun `SEC-HTTP-011 AC-5 parameterLimit chains without a platform type`() {

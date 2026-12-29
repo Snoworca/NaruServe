@@ -47,6 +47,7 @@ NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모�
 | 헤더 수신 시간 | 10초 | 1시간 | `408` | `headerTimeout(timeout, unit)` |
 | 본문 읽기 timeout | 30초 | 1시간 | `408` | `bodyReadTimeout(timeout, unit)` |
 | JSON·폼 본문 전체 시간 | 30초 + 8192바이트마다 1초 | — | `408` | `bodyReadTimeout`에서 계산합니다. 크기는 `Content-Length`, 없으면 바이트 한도로 셉니다. 1 MiB면 158초입니다. `req.bodyStream()`과 multipart에는 걸리지 않습니다. |
+| 응답 대기 시간 | 5분 | 24시간 | `WARN` 로그와 `503` | `responseTimeout(timeout, unit)`. 핸들러가 돌아온 뒤부터 셉니다. 아직 결정되지 않은 `Deferred`를 반환한 요청은 로그만 남기고 계속 기다립니다. |
 | 쓰기 timeout | 30초 | 1시간 | 연결 종료 | `writeTimeout(timeout, unit)` |
 | 최소 본문 전송 속도 | 240 B/s | 104857600 B/s | `408` | `minBodyRate(bytesPerSecond)` |
 | HTTP 작업 스레드 | 64 | 1024 | 대기 큐에서 기다림 | `maxWorkers(workers)`. 엔진 스레드 풀은 `maxWorkers + maxSseStreams`(기본 192)이고, SSE 스트림은 그중 `maxSseStreams`개까지만 쓰므로 일반 요청에는 항상 `maxWorkers`개 이상이 남습니다. 열린 SSE 스트림이 없으면 일반 요청이 풀 전체를 쓸 수 있어, `maxWorkers`는 일반 요청 스레드의 상한이 아니라 보장된 몫입니다. |

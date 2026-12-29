@@ -139,6 +139,7 @@ public interface RouteHandler {
 | `maxRequestLineLength(bytes)` | 8190 | 1..65534 |
 | `headerTimeout(timeout, unit)` | 10초 | 1 ms..1시간 |
 | `bodyReadTimeout(timeout, unit)` | 30초 | 1 ms..1시간 |
+| `responseTimeout(timeout, unit)` | 5분 | 1 ms..24시간 |
 | `writeTimeout(timeout, unit)` | 30초 | 1 ms..1시간 |
 | `minBodyRate(bytesPerSecond)` | 240 | 1..104857600 |
 | `maxWorkers(workers)` | 64 | 1..1024 |

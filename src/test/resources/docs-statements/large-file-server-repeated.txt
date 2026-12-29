@@ -270,8 +270,8 @@ Standard JSON remains available through explicit error renderers/`StandardErrors
 | WebSocket | 내장 | 이 어댑터에서는 지원하지 않음. `app.ws` 라우트는 `501` |
 - 종료가 시작되면 새 요청은 코어 핸들러에 닿기 전에 어댑터가 표준 오류 본문과 요청 ID로 `503`과 `Connection: close`를 답합니다.
 - 마지막에 핸들러를 떼어 내므로 그 뒤의 요청은 모두 `503`입니다. 종료가 끝나고 2초 안에 `naruserve-servlet-sse-*` 스레드는 남지 않습니다.
-- 무시하는 `ServerOptions` 설정: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `bodyReadTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`
-- 적용하는 설정: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`
+- 무시하는 `ServerOptions` 설정: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`
+- 적용하는 설정: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`, `bodyReadTimeout`(JSON·폼 본문의 전체 시간), `responseTimeout`(컨테이너의 비동기 제한 시간이 더 짧으면 그쪽이 먼저 끝냄)
 본문 한도는 코어가 검사합니다. 어댑터는 컨테이너 쪽 한도를 걸지 않으므로 `jsonLimit`, `formLimit`, `app.multipart` 한도를 넘는 본문은 공통 오류 경로의 `413`이며 기본 본문은 HTML입니다. `allowedHosts`가 동작하지 않으므로 Host 제한은 컨테이너의 가상 호스트 설정으로 거세요. LAN 경고와 `ServerHandle.address()`는 설정한 `bindAddress` 값을 말할 뿐 컨테이너 커넥터의 주소가 아닙니다. 기본 설정(`127.0.0.1`)이면 LAN 경고는 나오지 않습니다.
 - 공통 HTTP 경로 매칭 동안 퍼센트 인코딩을 그대로 둡니다. 참여한 캡처만 엄격 UTF-8로 한 번 디코딩하며, 잘못된 캡처는 순서가 있는 오류 경로의 `400`입니다. `;name=value` 경로 파라미터도 경로에 남습니다.
 - 원본 URI가 컨텍스트 경로 + 접두사로 경로 구분자(`/`) 경계에서 시작하지 않으면(예: `/app/%61pi/users`) 어댑터가 표준 오류 본문으로 `404`를 답합니다. 앱이 아직 시작되지 않았거나 종료 중이면 `503`과 `Connection: close`입니다.
@@ -294,8 +294,8 @@ Servlet 어댑터는 WebSocket을 지원하지 않습니다. `app.ws` 라우트�
 | WebSocket | Supported | Not supported by this adapter; upgrade to an `app.ws` route receives `501` |
 - Once shutdown starts, new requests receive `503`, `Connection: close`, the standard error body and request ID before reaching the core handler.
 - Finally the handler is detached; subsequent requests receive `503`. No `naruserve-servlet-sse-*` threads remain within two seconds after shutdown finishes under the verified container behavior.
-- Ignored: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `bodyReadTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`.
-- Applied: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`.
+- Ignored: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`.
+- Applied: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`, `bodyReadTimeout` (the total time of a JSON or form body), `responseTimeout` (a shorter async timeout of the container ends the request first).
 The core enforces body limits. Bodies over the JSON/form/multipart limit receive `413` through the common error path (HTML by default); the adapter does not add container-specific limits. Configure Host restrictions using the container's virtual hosts because `allowedHosts` is ignored. LAN warnings and `ServerHandle.address()` describe the configured `bindAddress`, not the real connector; the default `127.0.0.1` therefore produces no LAN warning even if the container listens elsewhere.
 - Percent encoding stays intact during common HTTP path matching. Only participating captures decode once with strict UTF-8; malformed captures enter ordered error handling with `400`. Path parameters such as `;name=value` remain in the path.
 - If the original URI does not start with context + prefix at a `/` segment boundary, such as `/app/%61pi/users`, the adapter returns standard `404`. Before startup or during shutdown it returns `503` and `Connection: close`.

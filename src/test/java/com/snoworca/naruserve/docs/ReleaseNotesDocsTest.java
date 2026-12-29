@@ -469,7 +469,7 @@ public final class ReleaseNotesDocsTest {
 
     /** Added by 0.13.1, so the notes of 0.13.0 do not name them; the API pages do. */
     private static final List<String> ADDED_IN_0131 = Arrays.asList("ConsoleLogger.stackTrace(Throwable)",
-            "RestApp.parameterLimit(int)");
+            "RestApp.parameterLimit(int)", "ServerOptions.responseTimeout(long, TimeUnit)");
 
     // OPS-REL-018 AC-3: both notes name every added type and every member added to an older type
     @Test

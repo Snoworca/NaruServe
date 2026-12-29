@@ -43,6 +43,23 @@ public class BufferedBodyDeadlineTest {
         }
     }
 
+    // SEC-ENGINE-012 AC-5
+    @Test
+    public void SEC_ENGINE_012_AC5_responseTimeoutDefaultsToFiveMinutesAndTakesUpToADay() {
+        DefaultServerOptions o = new DefaultServerOptions();
+        assertEquals(300000, o.responseTimeoutMillis());
+        o.responseTimeout(24, TimeUnit.HOURS);
+        assertEquals(86400000, o.responseTimeoutMillis());
+        for (long bad : new long[] {0, -1, 25}) {
+            try {
+                o.responseTimeout(bad, TimeUnit.HOURS);
+                fail("accepted " + bad);
+            } catch (IllegalArgumentException e) {
+                assertEquals("responseTimeout must be in 1 ms..24 h: " + bad + " HOURS", e.getMessage());
+            }
+        }
+    }
+
     // SEC-ENGINE-011 AC-2: the default of the constant is the one of the server options
     @Test
     public void SEC_ENGINE_011_AC2_theDefaultIsTheBodyReadTimeoutOfTheOptions() {
