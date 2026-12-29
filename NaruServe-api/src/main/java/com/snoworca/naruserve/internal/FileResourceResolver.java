@@ -23,13 +23,19 @@ final class FileResourceResolver implements ResourceResolver {
     private final File root;
     private final String rootPath;
     private final boolean allowSymlinks;
+    private final FileNames names;
     private volatile @Nullable Runnable afterCheck;
     private volatile @Nullable Runnable afterOpen;
 
     FileResourceResolver(File canonicalRoot, boolean allowSymlinks) {
+        this(canonicalRoot, allowSymlinks, new FileNames());
+    }
+
+    FileResourceResolver(File canonicalRoot, boolean allowSymlinks, FileNames names) {
         this.root = canonicalRoot;
         this.rootPath = canonicalRoot.getPath();
         this.allowSymlinks = allowSymlinks;
+        this.names = names;
     }
 
     /**
@@ -39,7 +45,7 @@ final class FileResourceResolver implements ResourceResolver {
     // @req FR-STATIC-006
     static FileResourceResolver forFile(File file) throws IOException {
         File parent = file.getAbsoluteFile().getParentFile();
-        if (parent == null) {
+        if (parent == null || !file.isFile()) { // a parent too long for the platform has no canonical form
             throw new FileNotFoundException(file.getPath());
         }
         return new FileResourceResolver(parent.getCanonicalFile(), false);
@@ -57,8 +63,12 @@ final class FileResourceResolver implements ResourceResolver {
 
     /** The canonical path of {@code root/path} after the containment, link and regular-file checks. */
     // @req FR-STATIC-006
+    // @req FR-STATIC-015
     private String check(File f, String path) throws IOException {
-        String canonical = f.getCanonicalPath();
+        if (!f.isFile()) { // before any canonical form, whose cost grows with the path
+            throw new FileNotFoundException(path);
+        }
+        String canonical = names.canonical(f);
         if (!under(canonical) || (!allowSymlinks && !linkFree(f)) || !new File(canonical).isFile()) {
             throw new FileNotFoundException(path);
         }
@@ -66,13 +76,17 @@ final class FileResourceResolver implements ResourceResolver {
     }
 
     /**
-     * Whether file or directory {@code f} is the root or lies under it and, unless symbolic links are allowed, is
+     * Whether file or directory {@code f} exists, is the root or lies under it and, unless symbolic links are allowed, is
      * reached through no symbolic link below it.
      */
     // @req FR-STATIC-003
     // @req FR-STATIC-006
+    // @req FR-STATIC-015
     boolean reachable(File f) throws IOException {
-        String canonical = f.getCanonicalPath();
+        if (!f.exists()) {
+            return false;
+        }
+        String canonical = names.canonical(f);
         return (canonical.equals(rootPath) || under(canonical)) && (allowSymlinks || linkFree(f));
     }
 
@@ -88,19 +102,19 @@ final class FileResourceResolver implements ResourceResolver {
      */
     // @req FR-STATIC-006
     boolean linkFree(File f) throws IOException {
-        Deque<String> names = new ArrayDeque<>();
+        Deque<String> segments = new ArrayDeque<>();
         File cur = f;
         while (cur != null && !cur.getPath().equals(rootPath)) {
-            names.push(cur.getName());
+            segments.push(cur.getName());
             cur = cur.getParentFile();
         }
         if (cur == null) {
             return false;
         }
         String parent = rootPath;
-        for (String name : names) {
+        for (String name : segments) {
             String expected = parent.endsWith(File.separator) ? parent + name : parent + File.separator + name;
-            if (!new File(expected).getCanonicalPath().equals(expected)) {
+            if (!names.canonical(new File(expected)).equals(expected)) {
                 return false;
             }
             parent = expected;

@@ -263,7 +263,7 @@ final class StaticHandler {
     // @req FR-STATIC-008
     private boolean send(StaticMount m, String path, DefaultRequest req, DefaultResponse res) throws IOException {
         FileResourceResolver r = m.resolver();
-        if (r == null) {
+        if (r == null || !new File(m.root(), path).isFile()) {
             return false;
         }
         String name = path.substring(path.lastIndexOf('/') + 1);
