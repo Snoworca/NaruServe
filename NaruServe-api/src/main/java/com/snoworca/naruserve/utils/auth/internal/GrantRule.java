@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * The write-time decision of every admin write (00 R31): "you can only grant what you have, and you cannot touch
  * what is bigger than you". The actor and the target are re-read from the store, never from the principal cache.
- * (1) every scope the target newly gains must be covered by the actor's effective scopes A; (2) for modify, password
+ * (1) every scope the target newly gains must be covered by the actor's effective scopes A, and every role by its
+ * effective roles or {@code *} ({@link #checkRoles}); (2) for modify, password
  * reset, disable, delete, member removal and role removal the target's current effective scopes must be covered by A;
  * (3) the actor may not change its own roles or groups nor disable or delete itself. (1) and (2) answer 403
  * {@code insufficient_scope}; (3) answers 403 {@code insufficient_scope} too and leaves a
@@ -82,6 +83,11 @@ public final class GrantRule {
     // @req SEC-IAM-004
     public Set<String> actorScopes(@Nullable Request req, String actorId, @Nullable String targetId, String action)
             throws Exception {
+        return grants.scopesOf(enabledActor(req, actorId, targetId, action));
+    }
+
+    private AuthUser enabledActor(@Nullable Request req, String actorId, @Nullable String targetId, String action)
+            throws Exception {
         AuthUser u = users.findById(actorId);
         if (u == null || !u.isEnabled()) {
             String why = "the actor is no longer an enabled user";
@@ -89,7 +95,7 @@ public final class GrantRule {
                     .outcome(AuditEvent.Outcome.DENIED).reason(why).build());
             throw refusal(why);
         }
-        return grants.scopesOf(u);
+        return u;
     }
 
     /**
@@ -156,6 +162,32 @@ public final class GrantRule {
                         .build());
                 throw refusal("the actor does not hold a scope it grants: " + g); // OPS-AUTH-021 AC-7
             }
+        }
+    }
+
+    /**
+     * The role half of rule (1): every role of {@code gained}, the roles a write newly gives, must be one the actor
+     * effectively holds, or the actor holds {@code *}. A role is a right of its own ({@code requireRole} and app code
+     * ask for its name), so one that confers no scope is not free to hand out. An API key is judged by its scopes,
+     * which say nothing about such a role, so a key never grants one. The refusal is 403 {@code insufficient_scope}
+     * with a grant_denied event.
+     */
+    // @req SEC-IAM-009
+    public void checkRoles(@Nullable Request req, String actorId, @Nullable Set<String> actorKeyScopes,
+            @Nullable String targetId, String action, Set<String> gained) throws Exception {
+        if (gained.isEmpty()) {
+            return;
+        }
+        Set<String> held = grants.rolesOf(enabledActor(req, actorId, targetId, action));
+        boolean all = grants.scopesOfRoles(held).contains("*");
+        for (String role : gained) {
+            boolean visible = actorKeyScopes == null || !grants.scopesOfRoles(Collections.singleton(role)).isEmpty();
+            if (visible && (all || held.contains(role))) {
+                continue;
+            }
+            audit.emit(actorEvent(AuditEvent.GRANT_DENIED, action, req, actorId).targetId(targetId)
+                    .outcome(AuditEvent.Outcome.DENIED).reason("the actor does not hold a role it grants").build());
+            throw refusal("the actor does not hold a role it grants: " + role);
         }
     }
 

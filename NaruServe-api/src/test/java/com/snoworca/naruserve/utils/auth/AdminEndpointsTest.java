@@ -1127,7 +1127,7 @@ public class AdminEndpointsTest {
         };
         for (int i = 0; i < cases.length; i++) {
             String[] c = cases[i];
-            String owner = f.user("owner" + i, "userswriter", c[0]);
+            String owner = f.user("owner" + i, "userswriter", c[0], c[2]); // holds the role it grants, SEC-IAM-009
             String key = "auth-users:write," + c[1];
             String allowed = f.user("allowed" + i);
             ClientResponse ok = asKey(f, "PATCH", "/auth/admin/users/" + allowed, owner, key,

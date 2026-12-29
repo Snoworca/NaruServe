@@ -314,8 +314,9 @@ final class AdminEndpoints {
             throw new ShownError(400, "password must be a non-empty JSON string"); // OPS-AUTH-008 AC-5
         }
         final String actorId = actor(req);
-        auth.grantRule().checkGrant(req, actorId, key(req), null, "CREATE", auth.grants().scopesOfRoles(
-                new LinkedHashSet<>(roles)));
+        Set<String> granted = new LinkedHashSet<>(roles);
+        auth.grantRule().checkGrant(req, actorId, key(req), null, "CREATE", auth.grants().scopesOfRoles(granted));
+        auth.grantRule().checkRoles(req, actorId, key(req), null, "CREATE", granted);
         if (auth.userStore().findByUsername(name) != null) {
             throw new DuplicateUserException("the username is taken");
         }
@@ -639,6 +640,8 @@ final class AdminEndpoints {
                 Set<String> gained = new LinkedHashSet<>(g.scopesOfRoles(after));
                 gained.removeAll(g.scopesOf(target));
                 rule.check(req, actorId, key(req), id, GrantRule.Action.ADD_ROLES, gained);
+                added.removeAll(g.rolesOf(target)); // a role a group confers already is not new
+                rule.checkRoles(req, actorId, key(req), id, GrantRule.Action.ADD_ROLES.name(), added);
             }
         }
     }
@@ -1003,6 +1006,11 @@ final class AdminEndpoints {
 
     /** The scopes the roles of {@code groups} and all their ancestors confer. */
     private Set<String> conferredBy(GroupAdminStore g, Set<String> groups) throws Exception {
+        return auth.grants().scopesOfRoles(rolesConferredBy(g, groups));
+    }
+
+    /** The roles {@code groups} and all their ancestors confer. */
+    private Set<String> rolesConferredBy(GroupAdminStore g, Set<String> groups) throws Exception {
         Set<String> all = new LinkedHashSet<>(groups);
         Set<String> level = new LinkedHashSet<>(groups);
         int depth = 0;
@@ -1012,7 +1020,7 @@ final class AdminEndpoints {
             all.addAll(next);
             level = next;
         }
-        return auth.grants().scopesOfRoles(g.rolesOfGroups(all));
+        return new LinkedHashSet<>(g.rolesOfGroups(all));
     }
 
     /** The direct and indirect members of {@code top}, stopping at {@link #MAX_AFFECTED} + 1. */
@@ -1039,8 +1047,18 @@ final class AdminEndpoints {
         return users;
     }
 
+    /**
+     * Held from the grant check of a membership or an edge to its write: the edge check skips a group without members
+     * and the member check reads the edges, so the two must not interleave. Nodes that share a store do not share it;
+     * there {@link #addParent} checks every edge.
+     */
+    // @req SEC-IAM-010
+    private final ReentrantLock groupWrites = new ReentrantLock();
+
     /** G5: R31 (1) over what the group and its ancestors confer, and the self rule; 204, idempotent. */
     // @req IR-IAM-005
+    // @req SEC-IAM-009 AC-4
+    // @req SEC-IAM-010 AC-1
     private void addMember(Request req, Response res, Next next) throws Exception {
         String id = req.param("id");
         String userId = req.param("userId");
@@ -1049,10 +1067,18 @@ final class AdminEndpoints {
         if (u == null) {
             throw noUser(userId);
         }
-        Set<String> gained = new LinkedHashSet<>(conferredBy(g, Collections.singleton(id)));
-        gained.removeAll(auth.grants().scopesOf(u));
-        auth.grantRule().check(req, actor(req), key(req), userId, GrantRule.Action.ADD_TO_GROUP, gained);
-        g.addMember(id, userId);
+        groupWrites.lock();
+        try {
+            Set<String> roles = rolesConferredBy(g, Collections.singleton(id));
+            Set<String> gained = new LinkedHashSet<>(auth.grants().scopesOfRoles(roles));
+            gained.removeAll(auth.grants().scopesOf(u));
+            auth.grantRule().check(req, actor(req), key(req), userId, GrantRule.Action.ADD_TO_GROUP, gained);
+            roles.removeAll(auth.grants().rolesOf(u));
+            auth.grantRule().checkRoles(req, actor(req), key(req), userId, GrantRule.Action.ADD_TO_GROUP.name(), roles);
+            g.addMember(id, userId);
+        } finally {
+            groupWrites.unlock();
+        }
         auth.rolesChanged();
         res.sendStatus(204);
     }
@@ -1078,10 +1104,13 @@ final class AdminEndpoints {
 
     /**
      * G7: the cycle and depth check, then R31 (1): every user at or below the child gains what the parent and its
-     * ancestors confer, so the actor must cover it when the child has any member; 204.
+     * ancestors confer, so the actor must cover it when the child has any member (always under
+     * {@code MULTI_INSTANCE}, where another node may add one meanwhile); 204.
      */
     // @req IR-IAM-005
     // @req SEC-IAM-004
+    // @req SEC-IAM-009 AC-4
+    // @req SEC-IAM-010 AC-1; SEC-IAM-010 AC-2; SEC-IAM-010 AC-3
     private void addParent(Request req, Response res, Next next) throws Exception {
         String child = req.param("id");
         String parent = req.param("parentId");
@@ -1089,17 +1118,24 @@ final class AdminEndpoints {
         if (!GroupIds.isValid(parent) || !g.groupExists(parent)) {
             throw new ShownError(404, "no group " + parent); // OPS-AUTH-021 AC-6
         }
-        GroupEdges.checkChecked(GroupEdges.of(g), child, parent, auth.groupLimits());
-        Set<String> affected = affectedUsers(g, child);
-        if (!affected.isEmpty()) {
-            Set<String> gained = conferredBy(g, Collections.singleton(parent));
-            auth.grantRule().checkGrant(req, actor(req), key(req), child, "ADD group parent", gained);
-        }
         String actorId = actor(req);
-        if (auth.grants().groupsOf(actorId).contains(child)) { // the actor below the child: its own groups change
-            auth.grantRule().selfDenied(req, actorId, "ADD group parent");
+        groupWrites.lock();
+        try {
+            GroupEdges.checkChecked(GroupEdges.of(g), child, parent, auth.groupLimits());
+            if (auth.deployment() == Deployment.MULTI_INSTANCE || !affectedUsers(g, child).isEmpty()) {
+                Set<String> roles = rolesConferredBy(g, Collections.singleton(parent));
+                auth.grantRule().checkGrant(req, actorId, key(req), child, "ADD group parent",
+                        auth.grants().scopesOfRoles(roles));
+                roles.removeAll(rolesConferredBy(g, Collections.singleton(child)));
+                auth.grantRule().checkRoles(req, actorId, key(req), child, "ADD group parent", roles);
+            }
+            if (auth.grants().groupsOf(actorId).contains(child)) { // the actor below the child: its own groups change
+                auth.grantRule().selfDenied(req, actorId, "ADD group parent");
+            }
+            g.addParent(child, parent);
+        } finally {
+            groupWrites.unlock();
         }
-        g.addParent(child, parent);
         auth.rolesChanged();
         res.sendStatus(204);
     }
