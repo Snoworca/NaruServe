@@ -10,7 +10,7 @@
 
 | Express | NaruServe | 경계 |
 |---|---|---|
-| `express()` | `RestApp.create()` | 기본 TinyHttpd 3.1.1 RAW + Gson 2.14.0 + 콘솔 로거 |
+| `express()` | `RestApp.create()` | 기본 TinyHttpd 3.2.0 RAW + Gson 2.14.0 + 콘솔 로거 |
 | `app.listen(port, callback)` | `app.listen(port)` / `RestApp.start(port, routes)` | 바인딩 완료 후 반환, 실패는 예외. 기본 127.0.0.1 |
 | `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | 앱 하나는 평문 HTTP와 TLS 중 하나로만 서비스. [TLS로 서비스하기](app.md#tls로-서비스하기) |
 | `passport`·`express-jwt`·`express-session` 로그인 | `Auth.builder(secret)...build()` 뒤 `app.use(auth)` | 내장 로그인·refresh·역할·API 키. 경로 없이 붙입니다. [auth](auth.md) |

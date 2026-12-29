@@ -1,5 +1,6 @@
 package com.snoworca.naruserve
 
+import com.snoworca.naruserve.spi.ServerSettings
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest
 import com.snoworca.naruserve.testing.TestApp
@@ -111,6 +112,19 @@ class WaveSixKotlinTest {
             val same: ServerOptions = o.responseTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
             assertEquals(o, same)
         }
+    }
+
+    // SEC-ENGINE-013 AC-1
+    @Test
+    fun `SEC-ENGINE-013 AC-1 minResponseRate chains and reaches the settings of an adapter`() {
+        TestApp.create(InMemoryHttpAdapter()).app().server { o ->
+            val same: ServerOptions = o.minResponseRate(1000)
+            assertEquals(o, same)
+        }
+        val settings = ServerSettings.builder().minResponseRate(1000)
+            .logger(ConsoleLogger()).errorRenderer { "" }.build()
+        val rate: Int = settings.minResponseRate()
+        assertEquals(1000, rate)
     }
 
     // SEC-HTTP-011 AC-5

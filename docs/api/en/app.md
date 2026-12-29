@@ -4,7 +4,7 @@
 
 `RestApp` corresponds to Express's `app`. Use it to register routes, middleware and configuration, then start and stop a server. Examples below are API fragments; use the [quick start](README.md#quick-start) for imports and an executable entry point. Application-specific types such as `Database` and `UserService` stand for your own implementations.
 
-This page describes common HTTP in **NaruServe 0.13.0**. Follow the [installation guide](README.md) to add the dependency. TinyHttpd is pinned to 3.1.1 with raw request-target delivery; default Gson remains 2.14.0. Core APIs target Java 8/API 21; this is not a device performance claim.
+This page describes common HTTP in **NaruServe 0.13.0**. Follow the [installation guide](README.md) to add the dependency. TinyHttpd is pinned to 3.2.0 with raw request-target delivery; default Gson remains 2.14.0. Core APIs target Java 8/API 21; this is not a device performance claim.
 
 ## Create an app
 
@@ -137,6 +137,7 @@ See [middleware and errors](middleware.md).
 | `responseTimeout(timeout, unit)` | 5 min | 1 ms..24 h |
 | `writeTimeout(timeout, unit)` | 30 s | 1 ms..1 h |
 | `minBodyRate(bytesPerSecond)` | 240 | 1..104857600 |
+| `minResponseRate(bytesPerSecond)` | 240 | 1..104857600 |
 | `maxWorkers(workers)` | 64 | 1..1024 |
 | `maxSseStreams(streams)` | 128 | 1..1024 |
 | `maxConnections(connections)` | 512 | 1..65536 |

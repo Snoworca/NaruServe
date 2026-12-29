@@ -500,6 +500,7 @@ public class HttpAdapterSpiTest {
             "ServerSettings.maxUpgradedConnections()->int",
             "ServerSettings.maxWorkers()->int",
             "ServerSettings.minBodyRate()->int",
+            "ServerSettings.minResponseRate()->int",
             "ServerSettings.port()->int",
             "ServerSettings.writeTimeoutMillis()->long",
             "StreamDrain.drain(java.io.OutputStream)->void",

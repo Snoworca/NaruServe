@@ -222,7 +222,7 @@ See [configuration](#configuration) for message size, queue, ping (30 seconds) a
 
 | Item | Default |
 |---|---|
-| Maximum connections | 128; configure `app.server(options -> options.maxUpgradedConnections(256))`, maximum 65536. Excess upgrades receive `503` |
+| Maximum connections | 128; configure `app.server(options -> options.maxUpgradedConnections(256))`, maximum 65536. One address opens at most `maxConnectionsPerAddress` (64 by default). Excess upgrades receive `503` |
 | Handshake timeout | No dedicated upgrade deadline; only `headerTimeout` and `bodyReadTimeout` bound the handshake |
 
 Protocol violations such as unmasked client frames, invalid UTF-8 and oversized frames close the connection. Large binary streaming is not supported in v1.

@@ -237,7 +237,7 @@ app.get("/report") { req, res ->
 - `HEAD` 요청과 `304` 응답은 0 이상의 길이를 `Content-Length`로 두고 본문은 보내지 않습니다. `204` 응답은 본문도 `Content-Length`도 보내지 않습니다.
 - 스트림 소유권은 `res.stream`과 같습니다. 성공·실패·`abort` 어느 경우든 NaruServe가 입력을 한 번 닫으므로 앱이 미리 닫지 마세요.
 
-`304` 응답에서 `res.relay`는 길이를 어댑터에 넘기고, 클라이언트는 어댑터가 그 `Content-Length`를 쓸 때만 봅니다. TinyHttpd 3.1.1은 `304`에 `Content-Length`를 쓰지 않으며(RFC 9110 §8.6이 허용합니다), 서블릿 어댑터는 길이를 컨테이너에 넘깁니다. `HEAD` 응답은 모든 기본 제공 어댑터에서 `Content-Length`를 유지합니다.
+`304` 응답에서 `res.relay`는 길이를 어댑터에 넘기고, 클라이언트는 어댑터가 그 `Content-Length`를 쓸 때만 봅니다. TinyHttpd 3.2.0은 `304`에 `Content-Length`를 쓰지 않으며(RFC 9110 §8.6이 허용합니다), 서블릿 어댑터는 길이를 컨테이너에 넘깁니다. `HEAD` 응답은 모든 기본 제공 어댑터에서 `Content-Length`를 유지합니다.
 
 Express에는 대응 API가 없습니다. 가장 가까운 방법은 `res.set('Content-Length', n)` 뒤 `upstream.pipe(res)`입니다.
 

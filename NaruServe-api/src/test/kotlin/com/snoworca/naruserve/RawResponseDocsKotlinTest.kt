@@ -264,13 +264,13 @@ class RawResponseDocsKotlinTest {
         has("response.md relay", section(ko(), "## 길이를 아는 스트림 전달"),
             "`304` 응답에서 `res.relay`는 길이를 어댑터에 넘기고",
             "클라이언트는 어댑터가 그 `Content-Length`를 쓸 때만 봅니다",
-            "TinyHttpd 3.1.1은 `304`에 `Content-Length`를 쓰지 않으며(RFC 9110 §8.6이 허용합니다)",
+            "TinyHttpd 3.2.0은 `304`에 `Content-Length`를 쓰지 않으며(RFC 9110 §8.6이 허용합니다)",
             "서블릿 어댑터는 길이를 컨테이너에 넘깁니다",
             "`HEAD` 응답은 모든 기본 제공 어댑터에서 `Content-Length`를 유지합니다")
         has("en/response.md relay", section(en(), "## Relaying a stream with its length"),
             "On a `304` response `res.relay` hands its length to the adapter",
             "the client sees that `Content-Length` only where the adapter writes it",
-            "TinyHttpd 3.1.1 omits it (allowed by RFC 9110 §8.6)",
+            "TinyHttpd 3.2.0 omits it (allowed by RFC 9110 §8.6)",
             "the servlet adapter hands it to the container",
             "a `HEAD` response keeps it on every built-in adapter")
     }

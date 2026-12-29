@@ -448,7 +448,7 @@ public final class ReleaseNotesDocsTest {
                 added.add(PublicApi.written(part));
             }
         }
-        added.removeAll(FILES_ADDED_IN_0131);
+        added.removeAll(ADDED_BY_0_13_1);
         for (String page : new String[] {part(read(NOTES_013), "### New default methods"),
             part(read(NOTES_013_KO), "### 새 기본 메서드")}) {
             TreeSet<String> rows = new TreeSet<>();
@@ -471,12 +471,13 @@ public final class ReleaseNotesDocsTest {
     }
 
     /** Added by 0.13.1, after the notes of 0.13.0 were published; the notes of 0.13.1 name them. */
-    // SEC-APP-011, SEC-HTTP-011, SEC-ENGINE-012, SEC-ROUTE-001, SEC-TOKEN-010, IR-STATIC-003, SEC-APP-031, SEC-STATIC-002
-    private static final List<String> ADDED_BY_0_13_1 = Arrays.asList("ConsoleLogger.stackTrace(Throwable)", "ExactPathMiddleware",
-            "FileRefreshTokenStore.maxSessionsPerUser(int)", "InMemoryRefreshTokenStore.maxSessionsPerUser(int)",
-            "Response.downloadFrom(File, String, String)", "Response.fileFrom(File, String)",
-            "RestApp.errorDetails(boolean)", "RestApp.parameterLimit(int)",
-            "ServerOptions.responseTimeout(long, TimeUnit)", "StaticOptions.untrustedContent(boolean)");
+    private static final List<String> ADDED_BY_0_13_1 = Arrays.asList("ConsoleLogger.stackTrace(Throwable)",
+            "ExactPathMiddleware", "FileRefreshTokenStore.maxSessionsPerUser(int)",
+            "InMemoryRefreshTokenStore.maxSessionsPerUser(int)", "Response.downloadFrom(File, String, String)",
+            "Response.fileFrom(File, String)", "RestApp.errorDetails(boolean)", "RestApp.parameterLimit(int)",
+            "ServerOptions.minResponseRate(int)", "ServerOptions.responseTimeout(long, TimeUnit)",
+            "ServerSettings.Builder.minResponseRate(int)", "ServerSettings.minResponseRate()",
+            "StaticOptions.untrustedContent(boolean)");
 
     // OPS-REL-018 AC-3: both notes name every added type and every member added to an older type
     @Test

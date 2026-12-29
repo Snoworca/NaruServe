@@ -130,7 +130,7 @@ Express에는 서블릿 컨테이너에 앱을 끼워 넣는 기능이 없고, �
 
 컨테이너가 연결·스레드·가상 호스트를 맡으므로 아래에 나열한 내장 엔진의 연결 관련 `ServerOptions` 값은 이 어댑터에서 효과가 없습니다. `maxSseStreams`는 적용됩니다. `listen`의 포트 인자는 무시합니다.
 
-- 무시하는 `ServerOptions` 설정: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`
+- 무시하는 `ServerOptions` 설정: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `minResponseRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`
 - 적용하는 설정: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`, `bodyReadTimeout`(JSON·폼 본문의 전체 시간), `responseTimeout`(컨테이너의 비동기 제한 시간이 더 짧으면 그쪽이 먼저 끝냄)
 
 본문 한도는 코어가 검사합니다. 어댑터는 컨테이너 쪽 한도를 걸지 않으므로 `jsonLimit`, `formLimit`, `app.multipart` 한도를 넘는 본문은 공통 오류 경로의 `413`이며 기본 본문은 HTML입니다. `allowedHosts`가 동작하지 않으므로 Host 제한은 컨테이너의 가상 호스트 설정으로 거세요. LAN 경고와 `ServerHandle.address()`는 설정한 `bindAddress` 값을 말할 뿐 컨테이너 커넥터의 주소가 아닙니다. 기본 설정(`127.0.0.1`)이면 LAN 경고는 나오지 않습니다.
@@ -213,7 +213,7 @@ Servlet 어댑터에서 실행하는 앱은 0.13.0이 더한 코어 기능을 �
 컨테이너의 본문 크기 한도, 제한 시간, TLS는 NaruServe 밖에 있습니다. 큰 파일을 주고받으려면 컨테이너에서 올리거나 설정하세요.
 
 - **본문 크기**: 컨테이너가 요청 본문에 거는 한도는 `rawBodyLimit`, `app.multipart`와 별도로 적용됩니다. 앱이 받을 가장 큰 본문에 맞춰 올리세요.
-- **제한 시간**: `writeTimeout`과 `minBodyRate`는 이 어댑터에서 효과가 없습니다. `bodyReadTimeout`은 코어가 재는 JSON·폼 본문의 [전체 시간](defaults.md)에만 쓰입니다. 컨테이너의 유휴 제한 시간은 너무 오래 조용한 연결을 끊습니다. 컨테이너의 비동기 제한 시간은 핸들러가 돌아온 뒤에도 보내고 있는 응답을 끝내므로, 그런 전송 가운데 가장 긴 것보다 길게 잡으세요.
+- **제한 시간**: `writeTimeout`, `minBodyRate`, `minResponseRate`는 이 어댑터에서 효과가 없습니다. `bodyReadTimeout`은 코어가 재는 JSON·폼 본문의 [전체 시간](defaults.md)에만 쓰입니다. 컨테이너의 유휴 제한 시간은 너무 오래 조용한 연결을 끊습니다. 컨테이너의 비동기 제한 시간은 핸들러가 돌아온 뒤에도 보내고 있는 응답을 끝내므로, 그런 전송 가운데 가장 긴 것보다 길게 잡으세요.
 - **TLS**: 인증서와 프로토콜은 컨테이너나 그 앞의 프록시에서 설정하세요.
 
 ## SSE

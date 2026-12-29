@@ -150,6 +150,9 @@ public final class TinyHttpdAdapter implements HttpAdapter {
                 .bodyReadTimeout(millis(s.bodyReadTimeoutMillis()))
                 .writeTimeout(millis(s.writeTimeoutMillis()))
                 .minRequestBodyRate(s.minBodyRate())
+                // @req SEC-ENGINE-013 AC-2 AC-4
+                .minResponseRate(s.minResponseRate())
+                .maxUpgradedConnectionsPerAddress(s.maxConnectionsPerAddress())
                 // HTTP worker budget plus SSE streams; wait queue = maxConnections - (maxWorkers + maxSseStreams).
                 .maxWorkers(s.maxWorkers() + s.maxSseStreams())
                 .maxEventStreams(s.maxSseStreams())

@@ -4,6 +4,7 @@ import org.junit.Test;
 
 /** The security rules of 0.13.1 stand in the pages of both languages. */
 // @req SEC-ENGINE-004
+// @req SEC-ENGINE-013
 // @req SEC-ROUTE-001
 // @req SEC-WS-001
 public final class SecurityDefaultsDocsTest {
@@ -14,6 +15,12 @@ public final class SecurityDefaultsDocsTest {
     @Test
     public void theAddressLimitAndItsReverseProxyCaseAreStated() throws Exception {
         STATEMENTS.assertStated("SEC-ENGINE-004 AC-4", "defaults.md", "en/defaults.md", "app.md", "en/app.md");
+    }
+
+    // SEC-ENGINE-013 AC-5
+    @Test
+    public void theResponseRateAndTheWebSocketLimitOfAnAddressAreStated() throws Exception {
+        STATEMENTS.assertStated("SEC-ENGINE-013 AC-5", "defaults.md", "en/defaults.md", "app.md", "en/app.md", "websocket.md", "en/websocket.md", "servlet.md", "en/servlet.md");
     }
 
     // SEC-ROUTE-001 AC-8
