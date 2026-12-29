@@ -101,6 +101,9 @@ public final class HttpRouter {
         if(callbacks.length==0) throw new IllegalArgumentException("at least one callback is required");
         Middleware[] copy=callbacks.clone(); for(Middleware callback:copy) Objects.requireNonNull(callback,"callback"); return copy;
     }
+    /** The layer of a static mount, which answers for files and guards nothing. */
+    // @req SEC-WS-001 AC-3
+    interface StaticMiddleware extends Middleware { }
     static final class Layer {
         final HttpPathSpec path; final Route route; final Middleware middleware; final HttpRouter child;
         final ErrorMiddleware error;

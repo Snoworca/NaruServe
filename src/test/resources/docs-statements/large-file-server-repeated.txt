@@ -121,7 +121,7 @@ NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모�
 | 열린 연결 | 512 | 65536 | 소켓 수준 `503` | `maxConnections(connections)`. `maxWorkers + maxSseStreams` 이상이어야 하며, 작으면 `listen()`이 `IllegalStateException`을 던집니다. |
 | 대기 큐 | 320 | — | 소켓 수준 `503` | 따로 없습니다. `maxConnections - maxWorkers - maxSseStreams`로 정해집니다. |
 | 업그레이드 연결 | 128 | 65536 | `503` | `maxUpgradedConnections(connections)` (WebSocket 연결 수) |
-| 주소 하나의 연결 | 256 | 65536 | 소켓 수준 `503` | `maxConnectionsPerAddress(connections)` |
+| 주소 하나의 연결 | 64 | 65536 | 소켓 수준 `503` | `maxConnectionsPerAddress(connections)` |
 시간 설정의 최소값은 1 ms, 나머지 설정의 최소값은 1입니다.
 WebSocket 시간 한도는 `ServerOptions`가 아니라 `app.webSocket(o -> ...)`로, SSE heartbeat는 `app.sse(o -> ...)`로 정합니다([WebSocket](websocket.md#설정), [SSE](sse.md#설정)).
 | WebSocket Ping 주기 | 30초 | 1시간 | 한 주기 동안 받은 프레임이 없으면 Ping을 보내고, 다음 주기에도 없으면 연결 종료(1001) | `pingInterval(time, unit)`. 최소 1초 |
@@ -212,7 +212,7 @@ Set socket timeouts through `headerTimeout`, `bodyReadTimeout` and `writeTimeout
 | Open connections | 512 | 65536 | Socket-level `503` | `maxConnections(connections)`; must be at least `maxWorkers + maxSseStreams`, otherwise `listen()` throws `IllegalStateException` |
 | Waiting queue | 320 | Derived | Socket-level `503` | `maxConnections - maxWorkers - maxSseStreams` |
 | Upgraded connections | 128 | 65536 | `503` | `maxUpgradedConnections(connections)` for WebSocket |
-| Connections per address | 256 | 65536 | Socket-level `503` | `maxConnectionsPerAddress(connections)` |
+| Connections per address | 64 | 65536 | Socket-level `503` | `maxConnectionsPerAddress(connections)` |
 Socket timeout values must be at least 1 ms; the other numeric values above must be at least one.
 WebSocket time settings belong to `app.webSocket(o -> ...)`, and the SSE heartbeat belongs to `app.sse(o -> ...)`, rather than `ServerOptions`. See [WebSocket](websocket.md#configuration) and [SSE](sse.md#configuration).
 | Item | Default | Maximum | Behavior | Setting |
@@ -318,14 +318,14 @@ On this adapter `socketAddress()` (`req.socketAddress()`) is the `getRemoteAddr(
 | `minBodyRate(bytesPerSecond)` | 240 | 1..104857600 |
 | `maxConnections(connections)` | 512 | 1..65536 |
 | `maxUpgradedConnections(connections)` | 128 | 1..65536 |
-| `maxConnectionsPerAddress(connections)` | 256 | 1..65536 |
+| `maxConnectionsPerAddress(connections)` | 64 | 1..65536 |
 
 @ OPS-DX-012 en/app.md
 | `maxHeaderSize(bytes)` | 16384 | 1..1048576 |
 | `minBodyRate(bytesPerSecond)` | 240 | 1..104857600 |
 | `maxConnections(connections)` | 512 | 1..65536 |
 | `maxUpgradedConnections(connections)` | 128 | 1..65536 |
-| `maxConnectionsPerAddress(connections)` | 256 | 1..65536 |
+| `maxConnectionsPerAddress(connections)` | 64 | 1..65536 |
 
 @ OPS-DX-012 proxy.md
         .totalTimeout(10, TimeUnit.MINUTES)

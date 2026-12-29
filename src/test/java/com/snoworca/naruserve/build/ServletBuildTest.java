@@ -169,6 +169,11 @@ public class ServletBuildTest {
         if (fileName.equals("AppFactory.java")) {
             stripped = removeOptionalDefault(stripped, "default\\s+RestApp\\s+create\\s*\\(\\s*HttpAdapter\\s+adapter\\s*\\)");
         }
+        if (fileName.equals("ServerSettings.java")) {
+            // SEC-ENGINE-004 AC-1: the default is 64 since 0.13.1; any other initial value still fails.
+            stripped = stripped.replace("private int maxConnectionsPerAddress = 64;",
+                    "private int maxConnectionsPerAddress = 256;");
+        }
         return fileName.equals("StreamDrain.java") ? originalDrainDeclarations(stripped)
                 : normalizedJavaSource(stripped);
     }

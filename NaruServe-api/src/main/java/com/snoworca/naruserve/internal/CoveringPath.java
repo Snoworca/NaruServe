@@ -1,0 +1,209 @@
+package com.snoworca.naruserve.internal;
+
+import com.snoworca.naruserve.common.UnicodeCase;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The one form a request path has after a handler or file system resolved it: segments split at every raw or encoded
+ * separator, decoded once, composed to NFC, without empty and dot segments. Each segment keeps the client's spelling
+ * for the request view. Routes never use it.
+ */
+// @req SEC-ROUTE-001 AC-1 AC-5 AC-7
+final class CoveringPath {
+
+    /** The decoded segments, each after a '/'; a trailing separator of the path leaves an empty last segment. */
+    final String text;
+    /** Whether the path holds a {@code ..} segment. */
+    final boolean parent;
+    /** Whether {@link #text} holds ASCII only, whose letter case every matcher folds alike. */
+    final boolean ascii;
+    private final List<String> raw = new ArrayList<>();
+
+    CoveringPath(String path) {
+        List<String> decoded = new ArrayList<>();
+        boolean parents = false;
+        boolean trailing = false;
+        int start = 0;
+        for (int i = 0; i <= path.length();) {
+            int separator = i == path.length() ? 1 : separator(path, i);
+            if (separator == 0) {
+                i++;
+                continue;
+            }
+            String spelled = path.substring(start, i);
+            String segment = decode(spelled);
+            trailing = segment.isEmpty() || segment.equals(".") || segment.equals("..");
+            if (!trailing) {
+                raw.add(spelled);
+                decoded.add(segment);
+            } else if (segment.equals("..")) {
+                parents = true;
+                if (!raw.isEmpty()) {
+                    raw.remove(raw.size() - 1);
+                    decoded.remove(decoded.size() - 1);
+                }
+            }
+            i += separator;
+            start = i;
+        }
+        if (trailing) {
+            raw.add("");
+            decoded.add("");
+        }
+        this.text = join(decoded, 0, decoded.size());
+        this.parent = parents;
+        this.ascii = ascii(text);
+    }
+
+    /** {@link #text} with the letter case folded as the retained router and the {@code ws} routes compare it. */
+    String folded() {
+        return UnicodeCase.fold(text);
+    }
+
+    private static boolean ascii(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) > 0x7E) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether a letter outside ASCII in {@code literal} equals an ASCII one, so that it can match an ordinary path. */
+    static boolean foldsToAscii(String literal) {
+        for (int i = 0; i < literal.length(); i++) {
+            char c = literal.charAt(i);
+            if (c > 0x7E && Character.toLowerCase(Character.toUpperCase(c)) <= 0x7E) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code path} can differ from its covering form; false for every ordinary path. */
+    static boolean differs(String path) {
+        for (int i = 0; i < path.length(); i++) {
+            char c = path.charAt(i);
+            if (c == '%' || c == '\\' || c > 0x7E
+                    || c == '/' && i + 1 < path.length() && (path.charAt(i + 1) == '/' || path.charAt(i + 1) == '.')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The client's spelling of what a match of {@code matched}, a prefix of {@link #text}, consumed. */
+    String consumed(String matched) {
+        String joined = join(raw, 0, segments(matched));
+        return joined.endsWith("/") ? joined.substring(0, joined.length() - 1) : joined;
+    }
+
+    /** The client's spelling of the rest, starting with '/'. */
+    String rest(String matched) {
+        String joined = join(raw, segments(matched), raw.size());
+        return joined.isEmpty() ? "/" : joined;
+    }
+
+    /** Whether {@code other}, the rest another comparison left, names the same segments as {@code rest}. */
+    static boolean sameRest(String rest, String other) {
+        return rest.equals(other) || new CoveringPath(rest).text.equals(new CoveringPath(other).text);
+    }
+
+    private static int segments(String matched) {
+        int n = 0;
+        for (int i = 0; i < matched.length(); i++) {
+            if (matched.charAt(i) == '/') {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private static String join(List<String> segments, int from, int to) {
+        StringBuilder joined = new StringBuilder();
+        for (int i = from; i < to; i++) {
+            joined.append('/').append(segments.get(i));
+        }
+        return joined.toString();
+    }
+
+    /** The length of the separator at {@code i}: '/', a backslash or either one percent-encoded; 0 for none. */
+    private static int separator(String path, int i) {
+        char c = path.charAt(i);
+        if (c == '/' || c == '\\') {
+            return 1;
+        }
+        return path.regionMatches(true, i, "%2F", 0, 3) || path.regionMatches(true, i, "%5C", 0, 3) ? 3 : 0;
+    }
+
+    /** One strict decoding; a segment that cannot be decoded names no resource and stays as it is. */
+    private static String decode(String segment) {
+        String decoded = PercentDecoder.decode(segment, false);
+        return compose(decoded == null ? segment : decoded);
+    }
+
+    private static String compose(String s) {
+        return ascii(s) ? s : Normalizer.normalize(s, Normalizer.Form.NFC);
+    }
+
+    /**
+     * A string path pattern with its literal text in the same form: escapes decoded and taken literally, encoded
+     * separators as '/'. With {@code fold} the letter case of the literal text is folded too. Parameter names stay.
+     */
+    // @req SEC-ROUTE-001 AC-2
+    static String pattern(String source, boolean fold) {
+        StringBuilder out = new StringBuilder();
+        boolean quoted = false;
+        boolean name = false;
+        for (int i = 0; i < source.length();) {
+            int c = source.codePointAt(i);
+            name = !quoted && (c == ':' || c == '*' || name && (c == '$' || Character.isUnicodeIdentifierPart(c)));
+            if (c == '\\' && i + 1 < source.length()) {
+                int escaped = source.codePointAt(i + 1);
+                out.append('\\').append(fold && !quoted ? fold(escaped) : text(escaped));
+                i += 1 + Character.charCount(escaped);
+            } else if (c == '%' && !quoted) {
+                int end = i;
+                while (end + 2 < source.length() && source.charAt(end) == '%') {
+                    end += 3;
+                }
+                String decoded = end == i ? null : PercentDecoder.decode(source.substring(i, end), false);
+                if (decoded == null) {
+                    end = Math.max(end, i + 1);
+                    out.append(source, i, end);
+                } else {
+                    String text = compose(decoded);
+                    literal(fold ? UnicodeCase.fold(text) : text, out);
+                }
+                i = end;
+            } else {
+                quoted ^= c == '"';
+                out.append(fold && !quoted && !name ? fold(c) : text(c));
+                i += Character.charCount(c);
+            }
+        }
+        return compose(out.toString());
+    }
+
+    private static String text(int codePoint) {
+        return new String(Character.toChars(codePoint));
+    }
+
+    private static String fold(int codePoint) {
+        return UnicodeCase.fold(text(codePoint));
+    }
+
+    private static void literal(String text, StringBuilder out) {
+        for (int i = 0; i < text.length();) {
+            int c = text.codePointAt(i);
+            i += Character.charCount(c);
+            if (c == '/' || c == '\\') {
+                out.append('/');
+            } else {
+                out.append('\\').appendCodePoint(c);
+            }
+        }
+    }
+}

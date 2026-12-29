@@ -138,7 +138,7 @@ See [middleware and errors](middleware.md).
 | `maxSseStreams(streams)` | 128 | 1..1024 |
 | `maxConnections(connections)` | 512 | 1..65536 |
 | `maxUpgradedConnections(connections)` | 128 | 1..65536 |
-| `maxConnectionsPerAddress(connections)` | 256 | 1..65536 |
+| `maxConnectionsPerAddress(connections)` | 64 | 1..65536 |
 
 `maxWorkers` reserves capacity for ordinary HTTP. The engine pool has `maxWorkers + maxSseStreams` threads, and SSE uses at most `maxSseStreams`. With no SSE streams, ordinary requests can therefore use up to 192 threads by default. Reduce both settings to reduce the pool.
 

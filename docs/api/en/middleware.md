@@ -176,9 +176,20 @@ Captures after continuing in the same router are not blindly reset to earlier va
 
 Returning without response or next **leaves the request pending**, rather than logging a warning and automatically ending empty 200. A saved callback can later next, send, stream or start SSE. The application must provide completion, timeout and cancellation paths.
 
+### What path-mounted middleware covers
+
+Middleware mounted on a path (`use(path, ...)`, `useAsync(path, ...)`, and the middleware inside a mounted `Router`) runs for **every spelling** that a later handler or `staticFiles` could resolve below that path. The raw path is compared first. If it does not match, the comparison is repeated with each segment decoded once and composed to Unicode NFC, with `%2F` and a backslash (also `%5C`) as separators, repeated slashes merged, and `.` and `..` segments resolved. Non-ASCII text in a prefix, as in `app.use("/files/비공개", guard)`, matches its UTF-8 escapes in the request.
+
+- Routes and `staticFiles` are unchanged and match the raw path only. A Router that the raw path does not reach runs its middleware but none of its routes.
+- When the path contains a `..` segment, also an encoded one, every path-mounted middleware runs.
+- For middleware matched this way, `req.baseUrl()` and `req.path()` split the normalised path, with each segment spelled as the client sent it. `req.originalUrl()` and `req.rawPath()` do not change.
+- **This differs from Express.** `use(path)` in Express 5 compares the raw path only. The difference is deliberate: a check that runs too often is safer than one that is missed. An ordinary path, without `%`, a backslash, a non-ASCII character, a repeated slash or a segment starting with a dot, behaves the same.
+- Code that answers instead of checking should be a route, or an `ExactPathMiddleware`, rather than plain `use(path, ...)`. An `ExactPathMiddleware` runs only when the raw path matches; [`Proxy`](proxy.md) is one.
+- Register a check before the handlers and `staticFiles` it protects. A check that compares the `req.path()` string inside a handler gets no help from this rule.
+
 ### WebSocket
 
-Existing `app.use("/ws", checkAuth)` authenticates the HTTP Upgrade, not every message afterward. Existing valid global/string-prefix middleware and strict WS path/Origin rules remain. Do not generalize advanced HTTP paths or HTTP layers appended after listen to WS behavior. See [WebSocket](websocket.md).
+A WebSocket upgrade passes through the same middleware as an HTTP GET to its path, in registration order. That includes `useAsync`, list, `Pattern` and `:param` paths, and the middleware of a mounted `Router`. Route callbacks, `staticFiles` and error middleware do not run for it, and no middleware runs for the messages of an open connection. [WebSocket](websocket.md#handler) has the details.
 
 ## Error handling
 

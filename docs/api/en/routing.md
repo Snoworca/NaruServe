@@ -109,6 +109,8 @@ Names use the supported Unicode identifier grammar or quoted names. Escape reser
 
 A literal such as `/a%20b` matches the encoded raw path. `/caf%C3%A9` and `/café` are different literals. `/literal/%ZZ` can match literally, but `/:value` capturing `%ZZ` produces a decoding error 400. Wildcards split on **literal `/` before decoding**: `/files/a%2Fb/c` yields `["a/b", "c"]`. A path capture preserves `+` as `+`. These HTTP rules do not relax static traversal/symlink checks or WS path rejection.
 
+The rule above is for routes. Middleware mounted with `use(path, ...)` also runs for other spellings that name the same place ([What path-mounted middleware covers](middleware.md#what-path-mounted-middleware-covers)).
+
 ### Matching rules
 
 Common HTTP defaults to **case-insensitive matching and one optional trailing slash**; repeated slashes remain meaningful. `use(path, ...)` matches a prefix, with string segment boundaries so `/api` does not match `/apix`. A child `Router.create(mergeParams, caseSensitive, strict)` owns its options.
@@ -192,7 +194,7 @@ app.routerPolicy(
 
 ## Legacy router and WebSocket
 
-Direct `routing.Router`/`RoutePattern` retains its segment grammar, fixed-path priority, conflict checks and strict policy. `app.ws` path, Origin and upgrade validation is not replaced by common HTTP string grammar. Existing valid global/prefix authentication middleware still runs before WS upgrade. Advanced HTTP Pattern/alternatives, independent Router and HTTP additions after listen do not imply equivalent WS behavior.
+Direct `routing.Router`/`RoutePattern` retains its segment grammar, fixed-path priority, conflict checks and strict policy. `app.ws` path, Origin and upgrade validation is not replaced by common HTTP string grammar. Apart from the path grammar, an upgrade passes through all the middleware that an HTTP GET to its path passes ([WebSocket](websocket.md#handler)).
 
 Ordinary GET/HEAD on a WS-only path yields 426; automatic OPTIONS is 204; existing disabled/unknown method gates yield 501. Invalid encoding, encoded slash/NUL and traversal in upgrades remain strictly rejected. Common HTTP captures and static files cannot bypass that boundary. See [WebSocket](websocket.md).
 

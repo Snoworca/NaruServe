@@ -138,7 +138,7 @@ public final class DefaultRequest implements Request {
         this.context = context;
         this.ex = ex;
         this.method = method;
-        this.view = new RequestView(commonHttp?ex.rawPath():decodePath(ex.rawPath()),"",params);
+        this.view = new RequestView(commonHttp?ex.rawPath():decodePath(ex.rawPath()),ex.rawPath(),"",params);
         this.originalUrl = ex.rawPath()+(ex.rawQuery()==null?"":"?"+ex.rawQuery());
     }
 
@@ -892,14 +892,14 @@ public final class DefaultRequest implements Request {
         Objects.requireNonNull(name,"name");
         Map<String,Object> copy=new LinkedHashMap<>(view.params);
         if(value==null)copy.remove(name);else copy.put(name,value);
-        applyView(new RequestView(view.path,view.baseUrl,copy));
+        applyView(view.withParams(copy));
     }
     @Override public void paramValues(String name,List<String> values) {
         Objects.requireNonNull(name,"name");Objects.requireNonNull(values,"values");
         List<String> checked=new ArrayList<>(values);
         for(String value:checked)Objects.requireNonNull(value,"parameter value");
         Map<String,Object> copy=new LinkedHashMap<>(view.params);copy.put(name,checked);
-        applyView(new RequestView(view.path,view.baseUrl,copy));
+        applyView(view.withParams(copy));
     }
     @Override public String param(String name) {
         String value=paramOrNull(name);

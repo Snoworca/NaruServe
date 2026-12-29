@@ -51,7 +51,9 @@ NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모�
 | 열린 연결 | 512 | 65536 | 소켓 수준 `503` | `maxConnections(connections)`. `maxWorkers + maxSseStreams` 이상이어야 하며, 작으면 `listen()`이 `IllegalStateException`을 던집니다. |
 | 대기 큐 | 320 | — | 소켓 수준 `503` | 따로 없습니다. `maxConnections - maxWorkers - maxSseStreams`로 정해집니다. |
 | 업그레이드 연결 | 128 | 65536 | `503` | `maxUpgradedConnections(connections)` (WebSocket 연결 수) |
-| 주소 하나의 연결 | 256 | 65536 | 소켓 수준 `503` | `maxConnectionsPerAddress(connections)` |
+| 주소 하나의 연결 | 64 | 65536 | 소켓 수준 `503` | `maxConnectionsPerAddress(connections)` |
+
+`maxConnectionsPerAddress`의 기본값 64는 기본 작업 스레드 192개보다 작아서, 주소 하나가 연결을 한도까지 열어 두어도 다른 주소의 요청을 처리할 스레드가 남습니다. 한도는 사용자가 아니라 소켓의 상대 주소로 셉니다. 리버스 프록시나 NAT 뒤의 클라이언트는 모두 한 주소로 보이고 `trustProxy` 계열 설정도 이 계산을 바꾸지 않으므로, 그런 앱은 `app.server(options -> options.maxConnectionsPerAddress(512))`처럼 값을 올리고 클라이언트별 제한은 프록시에서 거세요. 여러 주소에서 나누어 연 연결은 이 한도로 막지 못하고 `maxConnections`만 적용됩니다.
 
 시간 설정의 최소값은 1 ms, 나머지 설정의 최소값은 1입니다.
 

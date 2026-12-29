@@ -119,6 +119,18 @@ public class ProxyPathChecksTest {
         return backend.onlyRequest().requestLine();
     }
 
+    // SEC-ROUTE-001 AC-6: a mounted proxy answers for its raw path only; a check mounted there covers other spellings.
+    @Test
+    public void aMountedProxyRunsForItsRawPathOnly() throws IOException {
+        ConnectionCounter backend = counter();
+        mount(Proxy.to(backend.url()));
+
+        for (String target : Arrays.asList("/%61pi/orders/x", "/api//orders/x", "/api%2Forders/x", "/x/../api/orders/x")) {
+            assertEquals("status for " + target, 404, adapter.send(ClientRequest.of("GET", target)).status());
+        }
+        assertEquals("backend connections", 0, backend.connectionsBeforeSentinel());
+    }
+
     // ---- AC-1 ----
 
     // SEC-PROXY-001 AC-1: '.' and '..' segments, raw, encoded or with ';', get 400 and open no backend connection
