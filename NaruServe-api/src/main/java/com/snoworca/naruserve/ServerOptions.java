@@ -53,6 +53,10 @@ public interface ServerOptions {
     /** Upgraded (WebSocket) connections, {@code 1..65536}; default 128. */
     ServerOptions maxUpgradedConnections(int connections);
 
-    /** Open connections from one remote address, {@code 1..65536}; default 256. */
+    /**
+     * Open connections from one remote address, {@code 1..65536}; default 64, below the default 192 workers so that
+     * one address cannot hold them all. Clients behind one reverse proxy or NAT share its address: raise it there.
+     */
+    // @req SEC-ENGINE-004 AC-1 AC-4
     ServerOptions maxConnectionsPerAddress(int connections);
 }

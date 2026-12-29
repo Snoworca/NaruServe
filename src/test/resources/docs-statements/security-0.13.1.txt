@@ -1,0 +1,13 @@
+@ SEC-ENGINE-004 AC-4 defaults.md
+| 주소 하나의 연결 | 64 | 65536 | 소켓 수준 `503` | `maxConnectionsPerAddress(connections)` |
+`maxConnectionsPerAddress`의 기본값 64는 기본 작업 스레드 192개보다 작아서, 주소 하나가 연결을 한도까지 열어 두어도 다른 주소의 요청을 처리할 스레드가 남습니다. 한도는 사용자가 아니라 소켓의 상대 주소로 셉니다. 리버스 프록시나 NAT 뒤의 클라이언트는 모두 한 주소로 보이고 `trustProxy` 계열 설정도 이 계산을 바꾸지 않으므로, 그런 앱은 `app.server(options -> options.maxConnectionsPerAddress(512))`처럼 값을 올리고 클라이언트별 제한은 프록시에서 거세요. 여러 주소에서 나누어 연 연결은 이 한도로 막지 못하고 `maxConnections`만 적용됩니다.
+
+@ SEC-ENGINE-004 AC-4 en/defaults.md
+| Connections per address | 64 | 65536 | Socket-level `503` | `maxConnectionsPerAddress(connections)` |
+The default `maxConnectionsPerAddress` of 64 is below the 192 default workers, so one address that holds its full allowance still leaves workers for requests from other addresses. The limit counts socket peer addresses, not users. Clients behind one reverse proxy or NAT all appear as one address, and the `trustProxy` settings do not change this count, so such an app must raise the value, for example `app.server(options -> options.maxConnectionsPerAddress(512))`, and limit individual clients at the proxy. Connections spread over many addresses are not covered by this limit; only `maxConnections` bounds them.
+
+@ SEC-ENGINE-004 AC-4 app.md
+| `maxConnectionsPerAddress(connections)` | 64 | 1..65536 |
+
+@ SEC-ENGINE-004 AC-4 en/app.md
+| `maxConnectionsPerAddress(connections)` | 64 | 1..65536 |

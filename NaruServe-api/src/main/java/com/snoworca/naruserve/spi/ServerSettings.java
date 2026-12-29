@@ -149,7 +149,7 @@ public final class ServerSettings {
         private int maxSseStreams = 128;
         private int maxConnections = 512;
         private int maxUpgradedConnections = DEFAULT_MAX_UPGRADED_CONNECTIONS;
-        private int maxConnectionsPerAddress = 256;
+        private int maxConnectionsPerAddress = 64;
         private @Nullable Logger logger;
         private @Nullable ErrorRenderer errorRenderer;
 

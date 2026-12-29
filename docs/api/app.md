@@ -144,7 +144,7 @@ public interface RouteHandler {
 | `maxSseStreams(streams)` | 128 | 1..1024 |
 | `maxConnections(connections)` | 512 | 1..65536 |
 | `maxUpgradedConnections(connections)` | 128 | 1..65536 |
-| `maxConnectionsPerAddress(connections)` | 256 | 1..65536 |
+| `maxConnectionsPerAddress(connections)` | 64 | 1..65536 |
 
 `maxWorkers`는 일반 HTTP 요청에 보장되는 작업 스레드 수입니다. 엔진 스레드 풀은 `maxWorkers + maxSseStreams`이고 SSE 스트림은 그중 `maxSseStreams`개까지만 쓰므로, 열린 SSE 스트림이 없으면 일반 요청이 최대 `maxWorkers + maxSseStreams`개 스레드(기본 192)에서 돌 수 있습니다. 스레드 수를 줄이려면 두 값을 함께 낮추세요.
 

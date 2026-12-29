@@ -73,7 +73,7 @@ public class ServerOptionsTest {
         assertEquals(128, s.maxSseStreams());
         assertEquals(512, s.maxConnections());
         assertEquals(128, s.maxUpgradedConnections());
-        assertEquals(256, s.maxConnectionsPerAddress());
+        assertEquals(64, s.maxConnectionsPerAddress()); // SEC-ENGINE-004 AC-1
         assertNotNull(s.logger());
         assertNotNull(s.errorRenderer());
     }

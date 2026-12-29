@@ -47,12 +47,14 @@ public class LoadIsolatedSocketTest {
         assertTrue(what + " got its message after " + ms + " ms", ms <= 5000);
     }
 
-    // SDS-AC-1; PERF-APP-001 AC-1: 60 WebSocket sessions and 60 SSE streams from 127.0.0.1 under the default limits
+    // SDS-AC-1; PERF-APP-001 AC-1: 60 WebSocket sessions and 60 SSE streams from 127.0.0.1 under the default limits,
+    // except the 64 connections one address gets (SEC-ENGINE-004),
     // each get one message or event within 5 s; with all 120 open the app has at most THREAD_BOUND threads and the
     // used heap grew by less than 64 MiB (T26)
     @Test(timeout = 120000)
     public void sdsAc1_PERF_APP_001_AC1_120LongConnectionsStayWithinTheThreadAndHeapBounds() throws Exception {
         RestApp app = Http.app(new TinyHttpdAdapter(), new RecordingLogger());
+        app.server(o -> o.maxConnectionsPerAddress(2 * CONNECTIONS));
         app.ws("/ws", (req, ws) -> ws.sendText("hello"));
         app.get("/events", (req, res) -> res.sse().send("one"));
         int port = app.listen(0).port();

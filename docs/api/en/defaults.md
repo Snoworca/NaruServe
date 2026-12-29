@@ -51,7 +51,9 @@ Set socket timeouts through `headerTimeout`, `bodyReadTimeout` and `writeTimeout
 | Open connections | 512 | 65536 | Socket-level `503` | `maxConnections(connections)`; must be at least `maxWorkers + maxSseStreams`, otherwise `listen()` throws `IllegalStateException` |
 | Waiting queue | 320 | Derived | Socket-level `503` | `maxConnections - maxWorkers - maxSseStreams` |
 | Upgraded connections | 128 | 65536 | `503` | `maxUpgradedConnections(connections)` for WebSocket |
-| Connections per address | 256 | 65536 | Socket-level `503` | `maxConnectionsPerAddress(connections)` |
+| Connections per address | 64 | 65536 | Socket-level `503` | `maxConnectionsPerAddress(connections)` |
+
+The default `maxConnectionsPerAddress` of 64 is below the 192 default workers, so one address that holds its full allowance still leaves workers for requests from other addresses. The limit counts socket peer addresses, not users. Clients behind one reverse proxy or NAT all appear as one address, and the `trustProxy` settings do not change this count, so such an app must raise the value, for example `app.server(options -> options.maxConnectionsPerAddress(512))`, and limit individual clients at the proxy. Connections spread over many addresses are not covered by this limit; only `maxConnections` bounds them.
 
 Socket timeout values must be at least 1 ms; the other numeric values above must be at least one.
 
