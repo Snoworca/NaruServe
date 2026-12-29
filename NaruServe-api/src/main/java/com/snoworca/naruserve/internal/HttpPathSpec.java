@@ -17,8 +17,6 @@ final class HttpPathSpec {
     private final List<Object> covering;
     /** {@link #covering} for {@link CoveringPath#sent}; empty where {@link SentPrefix} finds two ways to cut the values. */
     private final List<Object> sent;
-    /** Whether the prefix has alternatives or optional groups, so that a path can match it in more than one way. */
-    private final boolean choice;
     /** {@link #covering} for {@link CoveringPath#folded()}; null when the letter case counts. */
     private final @Nullable List<Object> folded;
     /** Whether a literal of this prefix is written with escapes, so that even an ordinary path can need them decoded. */
@@ -42,9 +40,10 @@ final class HttpPathSpec {
                     String literal=CoveringPath.pattern(path,CoveringPath.Form.DECODED),fold=CoveringPath.pattern(path,CoveringPath.Form.FOLDED);
                     escapes|=path.indexOf('%')>=0 && !literal.equals(path) || !sensitive && CoveringPath.foldsToAscii(literal);
                     decoded.add(compile(mergePatternSlashes(literal),sensitive,strict,true));
-                    String wire=CoveringPath.pattern(path,CoveringPath.Form.SENT);
+                    String wire=CoveringPath.pattern(path,CoveringPath.Form.SENT),plain=CoveringPath.pattern(path,CoveringPath.Form.PLAIN);
                     oneWay&=SentPrefix.isCutInOneWay(path,wire,originals.size()!=1);
                     asSent.add(compile(mergePatternSlashes(wire),sensitive,strict,true));
+                    if(!plain.equals(wire))asSent.add(compile(mergePatternSlashes(plain),sensitive,strict,true));
                     folds.add(compile(mergePatternSlashes(fold),sensitive,strict,true));
                 }
             } else {
@@ -52,7 +51,7 @@ final class HttpPathSpec {
                 compiled.add(pattern);decoded.add(pattern);asSent.add(pattern); // a Pattern has its own rule for the letter case
             }
         }
-        patterns=Collections.unmodifiableList(compiled);covering=decoded;sent=oneWay?asSent:Collections.emptyList();choice=originals.size()!=1 || !(originals.get(0) instanceof String) || ((String)originals.get(0)).indexOf('{')>=0;folded=sensitive?null:folds;encoded=escapes;
+        patterns=Collections.unmodifiableList(compiled);covering=decoded;sent=oneWay?asSent:Collections.emptyList();folded=sensitive?null:folds;encoded=escapes;
     }
     private HttpPathPattern compile(String path,boolean sensitive,boolean strict,boolean everyTrailingSlash) {
         if(!strict && !path.equals("/")) {
@@ -133,8 +132,7 @@ final class HttpPathSpec {
         if(rootPrefix)return null;
         try {
             Match match=matchCovering(path,path.sent,sent,true);
-            // with a choice of literals, a route could read another value from the unescaped spelling
-            return match!=null || choice?match:matchCovering(path,path.escaped(),sent,true);
+            return match!=null || path.escaped().equals(path.sent)?match:matchCovering(path,path.escaped(),sent,true);
         }
         catch(PathDecodeException malformed) { return null; } // a value that cannot be decoded names nothing
     }

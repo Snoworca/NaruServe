@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 // @req SEC-ROUTE-001 AC-1 AC-5 AC-7
 final class CoveringPath {
 
+    private static final String HEX = "0123456789ABCDEF";
     /** The decoded segments, each after a '/'; a trailing separator of the path leaves an empty last segment. */
     final String text;
     /** The path as sent, which a route reads. */
@@ -33,6 +34,7 @@ final class CoveringPath {
     /** Whether {@link #text} holds ASCII only, whose letter case every matcher folds alike. */
     final boolean ascii;
     private final List<String> raw = new ArrayList<>();
+    private @Nullable String escaped;
 
     CoveringPath(String path) {
         List<String> decoded = new ArrayList<>();
@@ -183,25 +185,30 @@ final class CoveringPath {
         return path.regionMatches(true, i, "%2F", 0, 3) || path.regionMatches(true, i, "%5C", 0, 3) ? 3 : 0;
     }
 
-    /** {@link #sent} with the characters escaped that some clients send as they are, such as '|' and '['. */
+    /** {@link #sent} with the characters escaped that some clients send as they are; the same string without any. */
     // @req SEC-ROUTE-001 AC-15
     String escaped() {
-        StringBuilder out = new StringBuilder(sent.length());
-        for (int i = 0; i < sent.length(); i++) {
-            char c = sent.charAt(i);
-            if (hasTwoSpellings(c)) {
-                escape(text(c), out);
-            } else {
-                out.append(c);
+        String s = escaped;
+        for (int i = 0; s == null && i < sent.length(); i++) {
+            if (isSentBare(sent.charAt(i))) {
+                StringBuilder out = new StringBuilder(sent.length() + 16).append(sent, 0, i);
+                for (int j = i; j < sent.length(); j++) {
+                    char c = sent.charAt(j);
+                    if (isSentBare(c)) {
+                        escape(c, out);
+                    } else {
+                        out.append(c);
+                    }
+                }
+                s = out.toString();
             }
         }
-        return out.toString();
+        escaped = s == null ? sent : s;
+        return escaped;
     }
 
-    private static void escape(String text, StringBuilder out) {
-        for (byte octet : text.getBytes(StandardCharsets.UTF_8)) {
-            out.append(String.format(Locale.ROOT, "%%%02X", octet & 0xFF));
-        }
+    private static void escape(int octet, StringBuilder out) {
+        out.append('%').append(HEX.charAt(octet >> 4 & 0xF)).append(HEX.charAt(octet & 0xF));
     }
 
     /** Whether the character can stand in a path unescaped (RFC 3986). */
@@ -209,9 +216,9 @@ final class CoveringPath {
         return c > ' ' && c < 0x7F && "\"<>[]^`{|}?#%\\".indexOf(c) < 0;
     }
 
-    /** Whether clients send the character bare or escaped, such as '|'. */
-    static boolean hasTwoSpellings(int c) {
-        return c > ' ' && c < 0x7F && c != '%' && c != '\\' && !sendable(c);
+    /** Whether browsers send the character as it is although RFC 3986 wants it escaped. */
+    static boolean isSentBare(int c) {
+        return "|[]^".indexOf(c) >= 0;
     }
 
     static boolean isEscape(String s, int i) {
@@ -235,8 +242,17 @@ final class CoveringPath {
         DECODED,
         /** For {@link #folded()}: decoded, with the letter case folded. */
         FOLDED,
-        /** For {@link #sent}: what cannot stand in a path escaped, as a client must send it and a route must write it. */
-        SENT;
+        /**
+         * For {@link #sent}: what cannot stand in a path escaped, as a client must send it and a route must write it. The
+         * escapes of the prefix stay, so that it matches what a route written alike matches.
+         */
+        SENT,
+        /** As {@link #SENT}, but without the needless escapes of the prefix. */
+        PLAIN;
+
+        private boolean isSent() {
+            return this == SENT || this == PLAIN;
+        }
 
         private String of(String text) {
             return this == FOLDED ? UnicodeCase.fold(text) : text;
@@ -256,7 +272,7 @@ final class CoveringPath {
             name = !quoted && (c == ':' || c == '*' || name && (c == '$' || Character.isUnicodeIdentifierPart(c)));
             if (c == '\\' && i + 1 < source.length()) {
                 int escaped = source.codePointAt(i + 1);
-                if (form == Form.SENT && !quoted) {
+                if (form.isSent() && !quoted) {
                     sent(escaped, out);
                 } else {
                     out.append('\\').append(quoted ? text(escaped) : form.of(text(escaped)));
@@ -272,10 +288,12 @@ final class CoveringPath {
                     end = i + 1;
                     decoded = "%";
                 }
-                if (form == Form.SENT) {
+                if (form == Form.PLAIN) {
                     for (int j = 0; j < decoded.length(); j += Character.charCount(decoded.codePointAt(j))) {
                         sent(decoded.codePointAt(j), out);
                     }
+                } else if (form == Form.SENT) {
+                    out.append(end == i + 1 ? "%25" : source.substring(i, end).toUpperCase(Locale.ROOT));
                 } else {
                     literal(form.of(compose(decoded)), afterName, out);
                 }
@@ -285,7 +303,7 @@ final class CoveringPath {
                 quoted ^= quote;
                 if (quoted || quote || name || "/{}".indexOf(c) >= 0) {
                     out.appendCodePoint(c);
-                } else if (form == Form.SENT) {
+                } else if (form.isSent()) {
                     sent(c, out);
                 } else {
                     out.append(c == '"' ? "\\" : "").append(form.of(text(c)));
@@ -294,7 +312,7 @@ final class CoveringPath {
             }
             marker = !quoted && (c == ':' || c == '*');
         }
-        return form == Form.SENT ? out.toString() : compose(out.toString());
+        return form.isSent() ? out.toString() : compose(out.toString());
     }
 
     private static String text(int codePoint) {
@@ -309,7 +327,9 @@ final class CoveringPath {
         } else if (sendable(c)) {
             out.append('\\').append((char) c);
         } else {
-            escape(text(c), out);
+            for (byte octet : text(c).getBytes(StandardCharsets.UTF_8)) {
+                escape(octet, out);
+            }
         }
     }
 

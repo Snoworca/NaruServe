@@ -1,8 +1,8 @@
 package com.snoworca.naruserve.internal;
 
 /**
- * Tells whether a prefix that must be escaped to match can be cut in one way only. Characters such as '|' arrive bare or
- * escaped, and a route can be written either way, so where they decide what a value holds, a check and a route could
+ * Tells whether a prefix that must be escaped to match can be cut in one way only. Characters such as '|' and a needlessly
+ * escaped '@' arrive bare or escaped, and a route can be written either way, so where they decide what a value holds, a check and a route could
  * read different values.
  */
 // @req SEC-ROUTE-001 AC-16
@@ -39,7 +39,8 @@ final class SentPrefix {
                 wildcard |= c == '*';
                 i = endOfName(sent, i);
             } else if (c == '%') {
-                if (CoveringPath.hasTwoSpellings(Integer.parseInt(sent.substring(i + 1, i + 3), 16))) {
+                int octet = Integer.parseInt(sent.substring(i + 1, i + 3), 16);
+                if (CoveringPath.isSentBare(octet) || CoveringPath.sendable(octet)) {
                     if (list || depth > 0 || wildcard) {
                         return true;
                     }
