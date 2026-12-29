@@ -15,7 +15,7 @@ final class HttpPathSpec {
     final boolean rootPrefix;
     /** Of a prefix: the patterns that {@link CoveringPath#text} is compared with. */
     private final List<Object> covering;
-    /** {@link #covering} for {@link CoveringPath#sent}. */
+    /** {@link #covering} for {@link CoveringPath#sent}; empty where {@link SentPrefix} finds two ways to cut the values. */
     private final List<Object> sent;
     /** Whether the prefix has alternatives or optional groups, so that a path can match it in more than one way. */
     private final boolean choice;
@@ -33,7 +33,7 @@ final class HttpPathSpec {
         collect(Objects.requireNonNull(source,"path"),originals,Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>()));
         this.sources=Collections.unmodifiableList(originals);
         rootPrefix=!end && originals.size()==1 && ("".equals(originals.get(0)) || "/".equals(originals.get(0)));
-        List<Object> compiled=new ArrayList<>(),decoded=new ArrayList<>(),asSent=new ArrayList<>(),folds=new ArrayList<>();boolean escapes=false;
+        List<Object> compiled=new ArrayList<>(),decoded=new ArrayList<>(),asSent=new ArrayList<>(),folds=new ArrayList<>();boolean escapes=false,oneWay=true;
         for(Object item:originals) {
             if(item instanceof String) {
                 String path=(String)item;
@@ -42,7 +42,9 @@ final class HttpPathSpec {
                     String literal=CoveringPath.pattern(path,CoveringPath.Form.DECODED),fold=CoveringPath.pattern(path,CoveringPath.Form.FOLDED);
                     escapes|=path.indexOf('%')>=0 && !literal.equals(path) || !sensitive && CoveringPath.foldsToAscii(literal);
                     decoded.add(compile(mergePatternSlashes(literal),sensitive,strict,true));
-                    asSent.add(compile(mergePatternSlashes(CoveringPath.pattern(path,CoveringPath.Form.SENT)),sensitive,strict,true));
+                    String wire=CoveringPath.pattern(path,CoveringPath.Form.SENT);
+                    oneWay&=SentPrefix.isCutInOneWay(path,wire,originals.size()!=1);
+                    asSent.add(compile(mergePatternSlashes(wire),sensitive,strict,true));
                     folds.add(compile(mergePatternSlashes(fold),sensitive,strict,true));
                 }
             } else {
@@ -50,7 +52,7 @@ final class HttpPathSpec {
                 compiled.add(pattern);decoded.add(pattern);asSent.add(pattern); // a Pattern has its own rule for the letter case
             }
         }
-        patterns=Collections.unmodifiableList(compiled);covering=decoded;sent=asSent;choice=originals.size()!=1 || !(originals.get(0) instanceof String) || ((String)originals.get(0)).indexOf('{')>=0;folded=sensitive?null:folds;encoded=escapes;
+        patterns=Collections.unmodifiableList(compiled);covering=decoded;sent=oneWay?asSent:Collections.emptyList();choice=originals.size()!=1 || !(originals.get(0) instanceof String) || ((String)originals.get(0)).indexOf('{')>=0;folded=sensitive?null:folds;encoded=escapes;
     }
     private HttpPathPattern compile(String path,boolean sensitive,boolean strict,boolean everyTrailingSlash) {
         if(!strict && !path.equals("/")) {

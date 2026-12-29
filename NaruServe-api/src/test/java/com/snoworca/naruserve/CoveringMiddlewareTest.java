@@ -585,7 +585,7 @@ public class CoveringMiddlewareTest {
             {"/100%/:id", "/:k/:id", "/100%25/a%2525", "200"}, {"/50\\%25 \uBB38/:id", "/:k/:id", "/50%2525%20%EB%AC%B8/7", "200"},
             {"/50%25 \uBB38/:id", "/:k/:id", "/50%25%20%EB%AC%B8/7", "200"}, {"/100%/:id", "/:k/:id", "/10%30%25/7", "400"},
             {"/my docs{/cafe%CC%81}/:id", "/:k{/cafe%CC%81}/:id{/*r}", "/my%20docs/caf%C3%A9/mine", "400"},
-            {"/my docs{/cafe\u0301}/:id", "/:k{/cafe%CC%81}/:id{/*r}", "/my%20docs/cafe%CC%81/mine", "200"},
+            {"/my docs{/cafe%CC%81}/:id", "/:k{/cafe%CC%81}/:id{/*r}", "/my%20docs/cafe%CC%81/mine", "200"},
             {"/\uBB38{/\u00C9}/:id", "/:k{/%C3%89}/:id{/*r}", "/%EB%AC%B8/%C3%A9/mine", "400"},
             {"/\u1106\u116E\u11AB/:id", "/:k/:id", "/%E1%84%86%E1%85%AE%E1%86%AB/7", "200"},
             {"/cafe%CC%81 \uBB38/:id", "/:k/:id", "/cafe%CC%81%20%EB%AC%B8/7", "200"},
@@ -593,8 +593,8 @@ public class CoveringMiddlewareTest {
             {"/\uBB38/:id\\x", "/:k/:id\\x", "/%eb%ac%b8/7x", "200"},
             {"/a|b \uBB38/:id", "/:k/:id", "/a|b%20%EB%AC%B8/7", "200"}, {"/a|b \uBB38/:id", "/:k/:id", "/a%7Cb%20%EB%AC%B8/7", "200"},
             {"/\\[x\\] y/:id", "/:k/:id", "/[x]%20y/7", "200"}, {"/x y{/a|b}/:id", "/:k{/a%7Cb}/:id{/*r}", "/x%20y/a|b/mine", "400"},
-            {"/5\" disk/:id", "/:k/:id", "/5%22%20disk/7", "200"}, {"/my docs{/5\"%20d}/:id", "/:k{/5%22%20d}/:id{/*r}", "/my%20docs/5%22%20d/mine", "200"},
-            {"/\uBB38/:\"id\"\"/x", "/:k/:id%22/x", "/%EB%AC%B8/7%22/x", "200"},
+            {"/5\" disk/:id", "/:k/:id", "/5%22%20disk/7", "200"}, {"/my docs{/5\"%20d}/:id", "/:k{/5%22%20d}/:id{/*r}", "/my%20docs/5%22%20d/mine", "400"},
+            {"/\uBB38/:\"id\"\"/x", "/:k/:id%22/x", "/%EB%AC%B8/7%22/x", "400"},
             {"/\uBB38/:id/:cafe\u0301", "/:k/:id/:n", "/%EB%AC%B8/7/8", "200"}, {"/files/:id/:cafe\u0301", "/:k/:id/:n", "/files/7/a%20b", "200"},
             {"/\uBB38/:id", "/*k/:id", "/%EB%AC%B8//x", "400"}, {"/files/:id", "/:k/:id", "/%66iles/x", "400"},
         };
@@ -613,6 +613,33 @@ public class CoveringMiddlewareTest {
             assertEquals(c[2], c[3].equals("200") ? 2 : 0, seen.size());
             assertEquals(c[2], seen.isEmpty() ? 0 : 1, new java.util.HashSet<>(seen).size());
         }
+    }
+
+    // SEC-ROUTE-001 AC-16: where one character with two spellings decides how the values are cut, nobody can tell the route
+    @Test
+    public void aPrefixThatCanBeCutInTwoWaysIsRefused() {
+        String[][] cases = {
+            {"/a|b \uBB38/:a|:id|:c", "/a|b%20%EB%AC%B8/x%7Cvictim%7C1|mine|2", "400"},
+            {"/\\[x\\] y/:a^:id", "/[x]%20y/x%5E7", "400"},
+            {"/\uBB38/*dir/c|d/:id", "/%EB%AC%B8/1/c|d/victim/c%7Cd/mine", "400"},
+            {"/\uBB38{/a|b}/:x/:id", "/%EB%AC%B8/a%7Cb/victim/mine", "400"},
+            {"/\uBB38{/\uAC00}/:x/:id", "/%EB%AC%B8/%EA%B0%80/victim/mine", "400"},
+            {"/\uBB38{/50%}/:x/:id", "/%EB%AC%B8/50%25/victim/mine", "400"},
+            {"/\uBB38{/\\ }/:x/:id", "/%EB%AC%B8/%20/victim/mine", "400"},
+            {"/\uBB38{/%EA%B0%80}/:x/:id", "/%EB%AC%B8/%EA%B0%80/7/mine", "200"},
+            {"/\uBB38{/:\uAC00}/:x/:id", "/%EB%AC%B8/a/7/mine", "200"},
+            {"/a|b \uBB38/:id/*dir", "/a|b%20%EB%AC%B8/7/x|y", "200"},
+            {"/a|b \uBB38{/c}/:id", "/a%7Cb%20%EB%AC%B8/c/7", "200"},
+        };
+        for (String[] c : cases) {
+            RestApp app = files().use(c[0], (req, res, next) -> next.run());
+            app.get("/*path", (req, res) -> res.send("reached"));
+            assertEquals(c[0] + " " + c[1], Integer.parseInt(c[2]), get(app, c[1]).status());
+            RestApp list = files().use(Arrays.asList(c[0], "/other/:id"), (req, res, next) -> next.run());
+            list.get("/*path", (req, res) -> res.send("reached"));
+            assertEquals(c[0] + " in a list " + c[1], c[0].contains("|") ? 400 : Integer.parseInt(c[2]), get(list, c[1]).status());
+        }
+        assertDenied(files().use("/\uBB38{/a|b}", deny()), "/%EB%AC%B8/a|b");
     }
 
     // SEC-ROUTE-001 AC-1 AC-2: an escaped combining mark belongs to the letter before it

@@ -189,7 +189,7 @@ final class CoveringPath {
         StringBuilder out = new StringBuilder(sent.length());
         for (int i = 0; i < sent.length(); i++) {
             char c = sent.charAt(i);
-            if (c < 0x7F && c != '%' && c != '\\' && !sendable(c)) {
+            if (hasTwoSpellings(c)) {
                 escape(text(c), out);
             } else {
                 out.append(c);
@@ -205,8 +205,18 @@ final class CoveringPath {
     }
 
     /** Whether the character can stand in a path unescaped (RFC 3986). */
-    private static boolean sendable(int c) {
+    static boolean sendable(int c) {
         return c > ' ' && c < 0x7F && "\"<>[]^`{|}?#%\\".indexOf(c) < 0;
+    }
+
+    /** Whether clients send the character bare or escaped, such as '|'. */
+    static boolean hasTwoSpellings(int c) {
+        return c > ' ' && c < 0x7F && c != '%' && c != '\\' && !sendable(c);
+    }
+
+    static boolean isEscape(String s, int i) {
+        return i + 2 < s.length() && s.charAt(i) == '%' && Character.digit(s.charAt(i + 1), 16) >= 0
+                && Character.digit(s.charAt(i + 2), 16) >= 0;
     }
 
     /** One strict decoding; a segment that cannot be decoded names no resource and stays as it is. */
@@ -254,9 +264,7 @@ final class CoveringPath {
                 i += 1 + Character.charCount(escaped);
             } else if (c == '%' && !quoted) {
                 int end = i;
-                while (end + 2 < source.length() && source.charAt(end) == '%'
-                        && Character.digit(source.charAt(end + 1), 16) >= 0
-                        && Character.digit(source.charAt(end + 2), 16) >= 0) {
+                while (isEscape(source, end)) {
                     end += 3;
                 }
                 String decoded = end == i ? null : PercentDecoder.decode(source.substring(i, end), false);
