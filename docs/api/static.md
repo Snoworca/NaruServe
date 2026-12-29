@@ -199,6 +199,9 @@ app.defaultCache(CachePolicy.noStore());   // no-store for responses without an 
 | `If-Range`가 현재 값과 다름 | `200` 전체 응답 |
 
 응답에는 `Accept-Ranges: bytes`, `ETag`, `Last-Modified`가 붙습니다. 약한 ETag(`W/"..."`)는 `If-Range` 비교에 쓰지 않습니다.
+
+파일의 `ETag`는 길이와 수정 시각(밀리초)으로 만든 강한 태그입니다. 수정 시각의 눈금 안에서 같은 길이로 다시 쓴 파일은 태그가 같으므로, `ETag`·`Last-Modified` 조건과 이어받기가 그 변경을 알아채지 못합니다. 눈금은 보통 1밀리초이지만 일부 Java 8 JVM과 Android 버전에서는 1초, FAT 계열 저장소에서는 2초입니다. 방금 바뀐 파일에 약한 태그를 보내지 않는 이유는, 저장한 직후에 받은 태그로 다음 저장의 `If-Match`를 확인하는 흐름이 항상 `412`가 되기 때문입니다. 이 눈금보다 정확해야 하면 내용의 해시나 버전 번호를 `etag()`로 돌려주는 [`ContentSource`](response.md#파일이-아닌-콘텐츠-보내기)와 `req.checkPreconditions(etag, lastModified)`를 쓰세요.
+
 파일은 메모리에 올리지 않고 스트리밍합니다.
 
 ## 사용자가 올린 파일

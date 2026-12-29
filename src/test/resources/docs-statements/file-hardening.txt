@@ -39,3 +39,9 @@ spoolDir.listFiles { _, name -> name.startsWith("naru-upload-") }?.forEach { it.
 
 @ SEC-STATIC-002 AC-5 en/multipart.md
 - Turn on [`untrustedContent(true)`](static.md#files-uploaded-by-users) for a static mount that sends uploaded files back, so that an HTML or SVG file does not run as a page of the app.
+
+@ FR-STATIC-009 AC-5 static.md
+파일의 `ETag`는 길이와 수정 시각(밀리초)으로 만든 강한 태그입니다. 수정 시각의 눈금 안에서 같은 길이로 다시 쓴 파일은 태그가 같으므로, `ETag`·`Last-Modified` 조건과 이어받기가 그 변경을 알아채지 못합니다. 눈금은 보통 1밀리초이지만 일부 Java 8 JVM과 Android 버전에서는 1초, FAT 계열 저장소에서는 2초입니다. 방금 바뀐 파일에 약한 태그를 보내지 않는 이유는, 저장한 직후에 받은 태그로 다음 저장의 `If-Match`를 확인하는 흐름이 항상 `412`가 되기 때문입니다. 이 눈금보다 정확해야 하면 내용의 해시나 버전 번호를 `etag()`로 돌려주는 [`ContentSource`](response.md#파일이-아닌-콘텐츠-보내기)와 `req.checkPreconditions(etag, lastModified)`를 쓰세요.
+
+@ FR-STATIC-009 AC-5 en/static.md
+The `ETag` of a file is a strong tag made of its length and its modification time in milliseconds. A file rewritten with the same length within one step of that time keeps its tag, so conditions on `ETag` or `Last-Modified` and a resumed download do not notice the change. The step is usually 1 millisecond, but 1 second on some Java 8 JVMs and Android versions and 2 seconds on FAT storage. A file that has just changed does not get a weak tag, because a client that reads its tag right after saving and sends it as `If-Match` of the next save would always get `412`. Where this is not exact enough, use a [`ContentSource`](response.md#sending-content-that-is-not-a-file) whose `etag()` returns a hash of the content or a version number, and `req.checkPreconditions(etag, lastModified)`.

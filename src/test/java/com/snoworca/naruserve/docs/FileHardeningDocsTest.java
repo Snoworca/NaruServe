@@ -36,4 +36,10 @@ public final class FileHardeningDocsTest {
     public void SEC_STATIC_002_AC5_filesUploadedByUsers() throws IOException {
         stated("SEC-STATIC-002 AC-5", "static.md", "multipart.md");
     }
+
+    // FR-STATIC-009 AC-5
+    @Test
+    public void FR_STATIC_009_AC5_whatTheFileTagCannotTell() throws IOException {
+        stated("FR-STATIC-009 AC-5", "static.md");
+    }
 }
