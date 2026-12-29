@@ -10,7 +10,9 @@ import org.jspecify.annotations.Nullable;
 // @req FR-ROUTE-018 AC-7; FR-ROUTE-019 AC-1 AC-2 AC-3 AC-6; FR-HTTP-027 AC-1 AC-2
 final class HttpPathSpec {
     private final List<Object> patterns,sources;
-    private final boolean rootPrefix,end,mergeSlashes;
+    private final boolean end,mergeSlashes;
+    /** Whether this is the prefix of a use or mount without a path. */
+    final boolean rootPrefix;
     /** Of a prefix: the patterns that {@link CoveringPath#text} is compared with. */
     private final List<Object> covering;
     /** {@link #covering} for {@link CoveringPath#folded()}; null when the letter case counts. */
@@ -153,9 +155,6 @@ final class HttpPathSpec {
         }
         return null;
     }
-    /** A match without a view of its own: the layer sees the path and the base URL as they are. */
-    // @req SEC-ROUTE-001 AC-3
-    static final Match ANYWHERE=new Match("","",Collections.emptyMap());
     static final class Match {
         final String matchedPath;final int start,end;
         final Map<String,Object> params;

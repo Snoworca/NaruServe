@@ -11,6 +11,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Set;
+import java.util.concurrent.ConcurrentSkipListSet;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -65,6 +70,40 @@ public class LogFileSafetyTest {
         for (String name : new String[] {"naruserve.log", "naruserve.log.1", "naruserve.log.2"}) {
             assertEquals(name, "rw-------", mode(new File(dir, name)));
         }
+    }
+
+    // SEC-APP-012 AC-4: a reader that opens the file before its permissions are narrowed would keep reading it
+    @Test(timeout = 60000)
+    public void SEC_APP_012_AC4_aNewFileIsNeverReadableByOthers() throws Exception {
+        assumePosix();
+        File dir = tmp.newFolder("open");
+        Files.setPosixFilePermissions(dir.toPath(), PosixFilePermissions.fromString("rwxr-xr-x"));
+        File live = new File(dir, "naruserve.log");
+        AtomicBoolean done = new AtomicBoolean();
+        Set<String> modes = new ConcurrentSkipListSet<>();
+        Thread watcher = new Thread(() -> {
+            while (!done.get()) {
+                try {
+                    modes.add(mode(live));
+                } catch (IOException absent) {
+                    // between two files
+                }
+            }
+        });
+        watcher.start();
+        try (RotatingFileLogger logger = RotatingFileLogger.builder().directory(dir).maxFileBytes(1).maxFiles(2)
+                .queueCapacity(5000).build()) {
+            for (int i = 0; i < 2000; i++) {
+                logger.info("record");
+            }
+        } finally {
+            done.set(true);
+            watcher.join();
+        }
+        assertEquals(Collections.singleton("rw-------"), modes);
+        String[] names = dir.list();
+        Arrays.sort(names);
+        assertEquals("[naruserve.log, naruserve.log.1]", Arrays.toString(names));
     }
 
     // SEC-APP-012 AC-3

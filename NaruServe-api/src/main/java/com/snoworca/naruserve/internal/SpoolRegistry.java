@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 /** The open temporary upload files of one app; no static state. */
 // @req FR-MULTIPART-004
@@ -26,18 +25,13 @@ public final class SpoolRegistry {
         OutputStream open(File f) throws IOException;
     }
 
-    /** Creates an empty file with a new name in a directory. A test hook replaces it to look at that directory. */
-    interface Creator {
-        File create(File dir) throws IOException;
-    }
-
     private static final String PREFIX = "naru-upload-";
 
     private final Set<File> open = new LinkedHashSet<>();
     private boolean closed;
     private volatile Deleter deleter = f -> f.delete() || !f.exists();
     private volatile Opener opener = FileOutputStream::new;
-    private volatile Creator creator = dir -> File.createTempFile(PREFIX, ".tmp", dir);
+    private volatile OwnerOnlyFiles.Creator creator = dir -> File.createTempFile(PREFIX, ".tmp", dir);
 
     void deleter(Deleter d) {
         deleter = d;
@@ -47,7 +41,8 @@ public final class SpoolRegistry {
         opener = o;
     }
 
-    void creator(Creator c) {
+    /** A test hook that looks at the directory a file is created in. */
+    void creator(OwnerOnlyFiles.Creator c) {
         creator = c;
     }
 
@@ -65,7 +60,7 @@ public final class SpoolRegistry {
                 throw new HttpException(500, "upload spool is closed");
             }
         }
-        File f = createPrivately(dir);
+        File f = OwnerOnlyFiles.create(dir, PREFIX, creator);
         synchronized (this) {
             if (!closed) {
                 open.add(f);
@@ -74,41 +69,6 @@ public final class SpoolRegistry {
         }
         f.delete();
         throw new HttpException(500, "upload spool is closed");
-    }
-
-    /**
-     * An owner-only temp file in {@code dir}. {@code java.io} creates with the permissions of the umask, and whoever
-     * opens the file before they are narrowed keeps reading it, so it is made and narrowed in a directory only the
-     * owner can enter and then moved.
-     */
-    // @req SEC-MULTIPART-001
-    private File createPrivately(File dir) throws IOException {
-        File staging = new File(dir, PREFIX + UUID.randomUUID() + ".dir");
-        if (!staging.mkdir()) {
-            throw new IOException("cannot create an upload temp file in " + dir);
-        }
-        try {
-            ownerOnly(staging);
-            staging.setExecutable(false, false);
-            staging.setExecutable(true, true);
-            File made = creator.create(staging);
-            ownerOnly(made);
-            File f = new File(dir, made.getName());
-            if (f.exists() || !made.renameTo(f)) {
-                made.delete();
-                throw new IOException("cannot create an upload temp file in " + dir);
-            }
-            return f;
-        } finally {
-            staging.delete();
-        }
-    }
-
-    private static void ownerOnly(File f) {
-        f.setReadable(false, false);
-        f.setReadable(true, true);
-        f.setWritable(false, false);
-        f.setWritable(true, true);
     }
 
     /** Deletes {@code f} and stops tracking it; a failed delete keeps it tracked so the stop cleanup retries it. */

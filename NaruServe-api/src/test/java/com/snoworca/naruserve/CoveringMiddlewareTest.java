@@ -27,8 +27,11 @@ public class CoveringMiddlewareTest {
             "/files/priv%61te/x.txt", "/files/pr%69%76ate/x.txt", "/%66iles/private/x.txt", "/files/private%2Fx.txt",
             "/files/private%2fx.txt", "/files%2Fprivate/x.txt", "/files//private/x.txt", "//files/private/x.txt",
             "/files/./private/x.txt", "/files/%2e/private/x.txt", "/files/%2E/private/x.txt",
-            "/files/public/../private/x.txt", "/files/public/%2e%2E/private/x.txt", "/files/public%2F..%2Fprivate/x.txt",
-            "/files/../files/private/x.txt", "/files%5Cprivate%5cx.txt", "/files/%50RIVATE/x.txt", "/files/%70rivate");
+            "/files%5Cprivate%5cx.txt", "/files/%50RIVATE/x.txt", "/files/%70rivate");
+
+    private static final List<String> PARENT_SEGMENTS = Arrays.asList("/files/public/../private/x.txt",
+            "/files/public/%2e%2E/private/x.txt", "/files/public%2F..%2Fprivate/x.txt", "/files/public%5C..%5Cprivate",
+            "/files/../files/private/x.txt", "/files/../nas/x", "/files/..%2Fnas/x", "/files/a/..", "/a/..");
 
     private static ClientResponse get(RestApp app, String path) {
         ((DefaultRestApp) app).freeze();
@@ -48,6 +51,11 @@ public class CoveringMiddlewareTest {
     private static void assertDenied(RestApp app, String path) {
         app.get("/*path", (req, res) -> res.send("reached"));
         assertEquals(path, 401, get(app, path).status());
+    }
+
+    private static void assertRefused(RestApp app, String path) {
+        app.get("/*path", (req, res) -> res.send("reached"));
+        assertEquals(path, 400, get(app, path).status());
     }
 
     private static void assertReached(RestApp app, String path) {
@@ -127,21 +135,115 @@ public class CoveringMiddlewareTest {
 
     // SEC-ROUTE-001 AC-3
     @Test
-    public void aParentSegmentRunsEveryPathMountedMiddleware() {
-        for (String path : Arrays.asList("/files/../nas/x", "/files/%2e%2e/nas/x", "/files/..%2Fnas/x", "/a/..")) {
+    public void aParentSegmentIsRefusedBeforePathMountedMiddleware() {
+        for (String path : PARENT_SEGMENTS) {
             List<String> seen = new ArrayList<>();
-            assertReached(files().use("/guarded/:id", (req, res, next) -> {
-                seen.add(req.baseUrl() + "|" + req.path() + "|" + req.pathParams());
+            Middleware trace = (req, res, next) -> {
+                seen.add(req.path());
                 next.run();
-            }), path);
-            assertEquals(Collections.singletonList("|" + path + "|{}"), seen);
+            };
             Router child = Router.create();
-            child.use("/private", deny());
-            assertDenied(files().use("/guarded", child), path);
+            child.use(trace);
+            for (RestApp app : Arrays.asList(files().use("/files", trace), files().use("/files/private", trace),
+                    files().use("/guarded/:id", trace), files().use("/files", child),
+                    files().useAsync("/guarded", (req, res, next) -> {
+                        seen.add(req.path());
+                        next.run();
+                        return Deferred.resolved();
+                    }))) {
+                app.get("/*path", (req, res) -> res.send("reached"));
+                assertEquals(path, 400, get(app, path).status());
+            }
+            assertEquals(path, Collections.emptyList(), seen);
         }
         for (String path : Arrays.asList("/files/..x/y", "/files/x../y", "/files/.../y")) {
             assertReached(files().use("/guarded", deny()), path);
         }
+    }
+
+    // SEC-ROUTE-001 AC-3: middleware that marks a request as public cannot open another path
+    @Test
+    public void aParentSegmentCannotBorrowAnotherMountsMark() {
+        for (String path : Arrays.asList("/files/private/sub/../x.txt", "/files/../public/x", "/public/../files/x")) {
+            RestApp app = files();
+            app.use("/public", (req, res, next) -> {
+                req.attribute("open", true);
+                next.run();
+            });
+            app.use((req, res, next) -> {
+                if (req.attributeAs("open", Boolean.class) == null) {
+                    res.status(401).end();
+                } else {
+                    next.run();
+                }
+            });
+            app.get("/*path", (req, res) -> res.send("reached"));
+            assertEquals(path, 400, get(app, path).status());
+        }
+    }
+
+    // SEC-ROUTE-001 AC-3: the refusal is an ordinary 400 error, and continuing after it reaches nothing
+    @Test
+    public void theRefusalReachesErrorMiddlewareAndStays() {
+        List<Integer> seen = new ArrayList<>();
+        RestApp app = files();
+        app.use("/files/private", deny());
+        app.use((Throwable error, Request req, Response res, Next next) -> {
+            seen.add(((HttpException) error).status());
+            next.run();
+        });
+        assertRefused(app, "/files/public/../private/x");
+        assertEquals(Collections.singletonList(400), seen);
+    }
+
+    // SEC-ROUTE-001 AC-3: without path-mounted middleware in front the path is served as before
+    @Test
+    public void aParentSegmentWithoutPathMountedMiddlewareIsUnchanged() {
+        for (String path : PARENT_SEGMENTS) {
+            assertReached(files(), path);
+            assertReached(files().use((req, res, next) -> next.run()), path);
+            RestApp app = files();
+            app.get("/*path", (req, res) -> res.send("reached"));
+            app.use("/files", deny());
+            assertEquals(path, 200, get(app, path).status());
+        }
+    }
+
+    // SEC-ROUTE-001 AC-9: a check of a captured value sees the value of both readings of the path
+    @Test
+    public void aCheckOfACapturedValueSeesBothReadings() {
+        for (String path : Arrays.asList("/files/private%2Fx.txt", "/files/private%5Cx.txt", "/files/./private/x.txt",
+                "/files/private%2F", "/files/%70rivate/x.txt", "/files//private/x.txt")) {
+            for (Object prefix : Arrays.<Object>asList("/files/:folder", Pattern.compile("^/files/(?<folder>[^/]*)"))) {
+                assertDenied(files().use(prefix, (req, res, next) -> {
+                    if ("private".equals(req.param("folder"))) {
+                        res.status(401).end();
+                    } else {
+                        next.run();
+                    }
+                }), path);
+            }
+        }
+        // an optional capture that takes part in one reading only
+        assertDenied(files().use("/files{/:folder}", (req, res, next) -> {
+            if ("private".equals(req.param("folder"))) {
+                res.status(401).end();
+            } else {
+                next.run();
+            }
+        }), "/files//private/x.txt");
+        List<String> seen = new ArrayList<>();
+        assertReached(files().use("/files/:folder", (req, res, next) -> {
+            seen.add(req.param("folder"));
+            next.run();
+        }), "/files/a%2Fb");
+        assertEquals(Arrays.asList("a", "a/b"), seen);
+        seen.clear();
+        assertReached(files().use("/files/:folder", (req, res, next) -> {
+            seen.add(req.param("folder"));
+            next.run();
+        }), "/files/%61/b%2Fc");
+        assertEquals(Collections.singletonList("a"), seen);
     }
 
     // SEC-ROUTE-001 AC-4
@@ -174,7 +276,8 @@ public class CoveringMiddlewareTest {
         assertEquals(404, get(app, "/%61dmin/in/x").status());
         assertEquals(Arrays.asList("child /%61dmin /in/x", "inner /%61dmin/in /x"), trace);
         assertEquals(401, get(app, "/admin/in/x").status());
-        assertEquals(404, get(app, "/x/../admin/in/x").status());
+        assertEquals(404, get(app, "/./admin/in/x").status());
+        assertEquals(400, get(app, "/x/../admin/in/x").status());
     }
 
     // SEC-ROUTE-001 AC-4
@@ -219,8 +322,8 @@ public class CoveringMiddlewareTest {
             {"/files/private%2Fx%2520", "/files/private", "/x%2520"},
             {"/files//private//x/", "/files/private", "/x/"},
             {"/files/%2e/private", "/files/private", "/"},
-            {"/files/public/../private/x/../y", "/files/private", "/y"},
-            {"/files/private/x/%2e%2e/y", "/files/private", "/x/%2e%2e/y"},
+            {"/files/./private/x/./y", "/files/private", "/x/y"},
+            {"/files/private/x/%2e/y", "/files/private", "/x/%2e/y"},
             {"/files/private/a//b", "/files/private", "/a//b"},
         };
         for (String[] c : cases) {

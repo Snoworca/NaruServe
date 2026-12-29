@@ -1217,7 +1217,7 @@ val auth = Auth.builder(System.getenv("JWT_SECRET")).protectOnly("/api").permitW
 
 ### Paths that are never public
 
-A request whose path, decoded once, holds a `.` or `..` segment, or that holds an undecodable escape, is not public, whatever `.permit`, `.permitPrefix` and `.protectOnly` say. Without a token it gets 401; with a valid token the handler receives it unchanged. The router does not clean up such a path and hands wildcard values over decoded.
+A request whose path, decoded once, holds a `.` or `..` segment, or that holds an undecodable escape, is not public, whatever `.permit`, `.permitPrefix` and `.protectOnly` say. Without a token it gets 401. Even with a valid token a path with `..` gets `400` ([What path-mounted middleware covers](middleware.md#what-path-mounted-middleware-covers)); the handler receives the others unchanged. The router does not clean up such a path and hands wildcard values over decoded.
 
 - A backslash (`\`, `%5C`) separates segments for this judgment too. Without a dot segment, a name with a backslash stays public below `.permitPrefix`.
 - Names such as `a..b` and `.hidden`, escapes such as `%20`, and repeated slashes stay public below `.permitPrefix`.

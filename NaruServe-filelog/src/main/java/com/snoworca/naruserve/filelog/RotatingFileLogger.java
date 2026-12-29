@@ -1,5 +1,6 @@
 package com.snoworca.naruserve.filelog;
 
+import com.snoworca.naruserve.internal.OwnerOnlyFiles;
 import com.snoworca.naruserve.ConsoleLogger;
 import com.snoworca.naruserve.LogLevel;
 import com.snoworca.naruserve.Logger;
@@ -284,27 +285,30 @@ public final class RotatingFileLogger implements Logger, Flushable, AutoCloseabl
         if (!directory.mkdirs()) {
             throw new IOException("cannot create " + directory);
         }
-        ownerOnly(directory);
+        OwnerOnlyFiles.restrict(directory);
         directory.setExecutable(true, true);
     }
 
-    /** Creates a new log file for its owner only, before the first record; an existing one keeps its permissions. */
-    // @req SEC-APP-012
+    /**
+     * Creates a new log file for its owner only, before the first record; an existing one keeps its permissions. Where
+     * the file cannot be made privately and moved, it is narrowed right after its creation: logging goes on.
+     */
+    // @req SEC-APP-012 AC-2 AC-4
     private static OutputStream openOwnerOnly(File file, boolean append) throws IOException {
-        if (file.createNewFile()) {
-            ownerOnly(file);
+        if (!file.exists()) {
+            try {
+                OwnerOnlyFiles.create(file.getAbsoluteFile().getParentFile(), "." + file.getName() + "-", staging -> {
+                    File made = new File(staging, file.getName());
+                    new FileOutputStream(made).close();
+                    return made;
+                });
+            } catch (IOException notMoved) {
+                if (file.createNewFile()) {
+                    OwnerOnlyFiles.restrict(file);
+                }
+            }
         }
         return new FileOutputStream(file, append);
-    }
-
-    /** Read and write for the owner only, best effort: a file system without such permissions keeps its own. */
-    // @req SEC-APP-012
-    private static void ownerOnly(File f) {
-        f.setReadable(false, false);
-        f.setReadable(true, true);
-        f.setWritable(false, false);
-        f.setWritable(true, true);
-        f.setExecutable(false, false);
     }
 
     private void write(String record) {

@@ -20,6 +20,8 @@ final class HttpExecution {
     private final Set<Object> leases=Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>());
     private final RouterCursor root;
     private final CoveringPaths covered;
+    /** Set once path-mounted middleware was reached with a parent segment in the path; no later layer may answer. */
+    private @Nullable HttpException refusal;
     /** Of a WebSocket upgrade; null for every other request. */
     private final @Nullable UpgradeChain upgrade;
     private boolean handedOver;
@@ -277,7 +279,8 @@ final class HttpExecution {
             upgrade.routeReached=true;
             new Parameters(this,new ArrayList<>(request.pathParams().keySet()),null,()->upgrade.complete=true).advance(RUN);
         }
-        void advance(@Nullable Throwable error) {
+        void advance(@Nullable Throwable failed) {
+            Throwable error=failed==null?refusal:failed;
             if(upgrade!=null) {
                 if(error!=null) { exit(error);return; }
                 upgrade.settle(request);
@@ -298,6 +301,11 @@ final class HttpExecution {
                 catch(Exception failure) { if(upgrade!=null) { exit(failure);return; }if(pending==null){pending=failure;request.logFailure(failure,errors.logger);}continue; }
                 if(matched==null && layer.route!=null)continue;
                 if(pending!=null && layer.error==null || pending==null && layer.error!=null)continue;
+                if(pending==null && refuses(layer)) {
+                    refusal=new HttpException(400);
+                    if(upgrade!=null) { exit(refusal);return; }
+                    pending=refusal;request.logFailure(refusal,errors.logger);continue;
+                }
                 if(layer.route!=null && !layer.route.handles(request.methodToken())) {
                     if(request.methodToken().equals("OPTIONS"))options.addAll(layer.route.methods());
                     if(!request.methodToken().equals("HEAD"))continue;
@@ -319,19 +327,29 @@ final class HttpExecution {
             }
         }
         /**
-         * The match of a use or mount with the covering form of the path when it is needed: the raw path did not match,
-         * or it matched a mounted Router but leaves another remainder for the middleware in it.
+         * Whether the path has a parent segment and this layer is mounted on a path. Such a path names one place as it
+         * is written and another one resolved: running too little skips a check, running too much grants what only
+         * another mount may grant.
          */
-        // @req SEC-ROUTE-001 AC-4 AC-6 AC-7
+        // @req SEC-ROUTE-001 AC-3 AC-6
+        private boolean refuses(HttpRouter.Layer layer) {
+            return layer.route==null && !layer.path.rootPrefix && !(layer.middleware instanceof ExactPathMiddleware)
+                    && covered.parentSegment();
+        }
+        /**
+         * The match of a use or mount with the covering form of the path when it is needed: the raw path did not match,
+         * or it matched but captured other values or leaves another remainder for the middleware of a mounted Router.
+         */
+        // @req SEC-ROUTE-001 AC-4 AC-6 AC-7 AC-9
         private HttpPathSpec.@Nullable Match covering(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match raw) {
-            if(raw!=null && layer.child==null || layer.middleware instanceof ExactPathMiddleware)return null;
+            if(layer.middleware instanceof ExactPathMiddleware)return null;
             String path=request.view().raw;
-            boolean parentSegment=covered.parentSegment();
-            if(raw!=null && parentSegment)return null; // the path-mounted middleware in the Router runs in any case
             CoveringPath form=covered.of(path,layer.path.encoded);
             HttpPathSpec.Match match=form==null?null:layer.path.matchCovering(form);
-            if(raw==null)return match==null && parentSegment?HttpPathSpec.ANYWHERE:match;
-            return match==null || CoveringPath.sameRest(match.rest(path),raw.rest(path))?null:match;
+            if(raw==null || match==null)return match;
+            boolean same=match.params.equals(raw.params)
+                    && (layer.child==null || CoveringPath.sameRest(match.rest(path),raw.rest(path)));
+            return same?null:match;
         }
         void dispatch(HttpRouter.Layer layer,HttpPathSpec.Match matched,@Nullable Throwable layerError) {
             if(layer.route!=null) { new RouteCursor(this,layer.route).advance(null);return; }

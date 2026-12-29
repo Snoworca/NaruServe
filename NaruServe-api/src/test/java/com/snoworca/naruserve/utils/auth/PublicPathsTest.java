@@ -140,13 +140,17 @@ public class PublicPathsTest {
         fail(setter + path + " was accepted");
     }
 
-    // SEC-AUTH-020 AC-6: a valid token reaches the handler on the same paths
+    // SEC-AUTH-020 AC-6: a valid token reaches the handler, but not with a parent segment (SEC-ROUTE-001 AC-3)
     @Test
-    public void SEC_AUTH_020_AC6_aValidTokenStillReachesTheHandler() throws Exception {
+    public void SEC_AUTH_020_AC6_aValidTokenReachesTheHandlerExceptWithAParentSegment() throws Exception {
         wildcard(builder().permitPrefix("/files/public"));
         String bearer = "Bearer " + auth.accessToken(aliceId, 0, 900_000L);
-        for (String p : new String[] {"/files/public/../x", "/files/public/%2e%2e/x", "/files/public/..%5Cx"}) {
+        for (String p : new String[] {"/files/public/./x", "/files/public/%2e/x", "/files/public/.%5Cx"}) {
             assertEquals(p, 200, get(p, "Authorization", bearer).status());
+        }
+        assertEquals(3, handled.get());
+        for (String p : new String[] {"/files/public/../x", "/files/public/%2e%2e/x", "/files/public/..%5Cx"}) {
+            assertEquals(p, 400, get(p, "Authorization", bearer).status());
         }
         assertEquals(3, handled.get());
     }

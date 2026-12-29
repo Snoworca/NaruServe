@@ -312,7 +312,7 @@ public class ProxyCheckOrderTest {
 
     /** Mounts the AC-2 to AC-5 proxy, with the early body reader before it, on {@code a}. */
     private static void mountOwnAnswerProxy(RestApp a, RawBackend backend) {
-        a.use("/api/orders", earlyBodyReader());
+        a.use(earlyBodyReader());
         a.use("/api/orders", Proxy.to(backend.url()).bodyLimit(1));
     }
 
@@ -367,7 +367,7 @@ public class ProxyCheckOrderTest {
         RestApp g = RestApp.builder().httpAdapter(new TinyHttpdAdapter()).jsonCodec(new StubJsonCodec())
                 .logger(new RecordingLogger()).build();
         started.add(g);
-        g.use("/api/orders", (req, res, next) -> {
+        g.use((req, res, next) -> {
             reached.add(req.methodToken() + " " + req.originalUrl());
             next.run();
         });

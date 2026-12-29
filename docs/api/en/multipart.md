@@ -192,6 +192,12 @@ spoolDir.mkdirs();
 File[] leftovers = spoolDir.listFiles((dir, name) -> name.startsWith("naru-upload-"));
 if (leftovers != null) {
     for (File leftover : leftovers) {
+        File[] inside = leftover.listFiles();   // a directory left by an interrupted creation
+        if (inside != null) {
+            for (File file : inside) {
+                file.delete();
+            }
+        }
         leftover.delete();
     }
 }
@@ -203,6 +209,6 @@ Kotlin:
 ```kotlin
 val spoolDir = File("./upload-spool")   // used by this process only
 spoolDir.mkdirs()
-spoolDir.listFiles { _, name -> name.startsWith("naru-upload-") }?.forEach { it.delete() }
+spoolDir.listFiles { _, name -> name.startsWith("naru-upload-") }?.forEach { it.deleteRecursively() }
 app.multipart { config -> config.tempDirectory(spoolDir) }
 ```
