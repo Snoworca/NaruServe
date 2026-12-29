@@ -18,6 +18,7 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -121,6 +122,14 @@ public class ServletAbortConnectionTest {
             t.setDaemon(true);
             t.start();
         };
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(30, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Before
@@ -278,6 +287,7 @@ public class ServletAbortConnectionTest {
         for (boolean stop : new boolean[] {false, true}) {
             ContainerRule web = new ContainerRule();
             AtomicInteger aborts = new AtomicInteger();
+            CountDownLatch failed = new CountDownLatch(1);
             try {
                 if (!stop) {
                     web.filter((req, res, chain) -> {
@@ -297,12 +307,14 @@ public class ServletAbortConnectionTest {
                                     r.file(unreadable(), "text/plain");
                                 } catch (RuntimeException expected) {
                                     // nobody answers after this
+                                } finally {
+                                    failed.countDown();
                                 }
                             }).handle(req, res, next);
                         }));
                 if (stop) {
                     Thread stopping = new Thread(() -> {
-                        LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(500));
+                        awaitQuietly(failed); // a stop before the request arrives would answer 503
                         late.shutdown(200, TimeUnit.MILLISECONDS);
                     });
                     stopping.start();
