@@ -72,6 +72,7 @@ The `/api` and `/ws` prefixes, including the prefix itself, are always excluded,
 - Traversal, encoded dot-dot/slash/backslash, double encoding or NUL used to escape the root.
 - Symbolic links by default, even those pointing inside. allowSymlinks(true) still requires canonical targets within the mounted root.
 - Dotfiles such as .git and .env.
+- A name spelled differently from the one in the directory. Some file systems (macOS, Windows, Android shared storage) also open a file under another letter case or another Unicode form (NFC/NFD); only the exact name is answered there too. Routes, middleware and authorization rules compare paths character by character, so another spelling must not get past them. The same holds with allowSymlinks(true) and for res.file and res.download.
 - Directory listings unless enabled.
 
 Rejected files look absent with 404. The java.io resolver cannot tie its post-open recheck to an open file descriptor, so replacing path components between recheck and read remains a TOCTOU limitation. Java 8 can cache canonical paths for up to 30 seconds; use -Dsun.io.useCanonCaches=false to observe changed links immediately. Android has no such cache.

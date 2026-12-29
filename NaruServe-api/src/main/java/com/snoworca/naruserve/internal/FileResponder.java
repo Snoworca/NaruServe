@@ -104,7 +104,7 @@ final class FileResponder {
         boolean changed = false;
         if (in != null && stat != null) {
             try {
-                changed = !Arrays.equals(stat, ((FileResourceResolver) r).stat(path));
+                changed = !Arrays.equals(stat, ((FileResourceResolver) r).statAgain(path));
             } catch (IOException | RuntimeException failure) {
                 in.close(); // vanished after the open: the stream must not outlive the failed request
                 throw failure;

@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * The built-in {@code java.io.File} resolver, rooted at a canonical directory. A path is served only when its
  * canonical path lies under the root and, unless symbolic links are allowed, no component below the root is a
- * symbolic link; both checks run again after the open. Residual limit: {@code java.io} cannot bind the check to the
+ * symbolic link; both checks run again after the open. The metadata methods also require the exact spelling of every
+ * name. Residual limit: {@code java.io} cannot bind the check to the
  * opened descriptor, so a component swapped between the re-check and the read is not seen.
  */
 // @req IR-STATIC-001
@@ -87,7 +88,7 @@ final class FileResourceResolver implements ResourceResolver {
             return false;
         }
         String canonical = names.canonical(f);
-        return (canonical.equals(rootPath) || under(canonical)) && (allowSymlinks || linkFree(f));
+        return (canonical.equals(rootPath) || under(canonical)) && (allowSymlinks || linkFree(f)) && spelled(f);
     }
 
     /** Root itself, or below it on a separator boundary: {@code /root2} is not under {@code /root}. */
@@ -96,24 +97,30 @@ final class FileResourceResolver implements ResourceResolver {
         return canonical.startsWith(prefix);
     }
 
-    /**
-     * Whether no component of {@code f} below the root is a symbolic link: walking down from the root, each
-     * component's canonical path equals its parent's canonical path plus separator plus its name.
-     */
-    // @req FR-STATIC-006
-    boolean linkFree(File f) throws IOException {
+    /** The names of {@code f} below the root, or null when it does not lie there. */
+    private @Nullable Deque<String> below(File f) {
         Deque<String> segments = new ArrayDeque<>();
         File cur = f;
         while (cur != null && !cur.getPath().equals(rootPath)) {
             segments.push(cur.getName());
             cur = cur.getParentFile();
         }
-        if (cur == null) {
+        return cur == null ? null : segments;
+    }
+
+    /**
+     * Whether no component of {@code f} below the root is a symbolic link: walking down from the root, each
+     * component's canonical path equals its parent's canonical path plus separator plus its name.
+     */
+    // @req FR-STATIC-006
+    private boolean linkFree(File f) throws IOException {
+        Deque<String> segments = below(f);
+        if (segments == null) {
             return false;
         }
         String parent = rootPath;
         for (String name : segments) {
-            String expected = parent.endsWith(File.separator) ? parent + name : parent + File.separator + name;
+            String expected = new File(parent, name).getPath();
             if (!names.canonical(new File(expected)).equals(expected)) {
                 return false;
             }
@@ -122,12 +129,34 @@ final class FileResourceResolver implements ResourceResolver {
         return true;
     }
 
+    /** Whether every component of {@code f} below the root is spelled as its directory holds it. */
+    // @req SEC-STATIC-001
+    private boolean spelled(File f) throws IOException {
+        Deque<String> segments = below(f);
+        if (segments == null) {
+            return false;
+        }
+        String parent = rootPath;
+        for (String name : segments) {
+            String canonical = names.canonical(new File(parent, name));
+            if (!names.exact(parent, name, canonical)) {
+                return false;
+            }
+            parent = canonical;
+        }
+        return true;
+    }
+
     private File file(String path) throws IOException {
         File f = new File(root, path);
         check(f, path);
+        if (!spelled(f)) {
+            throw new FileNotFoundException(path);
+        }
         return f;
     }
 
+    /** The path must have passed {@link #stat(String)} or another metadata method, which judge its spelling. */
     // @req IR-STATIC-001
     // @req FR-STATIC-006
     @Override
@@ -159,10 +188,21 @@ final class FileResourceResolver implements ResourceResolver {
         return in;
     }
 
-    /** {@code {length, lastModified}} of one {@code File} after one check. */
+    /** {@code {length, lastModified}} of one {@code File} after one check, its spelling included. */
     // @req FR-STATIC-009
     long[] stat(String path) throws IOException {
-        File f = file(path);
+        return stat(file(path));
+    }
+
+    /** As {@link #stat(String)} for a path whose spelling that already judged. */
+    // @req FR-STATIC-009
+    long[] statAgain(String path) throws IOException {
+        File f = new File(root, path);
+        check(f, path);
+        return stat(f);
+    }
+
+    private static long[] stat(File f) {
         return new long[] {f.length(), f.lastModified()};
     }
 
