@@ -316,7 +316,7 @@ source checkout is required. To build this repository using the published JARs:
 ```
 
 The default repository build uses a source composite at `tinyHttpdDir`. Override it with
-`-PtinyHttpdDir=/path/to/TinyHttpd`. NaruServe uses TinyHttpd commit `e73cd5d` (tag `v3.2.0`, version 3.2.0).
+`-PtinyHttpdDir=/path/to/TinyHttpd`. NaruServe uses TinyHttpd commit `f783542` (tag `v3.2.0`, version 3.2.0).
 The adapter selects `RequestTargetPolicy.RAW` to preserve encoded paths and raw queries for framework routing.
 TinyHttpd still checks HTTP syntax, Host and framing; its standalone default remains `STRICT`.
 See [integration verification](docs/release/verification/tinyhttpd-3.1.1.md) for the tested boundary.

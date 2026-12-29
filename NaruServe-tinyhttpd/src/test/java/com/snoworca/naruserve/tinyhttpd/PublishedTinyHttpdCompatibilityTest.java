@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 
 /** OPS-BUILD-001 AC-4, CON-BUILD-006 AC-1: run only in tinyHttpdFromMaven mode. */
-// @req CON-BUILD-018 AC-1 AC-2 AC-3
+// @req CON-BUILD-024 AC-1 AC-3
 public class PublishedTinyHttpdCompatibilityTest {
     // Binary origins make a local-source substitution impossible to mistake for a publication check.
     @Test

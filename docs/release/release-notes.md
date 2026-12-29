@@ -89,7 +89,7 @@ This update changes the public API: typed attribute reads use `attributeAs`; `at
 TinyHttpd is not published by this repository. The adapter uses
 `com.snoworca:tinyhttpd-core:3.2.0` and `com.snoworca:tinyhttpd-websocket:3.2.0` from Maven Central.
 Version 3.1.1 added the adapter’s `RequestTargetPolicy.RAW` API, which 3.1.0 lacks; 3.2.0 adds the response rate and per-address WebSocket limits. HTTP syntax, Host and framing validation remain active.
-The repository defaults to a source composite at TinyHttpd commit `e73cd5d` (3.2.0); use
+The repository defaults to a source composite at TinyHttpd commit `f783542` (3.2.0); use
 `./gradlew -PtinyHttpdFromMaven=true build` to test the published JARs without a source checkout.
 Consumers of the locally published NaruServe modules need `mavenLocal()` and `mavenCentral()`.
 They may optionally substitute TinyHttpd sources in their `settings.gradle`:

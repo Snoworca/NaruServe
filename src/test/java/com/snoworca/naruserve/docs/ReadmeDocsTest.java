@@ -29,7 +29,7 @@ public final class ReadmeDocsTest {
 
     static final String INCLUDE_BUILD_SNIPPET = "includeBuild('/path/to/TinyHttpd')";
 
-    static final String VERIFIED_COMMIT = "e73cd5d";
+    static final String VERIFIED_COMMIT = "f783542";
 
     private static final String MARKER = "(미확정)";
 
@@ -459,7 +459,7 @@ public final class ReadmeDocsTest {
         assertTrue(readme.contains(NOT_PUBLISHED_PHRASE));
     }
 
-    // OPS-REL-008 AC-1 AC-2; CON-BUILD-018 AC-1: current instructions supersede the historical engine pin.
+    // OPS-REL-008 AC-1 AC-2; CON-BUILD-024 AC-2: current instructions supersede the historical engine pin.
     @Test
     public void ops_REL_005_AC1_readmeAndReleaseNotesHoldTheTinyHttpdInstruction() throws IOException {
         for (String path : new String[] {"README.md", "README.ko.md", "docs/release/release-notes.md"}) {

@@ -79,7 +79,7 @@ public class SupplyChainPinsTest {
         assertTrue(other.isDirectory() || other.mkdirs());
         String[] mode = {"help", "-PtinyHttpdFromMaven=false", "-PtinyHttpdDir=" + other.getAbsolutePath()};
         String output = BuildChecksTest.runner(mode[0], mode[1], mode[2], "-Prelease").buildAndFail().getOutput();
-        assertTrue(output, output.contains("a release build needs TinyHttpd e73cd5d"));
+        assertTrue(output, output.contains("a release build needs TinyHttpd f783542"));
     }
 
     // SEC-BUILD-001 AC-4

@@ -566,16 +566,16 @@ public class BuildLayoutTest {
     @Test
     public void sdsAc20_OPS_BUILD_003_AC1_readmeNamesTinyHttpdCommit() throws IOException {
         String readme = read(new File(ROOT, "docs/api/README.md"));
-        assertTrue(readme.contains("e73cd5d"));
+        assertTrue(readme.contains("f783542"));
         assertFalse("the previous verified commit is gone", readme.contains("46b973e"));
     }
 
     // OPS-BUILD-003 AC-1; OPS-BUILD-001 AC-1: settings.gradle, CLAUDE.md and docs/api name one verified TinyHttpd commit
     @Test
     public void ops_BUILD_003_AC1_settingsGradleAndClaudeMdNameTheSameVerifiedCommit() throws IOException {
-        assertTrue(read(new File(ROOT, "settings.gradle")).contains("def verifiedTinyHttpd = 'e73cd5d'"));
+        assertTrue(read(new File(ROOT, "settings.gradle")).contains("def verifiedTinyHttpd = 'f783542'"));
         String claude = read(new File(ROOT, "CLAUDE.md"));
-        assertTrue(claude.contains("e73cd5d"));
+        assertTrue(claude.contains("f783542"));
         assertFalse("the previous verified commit is gone", claude.contains("46b973e"));
         assertFalse("settings.gradle keeps no previous commit", read(new File(ROOT, "settings.gradle")).contains("46b973e"));
     }

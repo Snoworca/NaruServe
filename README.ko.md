@@ -309,7 +309,7 @@ Maven Central의 NaruServe 모듈을 쓰는 소비자는 TinyHttpd 3.2.0도 Mave
 ./gradlew -PtinyHttpdFromMaven=true build
 ```
 
-기본 저장소 빌드는 `tinyHttpdDir`의 소스 composite를 사용합니다. `-PtinyHttpdDir=/path/to/TinyHttpd`로 경로를 바꾸세요. NaruServe는 TinyHttpd 커밋 `e73cd5d`(태그 `v3.2.0`, 버전 3.2.0)를 사용합니다.
+기본 저장소 빌드는 `tinyHttpdDir`의 소스 composite를 사용합니다. `-PtinyHttpdDir=/path/to/TinyHttpd`로 경로를 바꾸세요. NaruServe는 TinyHttpd 커밋 `f783542`(태그 `v3.2.0`, 버전 3.2.0)를 사용합니다.
 어댑터는 `RequestTargetPolicy.RAW`를 선택하여 인코딩된 경로와 원본 쿼리를 프레임워크 라우팅에 전달합니다.
 TinyHttpd의 HTTP 구문·Host·프레이밍 검사는 유지되며, 단독 사용 시 기본 정책은 `STRICT`입니다.
 검증 범위는 [통합 검증 기록](docs/release/verification/tinyhttpd-3.1.1.md)을 참고하세요.
