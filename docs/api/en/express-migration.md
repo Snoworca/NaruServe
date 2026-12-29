@@ -10,7 +10,7 @@ The **common HTTP routing profile of 0.13.0** provides common Express 5 string p
 
 | Express | NaruServe | Boundary |
 |---|---|---|
-| `express()` | `RestApp.create()` | Default TinyHttpd 3.1.1 RAW, Gson 2.14.0 and console logger |
+| `express()` | `RestApp.create()` | Default TinyHttpd 3.2.0 RAW, Gson 2.14.0 and console logger |
 | `app.listen(port, callback)` | `app.listen(port)` / `RestApp.start(port, routes)` | Returns after binding, failure throws; default 127.0.0.1 |
 | `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | One app serves either plain HTTP or TLS. See [Serving over TLS](app.md#serving-over-tls) |
 | `passport`, `express-jwt`, `express-session` login | `Auth.builder(secret)...build()`, then `app.use(auth)` | Built-in login, refresh, roles and API keys; attach without a path. See [auth](auth.md) |

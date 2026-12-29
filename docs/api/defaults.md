@@ -50,6 +50,7 @@ NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모�
 | 응답 대기 시간 | 5분 | 24시간 | `WARN` 로그와 `503` | `responseTimeout(timeout, unit)`. 핸들러가 돌아온 뒤부터 셉니다. 아직 결정되지 않은 `Deferred`를 반환한 요청은 로그만 남기고 계속 기다립니다. |
 | 쓰기 timeout | 30초 | 1시간 | 연결 종료 | `writeTimeout(timeout, unit)` |
 | 최소 본문 전송 속도 | 240 B/s | 104857600 B/s | `408` | `minBodyRate(bytesPerSecond)` |
+| 최소 응답 전송 속도 | 240 B/s | 104857600 B/s | 연결 종료 | `minResponseRate(bytesPerSecond)`. 쓰기가 클라이언트를 기다린 시간만 세고, 그 시간이 모두 5초를 넘은 뒤부터 판정합니다. 앱이 데이터를 만드는 시간과 속도 제한으로 쉬는 시간은 세지 않습니다. |
 | HTTP 작업 스레드 | 64 | 1024 | 대기 큐에서 기다림 | `maxWorkers(workers)`. 엔진 스레드 풀은 `maxWorkers + maxSseStreams`(기본 192)이고, SSE 스트림은 그중 `maxSseStreams`개까지만 쓰므로 일반 요청에는 항상 `maxWorkers`개 이상이 남습니다. 열린 SSE 스트림이 없으면 일반 요청이 풀 전체를 쓸 수 있어, `maxWorkers`는 일반 요청 스레드의 상한이 아니라 보장된 몫입니다. |
 | 동시 SSE 스트림 | 128 | 1024 | `503` | `maxSseStreams(streams)` |
 | 열린 연결 | 512 | 65536 | 소켓 수준 `503` | `maxConnections(connections)`. `maxWorkers + maxSseStreams` 이상이어야 하며, 작으면 `listen()`이 `IllegalStateException`을 던집니다. |
@@ -57,7 +58,7 @@ NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모�
 | 업그레이드 연결 | 128 | 65536 | `503` | `maxUpgradedConnections(connections)` (WebSocket 연결 수) |
 | 주소 하나의 연결 | 64 | 65536 | 소켓 수준 `503` | `maxConnectionsPerAddress(connections)` |
 
-`maxConnectionsPerAddress`의 기본값 64는 기본 작업 스레드 192개보다 작아서, 주소 하나가 연결을 한도까지 열어 두어도 다른 주소의 요청을 처리할 스레드가 남습니다. 한도는 사용자가 아니라 소켓의 상대 주소로 셉니다. 리버스 프록시나 NAT 뒤의 클라이언트는 모두 한 주소로 보이고 `trustProxy` 계열 설정도 이 계산을 바꾸지 않으므로, 그런 앱은 `app.server(options -> options.maxConnectionsPerAddress(512))`처럼 값을 올리고 클라이언트별 제한은 프록시에서 거세요. 여러 주소에서 나누어 연 연결은 이 한도로 막지 못하고 `maxConnections`만 적용됩니다.
+`maxConnectionsPerAddress`의 기본값 64는 기본 작업 스레드 192개보다 작아서, 주소 하나가 연결을 한도까지 열어 두어도 다른 주소의 요청을 처리할 스레드가 남습니다. 한도는 사용자가 아니라 소켓의 상대 주소로 셉니다. 리버스 프록시나 NAT 뒤의 클라이언트는 모두 한 주소로 보이고 `trustProxy` 계열 설정도 이 계산을 바꾸지 않으므로, 그런 앱은 `app.server(options -> options.maxConnectionsPerAddress(512))`처럼 값을 올리고 클라이언트별 제한은 프록시에서 거세요. 주소 하나가 열 수 있는 WebSocket 연결도 같은 값까지입니다. 여러 주소에서 나누어 연 연결은 이 한도로 막지 못하고 `maxConnections`만 적용됩니다.
 
 시간 설정의 최소값은 1 ms, 나머지 설정의 최소값은 1입니다.
 
@@ -122,7 +123,7 @@ Pong timeout은 Ping 주기와 같습니다. TinyHttpd의 `WebSocketListener`에
 
 TinyHttpd가 요청을 해석하기 전에 거부하는 `400`(요청 형식), `408`(헤더 시간 초과), `414`(요청 줄), `417`(`Expect`), `431`(헤더), `501`(`Transfer-Encoding`), `505`(HTTP 버전)와 소켓 용량 `503`은 짧은 평문입니다. 아직 앱 `Request`가 없어 `onError`·공통 HTML·표준 오류 JSON·접근 로그를 거치지 않습니다. TLS 포트에서는 연결 한도를 넘은 연결을 이 평문 `503` 없이 닫습니다.
 
-0.13.0 TinyHttpd 어댑터는 TinyHttpd 3.1.1의 RAW request-target 정책을 사용합니다. 공통 HTTP는 원본 경로를 매칭한 뒤 참여한 캡처만 엄격 UTF-8로 한 번 디코딩합니다. 인코딩된 `/`·NUL·`.`/`..`를 코어가 전역 거부하지는 않습니다. 잘못된 캡처는 오류 경로의 `400`이고, 정적 파일 및 WebSocket의 엄격 경로 검사·전송 형식/Host/framing 검사는 유지됩니다. 컨테이너 고유 제한은 [Servlet 경로 표](servlet.md#경로-처리)를 참고하세요.
+0.13.0 TinyHttpd 어댑터는 TinyHttpd 3.2.0의 RAW request-target 정책을 사용합니다. 공통 HTTP는 원본 경로를 매칭한 뒤 참여한 캡처만 엄격 UTF-8로 한 번 디코딩합니다. 인코딩된 `/`·NUL·`.`/`..`를 코어가 전역 거부하지는 않습니다. 잘못된 캡처는 오류 경로의 `400`이고, 정적 파일 및 WebSocket의 엄격 경로 검사·전송 형식/Host/framing 검사는 유지됩니다. 컨테이너 고유 제한은 [Servlet 경로 표](servlet.md#경로-처리)를 참고하세요.
 
 본문 읽기의 복구 가능한 `400`·`408`·`413`은 출력이 가능한 동안 선언된 HTTP 오류로 응답할 수 있습니다. 처리하지 않은 공통 HTTP 오류는 아래 HTML을 사용하며, 오류를 매핑했다는 이유만으로 먼저 연결을 중단하지 않습니다. 실제 I/O 단절·비동기 수명 시간 초과·오류 응답 쓰기 실패는 중단을 알립니다. `Host` 허용 목록의 `421` 같은 어댑터 생성 오류는 기존 설정된 표준 JSON 렌더러를 유지합니다.
 

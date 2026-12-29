@@ -58,7 +58,7 @@ if (!tinyHttpdFromMaven) {
 // Docs cite the TinyHttpd commit this build was verified against. A checkout that differs is a warning, so that the
 // engine can be developed next to NaruServe, but a -Prelease run fails: it must not describe another engine.
 // @req SEC-BUILD-001
-def verifiedTinyHttpd = 'e73cd5d' // TinyHttpd 3.1.1 (v3.1.1): explicit RAW request-target policy
+def verifiedTinyHttpd = 'e73cd5d' // TinyHttpd 3.2.0 (v3.2.0): explicit RAW request-target policy
 if (!tinyHttpdFromMaven) {
     def mismatch = null
     try {

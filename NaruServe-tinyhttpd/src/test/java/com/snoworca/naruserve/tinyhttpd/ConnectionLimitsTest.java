@@ -111,6 +111,7 @@ public class ConnectionLimitsTest {
         assertEquals(512, c.getMaxConnections());
         assertEquals(128, c.getMaxUpgradedConnections());
         assertEquals(64, c.maxConnectionsPerAddress); // SEC-ENGINE-004 AC-1
+        assertEquals(64, c.getMaxUpgradedConnectionsPerAddress()); // SEC-ENGINE-013 AC-4
         assertEquals(320, c.getMaxConnections() - c.getMaxWorkers());
     }
 

@@ -1,10 +1,34 @@
+@ SEC-ENGINE-013 AC-5 defaults.md
+| 최소 응답 전송 속도 | 240 B/s | 104857600 B/s | 연결 종료 | `minResponseRate(bytesPerSecond)`. 쓰기가 클라이언트를 기다린 시간만 세고, 그 시간이 모두 5초를 넘은 뒤부터 판정합니다. 앱이 데이터를 만드는 시간과 속도 제한으로 쉬는 시간은 세지 않습니다. |
+
+@ SEC-ENGINE-013 AC-5 en/defaults.md
+| Minimum response rate | 240 B/s | 104857600 B/s | Close connection | `minResponseRate(bytesPerSecond)`. Only the time in which writes wait for the client counts, and the rate is judged after 5 seconds of it in total. Time in which the app produces data or a throttle pauses does not count |
+
+@ SEC-ENGINE-013 AC-5 app.md
+| `minResponseRate(bytesPerSecond)` | 240 | 1..104857600 |
+
+@ SEC-ENGINE-013 AC-5 en/app.md
+| `minResponseRate(bytesPerSecond)` | 240 | 1..104857600 |
+
+@ SEC-ENGINE-013 AC-5 websocket.md
+| 최대 연결 수 | 128. `app.server(options -> options.maxUpgradedConnections(256))`처럼 `maxUpgradedConnections`로 바꿉니다(최대 65536). 주소 하나는 `maxConnectionsPerAddress`(기본 64)개까지 엽니다. 넘치면 `503`. |
+
+@ SEC-ENGINE-013 AC-5 en/websocket.md
+| Maximum connections | 128; configure `app.server(options -> options.maxUpgradedConnections(256))`, maximum 65536. One address opens at most `maxConnectionsPerAddress` (64 by default). Excess upgrades receive `503` |
+
+@ SEC-ENGINE-013 AC-5 servlet.md
+- **제한 시간**: `writeTimeout`, `minBodyRate`, `minResponseRate`는 이 어댑터에서 효과가 없습니다. `bodyReadTimeout`은 코어가 재는 JSON·폼 본문의 [전체 시간](defaults.md)에만 쓰입니다. 컨테이너의 유휴 제한 시간은 너무 오래 조용한 연결을 끊습니다. 컨테이너의 비동기 제한 시간은 핸들러가 돌아온 뒤에도 보내고 있는 응답을 끝내므로, 그런 전송 가운데 가장 긴 것보다 길게 잡으세요.
+
+@ SEC-ENGINE-013 AC-5 en/servlet.md
+- **Timeouts**: `writeTimeout`, `minBodyRate` and `minResponseRate` have no effect on this adapter. `bodyReadTimeout` counts only for the [total time](defaults.md) of a JSON or form body, which the core measures. The idle timeout of the container ends a connection that is silent for too long. Its async timeout ends a response that is still being sent after the handler returned, so make it longer than the longest such transfer.
+
 @ SEC-ENGINE-004 AC-4 defaults.md
 | 주소 하나의 연결 | 64 | 65536 | 소켓 수준 `503` | `maxConnectionsPerAddress(connections)` |
-`maxConnectionsPerAddress`의 기본값 64는 기본 작업 스레드 192개보다 작아서, 주소 하나가 연결을 한도까지 열어 두어도 다른 주소의 요청을 처리할 스레드가 남습니다. 한도는 사용자가 아니라 소켓의 상대 주소로 셉니다. 리버스 프록시나 NAT 뒤의 클라이언트는 모두 한 주소로 보이고 `trustProxy` 계열 설정도 이 계산을 바꾸지 않으므로, 그런 앱은 `app.server(options -> options.maxConnectionsPerAddress(512))`처럼 값을 올리고 클라이언트별 제한은 프록시에서 거세요. 여러 주소에서 나누어 연 연결은 이 한도로 막지 못하고 `maxConnections`만 적용됩니다.
+`maxConnectionsPerAddress`의 기본값 64는 기본 작업 스레드 192개보다 작아서, 주소 하나가 연결을 한도까지 열어 두어도 다른 주소의 요청을 처리할 스레드가 남습니다. 한도는 사용자가 아니라 소켓의 상대 주소로 셉니다. 리버스 프록시나 NAT 뒤의 클라이언트는 모두 한 주소로 보이고 `trustProxy` 계열 설정도 이 계산을 바꾸지 않으므로, 그런 앱은 `app.server(options -> options.maxConnectionsPerAddress(512))`처럼 값을 올리고 클라이언트별 제한은 프록시에서 거세요. 주소 하나가 열 수 있는 WebSocket 연결도 같은 값까지입니다. 여러 주소에서 나누어 연 연결은 이 한도로 막지 못하고 `maxConnections`만 적용됩니다.
 
 @ SEC-ENGINE-004 AC-4 en/defaults.md
 | Connections per address | 64 | 65536 | Socket-level `503` | `maxConnectionsPerAddress(connections)` |
-The default `maxConnectionsPerAddress` of 64 is below the 192 default workers, so one address that holds its full allowance still leaves workers for requests from other addresses. The limit counts socket peer addresses, not users. Clients behind one reverse proxy or NAT all appear as one address, and the `trustProxy` settings do not change this count, so such an app must raise the value, for example `app.server(options -> options.maxConnectionsPerAddress(512))`, and limit individual clients at the proxy. Connections spread over many addresses are not covered by this limit; only `maxConnections` bounds them.
+The default `maxConnectionsPerAddress` of 64 is below the 192 default workers, so one address that holds its full allowance still leaves workers for requests from other addresses. The limit counts socket peer addresses, not users. Clients behind one reverse proxy or NAT all appear as one address, and the `trustProxy` settings do not change this count, so such an app must raise the value, for example `app.server(options -> options.maxConnectionsPerAddress(512))`, and limit individual clients at the proxy. The same value limits the WebSocket connections of one address. Connections spread over many addresses are not covered by this limit; only `maxConnections` bounds them.
 
 @ SEC-ENGINE-004 AC-4 app.md
 | `maxConnectionsPerAddress(connections)` | 64 | 1..65536 |

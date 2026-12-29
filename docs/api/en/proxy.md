@@ -230,7 +230,7 @@ So move checks that relied on the address, such as protecting admin paths, to me
 - Hop-by-hop headers and the headers named in `Connection` are not copied. `Content-Length` is not copied either; it reaches the client only as the length argument of `res.relay`. No `Content-Type` the backend did not send is added.
 - The body is streamed through `res.relay`. Responses to `HEAD` and `204` and `304` responses carry no body.
 - The `Date` header and the reason phrase of the status line that clients see come from the gateway's adapter, not from the backend. When the backend sends `HTTP/1.1 404 Nope`, the client gets the standard phrase the adapter writes for `404`.
-- Backend headers are read as ISO-8859-1 and handed to the adapter unchanged. TinyHttpd 3.1.1 writes header characters as UTF-8, so the byte `0xE9` in a backend header value reaches the client as `0xC3 0xA9`. This is an adapter-dependent limit.
+- Backend headers are read as ISO-8859-1 and handed to the adapter unchanged. TinyHttpd 3.2.0 writes header characters as UTF-8, so the byte `0xE9` in a backend header value reaches the client as `0xC3 0xA9`. This is an adapter-dependent limit.
 
 **Do not set representation metadata headers before the proxy.** The public `Response` has no method that removes a header, so when the app sets a header such as `Content-Type`, `Content-Encoding` or `ETag` before the proxy and the backend does not send that header, the app's value stays on the relayed backend body. For example, a `Content-Encoding: gzip` from an earlier middleware ends up on an uncompressed backend body. Leave such headers to the backend, or set them with `responseHeader`.
 

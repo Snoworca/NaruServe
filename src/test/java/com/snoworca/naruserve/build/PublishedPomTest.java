@@ -30,7 +30,7 @@ public class PublishedPomTest {
     // including every generated internal edge.
     private static final String VERSION = "0.13.0";
     /** The version of the included TinyHttpd build (group com.snoworca since TinyHttpd 3.0.0). */
-    private static final String TINYHTTPD_VERSION = "3.1.1";
+    private static final String TINYHTTPD_VERSION = "3.2.0";
 
     /** One parsed dependency: version and scope. */
     static final class Dep {
@@ -219,8 +219,8 @@ public class PublishedPomTest {
         assertTrue(publishing, Pattern.compile("from\\s+(p\\.)?components\\.java").matcher(publishing).find());
         assertTrue(publishing, Pattern.compile("versionMapping\\s*\\{\\s*allVariants\\s*\\{\\s*fromResolutionResult\\(\\)")
                 .matcher(publishing).find());
-        assertTrue(build.contains("'com.snoworca:tinyhttpd-core:3.1.1'"));
-        assertTrue(build.contains("'com.snoworca:tinyhttpd-websocket:3.1.1'"));
+        assertTrue(build.contains("'com.snoworca:tinyhttpd-core:3.2.0'"));
+        assertTrue(build.contains("'com.snoworca:tinyhttpd-websocket:3.2.0'"));
     }
 
     private static int count(String text, String part) {

@@ -46,6 +46,13 @@ public interface ServerOptions {
     ServerOptions minBodyRate(int bytesPerSecond);
 
     /**
+     * Minimum rate at which a client takes a response, {@code 1..104857600} bytes per second; default 240. Only the
+     * time in which writes wait for the client counts, and only after 5 s of it: a slower client is disconnected.
+     */
+    // @req SEC-ENGINE-013 AC-1
+    ServerOptions minResponseRate(int bytesPerSecond);
+
+    /**
      * HTTP worker budget, {@code 1..1024}; default 64. The engine thread pool is maxWorkers + maxSseStreams:
      * SSE streams use at most maxSseStreams of it, so at least maxWorkers threads stay for ordinary requests,
      * which may also use idle SSE slots (up to maxWorkers + maxSseStreams threads when no stream is open).
@@ -63,7 +70,7 @@ public interface ServerOptions {
 
     /**
      * Open connections from one remote address, {@code 1..65536}; default 64, below the default 192 workers so that
-     * one address cannot hold them all. Clients behind one reverse proxy or NAT share its address: raise it there.
+     * one address cannot hold them all. The same number limits its WebSocket connections. Clients behind one reverse proxy or NAT share its address: raise it there.
      */
     // @req SEC-ENGINE-004 AC-1 AC-4
     ServerOptions maxConnectionsPerAddress(int connections);

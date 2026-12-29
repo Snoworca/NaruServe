@@ -242,8 +242,8 @@ public class BuildLayoutTest {
     public void con_BUILD_006_AC1_AC4_AC6_AC7_runtimeClasspathsHoldExactlyTheDeclaredMainDependencies()
             throws IOException {
         String api = "com.snoworca.naruserve:NaruServe-api";
-        String core = "com.snoworca:tinyhttpd-core:3.1.1";
-        String websocket = "com.snoworca:tinyhttpd-websocket:3.1.1";
+        String core = "com.snoworca:tinyhttpd-core:3.2.0";
+        String websocket = "com.snoworca:tinyhttpd-websocket:3.2.0";
         String gson = "com.google.code.gson:gson:2.14.0";
         // Gson 2.14.0 itself brings error_prone_annotations; AC-4 limits declarations, not transitive edges.
         String gsonTransitive = "com.google.errorprone:error_prone_annotations:2.48.0";
@@ -278,7 +278,7 @@ public class BuildLayoutTest {
             assertTrue(module + " " + compile, compile.contains("com.google.code.gson:gson:2.14.0"));
             assertTrue(module + " " + compile, compile.contains("com.snoworca.naruserve:NaruServe-gson"));
             assertFalse(module + " " + compile, compile.contains("com.snoworca.naruserve:NaruServe-logcat"));
-            assertEquals(module, module.equals("NaruServe") ? set("com.snoworca:tinyhttpd-core:3.1.1") : set(),
+            assertEquals(module, module.equals("NaruServe") ? set("com.snoworca:tinyhttpd-core:3.2.0") : set(),
                     tinyHttpdArtifacts(compile));
         }
         // The bootstrap compiles against its adapter module; a caller of NaruServe does not.
@@ -315,7 +315,7 @@ public class BuildLayoutTest {
         Set<String> runtime = components(ANDROID_MODULE, "releaseRuntimeClasspath");
         assertEquals(set(api, "com.snoworca.naruserve:NaruServe", "com.snoworca.naruserve:NaruServe-tinyhttpd",
                 "com.snoworca.naruserve:NaruServe-gson", "com.snoworca.naruserve:NaruServe-logcat",
-                "com.snoworca:tinyhttpd-core:3.1.1", "com.snoworca:tinyhttpd-websocket:3.1.1",
+                "com.snoworca:tinyhttpd-core:3.2.0", "com.snoworca:tinyhttpd-websocket:3.2.0",
                 "com.google.code.gson:gson:2.14.0", "com.google.errorprone:error_prone_annotations:2.48.0"), runtime);
         Set<String> compile = components(ANDROID_MODULE, "releaseCompileClasspath");
         assertTrue(compile.toString(), compile.contains("com.snoworca.naruserve:NaruServe-logcat"));
@@ -633,7 +633,7 @@ public class BuildLayoutTest {
                     && before.contains("resources {"));
         }
         assertTrue(read(new File(ROOT, "docs/api/README.md")).contains(
-                "TinyHttpd 3.1.1의 core와 websocket JAR에 같은 경로, 같은 내용의 라이선스 고지가 들어 있어"));
+                "TinyHttpd 3.2.0의 core와 websocket JAR에 같은 경로, 같은 내용의 라이선스 고지가 들어 있어"));
     }
 
     // SDS-AC-20; OPS-BUILD-003 AC-3, OPS-BUILD-003 AC-4
@@ -851,8 +851,8 @@ public class BuildLayoutTest {
         Map<String, String> expected = new LinkedHashMap<>();
         expected.put(":NaruServe-api", "[:]");
         expected.put(":NaruServe-servlet", "[api:[':NaruServe-api']]");
-        expected.put(":NaruServe-tinyhttpd", "[api:[':NaruServe-api','com.snoworca:tinyhttpd-core:3.1.1'],"
-                + "implementation:['com.snoworca:tinyhttpd-websocket:3.1.1']]");
+        expected.put(":NaruServe-tinyhttpd", "[api:[':NaruServe-api','com.snoworca:tinyhttpd-core:3.2.0'],"
+                + "implementation:['com.snoworca:tinyhttpd-websocket:3.2.0']]");
         expected.put(":NaruServe-gson", "[api:[':NaruServe-api','com.google.code.gson:gson:2.14.0']]");
         expected.put(":NaruServe", "[api:[':NaruServe-api',':NaruServe-gson'],implementation:[':NaruServe-tinyhttpd']]");
         expected.put(":NaruServe-kotlin", "[api:[':NaruServe',\"org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}\"]]");

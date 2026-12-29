@@ -4,7 +4,7 @@
 
 `RestApp`은 Express의 `app`에 해당합니다. 라우트·미들웨어·설정을 등록하고 서버를 시작하고 끕니다. 아래 예제는 API 조각입니다. import와 실행할 수 있는 진입점은 [5분 시작](README.md#5분-시작)을 보세요. `Database`, `UserService` 같은 타입은 앱이 만드는 것입니다.
 
-이 페이지는 **NaruServe 0.13.0**의 일반 HTTP를 설명합니다. 설치는 [설치 안내](README.md)를 따르세요. TinyHttpd는 raw request-target을 그대로 넘기는 3.1.1이고, 기본 Gson은 2.14.0입니다. 코어 API는 Java 8/API 21을 대상으로 하며 기기 성능 검증을 뜻하지 않습니다.
+이 페이지는 **NaruServe 0.13.0**의 일반 HTTP를 설명합니다. 설치는 [설치 안내](README.md)를 따르세요. TinyHttpd는 raw request-target을 그대로 넘기는 3.2.0이고, 기본 Gson은 2.14.0입니다. 코어 API는 Java 8/API 21을 대상으로 하며 기기 성능 검증을 뜻하지 않습니다.
 
 ## 앱 만들기
 
@@ -143,6 +143,7 @@ public interface RouteHandler {
 | `responseTimeout(timeout, unit)` | 5분 | 1 ms..24시간 |
 | `writeTimeout(timeout, unit)` | 30초 | 1 ms..1시간 |
 | `minBodyRate(bytesPerSecond)` | 240 | 1..104857600 |
+| `minResponseRate(bytesPerSecond)` | 240 | 1..104857600 |
 | `maxWorkers(workers)` | 64 | 1..1024 |
 | `maxSseStreams(streams)` | 128 | 1..1024 |
 | `maxConnections(connections)` | 512 | 1..65536 |

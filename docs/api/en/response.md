@@ -238,7 +238,7 @@ Custom adapter limit: for `HttpExchange.onAbort` the SPI default checks its argu
 - `HEAD` requests and `304` responses keep a non-negative length as `Content-Length` without a body; `204` responses send neither body nor `Content-Length`.
 - It owns the stream as `res.stream` does: NaruServe closes the input once on success, failure or abort, so the app must not close it first.
 
-On a `304` response `res.relay` hands its length to the adapter, and the client sees that `Content-Length` only where the adapter writes it: TinyHttpd 3.1.1 omits it (allowed by RFC 9110 §8.6), and the servlet adapter hands it to the container; a `HEAD` response keeps it on every built-in adapter.
+On a `304` response `res.relay` hands its length to the adapter, and the client sees that `Content-Length` only where the adapter writes it: TinyHttpd 3.2.0 omits it (allowed by RFC 9110 §8.6), and the servlet adapter hands it to the container; a `HEAD` response keeps it on every built-in adapter.
 
 Express has no counterpart; the nearest idiom is `res.set('Content-Length', n)` followed by `upstream.pipe(res)`.
 

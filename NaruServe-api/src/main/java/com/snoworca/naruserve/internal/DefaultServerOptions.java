@@ -132,6 +132,13 @@ final class DefaultServerOptions implements ServerOptions {
         return this;
     }
 
+    // @req SEC-ENGINE-013 AC-1
+    @Override
+    public synchronized ServerOptions minResponseRate(int bytesPerSecond) {
+        values.minResponseRate(range("minResponseRate", bytesPerSecond, 104857600));
+        return this;
+    }
+
     @Override
     public synchronized ServerOptions maxWorkers(int workers) {
         values.maxWorkers(range("maxWorkers", workers, 1024));

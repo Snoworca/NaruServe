@@ -302,7 +302,7 @@ public class RawResponseSocketTest {
     }
 
     // FR-ENGINE-014 AC-5: relay(in, 5) answers HEAD with Content-Length 5 and no body, a 304 with no body and no
-    // Content-Length (TinyHttpd 3.1.1 writes none on a 304), a 204 with neither, and the same keep-alive connection
+    // Content-Length (TinyHttpd 3.2.0 writes none on a 304), a 204 with neither, and the same keep-alive connection
     // then serves the next request normally. Each bodyless head is followed directly by the next status line, so a
     // stray body byte would break the next readHead.
     @Test(timeout = 20000)

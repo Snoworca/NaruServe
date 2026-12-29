@@ -475,7 +475,8 @@ public final class ReleaseNotesDocsTest {
             "ExactPathMiddleware", "FileRefreshTokenStore.maxSessionsPerUser(int)",
             "InMemoryRefreshTokenStore.maxSessionsPerUser(int)", "Response.downloadFrom(File, String, String)",
             "Response.fileFrom(File, String)", "RestApp.errorDetails(boolean)", "RestApp.parameterLimit(int)",
-            "ServerOptions.responseTimeout(long, TimeUnit)",
+            "ServerOptions.minResponseRate(int)", "ServerOptions.responseTimeout(long, TimeUnit)",
+            "ServerSettings.Builder.minResponseRate(int)", "ServerSettings.minResponseRate()",
             "StaticOptions.untrustedContent(boolean)");
 
     // OPS-REL-018 AC-3: both notes name every added type and every member added to an older type

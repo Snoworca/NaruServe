@@ -17,11 +17,11 @@ public class PublishedTinyHttpdCompatibilityTest {
         for (Class<?> type : new Class<?>[] {Request.class, Response.class}) {
             URL source = type.getProtectionDomain().getCodeSource().getLocation();
             assertTrue("must load the release JAR, not local classes: " + source,
-                    source.getPath().endsWith("tinyhttpd-core-3.1.1.jar"));
+                    source.getPath().endsWith("tinyhttpd-core-3.2.0.jar"));
         }
         URL websocket = WebSocket.class.getProtectionDomain().getCodeSource().getLocation();
         assertTrue("must load the pinned WebSocket release JAR: " + websocket,
-                websocket.getPath().endsWith("tinyhttpd-websocket-3.1.1.jar"));
+                websocket.getPath().endsWith("tinyhttpd-websocket-3.2.0.jar"));
         assertNotNull(Request.class.getMethod("getHeaderEntries"));
         assertTrue(Response.class.getMethod("abort").isDefault());
         Class<?> policy=Class.forName("com.snoworca.tinyhttpd.RequestTargetPolicy");

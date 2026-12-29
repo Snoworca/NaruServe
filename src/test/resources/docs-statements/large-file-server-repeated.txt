@@ -158,7 +158,7 @@ Pong timeout은 Ping 주기와 같습니다. TinyHttpd의 `WebSocketListener`에
 - 헤더·응답 분할(CR/LF 삽입)을 막습니다. `res.header`, `res.addCookie`, `res.download`의 파일 이름도 검사합니다.
 - 헤더나 본문을 아주 천천히 보내는 공격(slowloris)을 timeout으로 끊습니다.
 ### 전송 수준 거부
-0.13.0 TinyHttpd 어댑터는 TinyHttpd 3.1.1의 RAW request-target 정책을 사용합니다. 공통 HTTP는 원본 경로를 매칭한 뒤 참여한 캡처만 엄격 UTF-8로 한 번 디코딩합니다. 인코딩된 `/`·NUL·`.`/`..`를 코어가 전역 거부하지는 않습니다. 잘못된 캡처는 오류 경로의 `400`이고, 정적 파일 및 WebSocket의 엄격 경로 검사·전송 형식/Host/framing 검사는 유지됩니다. 컨테이너 고유 제한은 [Servlet 경로 표](servlet.md#경로-처리)를 참고하세요.
+0.13.0 TinyHttpd 어댑터는 TinyHttpd 3.2.0의 RAW request-target 정책을 사용합니다. 공통 HTTP는 원본 경로를 매칭한 뒤 참여한 캡처만 엄격 UTF-8로 한 번 디코딩합니다. 인코딩된 `/`·NUL·`.`/`..`를 코어가 전역 거부하지는 않습니다. 잘못된 캡처는 오류 경로의 `400`이고, 정적 파일 및 WebSocket의 엄격 경로 검사·전송 형식/Host/framing 검사는 유지됩니다. 컨테이너 고유 제한은 [Servlet 경로 표](servlet.md#경로-처리)를 참고하세요.
 본문 읽기의 복구 가능한 `400`·`408`·`413`은 출력이 가능한 동안 선언된 HTTP 오류로 응답할 수 있습니다. 처리하지 않은 공통 HTTP 오류는 아래 HTML을 사용하며, 오류를 매핑했다는 이유만으로 먼저 연결을 중단하지 않습니다. 실제 I/O 단절·비동기 수명 시간 초과·오류 응답 쓰기 실패는 중단을 알립니다. `Host` 허용 목록의 `421` 같은 어댑터 생성 오류는 기존 설정된 표준 JSON 렌더러를 유지합니다.
 ### 기본 오류 본문과 노출 정보
 공통 HTTP의 최종 처리는 `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff`와 정확한 바이트 `Content-Length`를 보냅니다. 라우트 미일치는 쿼리를 제외한 원본 경로를 사용한 `Cannot METHOD /path`이고, 처리하지 않은 예외는 상태의 설명 문구(`Internal Server Error`, `Not Found` 등, 문구가 없는 상태는 `Error`)입니다. 예외의 클래스·메시지·스택·파일 경로는 클라이언트에 보내지 않습니다.
@@ -252,7 +252,7 @@ The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE str
 - Reject CR/LF injection and response splitting, including in `res.header`, `res.addCookie` and download filenames.
 - Stop very slow header/body senders (slowloris) through timeouts.
 ### Transport-level rejection
-The 0.13.0 TinyHttpd adapter uses the RAW request-target policy from TinyHttpd 3.1.1. Common HTTP matches the original pathname before decoding participating captures exactly once with strict UTF-8. The core does not globally reject encoded slash/NUL/dot segments before matching. Malformed captures enter error handling with `400`; strict static/WS path checks and transport syntax/Host/framing checks remain. See the [Servlet path matrix](servlet.md#path-handling) for container restrictions.
+The 0.13.0 TinyHttpd adapter uses the RAW request-target policy from TinyHttpd 3.2.0. Common HTTP matches the original pathname before decoding participating captures exactly once with strict UTF-8. The core does not globally reject encoded slash/NUL/dot segments before matching. Malformed captures enter error handling with `400`; strict static/WS path checks and transport syntax/Host/framing checks remain. See the [Servlet path matrix](servlet.md#path-handling) for container restrictions.
 Recoverable body-read `400`, `408` and `413` can still produce their declared HTTP response while output is writable. Unhandled common HTTP errors use the HTML below; mapping a recoverable error does not itself eagerly abort the transport. Actual terminal I/O/reset, async lifetime timeout or failure writing the error response notifies abort. Adapter-generated errors such as Host allowlist `421` retain the configured standard JSON renderer.
 ### Default error body and exposed details
 Common HTTP final handling sends `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the exact byte `Content-Length`. A route miss uses `Cannot METHOD /path` with the original pathname and no query. An unhandled exception gives the reason phrase of its status (`Internal Server Error`, `Not Found`; `Error` for a status without one). Its class, message, stack and file paths are not sent to the client.
@@ -270,7 +270,7 @@ Standard JSON remains available through explicit error renderers/`StandardErrors
 | WebSocket | 내장 | 이 어댑터에서는 지원하지 않음. `app.ws` 라우트는 `501` |
 - 종료가 시작되면 새 요청은 코어 핸들러에 닿기 전에 어댑터가 표준 오류 본문과 요청 ID로 `503`과 `Connection: close`를 답합니다.
 - 마지막에 핸들러를 떼어 내므로 그 뒤의 요청은 모두 `503`입니다. 종료가 끝나고 2초 안에 `naruserve-servlet-sse-*` 스레드는 남지 않습니다.
-- 무시하는 `ServerOptions` 설정: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`
+- 무시하는 `ServerOptions` 설정: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `minResponseRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`
 - 적용하는 설정: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`, `bodyReadTimeout`(JSON·폼 본문의 전체 시간), `responseTimeout`(컨테이너의 비동기 제한 시간이 더 짧으면 그쪽이 먼저 끝냄)
 본문 한도는 코어가 검사합니다. 어댑터는 컨테이너 쪽 한도를 걸지 않으므로 `jsonLimit`, `formLimit`, `app.multipart` 한도를 넘는 본문은 공통 오류 경로의 `413`이며 기본 본문은 HTML입니다. `allowedHosts`가 동작하지 않으므로 Host 제한은 컨테이너의 가상 호스트 설정으로 거세요. LAN 경고와 `ServerHandle.address()`는 설정한 `bindAddress` 값을 말할 뿐 컨테이너 커넥터의 주소가 아닙니다. 기본 설정(`127.0.0.1`)이면 LAN 경고는 나오지 않습니다.
 - 공통 HTTP 경로 매칭 동안 퍼센트 인코딩을 그대로 둡니다. 참여한 캡처만 엄격 UTF-8로 한 번 디코딩하며, 잘못된 캡처는 순서가 있는 오류 경로의 `400`입니다. `;name=value` 경로 파라미터도 경로에 남습니다.
@@ -294,7 +294,7 @@ Servlet 어댑터는 WebSocket을 지원하지 않습니다. `app.ws` 라우트�
 | WebSocket | Supported | Not supported by this adapter; upgrade to an `app.ws` route receives `501` |
 - Once shutdown starts, new requests receive `503`, `Connection: close`, the standard error body and request ID before reaching the core handler.
 - Finally the handler is detached; subsequent requests receive `503`. No `naruserve-servlet-sse-*` threads remain within two seconds after shutdown finishes under the verified container behavior.
-- Ignored: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`.
+- Ignored: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `minResponseRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`.
 - Applied: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`, `bodyReadTimeout` (the total time of a JSON or form body), `responseTimeout` (a shorter async timeout of the container ends the request first).
 The core enforces body limits. Bodies over the JSON/form/multipart limit receive `413` through the common error path (HTML by default); the adapter does not add container-specific limits. Configure Host restrictions using the container's virtual hosts because `allowedHosts` is ignored. LAN warnings and `ServerHandle.address()` describe the configured `bindAddress`, not the real connector; the default `127.0.0.1` therefore produces no LAN warning even if the container listens elsewhere.
 - Percent encoding stays intact during common HTTP path matching. Only participating captures decode once with strict UTF-8; malformed captures enter ordered error handling with `400`. Path parameters such as `;name=value` remain in the path.

@@ -135,7 +135,7 @@ English | [한국어](0.13.0-release-notes.ko.md)
 Servlet 어댑터에서 실행하는 앱은 0.13.0이 더한 코어 기능을 모두 씁니다. `ContentSource`, 전제 조건이 실패했을 때의 `412`, `throttle`과 `onProgress`, 1 TiB까지의 본문 한도가 그것입니다. 예외는 `new TinyHttpdAdapter(tls)`로 하는 TLS 하나이며, 이것은 TinyHttpd 어댑터의 기능입니다.
 컨테이너의 본문 크기 한도, 제한 시간, TLS는 NaruServe 밖에 있습니다. 큰 파일을 주고받으려면 컨테이너에서 올리거나 설정하세요.
 - **본문 크기**: 컨테이너가 요청 본문에 거는 한도는 `rawBodyLimit`, `app.multipart`와 별도로 적용됩니다. 앱이 받을 가장 큰 본문에 맞춰 올리세요.
-- **제한 시간**: `writeTimeout`과 `minBodyRate`는 이 어댑터에서 효과가 없습니다. `bodyReadTimeout`은 코어가 재는 JSON·폼 본문의 [전체 시간](defaults.md)에만 쓰입니다. 컨테이너의 유휴 제한 시간은 너무 오래 조용한 연결을 끊습니다. 컨테이너의 비동기 제한 시간은 핸들러가 돌아온 뒤에도 보내고 있는 응답을 끝내므로, 그런 전송 가운데 가장 긴 것보다 길게 잡으세요.
+- **제한 시간**: `writeTimeout`, `minBodyRate`, `minResponseRate`는 이 어댑터에서 효과가 없습니다. `bodyReadTimeout`은 코어가 재는 JSON·폼 본문의 [전체 시간](defaults.md)에만 쓰입니다. 컨테이너의 유휴 제한 시간은 너무 오래 조용한 연결을 끊습니다. 컨테이너의 비동기 제한 시간은 핸들러가 돌아온 뒤에도 보내고 있는 응답을 끝내므로, 그런 전송 가운데 가장 긴 것보다 길게 잡으세요.
 - **TLS**: 인증서와 프로토콜은 컨테이너나 그 앞의 프록시에서 설정하세요.
 
 @ OPS-REL-018 AC-7 en/servlet.md
@@ -143,7 +143,7 @@ Servlet 어댑터에서 실행하는 앱은 0.13.0이 더한 코어 기능을 �
 An app on the servlet adapter has every Core feature that 0.13.0 adds: `ContentSource`, the `412` of a failed precondition, `throttle` and `onProgress`, and body limits up to 1 TiB. The one exception is TLS through `new TinyHttpdAdapter(tls)`, which belongs to the TinyHttpd adapter.
 The body size limits, timeouts and TLS of the container are outside NaruServe. Raise or set them in the container for large transfers.
 - **Body size**: a limit of the container on the request body applies in addition to `rawBodyLimit` and `app.multipart`, so raise it to the largest body the app accepts.
-- **Timeouts**: `writeTimeout` and `minBodyRate` have no effect on this adapter. `bodyReadTimeout` counts only for the [total time](defaults.md) of a JSON or form body, which the core measures. The idle timeout of the container ends a connection that is silent for too long. Its async timeout ends a response that is still being sent after the handler returned, so make it longer than the longest such transfer.
+- **Timeouts**: `writeTimeout`, `minBodyRate` and `minResponseRate` have no effect on this adapter. `bodyReadTimeout` counts only for the [total time](defaults.md) of a JSON or form body, which the core measures. The idle timeout of the container ends a connection that is silent for too long. Its async timeout ends a response that is still being sent after the handler returned, so make it longer than the longest such transfer.
 - **TLS**: set up certificates and protocols in the container or in a proxy in front of it.
 
 @ OPS-REL-018 AC-9 docs/release/0.13.0-release-notes.md

@@ -62,8 +62,8 @@ public class AuthPlacementTest {
         while (n.find()) {
             notations.add(n.group(1) != null ? n.group(1) : n.group(2));
         }
-        assertEquals(new TreeSet<>(Arrays.asList("com.google.code.gson:gson:2.14.0", "com.snoworca:tinyhttpd-core:3.1.1",
-                "com.snoworca:tinyhttpd-websocket:3.1.1", "org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}",
+        assertEquals(new TreeSet<>(Arrays.asList("com.google.code.gson:gson:2.14.0", "com.snoworca:tinyhttpd-core:3.2.0",
+                "com.snoworca:tinyhttpd-websocket:3.2.0", "org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}",
                 "org.slf4j:slf4j-api:1.7.36")), notations);
     }
 

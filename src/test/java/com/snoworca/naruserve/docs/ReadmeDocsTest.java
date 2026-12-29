@@ -467,8 +467,8 @@ public final class ReadmeDocsTest {
             assertTrue(path, doc.contains(path.equals("README.ko.md")
                     ? "이 저장소는 TinyHttpd를 게시하지 않습니다" : NOT_PUBLISHED_PHRASE));
             for (String part : new String[] {INCLUDE_BUILD_SNIPPET,
-                    "com.snoworca:tinyhttpd-core:3.1.1",
-                    "com.snoworca:tinyhttpd-websocket:3.1.1", "-PtinyHttpdFromMaven=true", VERIFIED_COMMIT}) {
+                    "com.snoworca:tinyhttpd-core:3.2.0",
+                    "com.snoworca:tinyhttpd-websocket:3.2.0", "-PtinyHttpdFromMaven=true", VERIFIED_COMMIT}) {
                 assertTrue(path + " holds " + part, doc.contains(part));
             }
         }

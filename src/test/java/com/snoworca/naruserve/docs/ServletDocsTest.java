@@ -85,7 +85,7 @@ public final class ServletDocsTest {
     /** The ServerOptions settings FR-SVL-008 names as ignored on the Servlet adapter. */
     static final Set<String> IGNORED = new LinkedHashSet<>(Arrays.asList("bindAddress", "allowedHosts",
             "maxHeaderSize", "maxHeaderCount", "maxRequestLineLength", "headerTimeout",
-            "writeTimeout", "minBodyRate", "maxWorkers", "maxConnections", "maxUpgradedConnections",
+            "writeTimeout", "minBodyRate", "minResponseRate", "maxWorkers", "maxConnections", "maxUpgradedConnections",
             "maxConnectionsPerAddress"));
 
     /** The settings FR-SVL-008 names as applied; {@code app.} marks a RestApp method. */
