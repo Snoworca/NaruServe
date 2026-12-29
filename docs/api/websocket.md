@@ -46,7 +46,10 @@ Express(express-ws)의 `app.ws('/ws', (ws, req) => ...)`에 대응합니다.
 - 같은 경로에 일반 `app.get`을 함께 둘 수 있습니다. `Upgrade: websocket` 요청만 `app.ws`로 갑니다.
 - `app.ws` 라우트만 있는 경로에 `Upgrade` 없는 일반 GET·HEAD 요청이 오면 `426 Upgrade Required`로 답합니다. 코어와 TinyHttpd 어댑터 모두 `Upgrade: websocket`과 `Connection: Upgrade` 헤더, 표준 JSON 오류 본문을 씁니다.
   예약된 WS 전용 경로의 기존 자동 OPTIONS는 `204`와 `Allow`이고, 꺼진 확장 메서드·알 수 없는 토큰은 `501`입니다. 이 규칙은 WS/엄격 프로필용이며 공통 HTTP는 순서가 있는 OPTIONS·명시 메서드 등록·일반 `404` 미일치를 사용합니다. 앞서 등록했더라도 정적 파일·SPA fallback은 예약 경로를 차지하지 못합니다. 같은 경로의 공통 라우트는 자체 스택을 따릅니다.
-- Upgrade는 기존 전역·문자열 접두사 미들웨어 파이프라인을 사용합니다. 공통 마운트 라우터·파라미터 훅·splat·지연 HTTP 연속 실행이 새 WS 라우팅 API가 되지는 않습니다. Upgrade 인증은 `listen` 전에 동기로 등록하세요. 나중에 추가한 공통 HTTP 미들웨어는 고정된 WS 파이프라인을 바꾸지 않으며, 그 파이프라인이 terminal에 도달해야 업그레이드할 수 있습니다.
+- **Upgrade는 같은 경로의 HTTP GET과 같은 미들웨어를 지납니다.** `use`와 `useAsync`를 어떤 형태(경로 없음, 문자열, 목록·배열, Java `Pattern`, `:param`, 와일드카드, 선택 구간)로 등록했든, 마운트한 `Router`와 그 안에 중첩한 `Router`의 미들웨어까지 한 등록 순서로 실행됩니다. 대소문자와 [경로에 붙인 미들웨어가 맡는 범위](middleware.md#경로에-붙인-미들웨어가-맡는-범위)도 HTTP와 같고, `listen` 뒤에 추가한 미들웨어도 실행됩니다.
+- 라우트 콜백, `staticFiles`, 오류 미들웨어(네 인자)는 Upgrade에 실행되지 않습니다. 미들웨어의 오류는 `app.onError`와 표준 JSON 오류 본문으로 답합니다.
+- 모든 미들웨어가 `next.run()`으로 이어져야 `101`을 보냅니다. `useAsync`는 다른 스레드에서 나중에 이어 가거나 응답해도 되고, Upgrade는 그때까지 기다립니다. `use` 미들웨어는 반환하기 전에 `next`를 부르거나 응답해야 합니다. 둘 다 하지 않고 끝나면 경고를 남기고 본문 없는 응답으로 끝내며 연결을 열지 않습니다.
+- `app.use(path, ...)` 미들웨어의 `req.path()`는 마운트 경로를 떼지 않은 디코딩된 전체 경로입니다. `Router` 안에서는 HTTP처럼 마운트 경로를 뺀 나머지입니다. `app.ws` 경로의 파라미터는 모든 미들웨어에서 읽을 수 있고, 그 파라미터의 `app.param` 콜백은 Upgrade 직전에 실행됩니다. 콜백이 `next.route()`를 부르거나 앱 수준 미들웨어가 `next.router()`를 부르면 `404`입니다.
 
 ```java
 app.ws("/ws/rooms/:room", (req, ws) -> {

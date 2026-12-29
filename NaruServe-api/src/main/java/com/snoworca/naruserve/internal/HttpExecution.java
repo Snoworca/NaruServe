@@ -20,9 +20,17 @@ final class HttpExecution {
     private final Set<Object> leases=Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>());
     private final RouterCursor root;
     private final CoveringPaths covered;
+    /** Of a WebSocket upgrade; null for every other request. */
+    private final @Nullable UpgradeChain upgrade;
+    private boolean handedOver;
 
     HttpExecution(HttpRouter router,DefaultRequest request,DefaultResponse response,AppLifecycle lifecycle,
                   ErrorPath errors,Runnable finalHandler,Runnable terminalLog) {
+        this(router,request,response,lifecycle,errors,finalHandler,terminalLog,null);
+    }
+    HttpExecution(HttpRouter router,DefaultRequest request,DefaultResponse response,AppLifecycle lifecycle,
+                  ErrorPath errors,Runnable finalHandler,Runnable terminalLog,@Nullable UpgradeChain upgrade) {
+        this.upgrade=upgrade;
         this.request=request; this.covered=new CoveringPaths(request.rawPath()); this.response=response; this.lifecycle=lifecycle; this.errors=errors;
         this.finalHandler=finalHandler; this.terminalLog=terminalLog; this.root=new RouterCursor(router,null,null,false);
         response.listenerLogger(errors.logger); // FR-HTTP-035 AC-4: a failing onAbort listener logs to the app
@@ -37,14 +45,39 @@ final class HttpExecution {
         exchange.onAbort(this::cancel);
         submit(()->root.advance(null));
     }
+    /**
+     * Runs the middleware of a WebSocket upgrade and waits for it on the calling adapter thread. True when all of it
+     * continued and nothing answered: the exchange then belongs to the session and this execution is over. False when
+     * the request was answered, failed or ended, or when no middleware is left that could still continue it.
+     */
+    // @req SEC-WS-001 AC-4 AC-6
+    boolean runUpgrade(com.snoworca.naruserve.spi.HttpExchange exchange) {
+        UpgradeChain chain=Objects.requireNonNull(upgrade,"upgrade");
+        start(exchange);
+        boolean stopped=false;
+        synchronized(state) {
+            while(!stopped && !terminal && !cancelled && (response.state()==ResponseState.NEW || owner!=null)) {
+                if(owner==null && queued.isEmpty() && (chain.complete || leases.isEmpty()))break;
+                // Every change below notifies; the timeout covers a response that another thread starts to write.
+                try { state.wait(100); }
+                catch(InterruptedException interrupted) { Thread.currentThread().interrupt();stopped=true; }
+            }
+            handedOver=!stopped && !terminal && !cancelled && response.state()==ResponseState.NEW && owner==null;
+            if(handedOver && chain.complete)unregister(); // the shutdown closes sessions itself
+        }
+        if(stopped)cancel();
+        if(!handedOver || !chain.complete)return false;
+        releaseRequest.run();
+        return true;
+    }
     /** Terminal cancellation revokes leases and queued callbacks; active user code keeps its ownership. */
     void cancel() {
-        synchronized(state) { if(cancelled)return;cancelled=true;leases.clear();queued.clear(); }
+        synchronized(state) { if(cancelled)return;cancelled=true;leases.clear();queued.clear();state.notifyAll(); }
         try { response.abortByExchange(); } finally { cleanupIfIdle(); }
     }
     private void responseDone() {
         synchronized(state) {
-            if(terminal)return;terminal=true;
+            if(terminal)return;terminal=true;state.notifyAll();
             if(response.state()==ResponseState.ABORTED){cancelled=true;leases.clear();queued.clear();}
         }
         try { terminalLog.run(); } finally { cleanupIfIdle(); }
@@ -94,7 +127,7 @@ final class HttpExecution {
     private void submit(Runnable task) {
         boolean nested;
         synchronized(state) {
-            if(cancelled || lifecycle.httpClosed() || response.state()==ResponseState.ABORTED)return;
+            if(cancelled || handedOver || lifecycle.httpClosed() || response.state()==ResponseState.ABORTED)return;
             if(owner!=null && owner!=Thread.currentThread()) { queued.add(task);return; }
             nested=owner!=null;
             if(!nested) {
@@ -124,7 +157,7 @@ final class HttpExecution {
             synchronized(state) { queued.clear(); owner=null; }
             throw fatal;
         } finally {
-            synchronized(state) { if(owner==Thread.currentThread())owner=null; }
+            synchronized(state) { if(owner==Thread.currentThread())owner=null;state.notifyAll(); }
             cleanupIfIdle();
         }
     }
@@ -136,7 +169,7 @@ final class HttpExecution {
                 synchronized(state) { if(cancelled)return;leases.add(lease); }
                 result.onRejected(next::error);
                 result.onSettled(()->{
-                    synchronized(state) { leases.remove(lease); }
+                    synchronized(state) { leases.remove(lease);state.notifyAll(); }
                     cleanupIfIdle();
                 });
             } else callback.handle(request,response,next);
@@ -183,6 +216,10 @@ final class HttpExecution {
         }
         void exit(@Nullable Throwable error) {
             defer(()->{
+                if(upgrade!=null) {
+                    if(error!=null) { upgrade.failure.handle(error);return; }
+                    upgrade.settle(request);
+                }
                 if(error==null && request.methodToken().equals("OPTIONS") && !options.isEmpty() && response.state()==ResponseState.NEW) {
                     String allow=com.snoworca.naruserve.common.HttpHeaderValues.commaSeparated(options);
                     response.header("Allow",allow).header("Content-Type","text/plain").header("X-Content-Type-Options","nosniff");
@@ -191,23 +228,37 @@ final class HttpExecution {
                 if(parent==null) {
                     if(error==null)finalHandler.run();else FinalHandler.finish(request,response,error,errors.logger);
                 }else{
-                    request.applyView(Objects.requireNonNull(savedMount));parent.advance(error);
+                    RequestView saved=Objects.requireNonNull(savedMount);
+                    request.applyView(upgrade==null?saved:saved.withParams(request.pathParams()));parent.advance(error);
                 }
             });
         }
+        /** Every layer of this Router was passed; for an upgrade the end of the app's stack is the ws route. */
+        // @req SEC-WS-001 AC-5
+        void end(@Nullable Throwable error) {
+            if(upgrade==null || parent!=null || error!=null || upgrade.routeReached) { exit(error);return; }
+            upgrade.routeReached=true;
+            new Parameters(this,new ArrayList<>(request.pathParams().keySet()),null,()->upgrade.complete=true).advance(RUN);
+        }
         void advance(@Nullable Throwable error) {
-            if(index>=router.layers.length) { exit(error);return; }
+            if(upgrade!=null) {
+                if(error!=null) { exit(error);return; }
+                upgrade.settle(request);
+            }
+            if(index>=router.layers.length) { end(error);return; }
             if(++sync>100) { defer(()->advance(error));return; }
             if(error!=null)request.logFailure(error,errors.logger);
             Throwable pending=error;
             for(;;) {
                 HttpRouter.Layer[] layers=router.layers;
-                if(index>=layers.length) { exit(pending);return; }
+                if(index>=layers.length) { end(pending);return; }
                 HttpRouter.Layer layer=layers[index++];HttpPathSpec.Match matched;
                 boolean onlyRaw=rawPass;rawPass=false;
                 if(guardsOnly && (layer.route!=null || layer.middleware instanceof ExactPathMiddleware))continue;
-                try { matched=layer.route!=null?layer.path.match(request.path()):layer.path.matchPrefix(request.path()); }
-                catch(Exception failure) { if(pending==null){pending=failure;request.logFailure(failure,errors.logger);}continue; }
+                if(upgrade!=null && (layer.route!=null || layer.middleware instanceof HttpRouter.StaticMiddleware))continue;
+                String path=request.view().raw;
+                try { matched=layer.route!=null?layer.path.match(path):layer.path.matchPrefix(path); }
+                catch(Exception failure) { if(upgrade!=null) { exit(failure);return; }if(pending==null){pending=failure;request.logFailure(failure,errors.logger);}continue; }
                 if(matched==null && layer.route!=null)continue;
                 if(pending!=null && layer.error==null || pending==null && layer.error!=null)continue;
                 if(layer.route!=null && !layer.route.handles(request.methodToken())) {
@@ -222,7 +273,7 @@ final class HttpExecution {
                 if(matched==null)continue;
                 HttpPathSpec.Match match=matched;
                 Map<String,Object> params=router.mergeParams?HttpParameters.merge(match.params,inherited):match.params;
-                request.applyView(new RequestView(request.path(),request.baseUrl(),params));
+                request.applyView(request.view().withParams(upgrade==null?params:upgrade.params(params)));
                 Throwable layerError=pending;
                 new Parameters(this,new ArrayList<>(match.params.keySet()),layerError,()->{
                     try { dispatch(layer,match,layerError); } finally { sync=0; }
@@ -237,7 +288,7 @@ final class HttpExecution {
         // @req SEC-ROUTE-001 AC-4 AC-6 AC-7
         private HttpPathSpec.@Nullable Match covering(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match raw) {
             if(raw!=null && layer.child==null || layer.middleware instanceof ExactPathMiddleware)return null;
-            String path=request.path();
+            String path=request.view().raw;
             boolean parentSegment=covered.parentSegment();
             if(raw!=null && parentSegment)return null; // the path-mounted middleware in the Router runs in any case
             CoveringPath form=covered.of(path,layer.path.encoded);
@@ -248,11 +299,12 @@ final class HttpExecution {
         void dispatch(HttpRouter.Layer layer,HttpPathSpec.Match matched,@Nullable Throwable layerError) {
             if(layer.route!=null) { new RouteCursor(this,layer.route).advance(null);return; }
             RequestView saved=request.view();RequestView prefix=null;
-            if(!matched.matchedPath.isEmpty()) {
-                String rest=matched.rest(saved.path);
+            // An upgrade keeps the whole decoded path for the middleware of the app itself (FR-WS-001).
+            if(!matched.matchedPath.isEmpty() && (upgrade==null || parent!=null || layer.child!=null)) {
+                String rest=matched.rest(saved.raw);
                 String consumed=matched.matchedPath;
                 String base=saved.baseUrl+(consumed.endsWith("/")?consumed.substring(0,consumed.length()-1):consumed);
-                request.applyView(new RequestView(rest,base,saved.params));prefix=saved;
+                request.applyView(new RequestView(upgrade==null?rest:DefaultRequest.decodePath(rest),rest,base,saved.params));prefix=saved;
             }
             if(layer.child!=null) {
                 new RouterCursor(layer.child,this,saved,guardsOnly || matched.rest!=null).advance(null);return;
@@ -355,7 +407,7 @@ final class HttpExecution {
             this.router=router;this.route=route;this.prefix=prefix;
         }
         void restorePrefix() {
-            if(prefix!=null)request.applyView(new RequestView(prefix.path,prefix.baseUrl,request.pathParams()));
+            if(prefix!=null)request.applyView(prefix.withParams(request.pathParams()));
         }
         @Override public void run() { submit(()->{restorePrefix();if(route==null)router.advance(null);else route.advance(null);}); }
         @Override public void error(Throwable error) {

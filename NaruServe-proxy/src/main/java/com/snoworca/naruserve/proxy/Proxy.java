@@ -892,8 +892,8 @@ public final class Proxy implements ExactPathMiddleware {
      * path itself) or a suffix of the raw path of {@code originalUrl()} that starts with {@code /}, followed by the
      * same raw query, so the path and the query go out exactly as the client encoded them and the
      * {@link PathChecker} check of {@code originalUrl()} covers them. A WebSocket upgrade to an {@code app.ws} route
-     * reaches the middleware without a mount view: its {@code url()} is the percent-decoded full path. The guard
-     * answers 400 before any backend connection when that decoded path differs from the raw one, so decoded
+     * reaches the middleware with a percent-decoded {@code url()}, without a mount view at the app and with one inside
+     * a mounted Router. The guard answers 400 before any backend connection when the decoded path differs from the raw one, so decoded
      * characters never reach the backend request line; the WebSocket upgrade check of FR-PROXY-009, which hands such
      * requests to {@code next()} first, is what keeps them away from this method altogether.
      */

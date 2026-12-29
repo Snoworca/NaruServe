@@ -189,7 +189,7 @@ app.use((req, res, next) -> {
 
 ### WebSocket과 미들웨어
 
-기존 `app.use("/ws", checkAuth)`는 HTTP Upgrade 인증에 쓰며 연결 뒤의 매 메시지에는 실행되지 않습니다. 유효한 기존 전역/문자열 접두사 미들웨어와 WS 엄격 경로·Origin 규칙은 유지합니다. HTTP 전용 고급 경로나 listen 이후 추가한 HTTP 레이어의 동작을 WS로 일반화하지 마세요. [WebSocket](websocket.md)
+WebSocket Upgrade는 같은 경로의 HTTP GET과 같은 미들웨어를 등록 순서대로 지납니다. `useAsync`, 목록·`Pattern`·`:param` 경로, 마운트한 `Router`의 미들웨어도 포함합니다. 라우트 콜백, `staticFiles`, 오류 미들웨어는 실행되지 않고, 연결된 뒤의 메시지에는 어떤 미들웨어도 실행되지 않습니다. 자세한 규칙은 [WebSocket](websocket.md#핸들러)에 있습니다.
 
 ## 오류 처리
 

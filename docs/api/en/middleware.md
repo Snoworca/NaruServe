@@ -189,7 +189,7 @@ Middleware mounted on a path (`use(path, ...)`, `useAsync(path, ...)`, and the m
 
 ### WebSocket
 
-Existing `app.use("/ws", checkAuth)` authenticates the HTTP Upgrade, not every message afterward. Existing valid global/string-prefix middleware and strict WS path/Origin rules remain. Do not generalize advanced HTTP paths or HTTP layers appended after listen to WS behavior. See [WebSocket](websocket.md).
+A WebSocket upgrade passes through the same middleware as an HTTP GET to its path, in registration order. That includes `useAsync`, list, `Pattern` and `:param` paths, and the middleware of a mounted `Router`. Route callbacks, `staticFiles` and error middleware do not run for it, and no middleware runs for the messages of an open connection. [WebSocket](websocket.md#handler) has the details.
 
 ## Error handling
 

@@ -194,7 +194,7 @@ app.routerPolicy(
 
 ## 기존 라우터와 WebSocket
 
-직접 사용하는 `routing.Router`/`RoutePattern`은 기존 세그먼트 문법·고정 경로 우선·충돌 검사·엄격 정책을 유지합니다. `app.ws`의 경로·Origin·업그레이드 검증도 일반 HTTP 문자열 문법으로 교체하지 않습니다. 유효한 기존 전역·접두사 인증 미들웨어는 WS 업그레이드 전에 계속 실행됩니다. 고급 HTTP Pattern·대안·독립 Router·listen 이후의 HTTP 추가가 WS에 같은 동작을 제공한다는 뜻은 아닙니다.
+직접 사용하는 `routing.Router`/`RoutePattern`은 기존 세그먼트 문법·고정 경로 우선·충돌 검사·엄격 정책을 유지합니다. `app.ws`의 경로·Origin·업그레이드 검증도 일반 HTTP 문자열 문법으로 교체하지 않습니다. 경로 문법과 별개로, 업그레이드는 같은 경로의 HTTP GET이 지나는 미들웨어를 모두 지납니다([WebSocket](websocket.md#핸들러)).
 
 WS 전용 경로의 보통 GET/HEAD는 426, 자동 OPTIONS는 204이며 기존 비활성/알 수 없는 메서드 게이트는 501입니다. 잘못된 인코딩·인코딩된 슬래시/NUL·경로 이탈을 가진 업그레이드는 엄격하게 거부합니다. 일반 HTTP 캡처 규칙이나 정적 파일이 이 경계를 우회하지 않습니다. [WebSocket](websocket.md)
 

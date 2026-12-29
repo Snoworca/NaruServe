@@ -55,3 +55,27 @@ The rule above is for routes. Middleware mounted with `use(path, ...)` also runs
 
 @ SEC-ROUTE-001 AC-8 en/proxy.md
 `Proxy` answers rather than checks, so it is an `ExactPathMiddleware`: mounted on a path, it runs only when the raw path the client sent matches. Middleware that calls a `Proxy` itself follows its own rule and may run for other spellings ([What path-mounted middleware covers](middleware.md#what-path-mounted-middleware-covers)), so declare the wrapper an `ExactPathMiddleware` too.
+
+@ SEC-WS-001 AC-7 websocket.md
+- **Upgrade는 같은 경로의 HTTP GET과 같은 미들웨어를 지납니다.** `use`와 `useAsync`를 어떤 형태(경로 없음, 문자열, 목록·배열, Java `Pattern`, `:param`, 와일드카드, 선택 구간)로 등록했든, 마운트한 `Router`와 그 안에 중첩한 `Router`의 미들웨어까지 한 등록 순서로 실행됩니다. 대소문자와 [경로에 붙인 미들웨어가 맡는 범위](middleware.md#경로에-붙인-미들웨어가-맡는-범위)도 HTTP와 같고, `listen` 뒤에 추가한 미들웨어도 실행됩니다.
+- 라우트 콜백, `staticFiles`, 오류 미들웨어(네 인자)는 Upgrade에 실행되지 않습니다. 미들웨어의 오류는 `app.onError`와 표준 JSON 오류 본문으로 답합니다.
+- 모든 미들웨어가 `next.run()`으로 이어져야 `101`을 보냅니다. `useAsync`는 다른 스레드에서 나중에 이어 가거나 응답해도 되고, Upgrade는 그때까지 기다립니다. `use` 미들웨어는 반환하기 전에 `next`를 부르거나 응답해야 합니다. 둘 다 하지 않고 끝나면 경고를 남기고 본문 없는 응답으로 끝내며 연결을 열지 않습니다.
+- `app.use(path, ...)` 미들웨어의 `req.path()`는 마운트 경로를 떼지 않은 디코딩된 전체 경로입니다. `Router` 안에서는 HTTP처럼 마운트 경로를 뺀 나머지입니다. `app.ws` 경로의 파라미터는 모든 미들웨어에서 읽을 수 있고, 그 파라미터의 `app.param` 콜백은 Upgrade 직전에 실행됩니다. 콜백이 `next.route()`를 부르거나 앱 수준 미들웨어가 `next.router()`를 부르면 `404`입니다.
+
+@ SEC-WS-001 AC-7 en/websocket.md
+- **An upgrade passes through the same middleware as an HTTP GET to its path.** Every form of `use` and `useAsync` takes part (no path, a string, a list or array, a Java `Pattern`, `:param`, a wildcard, an optional group), as does the middleware of a mounted `Router` and of Routers nested in it, all in one registration order. Letter case and [what path-mounted middleware covers](middleware.md#what-path-mounted-middleware-covers) are those of HTTP, and middleware added after `listen` runs too.
+- Route callbacks, `staticFiles` and error middleware (four arguments) do not run for an upgrade. A failure in middleware is answered by `app.onError` and the standard JSON error body.
+- The `101` is sent only after all middleware continued with `next.run()`. `useAsync` may continue or answer later from another thread, and the upgrade waits for it. `use` middleware must call `next` or answer before it returns; middleware that ends without either gets a warning in the log and an empty response, and no connection is opened.
+- In `app.use(path, ...)` middleware `req.path()` is the whole decoded path, including the mount path. Inside a `Router` it is the rest after the mount path, as over HTTP. All middleware can read the parameters of the `app.ws` path, and their `app.param` callbacks run just before the upgrade. A callback that calls `next.route()`, or app-level middleware that calls `next.router()`, leads to `404`.
+
+@ SEC-WS-001 AC-7 middleware.md
+WebSocket Upgrade는 같은 경로의 HTTP GET과 같은 미들웨어를 등록 순서대로 지납니다. `useAsync`, 목록·`Pattern`·`:param` 경로, 마운트한 `Router`의 미들웨어도 포함합니다. 라우트 콜백, `staticFiles`, 오류 미들웨어는 실행되지 않고, 연결된 뒤의 메시지에는 어떤 미들웨어도 실행되지 않습니다. 자세한 규칙은 [WebSocket](websocket.md#핸들러)에 있습니다.
+
+@ SEC-WS-001 AC-7 en/middleware.md
+A WebSocket upgrade passes through the same middleware as an HTTP GET to its path, in registration order. That includes `useAsync`, list, `Pattern` and `:param` paths, and the middleware of a mounted `Router`. Route callbacks, `staticFiles` and error middleware do not run for it, and no middleware runs for the messages of an open connection. [WebSocket](websocket.md#handler) has the details.
+
+@ SEC-WS-001 AC-7 routing.md
+직접 사용하는 `routing.Router`/`RoutePattern`은 기존 세그먼트 문법·고정 경로 우선·충돌 검사·엄격 정책을 유지합니다. `app.ws`의 경로·Origin·업그레이드 검증도 일반 HTTP 문자열 문법으로 교체하지 않습니다. 경로 문법과 별개로, 업그레이드는 같은 경로의 HTTP GET이 지나는 미들웨어를 모두 지납니다([WebSocket](websocket.md#핸들러)).
+
+@ SEC-WS-001 AC-7 en/routing.md
+Direct `routing.Router`/`RoutePattern` retains its segment grammar, fixed-path priority, conflict checks and strict policy. `app.ws` path, Origin and upgrade validation is not replaced by common HTTP string grammar. Apart from the path grammar, an upgrade passes through all the middleware that an HTTP GET to its path passes ([WebSocket](websocket.md#handler)).

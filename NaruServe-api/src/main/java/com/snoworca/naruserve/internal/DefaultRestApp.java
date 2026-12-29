@@ -96,18 +96,6 @@ public final class DefaultRestApp implements RestApp {
         }
     }
 
-    /** One use call as recorded; a null prefix denotes global middleware. */
-    // @req IR-APP-002
-    static final class MiddlewareRegistration {
-        final @Nullable String prefix;
-        final Middleware middleware;
-
-        MiddlewareRegistration(@Nullable String prefix, Middleware middleware) {
-            this.prefix = prefix;
-            this.middleware = middleware;
-        }
-    }
-
     private final @Nullable HttpAdapter adapter;
     // Written only in NEW under this; the Dispatcher reads both once at freeze.
     private volatile @Nullable JsonCodec codec;
@@ -156,7 +144,6 @@ public final class DefaultRestApp implements RestApp {
 
     // Guarded by this.
     private final List<Registration> registrations = new ArrayList<>();
-    private final List<MiddlewareRegistration> middlewareRegistrations = new ArrayList<>();
     private final List<ErrorHandler> errorHandlers = new ArrayList<>();
     private final List<LifecycleCallback> startCallbacks = new ArrayList<>();
     private final List<LifecycleCallback> stopCallbacks = new ArrayList<>();
@@ -364,7 +351,7 @@ public final class DefaultRestApp implements RestApp {
                 options.configure(o);
             }
             int mount=staticMounts.size();
-            HttpRouter.Layer layer=http.prepareUse("",(request,response,next)->{
+            HttpRouter.Layer layer=http.prepareUse("",(HttpRouter.StaticMiddleware)(request,response,next)->{
                 if(!((Dispatcher)dispatcher()).serveStatic(mount,(DefaultRequest)request,(DefaultResponse)response))next.run();
             });
             // FR-APP-025 AC-2: one STATIC record, not the MIDDLEWARE its inner use("") would be.
@@ -989,10 +976,7 @@ public final class DefaultRestApp implements RestApp {
             Middleware mw = options.middleware();
             HttpRouter.Layer layer = http.prepareUse("", mw);
             // FR-APP-025 AC-2: one CORS record, not the MIDDLEWARE of the use(mw) it amounts to.
-            admit(RegistrationKind.CORS, null, "", configurer, () -> {
-                http.apply(layer);
-                middlewareRegistrations.add(new MiddlewareRegistration(null, mw));
-            });
+            admit(RegistrationKind.CORS, null, "", configurer, () -> http.apply(layer));
             return this;
         }
     }
@@ -1025,10 +1009,7 @@ public final class DefaultRestApp implements RestApp {
         synchronized (this) {
             lifecycle.requireHttpRegistration("use");
             HttpRouter.Layer layer=http.prepareUse("",Objects.requireNonNull(mw,"mw"));
-            admit(RegistrationKind.MIDDLEWARE, null, "", RegistrationLog.target(mw), () -> {
-                http.apply(layer);
-                middlewareRegistrations.add(new MiddlewareRegistration(null,mw));
-            });
+            admit(RegistrationKind.MIDDLEWARE, null, "", RegistrationLog.target(mw), () -> http.apply(layer));
             return this;
         }
     }
@@ -1055,10 +1036,7 @@ public final class DefaultRestApp implements RestApp {
         synchronized (this) {
             lifecycle.requireHttpRegistration("use");
             HttpRouter.Layer layer=http.prepareUse(prefix,mw);
-            admit(RegistrationKind.MIDDLEWARE, null, prefix, RegistrationLog.target(mw), () -> {
-                http.apply(layer);
-                middlewareRegistrations.add(new MiddlewareRegistration(prefix,mw));
-            });
+            admit(RegistrationKind.MIDDLEWARE, null, prefix, RegistrationLog.target(mw), () -> http.apply(layer));
             return this;
         }
     }
@@ -1305,14 +1283,6 @@ public final class DefaultRestApp implements RestApp {
                 }
             }
             router.freeze();
-            MiddlewarePipeline pipeline = new MiddlewarePipeline(policy);
-            for (MiddlewareRegistration registration : middlewareRegistrations) {
-                if (registration.prefix == null) {
-                    pipeline.addGlobal(registration.middleware);
-                } else {
-                    pipeline.addCommonPrefix(registration.prefix, registration.middleware);
-                }
-            }
             DefaultWebSocketOptions ws = webSocketOptions().copy();
             frozenWebSocketOptions = ws;
             DefaultSseOptions sse = sseOptions().copy();
@@ -1324,7 +1294,7 @@ public final class DefaultRestApp implements RestApp {
             WebSocketRegistry registry = new WebSocketRegistry(sender, idle);
             SseRegistry streams = new SseRegistry(sse, lifecycle, safe);
             AccessLog accessLog = new AccessLog(accessLogOptions, safe); // shared with the sessions for their lines
-            dispatcher = new Dispatcher(router, pipeline, new ErrorPath(errorHandlers, safe),
+            dispatcher = new Dispatcher(router, new MiddlewarePipeline(policy), new ErrorPath(errorHandlers, safe),
                     accessLog, context, jsonCodec(), jsonLimit(), proxyTrust.legacyFlag(),
                     multipartSettings().copy(), formLimit(), spool(), new StaticHandler(staticMounts, mimeTypes, defaultCache),
                     new WebSocketUpgrade(ws, jsonCodec(), safe, sender, idle, registry, accessLog),
