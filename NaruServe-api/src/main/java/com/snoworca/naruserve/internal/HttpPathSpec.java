@@ -17,6 +17,8 @@ final class HttpPathSpec {
     private final List<Object> covering;
     /** {@link #covering} for {@link CoveringPath#sent}. */
     private final List<Object> sent;
+    /** Whether the prefix has alternatives or optional groups, so that a path can match it in more than one way. */
+    private final boolean choice;
     /** {@link #covering} for {@link CoveringPath#folded()}; null when the letter case counts. */
     private final @Nullable List<Object> folded;
     /** Whether a literal of this prefix is written with escapes, so that even an ordinary path can need them decoded. */
@@ -48,7 +50,7 @@ final class HttpPathSpec {
                 compiled.add(pattern);decoded.add(pattern);asSent.add(pattern); // a Pattern has its own rule for the letter case
             }
         }
-        patterns=Collections.unmodifiableList(compiled);covering=decoded;sent=asSent;folded=sensitive?null:folds;encoded=escapes;
+        patterns=Collections.unmodifiableList(compiled);covering=decoded;sent=asSent;choice=originals.size()!=1 || !(originals.get(0) instanceof String) || ((String)originals.get(0)).indexOf('{')>=0;folded=sensitive?null:folds;encoded=escapes;
     }
     private HttpPathPattern compile(String path,boolean sensitive,boolean strict,boolean everyTrailingSlash) {
         if(!strict && !path.equals("/")) {
@@ -127,7 +129,11 @@ final class HttpPathSpec {
     // @req SEC-ROUTE-001 AC-1 AC-2 AC-14 AC-15
     @Nullable Match matchSent(CoveringPath path) {
         if(rootPrefix)return null;
-        try { return matchCovering(path,path.sent,sent,true); }
+        try {
+            Match match=matchCovering(path,path.sent,sent,true);
+            // with a choice of literals, a route could read another value from the unescaped spelling
+            return match!=null || choice?match:matchCovering(path,path.escaped(),sent,true);
+        }
         catch(PathDecodeException malformed) { return null; } // a value that cannot be decoded names nothing
     }
     /** The comparison of a use or mount with the covering form; captures come out of it decoded already. */

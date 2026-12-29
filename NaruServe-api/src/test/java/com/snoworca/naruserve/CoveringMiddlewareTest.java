@@ -591,6 +591,11 @@ public class CoveringMiddlewareTest {
             {"/cafe%CC%81 \uBB38/:id", "/:k/:id", "/cafe%CC%81%20%EB%AC%B8/7", "200"},
             {"/%EB%AC%B8%/:id", "/:k/:id", "/%EB%AC%B8%25/7", "200"}, {"/\uBB38/:\"id\"\\x", "/:k/:id\\x", "/%EB%AC%B8/7x", "200"},
             {"/\uBB38/:id\\x", "/:k/:id\\x", "/%eb%ac%b8/7x", "200"},
+            {"/a|b \uBB38/:id", "/:k/:id", "/a|b%20%EB%AC%B8/7", "200"}, {"/a|b \uBB38/:id", "/:k/:id", "/a%7Cb%20%EB%AC%B8/7", "200"},
+            {"/\\[x\\] y/:id", "/:k/:id", "/[x]%20y/7", "200"}, {"/x y{/a|b}/:id", "/:k{/a%7Cb}/:id{/*r}", "/x%20y/a|b/mine", "400"},
+            {"/5\" disk/:id", "/:k/:id", "/5%22%20disk/7", "200"}, {"/my docs{/5\"%20d}/:id", "/:k{/5%22%20d}/:id{/*r}", "/my%20docs/5%22%20d/mine", "200"},
+            {"/\uBB38/:\"id\"\"/x", "/:k/:id%22/x", "/%EB%AC%B8/7%22/x", "200"},
+            {"/\uBB38/:id/:cafe\u0301", "/:k/:id/:n", "/%EB%AC%B8/7/8", "200"}, {"/files/:id/:cafe\u0301", "/:k/:id/:n", "/files/7/a%20b", "200"},
             {"/\uBB38/:id", "/*k/:id", "/%EB%AC%B8//x", "400"}, {"/files/:id", "/:k/:id", "/%66iles/x", "400"},
         };
         for (String[] c : cases) {

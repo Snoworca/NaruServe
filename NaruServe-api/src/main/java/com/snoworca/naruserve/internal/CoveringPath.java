@@ -4,6 +4,7 @@ import com.snoworca.naruserve.common.UnicodeCase;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -133,15 +134,15 @@ final class CoveringPath {
         if (captures.equals(others)) {
             return true;
         }
-        if (!captures.keySet().equals(others.keySet())) {
-            return false;
-        }
+        return comparable(captures).equals(comparable(others));
+    }
+
+    private static Map<String, Object> comparable(Map<String, Object> captures) {
+        Map<String, Object> all = new HashMap<>();
         for (Map.Entry<String, Object> e : captures.entrySet()) {
-            if (!comparable(e.getValue()).equals(comparable(others.get(e.getKey())))) {
-                return false;
-            }
+            all.put(compose(e.getKey()), comparable(e.getValue()));
         }
-        return true;
+        return all;
     }
 
     private static Object comparable(@Nullable Object value) {
@@ -182,6 +183,27 @@ final class CoveringPath {
         return path.regionMatches(true, i, "%2F", 0, 3) || path.regionMatches(true, i, "%5C", 0, 3) ? 3 : 0;
     }
 
+    /** {@link #sent} with the characters escaped that some clients send as they are, such as '|' and '['. */
+    // @req SEC-ROUTE-001 AC-15
+    String escaped() {
+        StringBuilder out = new StringBuilder(sent.length());
+        for (int i = 0; i < sent.length(); i++) {
+            char c = sent.charAt(i);
+            if (c < 0x7F && c != '%' && c != '\\' && !sendable(c)) {
+                escape(text(c), out);
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
+    private static void escape(String text, StringBuilder out) {
+        for (byte octet : text.getBytes(StandardCharsets.UTF_8)) {
+            out.append(String.format(Locale.ROOT, "%%%02X", octet & 0xFF));
+        }
+    }
+
     /** Whether the character can stand in a path unescaped (RFC 3986). */
     private static boolean sendable(int c) {
         return c > ' ' && c < 0x7F && "\"<>[]^`{|}?#%\\".indexOf(c) < 0;
@@ -217,6 +239,7 @@ final class CoveringPath {
         StringBuilder out = new StringBuilder();
         boolean quoted = false;
         boolean name = false;
+        boolean marker = false; // only a quote right after ':' or '*' opens a name
         for (int i = 0; i < source.length();) {
             int c = source.codePointAt(i);
             boolean afterName = name;
@@ -250,16 +273,18 @@ final class CoveringPath {
                 }
                 i = end;
             } else {
-                quoted ^= c == '"';
-                if (quoted || name || "/{}\"".indexOf(c) >= 0) {
+                boolean quote = c == '"' && (quoted || marker);
+                quoted ^= quote;
+                if (quoted || quote || name || "/{}".indexOf(c) >= 0) {
                     out.appendCodePoint(c);
                 } else if (form == Form.SENT) {
                     sent(c, out);
                 } else {
-                    out.append(form.of(text(c)));
+                    out.append(c == '"' ? "\\" : "").append(form.of(text(c)));
                 }
                 i += Character.charCount(c);
             }
+            marker = !quoted && (c == ':' || c == '*');
         }
         return form == Form.SENT ? out.toString() : compose(out.toString());
     }
@@ -276,9 +301,7 @@ final class CoveringPath {
         } else if (sendable(c)) {
             out.append('\\').append((char) c);
         } else {
-            for (byte octet : text(c).getBytes(StandardCharsets.UTF_8)) {
-                out.append(String.format(Locale.ROOT, "%%%02X", octet & 0xFF));
-            }
+            escape(text(c), out);
         }
     }
 
