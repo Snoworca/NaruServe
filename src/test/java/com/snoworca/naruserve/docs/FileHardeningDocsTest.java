@@ -1,0 +1,27 @@
+package com.snoworca.naruserve.docs;
+
+import java.io.IOException;
+import org.junit.Test;
+
+/** What the guides of both languages say about files, uploads and default errors since 0.13.1. */
+public final class FileHardeningDocsTest {
+
+    private static final DocsStatements STATEMENTS = new DocsStatements("file-hardening.txt");
+
+    private static void stated(String criterion, String... pages) throws IOException {
+        for (String page : pages) {
+            STATEMENTS.assertStated(criterion, page, "en/" + page);
+        }
+    }
+
+    @Test
+    public void everyStatementStands() throws IOException {
+        STATEMENTS.assertAllStated();
+    }
+
+    // SEC-MULTIPART-001 AC-3
+    @Test
+    public void SEC_MULTIPART_001_AC3_leftoversOfAKilledProcess() throws IOException {
+        stated("SEC-MULTIPART-001 AC-3", "multipart.md");
+    }
+}
