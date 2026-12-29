@@ -104,8 +104,8 @@ public interface RouteHandler {
 | `jsonCodec(codec)` | JSON 엔진 교체 | [JSON](json.md) |
 | `jsonLimit(bytes)` | JSON 요청 본문 한도(기본 1 MiB, 최대 1 GiB) | [JSON](json.md#한도) |
 | `formLimit(bytes)` | urlencoded 본문 및 multipart 텍스트 필드 합계 한도(기본 1 MiB, 최대 1 GiB) | [Request](request.md#폼과-파일) |
-| `parameterLimit(count)` | 쿼리 문자열과 urlencoded 본문의 이름-값 쌍 수 한도(기본 1000, 최대 1000000) | [Request](request.md#폼과-파일) |
 | `rawBodyLimit(bytes)` | `req.bodyStream()`의 원시 본문 기본 한도(기본 1 MiB, 최대 1 TiB) | [원시 본문 한도](#원시-본문-한도) |
+| `parameterLimit(count)` | 쿼리 문자열과 urlencoded 본문의 이름-값 쌍 수 한도(기본 1000, 최대 1000000) | [Request](request.md#폼과-파일) |
 | `cors(options -> ...)` | HTTP CORS 허용 출처·preflight 설정 | [HTTP CORS](middleware.md#http-cors) |
 | `group(prefix, configurer)` | 공통 접두사와 미들웨어로 라우트 묶기 | [라우트 그룹](middleware.md#라우트-그룹) |
 | `server(options -> ...)` | 바인딩 주소, 허용 Host, 크기·시간·연결 한도 | [서버 설정](#서버-설정) |

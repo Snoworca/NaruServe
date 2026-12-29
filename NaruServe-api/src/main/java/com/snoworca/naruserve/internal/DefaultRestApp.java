@@ -206,6 +206,16 @@ public final class DefaultRestApp implements RestApp {
         }
     }
 
+    /** Makes one change of the settings, which are open only until the app starts. */
+    private RestApp configure(String setting, Runnable change) {
+        refuseForeignWatcher();
+        synchronized (this) {
+            lifecycle.requireConfigurable(setting);
+            change.run();
+            return this;
+        }
+    }
+
     /** The JSON body limit in bytes; 1048576 unless {@link #jsonLimit(long)} changed it. */
     // @req IR-JSON-002
     public long jsonLimit() {
@@ -215,12 +225,7 @@ public final class DefaultRestApp implements RestApp {
     // @req IR-JSON-002
     @Override
     public RestApp jsonLimit(long bytes) {
-        refuseForeignWatcher();
-        synchronized (this) {
-            lifecycle.requireConfigurable("jsonLimit");
-            this.jsonLimit = LimitedInputStream.byteLimit("jsonLimit", bytes);
-            return this;
-        }
+        return configure("jsonLimit", () -> this.jsonLimit = LimitedInputStream.byteLimit("jsonLimit", bytes));
     }
 
     /** A field-by-field copy of an options object. */
@@ -307,23 +312,13 @@ public final class DefaultRestApp implements RestApp {
     // @req IR-MULTIPART-001
     @Override
     public RestApp formLimit(long bytes) {
-        refuseForeignWatcher();
-        synchronized (this) {
-            lifecycle.requireConfigurable("formLimit");
-            this.formLimit = LimitedInputStream.byteLimit("formLimit", bytes);
-            return this;
-        }
+        return configure("formLimit", () -> this.formLimit = LimitedInputStream.byteLimit("formLimit", bytes));
     }
 
     // @req SEC-HTTP-011
     @Override
     public RestApp parameterLimit(int count) {
-        refuseForeignWatcher();
-        synchronized (this) {
-            lifecycle.requireConfigurable("parameterLimit");
-            this.parameterLimit = UrlencodedParameters.checkLimit(count);
-            return this;
-        }
+        return configure("parameterLimit", () -> this.parameterLimit = UrlencodedParameters.checkLimit(count));
     }
 
     /** The raw body limit of {@code req.bodyStream()} in bytes; 1048576 unless {@link #rawBodyLimit(long)} changed it. */
@@ -336,12 +331,7 @@ public final class DefaultRestApp implements RestApp {
     // @req IR-APP-010
     @Override
     public RestApp rawBodyLimit(long bytes) {
-        refuseForeignWatcher();
-        synchronized (this) {
-            lifecycle.requireConfigurable("rawBodyLimit");
-            this.rawBodyLimit = LimitedInputStream.streamedByteLimit("rawBodyLimit", bytes);
-            return this;
-        }
+        return configure("rawBodyLimit", () -> this.rawBodyLimit = LimitedInputStream.streamedByteLimit("rawBodyLimit", bytes));
     }
 
     // @req IR-STATIC-001

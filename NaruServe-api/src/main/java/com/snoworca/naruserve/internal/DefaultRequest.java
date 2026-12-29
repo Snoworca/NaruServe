@@ -835,7 +835,7 @@ public final class DefaultRequest implements Request {
     InputStream bufferedInput(long limit) {
         long declared = contentLength();
         return new BufferedBodyDeadline(exchangeInput(), bodyReadTimeoutMillis,
-                declared < 0 ? limit : Math.min(declared, limit), transferTime);
+                declared < 0 ? limit : Math.min(declared, limit), TransferTime.SYSTEM);
     }
 
     /** The adapter's peer address, whatever the proxy trust setting and the forwarding headers say. */
