@@ -400,6 +400,8 @@ public class HttpApiSurfaceTest {
                 // wave 6: IR-STATIC-001 AC-1, IR-STATIC-002 AC-2, AC-4
                 "staticFiles(String,File)->RestApp", "staticFiles(String,File,Configurer)->RestApp",
                 "mimeTypes()->MimeTypes", "defaultCache(CachePolicy)->RestApp",
+                // 0.13.1: SEC-APP-031 AC-3
+                "errorDetails(boolean)->RestApp",
                 // wave 7: IR-WS-001 AC-1, AC-6
                 "ws(String,WebSocketHandler)->RestApp", "webSocket(Configurer)->RestApp",
                 // wave 7: IR-SSE-001 AC-4

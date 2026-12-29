@@ -167,6 +167,7 @@ public class ProxyErrorsTest {
         RestApp g = RestApp.builder().httpAdapter(new TinyHttpdAdapter()).jsonCodec(new StubJsonCodec())
                 .logger(new RecordingLogger()).build();
         started.add(g);
+        g.errorDetails(true); // SEC-APP-031: without it the page has the status text only
         g.use("/api", Proxy.to("http://lp-backend.invalid:18087"));
         int port = g.listen(0).port();
 

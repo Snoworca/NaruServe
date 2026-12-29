@@ -45,3 +45,33 @@ spoolDir.listFiles { _, name -> name.startsWith("naru-upload-") }?.forEach { it.
 
 @ FR-STATIC-009 AC-5 en/static.md
 The `ETag` of a file is a strong tag made of its length and its modification time in milliseconds. A file rewritten with the same length within one step of that time keeps its tag, so conditions on `ETag` or `Last-Modified` and a resumed download do not notice the change. The step is usually 1 millisecond, but 1 second on some Java 8 JVMs and Android versions and 2 seconds on FAT storage. A file that has just changed does not get a weak tag, because a client that reads its tag right after saving and sends it as `If-Match` of the next save would always get `412`. Where this is not exact enough, use a [`ContentSource`](response.md#sending-content-that-is-not-a-file) whose `etag()` returns a hash of the content or a version number, and `req.checkPreconditions(etag, lastModified)`.
+
+@ SEC-APP-031 AC-6 en/defaults.md
+| Default common HTTP errors | HTML with only the reason phrase of the status, such as `Internal Server Error` | `app.errorDetails(true)` shows the exception class, message and stack, for development only. For another body, send it from an error handler |
+Common HTTP final handling sends `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the exact byte `Content-Length`. A route miss uses `Cannot METHOD /path` with the original pathname and no query. An unhandled exception gives the reason phrase of its status (`Internal Server Error`, `Not Found`; `Error` for a status without one). Its class, message, stack and file paths are not sent to the client.
+An exception answered `500`, and a `java.lang.Error` that left a handler and closed the connection, are written to the app logger at `ERROR` with the stack. An `HttpException` with another status is not logged; to tell the client its message or to record it, handle it in `app.onError`.
+Express shows the stack unless `NODE_ENV` is `production`. NaruServe has no such environment value and always starts as in production, so that a forgotten setting exposes nothing. Up to 0.13.0 the stack was shown by default.
+
+@ SEC-APP-031 AC-6 middleware.md
+일반 HTTP 기본은 **HTML**입니다. 404는 HTML 이스케이프한 `Cannot METHOD /raw/path`, 오류는 `HttpException` 상태를, 그 외에는 이미 선택된 유효한 400..599 응답 상태를, 모두 아니면 500을 사용하고 본문에는 그 상태의 설명 문구만 담습니다. `Content-Type: text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff`와 UTF-8 바이트 길이를 보냅니다. HEAD는 같은 길이를 유지하고 본문을 보내지 않습니다. 예외의 클래스·메시지·stack trace는 [`app.errorDetails(true)`](defaults.md#기본-오류-본문과-노출-정보)를 켠 개발 환경에서만 보입니다. 클라이언트에 이유를 알리려면 앱 오류 핸들러에서 응답을 직접 보내세요.
+
+@ SEC-APP-031 AC-6 en/middleware.md
+The common HTTP default is **HTML**. A 404 uses `Cannot METHOD /raw/path`, HTML-escaped. Errors use the `HttpException` status, otherwise an already-selected valid 400..599 response status, otherwise 500, and the body holds only the reason phrase of that status. Responses include `Content-Type: text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the UTF-8 byte length. HEAD retains that length without transmitting body bytes. The exception class, message and stack trace appear only with [`app.errorDetails(true)`](defaults.md#default-error-body-and-exposed-details), for development. To tell the client a reason, send the response from an application error handler.
+
+@ SEC-APP-031 AC-6 express-migration.md
+오류는 등록 위치 뒤의 ErrorMiddleware/onError로 진행합니다. 미처리 오류는 상태의 설명 문구만 담은 HTML입니다. Express는 `NODE_ENV=production`일 때만 이렇게 답하고 그 밖에는 stack을 보여 주지만, NaruServe는 항상 이렇게 시작합니다. 개발할 때는 `app.errorDetails(true)`로 Java 예외와 stack을 볼 수 있습니다. 클라이언트에 이유를 알리는 오류는 앱이 JSON/평문으로 명시 처리하세요. 이미 보낸 응답에 두 번째 오류 본문을 commit하지 않습니다.
+
+@ SEC-APP-031 AC-6 en/express-migration.md
+Errors proceed to ErrorMiddleware/onError after their registration position. Unhandled errors are HTML with only the reason phrase of the status. Express answers this way only with `NODE_ENV=production` and shows the stack otherwise; NaruServe always starts this way. During development `app.errorDetails(true)` shows the Java exception and its stack. Send errors that tell the client a reason explicitly as JSON or plain text. A response already sent never receives a second error-body commit.
+
+@ SEC-APP-031 AC-6 app.md
+| `errorDetails(boolean)` | 처리하지 않은 오류의 기본 페이지에 예외 클래스·메시지·스택을 보일지. 기본 `false`(상태 문구만). 개발용 | [기본 오류 본문](defaults.md#기본-오류-본문과-노출-정보) |
+
+@ SEC-APP-031 AC-6 en/app.md
+| `errorDetails(boolean)` | Whether the default page of an unhandled error shows the exception class, message and stack; default `false`, the status text only. For development | [Default error body](defaults.md#default-error-body-and-exposed-details) |
+
+@ SEC-APP-031 AC-6 defaults.md
+| 공통 HTTP 기본 오류 | 상태의 설명 문구만 담은 HTML(예: `Internal Server Error`) | 개발할 때만 `app.errorDetails(true)`로 예외 클래스·메시지·스택을 보입니다. 다른 본문은 오류 핸들러에서 직접 보내세요 |
+공통 HTTP의 최종 처리는 `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff`와 정확한 바이트 `Content-Length`를 보냅니다. 라우트 미일치는 쿼리를 제외한 원본 경로를 사용한 `Cannot METHOD /path`이고, 처리하지 않은 예외는 상태의 설명 문구(`Internal Server Error`, `Not Found` 등, 문구가 없는 상태는 `Error`)입니다. 예외의 클래스·메시지·스택·파일 경로는 클라이언트에 보내지 않습니다.
+`500`으로 답한 예외와, 핸들러에서 나와 연결을 끊은 `java.lang.Error`는 스택과 함께 앱 로거에 `ERROR`로 남습니다. `500`이 아닌 `HttpException`은 로그에 남지 않으므로, 메시지를 클라이언트에 알리거나 기록하려면 `app.onError`에서 처리하세요.
+Express는 `NODE_ENV`가 `production`이 아니면 스택을 보여 줍니다. NaruServe에는 그런 환경 값이 없어, 설정을 잊어도 내부 정보가 나가지 않도록 항상 production과 같게 시작합니다. 0.13.0까지는 스택이 기본으로 보였습니다.

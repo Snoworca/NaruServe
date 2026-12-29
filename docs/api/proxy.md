@@ -281,7 +281,7 @@ Express 대응: `autoRewrite`, `hostRewrite`, `protocolRewrite`. http-proxy-midd
 | `CONCURRENCY_LIMIT` | 503 | `maxConcurrent` 한도에 걸림 |
 
 - 메시지(`getMessage()`)는 언제나 `null`입니다. 기본 오류 응답이 백엔드 주소를 내보내지 않게 하려는 것입니다. 실패의 원인은 `getCause()`에 있습니다(예: `java.net.ConnectException`, `java.net.UnknownHostException`).
-- `onError`가 없을 때의 기본 오류 페이지는 `ProxyException`의 원인을 클래스 이름으로만 보여 주므로 대상 호스트와 포트가 드러나지 않습니다. 원인은 `getCause()`에 그대로 남습니다.
+- `onError`가 없을 때의 기본 오류 페이지는 상태 문구만 보여 줍니다. 개발용 `app.errorDetails(true)`를 켜도 `ProxyException`의 원인을 클래스 이름으로만 보여 주므로 대상 호스트와 포트가 드러나지 않습니다. 원인은 `getCause()`에 그대로 남습니다.
 - 프록시가 스스로 답하는 `400`(잘못된 메서드·경로·헤더·프레이밍), `405`(`CONNECT`·`TRACE`), `501`(지원하지 않는 전송 코딩)은 `ProxyException`이 아닌 보통 `HttpException`이고 메시지는 `null`입니다. 한도를 넘은 본문의 `413`도 보통 `HttpException`입니다. 재시도 대기가 인터럽트된 `502`·`503`도 보통 `HttpException`입니다([재시도](#재시도)).
 - 공개 생성자 `new ProxyException(kind, cause)`가 있으므로 테스트에서 직접 만들어 `next.error(e)`로 `onError`를 시험할 수 있습니다([테스트에서 프록시 실패 만들기](#테스트에서-프록시-실패-만들기)).
 

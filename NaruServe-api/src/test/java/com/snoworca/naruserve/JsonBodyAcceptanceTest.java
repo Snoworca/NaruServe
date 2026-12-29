@@ -1,9 +1,11 @@
 package com.snoworca.naruserve;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.snoworca.naruserve.spi.JsonCodec;
+import com.snoworca.naruserve.internal.StandardErrors;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
@@ -155,8 +157,10 @@ public class JsonBodyAcceptanceTest {
         assertEquals(String.valueOf(response.body().length), response.header("Content-Length"));
         assertEquals("default-src 'none'", response.header("Content-Security-Policy"));
         assertEquals("nosniff", response.header("X-Content-Type-Options"));
-        assertTrue(body, body.startsWith("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>" + errorType.getName()));
-        assertTrue(body, body.endsWith("</pre>\n</body>\n</html>\n"));
+        // SEC-APP-031 AC-1: the reason phrase only, nothing of the exception.
+        assertEquals("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>"
+                + StandardErrors.reason(status) + "</pre>\n</body>\n</html>\n", body);
+        assertFalse(body, body.contains(errorType.getSimpleName()));
         assertTrue("final response must complete", !response.abnormallyClosed());
     }
 

@@ -54,7 +54,7 @@ public class RuntimeHttpUsabilityTest {
         });
         app.get("/fail",(req,res)->res.status(201).send(new User()));
         int port=app.listen(0).port();
-        try {Reply r=send(port,"GET","/fail",null);assertEquals(500,r.status);assertFalse(r.text().contains("partial-secret"));assertFalse(r.text().contains("{\"partial-secret\":\"<secret>&\"}"));assertFalse(r.text().contains("&quot;partial-secret&quot;"));htmlError(r,"java.io.IOException: encoding failed");}
+        try {Reply r=send(port,"GET","/fail",null);assertEquals(500,r.status);assertFalse(r.text().contains("partial-secret"));assertFalse(r.text().contains("{\"partial-secret\":\"<secret>&\"}"));assertFalse(r.text().contains("&quot;partial-secret&quot;"));htmlError(r,"<pre>Internal Server Error</pre>");}
         finally {app.shutdown(0,TimeUnit.SECONDS);}
     }
 
@@ -75,7 +75,7 @@ public class RuntimeHttpUsabilityTest {
             int before=calls.get();Reply preflight=send(port,"OPTIONS","/ok",null,"Origin",ORIGIN,"Access-Control-Request-Method","POST","Access-Control-Request-Headers","X-Token");assertEquals(204,preflight.status);assertEquals(0,preflight.bytes.length);grant(preflight);assertEquals(before,calls.get());assertTrue(preflight.header("Access-Control-Allow-Methods").contains("POST"));assertTrue(preflight.header("Access-Control-Allow-Headers").equalsIgnoreCase("X-Token"));assertTrue(preflight.header("Vary").contains("Access-Control-Request-Headers"));
             Reply rejected=send(port,"OPTIONS","/ok",null,"Origin","https://evil.example","Access-Control-Request-Method","POST");assertEquals(403,rejected.status);assertNull(rejected.header("Access-Control-Allow-Origin"));assertEquals(before,calls.get());
             String[] paths={"/bad","/auth","/error"};int[] statuses={400,401,500};
-            for(int i=0;i<paths.length;i++){Reply error=send(port,"GET",paths[i],null,"Origin",ORIGIN);assertEquals(statuses[i],error.status);grant(error);htmlError(error,i==2?"java.lang.IllegalStateException: failure":"com.snoworca.naruserve.HttpException: "+(i==0?"bad":"auth"));assertNull(error.header("X-Leak"));assertEquals("Origin",error.header("Vary"));}
+            for(int i=0;i<paths.length;i++){Reply error=send(port,"GET",paths[i],null,"Origin",ORIGIN);assertEquals(statuses[i],error.status);grant(error);htmlError(error,"<pre>"+new String[]{"Bad Request","Unauthorized","Internal Server Error"}[i]+"</pre>");assertNull(error.header("X-Leak"));assertEquals("Origin",error.header("Vary"));}
         } finally {app.shutdown(0,TimeUnit.SECONDS);}
     }
     private static void htmlError(Reply reply,String expectedInfo){RunnableExampleContract.assertCommonHtmlError(reply.text(),reply.bytes.length,reply::header,expectedInfo);}

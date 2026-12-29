@@ -1263,7 +1263,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
     /** OPS-AUTH-010 AC-2, OPS-AUTH-012 AC-1: the doctor's errors-placement text; start appends the layer itself. */
     private static final String START_LAYER_ADVICE = "a route is registered after the last auth error layer, so Core "
-            + "would answer an auth exception thrown by an app handler with its HTML error page and a Java stack trace; "
+            + "would answer an auth exception from an app handler with HTML (a stack trace under errorDetails(true)); "
             + "auth therefore appends auth.errorMiddleware() after the routes at start, where your own error handlers "
             + "run before it. To place it yourself, add app.onError(auth.errors()) after the routes";
 
@@ -2796,9 +2796,9 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
     /**
      * OPS-AUTH-033 AC-1: in PROD the auth error layer is the last word, so an app exception never reaches Core's HTML
-     * page and its stack trace; a Core HttpException keeps its status, its headers and, below 500, its message. Core has
+     * page; a Core HttpException keeps its status, its headers and, below 500, its message. Core has
      * already logged a 500. An unwrapped BodyTooLargeException is 413 as in Core's status classification (FR-APP-027). DEV
-     * leaves it to the next layer, where the stack trace helps.
+     * leaves it to the next layer, where app.errorDetails(true) shows the stack trace.
      */
     // @req FR-APP-027
     // @req IR-AUTH-006 AC-1

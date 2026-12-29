@@ -66,9 +66,9 @@ public class ServletResponseTest {
         for (String[] c : new String[][] {{"/nope", "404", "NOT_FOUND"}, {"/boom", "500", "INTERNAL_ERROR"}}) {
             SharedApp.Reply r = send("GET", c[0]);
             assertEquals(Integer.parseInt(c[1]), r.status);
-            // FR-APP-024; CON-APP-010 AC-5: explicit common HTML profile.
+            // FR-APP-024; SEC-APP-031 AC-1; CON-APP-010 AC-5: explicit common HTML profile.
             SharedApp.assertHtmlError(r, Integer.parseInt(c[1]), c[0].equals("/nope")
-                    ? "Cannot GET /nope</pre>" : "java.lang.IllegalStateException: boom<br>");
+                    ? "Cannot GET /nope</pre>" : "Internal Server Error</pre>");
             assertFalse(r.text(), r.text().contains("org.eclipse.jetty.http.BadMessageException"));
         }
     }

@@ -107,7 +107,7 @@ public class LargeBodyLongRunningTest {
     public void FR_HTTP_038_AC3_chunkedBodyOverARaisedLimit() throws IOException {
         String response = post("/limited", RAISED_LIMIT + 1, true, new CRC32());
         assertEquals(response, 413, Http.status(response));
-        CrossAdapterTest.htmlError(response, "BodyTooLargeException");
+        CrossAdapterTest.htmlError(response, "<pre>Payload Too Large</pre>");
         assertEquals("bytes handed out, then limit()", RAISED_LIMIT + " " + RAISED_LIMIT, serverLine("OVER "));
     }
 

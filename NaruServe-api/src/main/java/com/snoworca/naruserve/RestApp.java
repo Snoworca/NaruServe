@@ -250,6 +250,14 @@ public interface RestApp extends HttpRoutes<RestApp> {
     RestApp defaultCache(@Nullable CachePolicy policy);
 
     /**
+     * Whether the default error page shows the exception class, message and stack trace; default false, which shows the
+     * reason phrase of the status only, as Express does with {@code NODE_ENV=production}. For development: the page goes
+     * to every client. The log has every error answered {@code 500} either way.
+     */
+    // @req SEC-APP-031
+    RestApp errorDetails(boolean show);
+
+    /**
      * Runs {@code configurer} at once on the app's one server options, as {@code app.server(o ->
      * o.bindAddress("0.0.0.0"))}; calls apply in order. Out-of-range values throw {@link IllegalArgumentException}. A configurer that throws part-way leaves the options it already set applied, unlike {@code multipart}, {@code webSocket} and {@code sse}, which apply a copy.
      */

@@ -123,6 +123,7 @@ public final class DefaultRestApp implements RestApp {
     volatile @Nullable DefaultSseOptions frozenSseOptions;
     private final List<StaticMount> staticMounts = new ArrayList<>();
     private volatile @Nullable CachePolicy defaultCache;
+    private volatile boolean errorDetails;
     private volatile Logger logger;
     private final AppLifecycle lifecycle = new AppLifecycle();
     private final DefaultMimeTypes mimeTypes = new DefaultMimeTypes(lifecycle);
@@ -402,6 +403,17 @@ public final class DefaultRestApp implements RestApp {
         }
     }
 
+    // @req SEC-APP-031
+    @Override
+    public RestApp errorDetails(boolean show) {
+        refuseForeignWatcher();
+        synchronized (this) {
+            lifecycle.requireConfigurable("errorDetails");
+            this.errorDetails = show;
+            return this;
+        }
+    }
+
     /** The app-wide Cache-Control policy; null (the default) adds none. */
     // @req IR-STATIC-002
     public @Nullable CachePolicy defaultCachePolicy() {
@@ -549,24 +561,6 @@ public final class DefaultRestApp implements RestApp {
                 apply);
     }
 
-    /** {@code methods} as one record method: the upper-case tokens in set order joined by ",". */
-    private static String methodText(MethodSet methods) {
-        StringBuilder b = new StringBuilder();
-        for (Method m : methods) {
-            b.append(b.length() == 0 ? "" : ",").append(m.name());
-        }
-        return b.toString();
-    }
-
-    /** True for 127.0.0.0/8, ::1 and localhost, the binds that need no LAN warning. */
-    // @req FR-ENGINE-002
-    static boolean isLoopback(String address) {
-        String a = address.startsWith("[") && address.endsWith("]") ? address.substring(1, address.length() - 1)
-                : address;
-        return a.equalsIgnoreCase("localhost") || a.equals("::1") || a.equals("0:0:0:0:0:0:0:1")
-                || a.matches("127\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}");
-    }
-
     /** The app's internal shutdown participant registry; later waves add their steps here. */
     // @req FR-APP-011
     ShutdownParticipants shutdownParticipants() {
@@ -675,7 +669,7 @@ public final class DefaultRestApp implements RestApp {
             ServerSettings frozen = serverOptions.freeze(port, logger, StandardErrors.renderer());
             settings = frozen;
             throwIfStopPending();
-            if (!isLoopback(frozen.bindAddress())) {
+            if (!DefaultServerOptions.isLoopback(frozen.bindAddress())) {
                 frozen.logger().warn("listening on " + frozen.bindAddress() + ", reachable beyond this device:"
                         + " the app must add its own authentication");
             }
@@ -1125,7 +1119,7 @@ public final class DefaultRestApp implements RestApp {
                     new Middleware[]{com.snoworca.naruserve.HttpRoutes.terminal(h)};
             // Validate all inputs before the watcher, publish only after it (SEC-APP-002).
             HttpRouter.Layer layer=http.prepareMethods(methods,path,callbacks);
-            admit(RegistrationKind.ROUTE, methodText(methods), path, h, () -> {
+            admit(RegistrationKind.ROUTE, methods.toString().replace(" ", ""), path, h, () -> {
                 http.apply(layer);
                 registrations.add(new Registration(methods,path,route.isEmpty()?h:new MiddlewarePipeline.RouteChain(route,h),RouteKind.HTTP));
             });
@@ -1324,7 +1318,7 @@ public final class DefaultRestApp implements RestApp {
             WebSocketRegistry registry = new WebSocketRegistry(sender, idle);
             SseRegistry streams = new SseRegistry(sse, lifecycle, safe);
             AccessLog accessLog = new AccessLog(accessLogOptions, safe); // shared with the sessions for their lines
-            dispatcher = new Dispatcher(router, pipeline, new ErrorPath(errorHandlers, safe),
+            dispatcher = new Dispatcher(router, pipeline, new ErrorPath(errorHandlers, safe, errorDetails),
                     accessLog, context, jsonCodec(), jsonLimit(), proxyTrust.legacyFlag(),
                     multipartSettings().copy(), formLimit(), spool(), new StaticHandler(staticMounts, mimeTypes, defaultCache),
                     new WebSocketUpgrade(ws, jsonCodec(), safe, sender, idle, registry, accessLog),

@@ -269,7 +269,7 @@ app.onError { error, req, res ->
 
 ### 표준 오류 형식
 
-일반 HTTP 기본은 **HTML**입니다. 404는 `Cannot METHOD /raw/path`, 오류는 `HttpException` 상태를, 그 외에는 이미 선택된 유효한 400..599 응답 상태를, 모두 아니면 500을 사용하고 Java 예외/stack trace를 HTML 이스케이프합니다. `Content-Type: text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff`와 UTF-8 바이트 길이를 보냅니다. HEAD는 같은 길이를 유지하고 본문을 보내지 않습니다. 기본 오류가 stack trace를 클라이언트에 노출할 수 있으므로 공개 서비스에서 내부 오류를 감추려면 앱 오류 핸들러로 안전한 응답을 직접 보내세요.
+일반 HTTP 기본은 **HTML**입니다. 404는 HTML 이스케이프한 `Cannot METHOD /raw/path`, 오류는 `HttpException` 상태를, 그 외에는 이미 선택된 유효한 400..599 응답 상태를, 모두 아니면 500을 사용하고 본문에는 그 상태의 설명 문구만 담습니다. `Content-Type: text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff`와 UTF-8 바이트 길이를 보냅니다. HEAD는 같은 길이를 유지하고 본문을 보내지 않습니다. 예외의 클래스·메시지·stack trace는 [`app.errorDetails(true)`](defaults.md#기본-오류-본문과-노출-정보)를 켠 개발 환경에서만 보입니다. 클라이언트에 이유를 알리려면 앱 오류 핸들러에서 응답을 직접 보내세요.
 
 다음 JSON은 **기존 표준 오류 확장 형식의 예**이며 일반 HTTP의 기본 응답 예가 아닙니다. pre-request 검증·수명주기 거부·보존된 WS/legacy 경로에서 이 형식이 남을 수 있습니다. `HttpException.code()`도 이 기본 HTML을 JSON으로 바꾸지 않습니다. 임의의 공개 표준 JSON 렌더러 API가 있다고 가정하지 말고 앱의 `onError`/`ErrorMiddleware`에서 `res.json(...)`을 명시하세요.
 

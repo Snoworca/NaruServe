@@ -80,7 +80,7 @@ Newlines and similar characters in logged values are escaped to prevent log forg
 
 Ordered error handlers do not suppress the original failure record. An error whose internal `StandardErrors.statusOf` classification is 500 is passed once per request and `Throwable` identity to `logger.error(message, throwable)`, including an error that is handled later or occurs after a successful response. Re-propagating the same object does not duplicate that record; distinct server failures may each be recorded. Client errors are not promoted to ERROR merely because the default body is HTML. The response remains single-commit.
 
-Access logging and request cleanup are separate. A returned pending `Deferred` can keep input/uploads alive after the response's one access line has been written; settlement does not add another line. Existing access-log privacy exclusions remain unchanged. Exception messages and Java stack details in application logs/default error HTML are not an automatic scrubber for application-supplied secrets.
+Access logging and request cleanup are separate. A returned pending `Deferred` can keep input/uploads alive after the response's one access line has been written; settlement does not add another line. Existing access-log privacy exclusions remain unchanged. Exception messages and Java stack details in application logs, and on the error page with `app.errorDetails(true)`, are not an automatic scrubber for application-supplied secrets.
 
 The module coordinates and common HTTP behavior below target NaruServe 0.13.0. See [installation](README.md) to add a module.
 

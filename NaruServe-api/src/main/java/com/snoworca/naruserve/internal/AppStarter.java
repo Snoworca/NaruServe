@@ -159,7 +159,7 @@ public final class AppStarter {
                     .append(url).append(" or ").append(scheme).append("<this-device-ip>:").append(port);
         } else {
             line.append(handle.url());
-            if (DefaultRestApp.isLoopback(address)) {
+            if (DefaultServerOptions.isLoopback(address)) {
                 line.append(" (this device only)");
             }
         }

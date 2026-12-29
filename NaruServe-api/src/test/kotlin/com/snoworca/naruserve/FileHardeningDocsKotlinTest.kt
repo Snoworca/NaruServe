@@ -4,6 +4,8 @@ import com.snoworca.naruserve.testing.TestApp
 import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -54,5 +56,17 @@ class FileHardeningDocsKotlinTest {
         val r = t.send("GET", "/uploads/a.html")
         assertEquals("attachment; filename=\"a.html\"", r.header("Content-Disposition"))
         assertEquals("sandbox", r.header("Content-Security-Policy"))
+    }
+
+    // docs-example: defaults.md#1
+    @Test
+    fun `SEC-APP-031 AC-6 errorDetails shows the exception on the page`() {
+        val t = TestApp.create()
+        val app = t.app()
+        app.errorDetails(true)   // development only: every client sees stack traces
+        app.get("/x") { _, _ -> throw IllegalStateException("inside") }
+        assertTrue(t.send("GET", "/x").text().contains("java.lang.IllegalStateException: inside"))
+        val other = TestApp.create().app()
+        assertSame(other, other.errorDetails(true).errorDetails(false))
     }
 }

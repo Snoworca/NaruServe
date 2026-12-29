@@ -101,7 +101,7 @@ res.json(mapOf("success" to true))
 
 - 본문을 보낸 뒤 `status`, `header`, `addCookie`를 부르거나 다시 `json`/`send`를 부르면 `IllegalStateException`이 납니다(메시지에 현재 상태가 들어갑니다). `isCommitted()`와 `req`의 읽기 메서드는 응답이 끝난 뒤에도 그대로 씁니다.
 - 공통 HTTP에서 응답을 보내거나 다음으로 진행하지 않고 반환하면 요청은 대기합니다. `send`, `json`, `end` 등으로 명시적으로 끝내거나, 응답을 보관해 나중의 콜백에서 완료하세요. `next.run()`은 다음 계층으로 진행하며 응답을 자동 종료하지 않습니다.
-- 예외와 `next.error(error)`는 등록 위치 이후의 오류 계층으로 전달됩니다. 확정 전 기본 최종 처리는 Java `Throwable` 정보와 스택을 이스케이프한 HTML이며 `Content-Security-Policy`와 `X-Content-Type-Options`를 포함합니다. 오류 미들웨어에서 JSON을 명시적으로 보낼 수 있습니다. 확정 후 처리되지 않은 오류는 진행 중 응답을 중단하고, 이미 완료됐다면 다시 확정하지 않고 로그로 관찰할 수 있습니다.
+- 예외와 `next.error(error)`는 등록 위치 이후의 오류 계층으로 전달됩니다. 확정 전 기본 최종 처리는 상태의 설명 문구만 담은 HTML이며([기본 오류 본문](defaults.md#기본-오류-본문과-노출-정보)) `Content-Security-Policy`와 `X-Content-Type-Options`를 포함합니다. 오류 미들웨어에서 JSON을 명시적으로 보낼 수 있습니다. 확정 후 처리되지 않은 오류는 진행 중 응답을 중단하고, 이미 완료됐다면 다시 확정하지 않고 로그로 관찰할 수 있습니다.
 - `status(code)`는 `100`–`999` 밖의 코드(`0`, `-1`, `1000` 등)를 받으면 `IllegalArgumentException`을 던집니다. Express 5의 `res.status`가 같은 범위 밖에서 `RangeError`를 던지는 것과 같습니다.
 - `204`, `304` 응답과 `HEAD` 요청에는 본문을 보내지 않습니다. `res.status(204).json(x)`의 `x`는 버려집니다.
 - 나중의 콜백에서 JSON을 보내거나 스트림/SSE를 시작할 수 있습니다. 응답 완료와 요청 자원 정리는 별개이며, 반환한 미완료 `Deferred`는 응답 바이트 전송 후에도 입력과 업로드를 보유할 수 있습니다. [요청 소유권](lifecycle.md#지연-콜백과-요청-자원)을 참고하세요.

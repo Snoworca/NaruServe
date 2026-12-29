@@ -281,6 +281,7 @@ public class ProxyTlsTest {
         };
         RestApp g = RestApp.builder().httpAdapter(new TinyHttpdAdapter()).jsonCodec(new StubJsonCodec())
                 .logger(new RecordingLogger()).build();
+        g.errorDetails(true); // SEC-APP-031: without it the page has the status text only
         String response;
         try {
             g.use("/api", Proxy.to("https://lp-tls.test:" + backend.port())

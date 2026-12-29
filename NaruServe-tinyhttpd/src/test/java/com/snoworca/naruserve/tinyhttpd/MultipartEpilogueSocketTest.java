@@ -25,6 +25,7 @@ public class MultipartEpilogueSocketTest {
         File dir = tmp.newFolder("spool");
         RestApp app = RestApp.builder().httpAdapter(new TinyHttpdAdapter()).jsonCodec(new StubJsonCodec())
                 .logger(new RecordingLogger()).build();
+        app.errorDetails(true); // SEC-APP-031: the page tells which limit refused the body
         app.multipart(o -> o.maxRequestSize(16384).memoryThreshold(16).tempDirectory(dir));
         AtomicInteger accepted = new AtomicInteger();
         app.post("/up", (req, res) -> {

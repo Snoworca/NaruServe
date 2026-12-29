@@ -9,8 +9,8 @@ import org.jspecify.annotations.Nullable;
  * {@code .user(...)} password that breaks the password policy, which creates the account with a warning; a
  * password-less admin {@code .user(...)}, which gets a temporary password written to the log; a file store without a
  * file key, which starts with a warning and stores plain data; legacy {@code trustProxy(true)}, which is no doctor
- * failure; and no final auth error layer, so an app exception no earlier layer answered goes on to Core's page with its
- * stack trace. Authorization is never relaxed. The app passes the mode in code, usually
+ * failure; and no final auth error layer, so an app exception no earlier layer answered goes on to Core's page.
+ * Authorization is never relaxed. The app passes the mode in code, usually
  * {@code .mode(AuthMode.fromEnv())}.
  */
 // @req SEC-AUTH-002

@@ -188,8 +188,7 @@ public class RawRequestSocketTest {
         assertEquals(response, 413, Http.status(response));
         assertTrue(String.valueOf(thrown.get()), thrown.get() instanceof com.snoworca.naruserve.BodyTooLargeException);
         assertEquals(1024, ((com.snoworca.naruserve.BodyTooLargeException) thrown.get()).limit());
-        CrossAdapterTest.htmlError(response,
-                "com.snoworca.naruserve.BodyTooLargeException: request body exceeds the limit of 1024 bytes");
+        CrossAdapterTest.htmlError(response, "<pre>Payload Too Large</pre>"); // SEC-APP-031 AC-1
     }
 
     private static Map.Entry<String, String> entry(String name, String value) {

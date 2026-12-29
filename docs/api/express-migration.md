@@ -106,9 +106,9 @@ Java의 body(Class/TypeRef)는 JSON null을 null로 돌려줍니다. 선택 Kotl
 
 메서드만 다른 경로도 미처리이면 404입니다. 자동 OPTIONS는 실제 순회한 현재 라우터의 메서드만 모아 200·Allow·같은 평문 본문을 보내며 Content-Type은 charset 없는 text/plain입니다. CORS preflight 204·OPTIONS *·WS legacy 프로필과 구분하세요. HEAD는 GET 길이를 유지하고 본문 바이트를 보내지 않습니다.
 
-### 7. 기본 오류는 HTML이고 Java stack이 보일 수 있습니다
+### 7. 기본 오류는 HTML이고 상태 문구만 보입니다
 
-오류는 등록 위치 뒤의 ErrorMiddleware/onError로 진행합니다. 미처리 오류는 HTML 이스케이프한 Java 예외 표현이며 기본적으로 내부 stack이 보일 수 있습니다. 안전한 공개 오류는 앱이 JSON/평문으로 명시 처리하세요. 이미 보낸 응답에 두 번째 오류 본문을 commit하지 않습니다.
+오류는 등록 위치 뒤의 ErrorMiddleware/onError로 진행합니다. 미처리 오류는 상태의 설명 문구만 담은 HTML입니다. Express는 `NODE_ENV=production`일 때만 이렇게 답하고 그 밖에는 stack을 보여 주지만, NaruServe는 항상 이렇게 시작합니다. 개발할 때는 `app.errorDetails(true)`로 Java 예외와 stack을 볼 수 있습니다. 클라이언트에 이유를 알리는 오류는 앱이 JSON/평문으로 명시 처리하세요. 이미 보낸 응답에 두 번째 오류 본문을 commit하지 않습니다.
 
 아래는 보존된 **표준 JSON 확장**의 형식 예입니다. 일반 HTTP 기본 오류라고 해석하지 마세요. pre-request·수명주기·WS/legacy 경로에서 이 프로필이 남습니다.
 

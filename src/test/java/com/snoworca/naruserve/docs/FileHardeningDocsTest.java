@@ -42,4 +42,10 @@ public final class FileHardeningDocsTest {
     public void FR_STATIC_009_AC5_whatTheFileTagCannotTell() throws IOException {
         stated("FR-STATIC-009 AC-5", "static.md");
     }
+
+    // SEC-APP-031 AC-6; FR-APP-024 AC-3
+    @Test
+    public void SEC_APP_031_AC6_theDefaultErrorPageShowsTheStatusOnly() throws IOException {
+        stated("SEC-APP-031 AC-6", "defaults.md", "middleware.md", "express-migration.md", "app.md");
+    }
 }

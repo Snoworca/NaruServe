@@ -5,7 +5,7 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 
 /**
- * The default error page of the proxy's {@code ProxyException} (FR-PROXY-015 AC-4, PRD-99): its causes may carry the
+ * The detailed error page of the proxy's {@code ProxyException} (FR-PROXY-015 AC-4, PRD-99): its causes may carry the
  * target address, as an {@link java.net.UnknownHostException} or a TLS host name failure does, so the page prints the
  * exception's own line, every cause and suppressed exception by class name only, and all stack frames. The type is
  * matched by name because the core does not depend on the optional proxy module, whose consumer rules keep the name.
