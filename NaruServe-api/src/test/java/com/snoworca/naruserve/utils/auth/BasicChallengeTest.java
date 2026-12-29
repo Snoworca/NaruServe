@@ -197,7 +197,7 @@ public class BasicChallengeTest {
         assertChallenge("store down", 503, "SERVICE_UNAVAILABLE", null, get("/dav/a", basic));
         keys.failLookup = false;
         assertEquals(401, get("/dav/a", "Basic").status());
-        assertChallenge("over the limit", 429, "too_many_attempts", null, get("/dav/a", basic));
+        assertChallenge("over the limit", 429, "too_many_attempts", null, get("/dav/a", "Basic"));
     }
 
     // IR-FLOW-004 AC-7: in PROD a plain-text remote request is refused before the challenge and the key check, while the

@@ -197,7 +197,7 @@ public class BasicCombinationTest {
         for (TokenTransport t : COOKIE_MODES) {
             start(t, b -> b.apiKeyFailureLimit(1, WINDOW));
             assertEquals(401, get("/dav/a", "Authorization", "Basic").status());
-            assertEquals(429, get("/dav/a", "Authorization", basic).status());
+            assertEquals(429, get("/dav/a", "Authorization", "Basic").status());
             assertMultiple(String.valueOf(t), false,
                     get("/dav/a", "Authorization", basic, "Cookie", "naru_at=" + token));
         }
@@ -309,7 +309,8 @@ public class BasicCombinationTest {
         }
     }
 
-    // SEC-FLOW-016 AC-6: over the key failure limit a valid credential is not even looked up on a public path
+    // SEC-FLOW-016 AC-6: over the key failure limit a credential that is not valid leaves a public path anonymous, and a
+    // malformed one is not looked up; a valid one still authenticates (SEC-APIKEY-014)
     @Test
     public void SEC_FLOW_016_AC6_overTheLimitIsAnonymous() throws Exception {
         for (TokenTransport t : TokenTransport.values()) {
@@ -319,9 +320,13 @@ public class BasicCombinationTest {
                 assertRuns(t + " failure " + i, "anon", get("/dav/public/a", "Authorization", "Basic"));
             }
             int lookups = keys.lookups.get();
-            assertRuns(t + " over the limit", "anon", get("/dav/public/a", "Authorization", basic));
-            assertEquals(429, get("/dav/a", "Authorization", basic).status());
+            assertRuns(t + " over the limit", "anon", get("/dav/public/a", "Authorization", "Basic"));
+            assertEquals(429, get("/dav/a", "Authorization", "Basic").status());
             assertEquals(lookups, keys.lookups.get());
+            String wrong = basics().get("wrong key");
+            assertRuns(t + " wrong key over the limit", "anon", get("/dav/public/a", "Authorization", wrong));
+            assertEquals(429, get("/dav/a", "Authorization", wrong).status());
+            assertRuns(t + " valid over the limit", "kim", get("/dav/public/a", "Authorization", basic));
         }
     }
 
