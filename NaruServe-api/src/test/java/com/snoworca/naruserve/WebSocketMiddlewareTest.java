@@ -335,4 +335,18 @@ public class WebSocketMiddlewareTest {
         assertNull(answer.header("Upgrade"));
         assertEquals(Collections.singletonList("onError"), log);
     }
+
+    // SEC-ROUTE-001 AC-13: a ws route folds the letter case alike, so only a value with folded letters is refused
+    @Test
+    public void aFoldedPrefixRunsUnlessItCapturesAValue() throws Exception {
+        t.app().use("/\u017Fecret", mark("prefix"));
+        t.app().ws("/secret/:name", (req, ws) -> { });
+        t.app().use("/\u017Fecret/closed/:name", mark("capture"));
+        t.app().ws("/secret/closed/:name", (req, ws) -> { });
+        t.start();
+        assertEquals(101, open("/secret/Kim").status());
+        assertEquals(Collections.singletonList("prefix"), log);
+        assertEquals(400, refused("/secret/closed/Kim"));
+        assertEquals(Arrays.asList("prefix", "prefix"), log);
+    }
 }

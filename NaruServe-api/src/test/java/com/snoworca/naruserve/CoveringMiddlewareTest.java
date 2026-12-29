@@ -96,17 +96,16 @@ public class CoveringMiddlewareTest {
         }
     }
 
-    // SEC-ROUTE-001 AC-2: letter case is folded like the retained router folds it, also outside ASCII.
+    // SEC-ROUTE-001 AC-2 AC-13: letter case is folded like the retained router folds it, also outside ASCII, but
+    // what is equal only after folding is refused, since a route may read another name there.
     @Test
     public void letterCaseOutsideAsciiIsFolded() {
         String upper = "\uD801\uDC00";
         for (String[] c : new String[][] {
                 {"/" + upper + "/:userId", "/%F0%90%90%A8/Kim"}, {"/\u017Fecret/:userId", "/secret/Kim"},
                 {"/secret/:userId", "/%C5%BFecret/Kim"}, {"/%C5%BFecret/:userId", "/SECRET/Kim"}}) {
-            ClientResponse answer = get(files().use(c[0],
-                    (req, res, next) -> res.status(401).send(String.valueOf(req.param("userId")))), c[1]);
-            assertEquals(c[0] + " <- " + c[1], 401, answer.status());
-            assertTrue(answer.text().equalsIgnoreCase("kim"));
+            assertRefused(files().use(c[0].replace("/:userId", ""), deny()), c[1]);
+            assertRefused(files().use(c[0], deny()), c[1]);
         }
     }
 
@@ -487,6 +486,48 @@ public class CoveringMiddlewareTest {
             app.get("/:kind/:id/secret", (req, res) -> res.send(req.param("id")));
             assertEquals(c[0], Integer.parseInt(c[1]), get(app, c[0]).status());
             assertEquals(c[0], c[0].startsWith("/projects/") ? 1 : 0, values.size());
+        }
+    }
+
+    // SEC-ROUTE-001 AC-13: a check may not grant for a value whose letters it did not get as the client sent them
+    @Test
+    public void aCapturedValueKeepsTheLettersOfTheClient() {
+        Pattern docs = Pattern.compile("^/docs/(?<id>[^/]+)");
+        Object[][] cases = {
+            {docs, "/DOCS/MINE/%EA%B0%80", 403}, {docs, "/docs/MINE/%EA%B0%80", 403}, {docs, "/docs/mine/%EA%B0%80", 200},
+            {Arrays.asList("/other/:id", docs), "/DOCS/MINE/%C3%A9", 403},
+            {"/docs/:id", "/doc%C5%BF/MINE/x", 400}, {"/docs/:id", "/DOCS/MINE/x", 403}, {"/docs/:id", "/DOCS/mine/x", 200},
+            {"/stra\u00dfe/:id", "/stra%E1%BA%9Ee/MINE/x", 400},
+            {"/\u00e9/:id", "/%C3%89/MINE/x", 403}, {"/\u00e9/:id", "/%C3%89/mine/x", 200},
+        };
+        for (Object[] c : cases) {
+            for (boolean mounted : new boolean[] {false, true}) {
+                Middleware grant = (req, res, next) -> {
+                    req.attribute("granted", "mine".equals(req.param("id")));
+                    next.run();
+                };
+                RestApp app = files();
+                if (mounted) {
+                    Router child = Router.create();
+                    child.use((req, res, next) -> next.run());
+                    app.param("id", (req, res, next, value, name) -> {
+                        req.attribute("granted", "mine".equals(value.get(0)));
+                        next.run();
+                    });
+                    app.use(c[0], child);
+                } else {
+                    app.use(c[0], grant);
+                }
+                app.use((req, res, next) -> {
+                    if (Boolean.TRUE.equals(req.attributeAs("granted", Boolean.class))) {
+                        next.run();
+                    } else {
+                        next.error(new HttpException(403));
+                    }
+                });
+                app.get("/:kind/:doc/:part", (req, res) -> res.send(req.param("doc")));
+                assertEquals(c[1] + " " + mounted, c[2], get(app, (String) c[1]).status());
+            }
         }
     }
 

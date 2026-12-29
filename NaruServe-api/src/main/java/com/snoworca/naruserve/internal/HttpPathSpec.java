@@ -42,7 +42,7 @@ final class HttpPathSpec {
                 }
             } else {
                 Object pattern=item instanceof Pattern?RegexPathPattern.compile((Pattern)item):item;
-                compiled.add(pattern);decoded.add(pattern);folds.add(pattern);
+                compiled.add(pattern);decoded.add(pattern); // a Pattern has its own rule for the letter case
             }
         }
         patterns=Collections.unmodifiableList(compiled);covering=decoded;folded=sensitive?null:folds;encoded=escapes;
@@ -130,13 +130,13 @@ final class HttpPathSpec {
     /**
      * The comparison of a use or mount with the covering form; captures come out of it decoded already.
      */
-    // @req SEC-ROUTE-001 AC-1 AC-2 AC-5
+    // @req SEC-ROUTE-001 AC-1 AC-2 AC-5 AC-13
     @Nullable Match matchCovering(CoveringPath path) {
         if(rootPrefix)return null; // the raw comparison always matches
-        Match exact=matchCovering(path,path.text,covering);
-        return exact!=null || folded==null || path.ascii && !encoded?exact:matchCovering(path,path.folded(),folded);
+        Match exact=matchCovering(path,path.text,covering,false);
+        return exact!=null || folded==null || path.ascii && !encoded?exact:matchCovering(path,path.folded(),folded,true);
     }
-    private static @Nullable Match matchCovering(CoveringPath path,String text,List<Object> patterns) {
+    private static @Nullable Match matchCovering(CoveringPath path,String text,List<Object> patterns,boolean fold) {
         for(Object compiled:patterns) {
             String matched;Map<String,Object> params=new LinkedHashMap<>();
             if(compiled instanceof HttpPathPattern) {
@@ -151,7 +151,7 @@ final class HttpPathSpec {
                 matched=match.matchedPath();
                 for(Map.Entry<String,List<String>> e:match.captures().entrySet())params.put(e.getKey(),e.getValue().get(0));
             }
-            return new Match(path.consumed(matched),path.rest(matched),HttpParameters.ordered(params));
+            return new Match(path.consumed(matched),path.rest(matched),HttpParameters.ordered(params),fold);
         }
         return null;
     }
@@ -160,11 +160,13 @@ final class HttpPathSpec {
         final Map<String,Object> params;
         /** The path left for the layer when the covering form matched; null for a raw match. */
         final @Nullable String rest;
+        /** Whether only the case-folded text matched, whose letters are not those the client sent. */
+        final boolean folded;
         Match(String matchedPath,int start,int end,Map<String,Object> params) {
-            this.matchedPath=matchedPath;this.start=start;this.end=end;this.params=params;this.rest=null;
+            this.matchedPath=matchedPath;this.start=start;this.end=end;this.params=params;this.rest=null;this.folded=false;
         }
-        Match(String matchedPath,String rest,Map<String,Object> params) {
-            this.matchedPath=matchedPath;this.start=0;this.end=0;this.params=params;this.rest=rest;
+        Match(String matchedPath,String rest,Map<String,Object> params,boolean folded) {
+            this.matchedPath=matchedPath;this.start=0;this.end=0;this.params=params;this.rest=rest;this.folded=folded;
         }
         /** The path the layer sees after this match of {@code path}. */
         String rest(String path) {

@@ -337,16 +337,17 @@ final class HttpExecution {
         /**
          * Whether the path names more than one place for this use or mount: it holds a parent segment, or the raw path
          * and its covering form give the layer other captured values or a mounted Router another remainder, or only the
-         * covering form matches although a route may divide the raw path into other segments. Running the
-         * layer for one reading skips a check of the other one, and running it for both lets one grant what only the
-         * other may use, so neither runs.
+         * covering form matches although a route may read other values: the raw path has other segments, or
+         * other letters that are equal only after case folding, as the ws routes compare them. Running the layer for one
+         * reading skips a check of the other one, and running it for both lets one grant what only the other may use, so
+         * neither runs.
          */
-        // @req SEC-ROUTE-001 AC-3 AC-6 AC-9 AC-10
+        // @req SEC-ROUTE-001 AC-3 AC-6 AC-9 AC-10 AC-13
         private boolean refuses(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match raw,HttpPathSpec.@Nullable Match other) {
             if(layer.path.rootPrefix || layer.middleware instanceof ExactPathMiddleware)return false;
             if(covered.parentSegment())return true;
             if(other==null)return false;
-            if(raw==null)return covered.redivided();
+            if(raw==null)return covered.redivided() || other.folded && (upgrade==null || !other.params.isEmpty());
             String path=request.view().raw;
             return !(CoveringPath.sameCaptures(raw.params,other.params)
                     && (layer.child==null || CoveringPath.sameRest(other.rest(path),raw.rest(path))));
