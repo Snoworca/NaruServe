@@ -311,7 +311,10 @@ final class HttpExecution {
                         if(upgrade!=null) { exit(refusal);return; }
                         pending=refusal;request.logFailure(refusal,errors.logger);continue;
                     }
-                    if(matched==null)matched=other;
+                    // A Router that guards nothing has nothing to run for the other reading, and the param callbacks of its
+                    // mount must not see a value that no route reads.
+                    // @req SEC-ROUTE-001 AC-11
+                    if(matched==null && (layer.child==null || layer.child.guards()))matched=other;
                 }
                 if(layer.route!=null && !layer.route.handles(request.methodToken())) {
                     if(request.methodToken().equals("OPTIONS"))options.addAll(layer.route.methods());

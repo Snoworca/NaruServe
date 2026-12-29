@@ -15,7 +15,10 @@ final class DefaultServerOptions implements ServerOptions {
 
     private static final long MAX_TIMEOUT_MILLIS = TimeUnit.HOURS.toMillis(1);
 
-    private final ServerSettings.Builder values = ServerSettings.builder();
+    private int maxWorkers = 64;
+    private int maxSseStreams = 128;
+    private final ServerSettings.Builder values = ServerSettings.builder().maxWorkers(maxWorkers)
+            .maxSseStreams(maxSseStreams);
     private long bodyReadTimeoutMillis = BufferedBodyDeadline.DEFAULT_READ_TIMEOUT_MILLIS;
     private long responseTimeoutMillis = UnansweredRequests.DEFAULT_TIMEOUT_MILLIS;
     private int maxUpgradedConnections = ServerSettings.DEFAULT_MAX_UPGRADED_CONNECTIONS;
@@ -120,6 +123,12 @@ final class DefaultServerOptions implements ServerOptions {
         return responseTimeoutMillis;
     }
 
+    /** The most handlers the engine runs at once; a container may run more. */
+    // @req SEC-ENGINE-012 AC-9
+    synchronized int maxHandlerThreads() {
+        return maxWorkers + maxSseStreams;
+    }
+
     @Override
     public synchronized ServerOptions writeTimeout(long timeout, TimeUnit unit) {
         values.writeTimeoutMillis(millis("writeTimeout", timeout, unit));
@@ -141,13 +150,15 @@ final class DefaultServerOptions implements ServerOptions {
 
     @Override
     public synchronized ServerOptions maxWorkers(int workers) {
-        values.maxWorkers(range("maxWorkers", workers, 1024));
+        maxWorkers = range("maxWorkers", workers, 1024);
+        values.maxWorkers(maxWorkers);
         return this;
     }
 
     @Override
     public synchronized ServerOptions maxSseStreams(int streams) {
-        values.maxSseStreams(range("maxSseStreams", streams, 1024));
+        maxSseStreams = range("maxSseStreams", streams, 1024);
+        values.maxSseStreams(maxSseStreams);
         return this;
     }
 

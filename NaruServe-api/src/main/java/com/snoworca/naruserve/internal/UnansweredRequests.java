@@ -1,9 +1,9 @@
 package com.snoworca.naruserve.internal;
 
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
-import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -29,14 +29,15 @@ final class UnansweredRequests {
     private final ThreadPoolExecutor answers;
     private final long timeoutMillis;
 
-    UnansweredRequests(long timeoutMillis) {
+    UnansweredRequests(long timeoutMillis, int maxAnswers) {
         this.timeoutMillis = timeoutMillis;
         exec = new ScheduledThreadPoolExecutor(1, r -> daemon(r, "naruserve-response-timeout"));
         exec.setRemoveOnCancelPolicy(true);
         exec.setKeepAliveTime(IDLE_THREAD_SECONDS, TimeUnit.SECONDS);
         exec.allowCoreThreadTimeOut(true);
-        answers = new ThreadPoolExecutor(0, Integer.MAX_VALUE, IDLE_THREAD_SECONDS, TimeUnit.SECONDS,
-                new SynchronousQueue<>(), r -> daemon(r, "naruserve-response-timeout-answer"));
+        answers = new ThreadPoolExecutor(maxAnswers, maxAnswers, IDLE_THREAD_SECONDS, TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(), r -> daemon(r, "naruserve-response-timeout-answer"));
+        answers.allowCoreThreadTimeOut(true);
     }
 
     private static Thread daemon(Runnable r, String name) {
@@ -50,11 +51,11 @@ final class UnansweredRequests {
     }
 
     /**
-     * Runs what answers an expired request apart from the clock. Every such request still holds a worker of the engine,
-     * which bounds the threads; without a free one the clock runs it. A failure goes to {@code failed}, because an
+     * Runs what answers an expired request apart from the clock, on at most {@code maxAnswers} threads: a request that
+     * waits in a servlet container holds no worker that would bound them. Without any thread the clock runs it. A failure goes to {@code failed}, because an
      * uncaught exception ends the process on Android.
      */
-    // @req SEC-ENGINE-012 AC-7 AC-8
+    // @req SEC-ENGINE-012 AC-7 AC-8 AC-9
     void answer(Runnable action, FailedAnswer failed) {
         Runnable guarded = () -> {
             try {

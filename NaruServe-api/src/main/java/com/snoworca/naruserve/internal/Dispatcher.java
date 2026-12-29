@@ -202,8 +202,8 @@ public final class Dispatcher implements ExchangeHandler {
     }
 
     // @req SEC-ENGINE-012
-    void commonHttp(HttpRouter http,AppLifecycle lifecycle,long responseTimeoutMillis) {
-        this.http=http;this.lifecycle=lifecycle;this.unanswered=new UnansweredRequests(responseTimeoutMillis);
+    void commonHttp(HttpRouter http,AppLifecycle lifecycle,long responseTimeoutMillis,int maxAnswers) {
+        this.http=http;this.lifecycle=lifecycle;this.unanswered=new UnansweredRequests(responseTimeoutMillis,maxAnswers);
     }
 
     // Static layers use the same frozen resources and test hooks as legacy fallback, at their actual stack position.

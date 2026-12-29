@@ -341,6 +341,44 @@ public class CoveringMiddlewareTest {
         assertEquals(400, get(files().use("/projects/:id", outer), "/projects/group%2Fapp/issues").status());
     }
 
+    // SEC-ROUTE-001 AC-11: a callback of the mount may not grant for another value than the later route reads
+    @Test
+    public void theParamCallbacksOfARouterWithoutMiddlewareSeeTheRawValueOnly() {
+        for (String[] c : new String[][] {
+                {"/projects/:project", "/:kind/:id/secret", "/projects%2Fmine/victim/secret"},
+                {"/projects/:project", "/:kind/:id/secret", "/projects%5Cmine/victim/secret"},
+                {"/조직/:org/p/:project", "/%EC%A1%B0%EC%A7%81/:org/p/:id/secret",
+                        "/%EC%A1%B0%EC%A7%81/a%2Fp%2Fmine/p/victim/secret"}}) {
+            for (boolean nested : new boolean[] {false, true}) {
+                RestApp app = files();
+                Router routes = Router.create();
+                routes.get("/issues", (req, res) -> res.send("issues"));
+                ParamHandler grant = (req, res, next, values, name) -> {
+                    if ("mine".equals(values.get(0))) {
+                        req.attribute("granted", true);
+                    }
+                    next.run();
+                };
+                if (nested) {
+                    Router outer = Router.create();
+                    outer.param("project", grant).use(c[0], routes);
+                    app.use(outer);
+                } else {
+                    app.param("project", grant).use(c[0], routes);
+                }
+                app.use((req, res, next) -> {
+                    if (req.attributeAs("granted", Boolean.class) == null) {
+                        res.status(403).end();
+                    } else {
+                        next.run();
+                    }
+                });
+                app.get(c[1], (req, res) -> res.send(req.param("id")));
+                assertEquals(c[2] + " nested=" + nested, 403, get(app, c[2]).status());
+            }
+        }
+    }
+
     // SEC-ROUTE-001 AC-9: a client cannot make many mounts overflow the stack, a small one included
     @Test(timeout = 60000)
     public void manyMountsAnswerARefusedPath() throws Exception {

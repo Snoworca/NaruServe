@@ -1298,7 +1298,7 @@ public final class DefaultRestApp implements RestApp {
             dispatcher.proxyTrust(proxyTrust);
             dispatcher.rawBodyLimit(rawBodyLimit());
             dispatcher.bodyLimits(parameterLimit, serverOptions.bodyReadTimeoutMillis());
-            dispatcher.commonHttp(http,lifecycle,serverOptions.responseTimeoutMillis());
+            dispatcher.commonHttp(http,lifecycle,serverOptions.responseTimeoutMillis(),serverOptions.maxHandlerThreads());
             webSocketRegistry = registry;
             sseRegistry = streams;
             // SSE first: its closeAll returns at once, while the WebSocket one waits for the closes.
