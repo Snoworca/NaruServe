@@ -170,6 +170,16 @@ The following observations use Jetty **9.4.58** / Servlet **3.1** with default c
 
 With an additional `/capture/:x` route that sends `req.param("x")`, `GET /capture/a%2Fb` returns `200` and `a/b`; `GET /capture/a%C3%28` returns common HTML `400` containing `PathDecodeException` and the failed capture. `GET /a?x=%2F&v=1` still routes on `/a`, preserving the original query. Direct retained strict `routing.Router` rejects all twelve historical unsafe paths; ordinary common matching does not inherit that global rejection. Other containers or compliance settings can reject earlier and need their own verification.
 
+### Path rules of the container
+
+The container matches the `<security-constraint>` elements of `web.xml` and filter mappings **with their case**, while routes ignore case by default, as in Express. A rule on `/admin/*` therefore does not apply to `/ADMIN/...`, which the route does accept. Control access in one of these ways:
+
+- Check inside the app, with `app.use("/admin", ...)` or [IAM](auth.md). This is the safest, because it matches paths the way routes do.
+- To rely on container rules, make routes case-sensitive with `app.routerPolicy(RouterPolicy.strict())`, and create the routers you mount with `Router.create(false, true, true)`: a router does not inherit the policy of the app. Requests that used another case or an extra trailing slash then get `404`.
+- Write the rule as a prefix such as `/admin/*`. A rule on `/admin` alone does not apply to `/admin/`.
+
+When a constraint or filter covers only part of the app's paths, startup logs one `WARN` with the patterns. It does so whatever the router policy is, and it does not see filters that another initializer adds later or constraints from annotations and web fragments. The default stays as it is: a change would make addresses that work on the embedded engine and in Express answer `404` in a container only.
+
 ## Deferred completion and retained input
 
 An unfinished response remains pending when its initial callback returns. The adapter establishes `AsyncContext` before the servlet returns; a later `Next`, response write, stream or SSE registration can proceed while the app is running. Deferred HTTP retains the container's async timeout; starting SSE sets it to zero. The servlet and all preceding filters must support async.
