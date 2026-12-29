@@ -10,8 +10,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,39 +17,36 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Refresh-token records in one JSON file, the default beside a {@code FileUserStore} ({@code users-refresh-tokens.json}
- * beside {@code users.json}), so sessions survive a restart. The file
- * {@code {"format":"naru-refresh-tokens","version":1,"records":[...]}} is rewritten atomically (see
- * {@code AtomicFiles}) only when a record changes: a token issued, rotated or revoked, or expired records removed by
- * the cleanup; a failed login never writes it. A family keeps its current record and its 32 most recently used
- * predecessors (older used records are dropped when the next one is saved), so a long-lived session does not grow the
- * file; presenting one of those predecessors again still revokes the family, an older token is a plain 401. Saving a
- * record also drops every revoked record (a logged-out or reused family) and every record expired at the new
- * record's creation time, which answer a plain 401 either way, so login and logout churn does not grow the file
- * either. Every session the file holds can always rotate again: when the file would no longer have room for one more
- * rotation of every live family, each family keeps only its most recently used record (the predecessor of its
- * current token, whose reuse still revokes the family) instead of 32, so a rotation needs no new bytes. A new sign-in
- * (a record of a family the file does not hold) is refused with an {@code IOException} (503) when, even in that
- * compact form, the file could not hold one more rotation of every session including the new one, or would come into
- * the last eighth of its size limit; the existing sessions keep refreshing. An
- * unknown version or a file above the size limit fails construction with a message starting with {@code FAIL} and is
- * not overwritten. Thread-safe within one process; one file has one writer. Not shared between nodes, so
- * {@code Deployment.MULTI_INSTANCE} refuses it.
+ * Refresh-token records in one JSON file, the default beside a {@code FileUserStore} ({@code
+ * users-refresh-tokens.json} beside {@code users.json}), so sessions survive a restart. The file {@code
+ * {"format":"naru-refresh-tokens","version":1,"records":[...]}} is rewritten atomically (see {@code AtomicFiles}) only
+ * when a record changes: a token issued, rotated or revoked, or expired records removed by the cleanup; a failed login
+ * never writes it. A family keeps its current record and its 32 most recently used predecessors (older used records
+ * are dropped when the next one is saved), so a long-lived session does not grow the file; presenting one of those
+ * predecessors again still revokes the family, an older token is a plain 401. Saving a record also drops every revoked
+ * record (a logged-out or reused family) and every record expired at the new record's creation time, which answer a
+ * plain 401 either way, so login and logout churn does not grow the file either. One user keeps at most 50 live
+ * sessions ({@link #maxSessionsPerUser}); a further sign-in ends the one unused for the longest time, so one account
+ * cannot fill the file for the others. Every session the file holds can always rotate again: when the file would no
+ * longer have room for one more rotation of every live family, each family keeps only its most recently used record
+ * (the predecessor of its current token, whose reuse still revokes the family) instead of 32, so a rotation needs no
+ * new bytes. A new sign-in (a record of a family the file does not hold) is refused with an {@code IOException} (503)
+ * when, even in that compact form, the file could not hold one more rotation of every session including the new one,
+ * or would come into the last eighth of its size limit; the existing sessions keep refreshing. An unknown version or a
+ * file above the size limit fails construction with a message starting with {@code FAIL} and is not overwritten.
+ * Thread-safe within one process; one file has one writer. Not shared between nodes, so {@code
+ * Deployment.MULTI_INSTANCE} refuses it.
  */
 // @req FR-TOKEN-002
 public final class FileRefreshTokenStore implements RefreshTokenStore {
 
     static final String FORMAT = "naru-refresh-tokens";
     static final long VERSION = 1;
-    /**
-     * How many used records of one family the file keeps for reuse detection (32 rotations, 8 h at 15 min); one in
-     * the compact form the file takes near its size limit.
-     */
-    static final int USED_PER_FAMILY = 32;
 
     private final File file;
     private final MiniJson.Limits limits;
     private Map<String, RefreshRecord> records = new LinkedHashMap<>();
+    private int maxSessionsPerUser = RefreshSessions.MAX_PER_USER;
     /**
      * The AuthFileKey of the FileUserStore this store is the default of (FR-IAM-015 AC-2); none of this file's values
      * is a secret (each record holds the SHA-256 of a 256-bit random token), so nothing here is encrypted with it.
@@ -256,7 +251,7 @@ public final class FileRefreshTokenStore implements RefreshTokenStore {
             if (r.getUsedAt() != null) {
                 RefreshRecord kept = newestUsed.get(r.getFamilyId());
                 // of equal usedAt the record stored later counts as more recent
-                if (kept == null || usedAt(r) >= usedAt(kept)) {
+                if (kept == null || RefreshSessions.usedAt(r) >= RefreshSessions.usedAt(kept)) {
                     newestUsed.put(r.getFamilyId(), r);
                 }
             }
@@ -268,6 +263,17 @@ public final class FileRefreshTokenStore implements RefreshTokenStore {
             }
         }
         return out;
+    }
+
+    /**
+     * How many live sessions (refresh families) one user keeps, 50 when not called: a further sign-in ends the session
+     * of that user whose last sign-in or refresh is the longest ago, so one account cannot fill the store for the
+     * others. Raise it for an account that many devices share. Returns this store.
+     */
+    // @req SEC-TOKEN-010 AC-5
+    public synchronized FileRefreshTokenStore maxSessionsPerUser(int max) {
+        maxSessionsPerUser = RefreshSessions.checkMax(max);
+        return this;
     }
 
     // @req FR-TOKEN-002
@@ -289,7 +295,10 @@ public final class FileRefreshTokenStore implements RefreshTokenStore {
                 next.put(r.getTokenId(), r);
             }
         }
-        pruneUsed(next, record.getFamilyId());
+        RefreshSessions.pruneUsed(next, record.getFamilyId());
+        if (signIn) {
+            RefreshSessions.endOldest(next, record, maxSessionsPerUser);
+        }
         next.put(record.getTokenId(), record);
         long limit = limits.maxTotalBytes();
         Measured m = new Measured(next);
@@ -315,40 +324,6 @@ public final class FileRefreshTokenStore implements RefreshTokenStore {
         }
         byte[] content = m.content;
         commit(next, content);
-    }
-
-    /**
-     * Keeps the file from growing with a long-lived session: of the used records of {@code familyId} only the
-     * {@link #USED_PER_FAMILY} most recently used ones stay (the predecessors of the record being saved, so presenting
-     * one of them again is still detected as reuse); older used records of the family are dropped. A token older than
-     * that is then answered as an unknown token (401) without revoking the family.
-     */
-    // @req FR-TOKEN-002
-    private static void pruneUsed(Map<String, RefreshRecord> next, String familyId) {
-        List<RefreshRecord> used = new ArrayList<>();
-        for (RefreshRecord r : next.values()) {
-            if (r.getUsedAt() != null && r.getFamilyId().equals(familyId)) {
-                used.add(r);
-            }
-        }
-        if (used.size() <= USED_PER_FAMILY) {
-            return;
-        }
-        // stable: of equal usedAt the record stored later counts as more recent
-        Collections.sort(used, new Comparator<RefreshRecord>() {
-            @Override
-            public int compare(RefreshRecord a, RefreshRecord b) {
-                return Long.compare(usedAt(a), usedAt(b));
-            }
-        });
-        for (RefreshRecord r : used.subList(0, used.size() - USED_PER_FAMILY)) {
-            next.remove(r.getTokenId());
-        }
-    }
-
-    private static long usedAt(RefreshRecord r) {
-        Long v = r.getUsedAt();
-        return v == null ? 0L : v;
     }
 
     @Override

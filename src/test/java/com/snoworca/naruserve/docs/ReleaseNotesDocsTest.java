@@ -467,6 +467,10 @@ public final class ReleaseNotesDocsTest {
         return version.find() && Integer.parseInt(version.group(1)) <= 13;
     }
 
+    /** Added by 0.13.1, so the notes of 0.13.0 do not name them; the auth guide does (SEC-TOKEN-010). */
+    private static final List<String> AUTH_ADDED_IN_0131 = Arrays.asList(
+            "FileRefreshTokenStore.maxSessionsPerUser(int)", "InMemoryRefreshTokenStore.maxSessionsPerUser(int)");
+
     // OPS-REL-018 AC-3: both notes name every added type and every member added to an older type
     @Test
     public void OPS_REL_018_AC3_theOtherAdditions() throws IOException {
@@ -479,6 +483,7 @@ public final class ReleaseNotesDocsTest {
                 names.add(PublicApi.written(part));
             }
         }
+        assertTrue(names.toString(), names.removeAll(AUTH_ADDED_IN_0131));
         for (String page : new String[] {part(read(NOTES_013), "## Upgrading from 0.12.0"),
             part(read(NOTES_013_KO), "## 0.12.0에서 올리기")}) {
             TreeSet<String> missing = new TreeSet<>(names);

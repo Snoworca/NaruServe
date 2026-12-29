@@ -10,7 +10,9 @@ import org.jspecify.annotations.Nullable;
  * {@code build()}: an app over its own database implements this interface there, since auth ships no database
  * store). Auth writes records only when tokens are issued, rotated or
  * revoked and when the 10-minute cleanup removes expired ones, never on a failed login. Every method is synchronous
- * and may throw; auth answers a failure 503. After the first public release this interface gains default methods only.
+ * and may throw; auth answers a failure 503. The built-in stores keep at most 50 live families per user; a store of
+ * your own decides in {@link #save} whether and how it limits them. After the first public release this interface
+ * gains default methods only.
  */
 // @req FR-TOKEN-002
 public interface RefreshTokenStore {
