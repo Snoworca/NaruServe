@@ -121,13 +121,13 @@ A value above the maximum throws `IllegalArgumentException`, as before.
 @ OPS-REL-018 AC-6 docs/release/0.13.0-release-notes.md
 # NaruServe 0.13.0
 English | [한국어](0.13.0-release-notes.ko.md)
-In preparation: this version is not released yet.
+0.13.0 is on [Maven Central](https://central.sonatype.com/artifact/com.snoworca.naruserve/naruserve/0.13.0) and [GitHub](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.0). The [publication record](verification/central-0.13.0.md) shows how the published files were checked.
 0.13.0 is for servers that send and receive large files. The TinyHttpd adapter serves TLS itself, body limits go up to 1 TiB, content that is not a file is sent like one, transfers can be throttled and watched, and file answers check `If-Match` and `If-Unmodified-Since`. An app that uses none of the new methods needs no code change, unless it relies on one of the [behaviour changes](#behaviour-changes).
 
 @ OPS-REL-018 AC-6 docs/release/0.13.0-release-notes.ko.md
 # NaruServe 0.13.0
 [English](0.13.0-release-notes.md) | 한국어
-준비 중입니다. 이 버전은 아직 릴리스되지 않았습니다.
+0.13.0은 [Maven Central](https://central.sonatype.com/artifact/com.snoworca.naruserve/naruserve/0.13.0)과 [GitHub](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.0)에 있습니다. 게시된 파일을 어떻게 확인했는지는 [게시 검증 기록](verification/central-0.13.0.md)에서 볼 수 있습니다.
 0.13.0은 큰 파일을 주고받는 서버를 위한 버전입니다. TinyHttpd 어댑터가 직접 TLS로 서비스하고, 본문 한도를 1 TiB까지 올릴 수 있고, 파일이 아닌 콘텐츠도 파일처럼 보내고, 전송 속도를 제한하고 진행 상황을 볼 수 있으며, 파일 응답이 `If-Match`와 `If-Unmodified-Since`를 검사합니다. 새 메서드를 쓰지 않는 앱은 [동작 변경](#동작-변경)에 기대는 부분이 없다면 코드를 바꾸지 않아도 됩니다.
 
 @ OPS-REL-018 AC-7 servlet.md

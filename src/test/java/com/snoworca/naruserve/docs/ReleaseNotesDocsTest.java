@@ -499,13 +499,15 @@ public final class ReleaseNotesDocsTest {
         assertNotes("OPS-REL-018 AC-5", "### Behaviour changes", "### 동작 변경");
     }
 
-    // OPS-REL-018 AC-6: the head of both notes, and no mention of a place where the version could be downloaded
+    // OPS-REL-018 AC-6: the head of both notes, and, until the publication is recorded (OPS-REL-023 AC-2 checks the notes
+    // from then on), no mention of a place where the version could be downloaded
     @Test
     public void OPS_REL_018_AC6_noNoteClaimsThatTheVersionIsPublished() throws IOException {
         for (String page : new String[] {NOTES_013, NOTES_013_KO}) {
             String notes = read(page);
             STATEMENTS_013.assertWhole("OPS-REL-018 AC-6", page, notes.substring(0, notes.indexOf("\n## ")));
-            assertFalse(page, Pattern.compile("(?i)maven|github|sonatype").matcher(notes).find());
+            assertFalse(page, !ReadmeDocsTest.released()
+                    && Pattern.compile("(?i)maven|github|sonatype").matcher(notes).find());
         }
     }
 
@@ -601,10 +603,13 @@ public final class ReleaseNotesDocsTest {
         }
     }
 
-    /** Every link of {@code page} leads to a file, and to a heading of it when it names one. */
+    /** Every link of {@code page} but a web address leads to a file, and to a heading of it when it names one. */
     private static void assertLinks(String page) throws IOException {
         Matcher link = Pattern.compile("\\]\\(([^)#]*)(?:#([^)]*))?\\)").matcher(read(page));
         while (link.find()) {
+            if (link.group(1).startsWith("https://")) {
+                continue; // ReleasedReadmeDocsTest names the web addresses of the notes
+            }
             File target = link.group(1).isEmpty() ? new File(ReadmeDocsTest.root(), page)
                     : new File(new File(ReadmeDocsTest.root(), page).getParentFile(), link.group(1));
             assertTrue(link.group(), target.isFile());

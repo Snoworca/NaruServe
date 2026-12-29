@@ -1,0 +1,56 @@
+[
+    {
+        "coordinate": "com.google.code.gson:gson:2.14.0",
+        "artifact": "gson-2.14.0.jar",
+        "file": "/Users/beom/work/git/NaruServe/build/consumer-homes/java8/caches/modules-2/files-2.1/com.google.code.gson/gson/2.14.0/efc0e34ede4e3204eaefb84a00e55e8c86634382/gson-2.14.0.jar",
+        "sha256": "2cbd119bf1961c28788310963dc80ba65f58cdeec1dd139c8bdb1240faa2c36f"
+    },
+    {
+        "coordinate": "com.google.errorprone:error_prone_annotations:2.48.0",
+        "artifact": "error_prone_annotations-2.48.0.jar",
+        "file": "/Users/beom/work/git/NaruServe/build/consumer-homes/java8/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.48.0/bbe30942a31d1778c74cb272321267eca82dc708/error_prone_annotations-2.48.0.jar",
+        "sha256": "b49c5c958316ed67a09c699dda9aa749caf434d51d863dea599ef36a49b9c855"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-api:0.13.0",
+        "artifact": "naruserve-api-0.13.0.jar",
+        "file": "/Users/beom/work/git/NaruServe/build/consumer-homes/java8/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-api/0.13.0/8cfc9bd5627b5cd5b1a47a59de1010e01a3c9321/naruserve-api-0.13.0.jar",
+        "sha256": "ff372a76f02e248b59d4004a2455fdece8b0d1a6f69b70f3feaf4ab01c74a2b9"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-gson:0.13.0",
+        "artifact": "naruserve-gson-0.13.0.jar",
+        "file": "/Users/beom/work/git/NaruServe/build/consumer-homes/java8/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-gson/0.13.0/61901be62a18616b32f202dc0de5a96b3e96fd49/naruserve-gson-0.13.0.jar",
+        "sha256": "3eed501fb838e382aa35cc5c1f2bfba5fed09adf03701dbe87b71bffa51e80ef"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-proxy:0.13.0",
+        "artifact": "naruserve-proxy-0.13.0.jar",
+        "file": "/Users/beom/work/git/NaruServe/build/consumer-homes/java8/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-proxy/0.13.0/756155fd7299c836c9bbde9cfa3f630bd3138507/naruserve-proxy-0.13.0.jar",
+        "sha256": "1b52117bd95d63d0a3da23d7e7dcff2610844e3a9de4a750ce80fe13bb91a7eb"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-tinyhttpd:0.13.0",
+        "artifact": "naruserve-tinyhttpd-0.13.0.jar",
+        "file": "/Users/beom/work/git/NaruServe/build/consumer-homes/java8/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-tinyhttpd/0.13.0/fc662bc8a26a3c0655bd0e5bdd0c48ea323a09b4/naruserve-tinyhttpd-0.13.0.jar",
+        "sha256": "4e5f3074a3df1723fc8a3249cd97a429a058309bc83a4492470f4a0f3bad9928"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve:0.13.0",
+        "artifact": "naruserve-0.13.0.jar",
+        "file": "/Users/beom/work/git/NaruServe/build/consumer-homes/java8/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve/0.13.0/b7487f330fc8627ff99c5eff8da54e88d1bd2c62/naruserve-0.13.0.jar",
+        "sha256": "91be5dca48ae23f055bb8bcd20c4d07aa373663df13255725d09297a28d21af7"
+    },
+    {
+        "coordinate": "com.snoworca:tinyhttpd-core:3.1.1",
+        "artifact": "tinyhttpd-core-3.1.1.jar",
+        "file": "/Users/beom/work/git/NaruServe/build/consumer-homes/java8/caches/modules-2/files-2.1/com.snoworca/tinyhttpd-core/3.1.1/7fdff152b94b996c6edfe0a2f27f8a125346c3cc/tinyhttpd-core-3.1.1.jar",
+        "sha256": "53cdfdf16427d65ed50257d1f5d880ab6781160d2caf551b9c6150266971351c"
+    },
+    {
+        "coordinate": "com.snoworca:tinyhttpd-websocket:3.1.1",
+        "artifact": "tinyhttpd-websocket-3.1.1.jar",
+        "file": "/Users/beom/work/git/NaruServe/build/consumer-homes/java8/caches/modules-2/files-2.1/com.snoworca/tinyhttpd-websocket/3.1.1/fbf3c25e15b1e52953995d784fe08d4538c1deea/tinyhttpd-websocket-3.1.1.jar",
+        "sha256": "3634d26a4f18cada39135cb25f443d2bd27807f19955222b56d1f8309cba87b9"
+    }
+]

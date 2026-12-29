@@ -88,8 +88,8 @@ public final class ReadmeDocsTest {
         String block = before.substring(repos);
         assertTrue(block, block.contains("mavenCentral()"));
         assertFalse(block, block.contains("mavenLocal()"));
-        // OPS-REL-008 AC-2; OPS-REL-009 AC-1: coordinates assert only a verified publication; OPS-REL-017 AC-1 AC-2
-        // (OPS-REL-012 for 0.11.0): 0.12.0 is published (docs/release/verification/central-0.12.0.md), so the README
+        // OPS-REL-008 AC-2; OPS-REL-009 AC-1: coordinates assert only a verified publication; OPS-REL-023 AC-1 AC-2
+        // (OPS-REL-017 for 0.12.0): 0.13.0 is published (docs/release/verification/central-0.13.0.md), so the README
         // says so and links that record.
         assertTrue("README.md states the Maven Central coordinates", readme.contains("Maven Central coordinates"));
         String installSection = ReleaseNotesDocsTest.section(readme, "## Install");
@@ -114,9 +114,9 @@ public final class ReadmeDocsTest {
 
     /**
      * The version of the latest release on Maven Central, which the READMEs name with its publication record
-     * (OPS-REL-017; OPS-REL-012 for 0.11.0).
+     * (OPS-REL-023; OPS-REL-017 for 0.12.0, OPS-REL-012 for 0.11.0).
      */
-    static final String PUBLISHED_VERSION = "0.12.0";
+    static final String PUBLISHED_VERSION = "0.13.0";
 
     /**
      * The release version of this checkout (OPS-REL-020): every current installation coordinate of the READMEs, the
@@ -130,13 +130,16 @@ public final class ReadmeDocsTest {
     }
 
     /** The publication record of {@link #PUBLISHED_VERSION}. */
-    static final String PUBLISHED_RECORD = "docs/release/verification/central-0.12.0.md";
+    static final String PUBLISHED_RECORD = "docs/release/verification/central-0.13.0.md";
 
     /** The release before {@link #PUBLISHED_VERSION}, the previous release of the READMEs. */
-    static final String PREVIOUS_VERSION = "0.11.0";
+    static final String PREVIOUS_VERSION = "0.12.0";
 
-    /** The publication record of {@link #PREVIOUS_VERSION}, a historical record. */
-    static final String PREVIOUS_RECORD = "docs/release/verification/central-0.11.0.md";
+    /** The last release without NaruServe-proxy, a historical fact. */
+    static final String VERSION_BEFORE_PROXY = "0.11.0";
+
+    /** The publication record of {@link #VERSION_BEFORE_PROXY}. */
+    static final String RECORD_BEFORE_PROXY = "docs/release/verification/central-0.11.0.md";
 
     /** The artifactIds the published release staged, read from the Staging row of its publication record. */
     static Set<String> publishedArtifacts() throws IOException {
@@ -244,15 +247,15 @@ public final class ReadmeDocsTest {
     }
 
     // SDS-AC-9; OPS-REL-001 AC-1; OPS-DX-011 AC-5; OPS-REL-013 AC-2; OPS-REL-017: README.md lists the coordinate of
-    // every row of the docs/api/README.md module table at the release version of this checkout (0.12.0, the release
-    // that first ships NaruServe-proxy) and of no other row, plus the install lines; the published 0.12.0 staged every
-    // row (its publication record), and the previous 0.11.0 staged every row but naruserve-proxy (its publication
+    // every row of the docs/api/README.md module table at the release version of this checkout (0.13.0) and of
+    // no other row, plus the install lines; the published 0.13.0 staged every row (its publication record), and 0.11.0,
+    // the last release before NaruServe-proxy, staged every row but naruserve-proxy (its publication
     // record), a historical fact this test keeps
     @Test
     public void ops_REL_001_AC1_readmeListsTheTenCoordinatesOfTheApiModuleTableAndTheInstallLines()
             throws IOException {
         Set<String> published = publishedArtifacts();
-        Set<String> previous = stagedArtifacts(PREVIOUS_RECORD);
+        Set<String> previous = stagedArtifacts(RECORD_BEFORE_PROXY);
         // OPS-DX-011 AC-5: every line of the table block is a row (a row in another form fails in apiModuleRows), so a
         // row that invents a module name fails here: eleven rows, no coordinate twice, each artifactId its module name
         List<String[]> rows = apiModuleRows("docs/api/README.md");
@@ -274,11 +277,11 @@ public final class ReadmeDocsTest {
         }
         assertEquals("every module the published " + PUBLISHED_VERSION + " staged has a row: " + published, 11,
                 published.size());
-        assertEquals("module table rows of docs/api/README.md that " + PREVIOUS_VERSION + " contains", 10,
+        assertEquals("module table rows of docs/api/README.md that " + VERSION_BEFORE_PROXY + " contains", 10,
                 inPublished.size());
-        assertEquals("every module the previous release staged has a row: " + previous, previous.size(),
+        assertEquals("every module " + VERSION_BEFORE_PROXY + " staged has a row: " + previous, previous.size(),
                 inPublished.size());
-        assertEquals("module table rows of docs/api/README.md that " + PREVIOUS_VERSION + " does not contain",
+        assertEquals("module table rows of docs/api/README.md that " + VERSION_BEFORE_PROXY + " does not contain",
                 new TreeSet<>(Arrays.asList("com.snoworca.naruserve:naruserve-proxy")), unpublished);
         assertTrue(table.toString(), table.contains("com.snoworca.naruserve:naruserve-android:" + RELEASE_VERSION));
         assertTrue(table.toString(), table.contains("com.snoworca.naruserve:naruserve-proxy:" + RELEASE_VERSION));
@@ -300,9 +303,9 @@ public final class ReadmeDocsTest {
         }
     }
 
-    // OPS-DX-011 AC-5; OPS-REL-013 AC-2; OPS-REL-017: the module table holds NaruServe-proxy, a module the previous
-    // release 0.11.0 does not contain and the published 0.12.0 does; the READMEs give naruserve-proxy only at the release
-    // version of this checkout, the first that ships it
+    // OPS-DX-011 AC-5; OPS-REL-013 AC-2; OPS-REL-017: the module table holds NaruServe-proxy, a module 0.11.0
+    // does not contain and the published 0.13.0 does; the READMEs give naruserve-proxy only at the release version of
+    // this checkout
     @Test
     public void OPS_DX_011_AC5_proxyRowIsInTheTableButNotAmongThePublishedCoordinates() throws IOException {
         Set<String> coordinates = new TreeSet<>();
@@ -311,8 +314,8 @@ public final class ReadmeDocsTest {
         }
         assertTrue("docs/api/README.md has the naruserve-proxy row: " + coordinates,
                 coordinates.contains("com.snoworca.naruserve:naruserve-proxy"));
-        assertFalse(PREVIOUS_RECORD + " does not stage naruserve-proxy",
-                stagedArtifacts(PREVIOUS_RECORD).contains("naruserve-proxy"));
+        assertFalse(RECORD_BEFORE_PROXY + " does not stage naruserve-proxy",
+                stagedArtifacts(RECORD_BEFORE_PROXY).contains("naruserve-proxy"));
         assertTrue(PUBLISHED_RECORD + " stages naruserve-proxy", publishedArtifacts().contains("naruserve-proxy"));
         for (String f : new String[] {"README.md", "README.ko.md"}) {
             String doc = read(f);
@@ -381,7 +384,7 @@ public final class ReadmeDocsTest {
 
     // OPS-DX-011 AC-4; OPS-REL-013 AC-2: both READMEs name NaruServe-proxy in their module tables with its contents and
     // a link to docs/api/proxy.md, state that 0.11.0 does not contain it, and give its coordinate only at the release
-    // version of this checkout (0.12.0, the version published with the module)
+    // version of this checkout (0.13.0)
     @Test
     public void OPS_DX_011_AC4_readmesNameTheProxyModuleWithoutAPublishedCoordinate() throws IOException {
         String[][] cases = {

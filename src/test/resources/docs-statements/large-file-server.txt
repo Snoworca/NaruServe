@@ -135,7 +135,7 @@ HTTPS로 직접 서비스하는 앱은 `com.snoworca.naruserve:naruserve`에 더
 - Configure TLS in the container. The `new TinyHttpdAdapter(tls)` constructor belongs to the TinyHttpd adapter, and a servlet app does not use it.
 
 @ OPS-ENGINE-003 AC-7 docs/release/0.13.0-release-notes.md
-In preparation: this version is not released yet.
+0.13.0 is on [Maven Central](https://central.sonatype.com/artifact/com.snoworca.naruserve/naruserve/0.13.0) and [GitHub](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.0). The [publication record](verification/central-0.13.0.md) shows how the published files were checked.
 ## Upgrading from 0.12.0
 ### TLS on the TinyHttpd adapter
 An app without TLS needs no change for these items.
@@ -148,7 +148,7 @@ An app without TLS needs no change for these items.
 The guide shows a TLS app in Java and Kotlin: [Serving over TLS](../api/en/app.md#serving-over-tls).
 
 @ OPS-ENGINE-003 AC-7 docs/release/0.13.0-release-notes.ko.md
-준비 중입니다. 이 버전은 아직 릴리스되지 않았습니다.
+0.13.0은 [Maven Central](https://central.sonatype.com/artifact/com.snoworca.naruserve/naruserve/0.13.0)과 [GitHub](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.0)에 있습니다. 게시된 파일을 어떻게 확인했는지는 [게시 검증 기록](verification/central-0.13.0.md)에서 볼 수 있습니다.
 ## 0.12.0에서 올리기
 ### TinyHttpd 어댑터의 TLS
 TLS를 쓰지 않는 앱은 아래 항목 때문에 바꿀 것이 없습니다.
