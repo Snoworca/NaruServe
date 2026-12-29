@@ -96,6 +96,13 @@ class WaveSixKotlinTest {
                 .header("Content-Length", body.size.toString()),
         )
 
+    // SEC-APP-011 AC-4
+    @Test
+    fun `SEC-APP-011 AC-4 stackTrace gives a logger its escaped lines`() {
+        val lines: List<String> = ConsoleLogger.stackTrace(IllegalStateException("a\nb"))
+        assertEquals("java.lang.IllegalStateException: a\\nb", lines[0])
+    }
+
     // SEC-HTTP-011 AC-5
     @Test
     fun `SEC-HTTP-011 AC-5 parameterLimit chains without a platform type`() {

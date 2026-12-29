@@ -8,8 +8,6 @@ import java.io.FileOutputStream;
 import java.io.Flushable;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.nio.charset.Charset;
 import java.util.Objects;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -123,7 +121,7 @@ public final class RotatingFileLogger implements Logger, Flushable, AutoCloseabl
         try {
             line = format(at, message, error);
         } catch (RuntimeException e) {
-            // A Throwable whose toString or printStackTrace throws must not reach the caller.
+            // A Throwable whose toString or getStackTrace throws must not reach the caller.
             dropped.incrementAndGet();
             return;
         }
@@ -134,13 +132,14 @@ public final class RotatingFileLogger implements Logger, Flushable, AutoCloseabl
         }
     }
 
-    /** The IR-APP-006 console line, with the stack trace on the following lines. */
+    /** The IR-APP-006 console line, with the stack trace, its control characters escaped, on the following lines. */
+    // @req SEC-APP-011
     private static String format(LogLevel at, String message, @Nullable Throwable error) {
         StringBuilder sb = new StringBuilder(ConsoleLogger.format(at, message)).append('\n');
         if (error != null) {
-            StringWriter trace = new StringWriter();
-            error.printStackTrace(new PrintWriter(trace, true));
-            sb.append(trace.toString().replace(System.getProperty("line.separator"), "\n"));
+            for (String line : ConsoleLogger.stackTrace(error)) {
+                sb.append(line).append('\n');
+            }
         }
         return sb.toString();
     }
@@ -276,13 +275,43 @@ public final class RotatingFileLogger implements Logger, Flushable, AutoCloseabl
         }
     }
 
+    /** Creates the log directory for its owner only; an existing one keeps its permissions. */
+    // @req SEC-APP-012
+    private void ensureDirectory() throws IOException {
+        if (directory.isDirectory()) {
+            return;
+        }
+        if (!directory.mkdirs()) {
+            throw new IOException("cannot create " + directory);
+        }
+        ownerOnly(directory);
+        directory.setExecutable(true, true);
+    }
+
+    /** Creates a new log file for its owner only, before the first record; an existing one keeps its permissions. */
+    // @req SEC-APP-012
+    private static OutputStream openOwnerOnly(File file, boolean append) throws IOException {
+        if (file.createNewFile()) {
+            ownerOnly(file);
+        }
+        return new FileOutputStream(file, append);
+    }
+
+    /** Read and write for the owner only, best effort: a file system without such permissions keeps its own. */
+    // @req SEC-APP-012
+    private static void ownerOnly(File f) {
+        f.setReadable(false, false);
+        f.setReadable(true, true);
+        f.setWritable(false, false);
+        f.setWritable(true, true);
+        f.setExecutable(false, false);
+    }
+
     private void write(String record) {
         byte[] bytes = record.getBytes(UTF_8);
         try {
             if (out == null) {
-                if (!directory.isDirectory() && !directory.mkdirs()) {
-                    throw new IOException("cannot create " + directory);
-                }
+                ensureDirectory();
                 File file = new File(directory, FILE_NAME);
                 size = file.length();
                 out = streams.open(file, true);
@@ -393,7 +422,7 @@ public final class RotatingFileLogger implements Logger, Flushable, AutoCloseabl
         /** A new logger with its own writer thread. */
         // @req FR-APP-017
         public RotatingFileLogger build() {
-            return new RotatingFileLogger(this, FileOutputStream::new);
+            return new RotatingFileLogger(this, RotatingFileLogger::openOwnerOnly);
         }
 
         private static long atLeastOne(String name, long value) {
