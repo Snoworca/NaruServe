@@ -83,6 +83,7 @@ public final class DefaultRequest implements Request {
     private volatile long rawBodyLimit = JsonBodyReader.DEFAULT_LIMIT;
     /** The app's limit of query and form pairs; the Dispatcher sets it before any middleware runs. */
     private volatile int parameterLimit = UrlencodedParameters.DEFAULT_LIMIT;
+    private volatile long bodyReadTimeoutMillis = BufferedBodyDeadline.DEFAULT_READ_TIMEOUT_MILLIS;
     private final MultipartSettings multipart;
     private final long formLimit;
     private final SpoolRegistry spool;
@@ -697,7 +698,7 @@ public final class DefaultRequest implements Request {
         try {
             FormData d = body.sharedParse(() -> {
                 if (urlencoded) {
-                    return FormData.urlencoded(FormBodyReader.read(exchangeInput(), contentLength(), formLimit,
+                    return FormData.urlencoded(FormBodyReader.read(bufferedInput(formLimit), contentLength(), formLimit,
                             parameterLimit));
                 }
                 if (!multipartBody) {
@@ -821,9 +822,20 @@ public final class DefaultRequest implements Request {
         this.rawBodyLimit = bytes;
     }
 
+    /** The app's limit of query and form pairs and its bodyReadTimeout. */
     // @req SEC-HTTP-011
-    void parameterLimit(int count) {
-        this.parameterLimit = count;
+    // @req SEC-ENGINE-011
+    void bodyLimits(int parameters, long readTimeoutMillis) {
+        this.parameterLimit = parameters;
+        this.bodyReadTimeoutMillis = readTimeoutMillis;
+    }
+
+    /** {@link #exchangeInput} under the time a body of at most {@code limit} bytes in memory may take. */
+    // @req SEC-ENGINE-011
+    InputStream bufferedInput(long limit) {
+        long declared = contentLength();
+        return new BufferedBodyDeadline(exchangeInput(), bodyReadTimeoutMillis,
+                declared < 0 ? limit : Math.min(declared, limit), transferTime);
     }
 
     /** The adapter's peer address, whatever the proxy trust setting and the forwarding headers say. */

@@ -16,6 +16,7 @@ final class DefaultServerOptions implements ServerOptions {
     private static final long MAX_TIMEOUT_MILLIS = TimeUnit.HOURS.toMillis(1);
 
     private final ServerSettings.Builder values = ServerSettings.builder();
+    private long bodyReadTimeoutMillis = BufferedBodyDeadline.DEFAULT_READ_TIMEOUT_MILLIS;
     private int maxUpgradedConnections = ServerSettings.DEFAULT_MAX_UPGRADED_CONNECTIONS;
 
     // @req IR-ENGINE-001
@@ -90,8 +91,15 @@ final class DefaultServerOptions implements ServerOptions {
 
     @Override
     public synchronized ServerOptions bodyReadTimeout(long timeout, TimeUnit unit) {
-        values.bodyReadTimeoutMillis(millis("bodyReadTimeout", timeout, unit));
+        bodyReadTimeoutMillis = millis("bodyReadTimeout", timeout, unit);
+        values.bodyReadTimeoutMillis(bodyReadTimeoutMillis);
         return this;
+    }
+
+    /** Read at the app's freeze for the time of a JSON or form body; the builder keeps its values private. */
+    // @req SEC-ENGINE-011
+    synchronized long bodyReadTimeoutMillis() {
+        return bodyReadTimeoutMillis;
     }
 
     @Override

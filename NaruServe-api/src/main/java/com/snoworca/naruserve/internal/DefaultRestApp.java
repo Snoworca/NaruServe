@@ -1343,7 +1343,7 @@ public final class DefaultRestApp implements RestApp {
                     streams);
             dispatcher.proxyTrust(proxyTrust);
             dispatcher.rawBodyLimit(rawBodyLimit());
-            dispatcher.parameterLimit(parameterLimit);
+            dispatcher.bodyLimits(parameterLimit, serverOptions.bodyReadTimeoutMillis());
             dispatcher.commonHttp(http,lifecycle);
             webSocketRegistry = registry;
             sseRegistry = streams;

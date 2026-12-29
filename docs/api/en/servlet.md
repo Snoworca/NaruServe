@@ -203,7 +203,7 @@ An app on the servlet adapter has every Core feature that 0.13.0 adds: `ContentS
 The body size limits, timeouts and TLS of the container are outside NaruServe. Raise or set them in the container for large transfers.
 
 - **Body size**: a limit of the container on the request body applies in addition to `rawBodyLimit` and `app.multipart`, so raise it to the largest body the app accepts.
-- **Timeouts**: `bodyReadTimeout`, `writeTimeout` and `minBodyRate` have no effect on this adapter. The idle timeout of the container ends a connection that is silent for too long. Its async timeout ends a response that is still being sent after the handler returned, so make it longer than the longest such transfer.
+- **Timeouts**: `writeTimeout` and `minBodyRate` have no effect on this adapter. `bodyReadTimeout` counts only for the [total time](defaults.md) of a JSON or form body, which the core measures. The idle timeout of the container ends a connection that is silent for too long. Its async timeout ends a response that is still being sent after the handler returned, so make it longer than the longest such transfer.
 - **TLS**: set up certificates and protocols in the container or in a proxy in front of it.
 
 ## SSE

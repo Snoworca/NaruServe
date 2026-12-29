@@ -46,6 +46,7 @@ Set socket timeouts through `headerTimeout`, `bodyReadTimeout` and `writeTimeout
 |---|---:|---:|---|---|
 | Header receive timeout | 10 seconds | 1 hour | `408` | `headerTimeout(timeout, unit)` |
 | Body read timeout | 30 seconds | 1 hour | `408` | `bodyReadTimeout(timeout, unit)` |
+| Total time of a JSON or form body | 30 seconds + 1 second per 8192 bytes | — | `408` | Derived from `bodyReadTimeout`. The size is the `Content-Length`, or the byte limit without one: 158 seconds for 1 MiB. Does not apply to `req.bodyStream()` or multipart |
 | Write timeout | 30 seconds | 1 hour | Close connection | `writeTimeout(timeout, unit)` |
 | Minimum body rate | 240 B/s | 104857600 B/s | `408` | `minBodyRate(bytesPerSecond)` |
 | HTTP worker allocation | 64 | 1024 | Wait in queue | `maxWorkers(workers)`; engine pool size is `maxWorkers + maxSseStreams` (192 by default). SSE uses at most its reserved `maxSseStreams`, leaving at least `maxWorkers` for ordinary requests. Without open SSE streams, HTTP can use the whole pool: this is a guaranteed allocation, not an upper bound on ordinary request threads |

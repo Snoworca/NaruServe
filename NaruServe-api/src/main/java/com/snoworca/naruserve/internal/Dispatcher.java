@@ -63,6 +63,7 @@ public final class Dispatcher implements ExchangeHandler {
     private volatile long rawBodyLimit = JsonBodyReader.DEFAULT_LIMIT;
     /** The app's limit of query and form pairs; DefaultRestApp.freeze sets it before the first request. */
     private volatile int parameterLimit = UrlencodedParameters.DEFAULT_LIMIT;
+    private volatile long bodyReadTimeoutMillis = BufferedBodyDeadline.DEFAULT_READ_TIMEOUT_MILLIS;
     private final MultipartSettings multipart;
     private final long formLimit;
     private final SpoolRegistry spool;
@@ -225,10 +226,12 @@ public final class Dispatcher implements ExchangeHandler {
         this.rawBodyLimit = bytes;
     }
 
-    /** Replaces the limit of query and form pairs; DefaultRestApp.freeze calls it. */
+    /** Replaces the limit of query and form pairs and the bodyReadTimeout; DefaultRestApp.freeze calls it. */
     // @req SEC-HTTP-011
-    void parameterLimit(int count) {
-        this.parameterLimit = count;
+    // @req SEC-ENGINE-011
+    void bodyLimits(int parameters, long readTimeoutMillis) {
+        this.parameterLimit = parameters;
+        this.bodyReadTimeoutMillis = readTimeoutMillis;
     }
 
     /** Ends every throttle wait of the app's transfers and allows no other; the shutdown calls it. */
@@ -281,7 +284,7 @@ public final class Dispatcher implements ExchangeHandler {
         req.startNanos(start);
         req.proxyTrust(proxyTrust);
         req.rawBodyLimit(rawBodyLimit);
-        req.parameterLimit(parameterLimit);
+        req.bodyLimits(parameterLimit, bodyReadTimeoutMillis);
         req.throttleWaits(throttleWaits);
         DefaultResponse res = new DefaultResponse(ex, head, codec);
         res.mimeTypes(statics.mimeTypes());

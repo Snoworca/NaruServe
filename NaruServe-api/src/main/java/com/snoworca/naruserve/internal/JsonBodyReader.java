@@ -39,7 +39,7 @@ final class JsonBodyReader {
         if (declared > limit) {
             throw new HttpException(413);
         }
-        LimitedInputStream in = new LimitedInputStream(req.exchangeInput(), limit, declared);
+        LimitedInputStream in = new LimitedInputStream(req.bufferedInput(limit), limit, declared);
         // REPORT, not the InputStreamReader default REPLACE: invalid UTF-8 must fail, not decode to U+FFFD.
         JsonTokenLimit tokens = new JsonTokenLimit(new InputStreamReader(in, StandardCharsets.UTF_8.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)), limit);
