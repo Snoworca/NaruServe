@@ -504,7 +504,8 @@ public class CoveringMiddlewareTest {
             {Arrays.asList("/other/:id", docs), "/DOCS/MINE/%C3%A9", 403},
             {"/docs/:id", "/doc%C5%BF/MINE/x", 400}, {"/docs/:id", "/DOCS/MINE/x", 403}, {"/docs/:id", "/DOCS/mine/x", 200},
             {"/stra\u00dfe/:id", "/stra%E1%BA%9Ee/MINE/x", 400},
-            {"/\u00e9/:id", "/%C3%89/MINE/x", 403}, {"/\u00e9/:id", "/%C3%89/mine/x", 200},
+            {"/\u00e9/:id", "/%C3%A9/MINE/x", 403}, {"/\u00e9/:id", "/%C3%A9/mine/x", 200},
+            {"/\u00e9/:id", "/%C3%89/MINE/x", 400}, {"/\u00e9/:id", "/%C3%89/mine/x", 400}, // AC-15
         };
         for (Object[] c : cases) {
             for (boolean mounted : new boolean[] {false, true}) {
@@ -583,6 +584,13 @@ public class CoveringMiddlewareTest {
             {"/50% \uBB38/:id", "/:k/:id", "/50%25%20%EB%AC%B8/7", "200"}, {"/100%:id", "/:k%25:id", "/100%25a%25b", "400"},
             {"/100%/:id", "/:k/:id", "/100%25/a%2525", "200"}, {"/50\\%25 \uBB38/:id", "/:k/:id", "/50%2525%20%EB%AC%B8/7", "200"},
             {"/50%25 \uBB38/:id", "/:k/:id", "/50%25%20%EB%AC%B8/7", "200"}, {"/100%/:id", "/:k/:id", "/10%30%25/7", "400"},
+            {"/my docs{/cafe%CC%81}/:id", "/:k{/cafe%CC%81}/:id{/*r}", "/my%20docs/caf%C3%A9/mine", "400"},
+            {"/my docs{/cafe\u0301}/:id", "/:k{/cafe%CC%81}/:id{/*r}", "/my%20docs/cafe%CC%81/mine", "200"},
+            {"/\uBB38{/\u00C9}/:id", "/:k{/%C3%89}/:id{/*r}", "/%EB%AC%B8/%C3%A9/mine", "400"},
+            {"/\u1106\u116E\u11AB/:id", "/:k/:id", "/%E1%84%86%E1%85%AE%E1%86%AB/7", "200"},
+            {"/cafe%CC%81 \uBB38/:id", "/:k/:id", "/cafe%CC%81%20%EB%AC%B8/7", "200"},
+            {"/%EB%AC%B8%/:id", "/:k/:id", "/%EB%AC%B8%25/7", "200"}, {"/\uBB38/:\"id\"\\x", "/:k/:id\\x", "/%EB%AC%B8/7x", "200"},
+            {"/\uBB38/:id\\x", "/:k/:id\\x", "/%eb%ac%b8/7x", "200"},
             {"/\uBB38/:id", "/*k/:id", "/%EB%AC%B8//x", "400"}, {"/files/:id", "/:k/:id", "/%66iles/x", "400"},
         };
         for (String[] c : cases) {

@@ -37,10 +37,10 @@ final class HttpPathSpec {
                 String path=(String)item;
                 compiled.add(compile(mergeSlashes?mergePatternSlashes(path):path,sensitive,strict,policy==null || !end));
                 if(!end) {
-                    String literal=CoveringPath.pattern(path,false),fold=CoveringPath.pattern(path,true);
+                    String literal=CoveringPath.pattern(path,CoveringPath.Form.DECODED),fold=CoveringPath.pattern(path,CoveringPath.Form.FOLDED);
                     escapes|=path.indexOf('%')>=0 && !literal.equals(path) || !sensitive && CoveringPath.foldsToAscii(literal);
                     decoded.add(compile(mergePatternSlashes(literal),sensitive,strict,true));
-                    asSent.add(compile(mergePatternSlashes(CoveringPath.sentPattern(literal)),sensitive,strict,true));
+                    asSent.add(compile(mergePatternSlashes(CoveringPath.pattern(path,CoveringPath.Form.SENT)),sensitive,strict,true));
                     folds.add(compile(mergePatternSlashes(fold),sensitive,strict,true));
                 }
             } else {
@@ -121,8 +121,8 @@ final class HttpPathSpec {
         return match==null || match.start!=0 || match.end<raw.length() && raw.charAt(match.end)!='/'?null:match;
     }
     /**
-     * The comparison of a use or mount with the path as sent, for a prefix that no raw path equals because its characters
-     * must be escaped. The values are cut and decoded as a route does it.
+     * The comparison of a use or mount with the path as sent, the prefix escaped as a client must send it and a route must
+     * be written. The values are cut and decoded as a route does it.
      */
     // @req SEC-ROUTE-001 AC-1 AC-2 AC-14 AC-15
     @Nullable Match matchSent(CoveringPath path) {

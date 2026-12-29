@@ -1,9 +1,11 @@
 package com.snoworca.naruserve.internal;
 
 import com.snoworca.naruserve.common.UnicodeCase;
+import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -17,10 +19,7 @@ final class CoveringPath {
 
     /** The decoded segments, each after a '/'; a trailing separator of the path leaves an empty last segment. */
     final String text;
-    /**
-     * The path as sent, with only those escapes decoded without which a character cannot be sent at all, such as Hangul
-     * or a space. Everything else, separators included, stays as a route reads it.
-     */
+    /** The path as sent, which a route reads. */
     // @req SEC-ROUTE-001 AC-15
     final String sent;
     /** Whether the path holds a {@code ..} segment. */
@@ -68,7 +67,7 @@ final class CoveringPath {
             decoded.add("");
         }
         this.text = compose(join(decoded, 0, decoded.size()));
-        this.sent = sent(path);
+        this.sent = path;
         this.parent = parents;
         this.redivided = divided;
         this.ascii = ascii(text);
@@ -183,35 +182,9 @@ final class CoveringPath {
         return path.regionMatches(true, i, "%2F", 0, 3) || path.regionMatches(true, i, "%5C", 0, 3) ? 3 : 0;
     }
 
-    private static String sent(String path) {
-        StringBuilder out = new StringBuilder(path.length());
-        for (int i = 0; i < path.length();) {
-            int end = i;
-            while (end + 2 < path.length() && path.charAt(end) == '%' && !sendable(octet(path, end))) {
-                end += 3;
-            }
-            String decoded = end == i ? null : PercentDecoder.decode(path.substring(i, end), false);
-            end = Math.max(end, i + 1);
-            if (decoded == null) {
-                out.append(path, i, end);
-            } else {
-                out.append(decoded);
-            }
-            i = end;
-        }
-        return out.toString();
-    }
-
-    /** The octet of the escape at {@code i}, or '%', which stays escaped, when it is malformed. */
-    private static int octet(String path, int i) {
-        int high = Character.digit(path.charAt(i + 1), 16);
-        int low = Character.digit(path.charAt(i + 2), 16);
-        return high < 0 || low < 0 ? '%' : high * 16 + low;
-    }
-
-    /** Whether the character can stand in a path unescaped (RFC 3986), or means something else once decoded. */
-    private static boolean sendable(int octet) {
-        return octet > ' ' && octet < 0x7F && "\"<>[]^`{|}?#".indexOf(octet) < 0;
+    /** Whether the character can stand in a path unescaped (RFC 3986). */
+    private static boolean sendable(int c) {
+        return c > ' ' && c < 0x7F && "\"<>[]^`{|}?#%\\".indexOf(c) < 0;
     }
 
     /** One strict decoding; a segment that cannot be decoded names no resource and stays as it is. */
@@ -224,12 +197,23 @@ final class CoveringPath {
         return ascii(s) ? s : Normalizer.normalize(s, Normalizer.Form.NFC);
     }
 
-    /**
-     * A string path pattern with its literal text in the same form: escapes decoded and taken literally, encoded
-     * separators as '/'. With {@code fold} the letter case of the literal text is folded too. Parameter names stay.
-     */
+    /** The form that {@link #pattern} gives the literal text of a prefix, for the text it is compared with. */
+    enum Form {
+        /** For {@link #text}: escapes decoded and taken literally, encoded separators as '/'. */
+        DECODED,
+        /** For {@link #folded()}: decoded, with the letter case folded. */
+        FOLDED,
+        /** For {@link #sent}: what cannot stand in a path escaped, as a client must send it and a route must write it. */
+        SENT;
+
+        private String of(String text) {
+            return this == FOLDED ? UnicodeCase.fold(text) : text;
+        }
+    }
+
+    /** A string path pattern with its literal text in {@code form}. Parameter names stay. */
     // @req SEC-ROUTE-001 AC-2
-    static String pattern(String source, boolean fold) {
+    static String pattern(String source, Form form) {
         StringBuilder out = new StringBuilder();
         boolean quoted = false;
         boolean name = false;
@@ -239,57 +223,63 @@ final class CoveringPath {
             name = !quoted && (c == ':' || c == '*' || name && (c == '$' || Character.isUnicodeIdentifierPart(c)));
             if (c == '\\' && i + 1 < source.length()) {
                 int escaped = source.codePointAt(i + 1);
-                out.append('\\').append(fold && !quoted ? fold(escaped) : text(escaped));
+                if (form == Form.SENT && !quoted) {
+                    sent(escaped, out);
+                } else {
+                    out.append('\\').append(quoted ? text(escaped) : form.of(text(escaped)));
+                }
                 i += 1 + Character.charCount(escaped);
             } else if (c == '%' && !quoted) {
                 int end = i;
-                while (end + 2 < source.length() && source.charAt(end) == '%') {
+                while (end + 2 < source.length() && source.charAt(end) == '%'
+                        && Character.digit(source.charAt(end + 1), 16) >= 0
+                        && Character.digit(source.charAt(end + 2), 16) >= 0) {
                     end += 3;
                 }
                 String decoded = end == i ? null : PercentDecoder.decode(source.substring(i, end), false);
                 if (decoded == null) {
                     end = i + 1;
-                    out.append('%');
+                    decoded = "%";
+                }
+                if (form == Form.SENT) {
+                    for (int j = 0; j < decoded.length(); j += Character.charCount(decoded.codePointAt(j))) {
+                        sent(decoded.codePointAt(j), out);
+                    }
                 } else {
-                    String text = compose(decoded);
-                    literal(fold ? UnicodeCase.fold(text) : text, afterName, out);
+                    literal(form.of(compose(decoded)), afterName, out);
                 }
                 i = end;
             } else {
                 quoted ^= c == '"';
-                out.append(fold && !quoted && !name ? fold(c) : text(c));
+                if (quoted || name || "/{}\"".indexOf(c) >= 0) {
+                    out.appendCodePoint(c);
+                } else if (form == Form.SENT) {
+                    sent(c, out);
+                } else {
+                    out.append(form.of(text(c)));
+                }
                 i += Character.charCount(c);
             }
         }
-        return compose(out.toString());
+        return form == Form.SENT ? out.toString() : compose(out.toString());
     }
 
     private static String text(int codePoint) {
         return new String(Character.toChars(codePoint));
     }
 
-    private static String fold(int codePoint) {
-        return UnicodeCase.fold(text(codePoint));
-    }
-
-    /** The {@link #pattern} for {@link #sent}, which holds a percent sign only as {@code %25}. */
+    /** Writes one literal character as a client must send it. */
     // @req SEC-ROUTE-001 AC-15
-    static String sentPattern(String pattern) {
-        StringBuilder out = new StringBuilder();
-        boolean quoted = false;
-        for (int i = 0; i < pattern.length(); i++) {
-            char c = pattern.charAt(i);
-            quoted ^= c == '"';
-            out.append(c);
-            if (c == '\\' && i + 1 < pattern.length()) {
-                c = pattern.charAt(++i);
-                out.append(c);
-            }
-            if (c == '%' && !quoted) {
-                out.append("25");
+    private static void sent(int c, StringBuilder out) {
+        if (c == '/') {
+            out.append('/');
+        } else if (sendable(c)) {
+            out.append('\\').append((char) c);
+        } else {
+            for (byte octet : text(c).getBytes(StandardCharsets.UTF_8)) {
+                out.append(String.format(Locale.ROOT, "%%%02X", octet & 0xFF));
             }
         }
-        return out.toString();
     }
 
     /** Escapes {@code text}; a mark that follows a letter stays bare, so that both can be composed. */
