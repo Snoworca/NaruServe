@@ -30,7 +30,7 @@ import org.junit.Test;
 /**
  * Inspects the root build's files and the outputs of the module builds that run before this test.
  */
-// @req CON-BUILD-018 AC-1 AC-2 AC-3
+// @req CON-BUILD-024 AC-1 AC-2 AC-3
 public class BuildLayoutTest {
 
     public static final List<String> MODULES = Arrays.asList("NaruServe-api", "NaruServe-servlet", "NaruServe-tinyhttpd",

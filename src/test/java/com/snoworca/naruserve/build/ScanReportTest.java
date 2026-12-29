@@ -76,7 +76,7 @@ public class ScanReportTest {
 
     // SDS-AC-1; FR-REL-002 AC-1
     @Test
-    // CON-BUILD-018 AC-1 AC-2: current shipped graph; historical fixtures above stay historical.
+    // CON-BUILD-024 AC-1 AC-2: current shipped graph; historical fixtures above stay historical.
     public void fr_REL_002_AC1_realGraphReportGivesTheShippedRuntimeDependencies() throws IOException {
         File report = new File(BuildLayoutTest.property("naruserve.depReport"));
         List<String> lines = ReleaseMain.graphLines(report);

@@ -18,7 +18,7 @@ import java.util.TreeMap;
 import org.junit.Test;
 
 /** THIRD-PARTY-LICENSES.md: the writer over fixtures, and the committed file against the resolved graph. */
-// @req CON-BUILD-018 AC-1 AC-2 AC-3
+// @req CON-BUILD-024 AC-1 AC-2 AC-3
 public class ThirdPartyLicensesTest {
 
     static final String PROVIDED_HEADING = ThirdPartyLicenses.PROVIDED_HEADING;
