@@ -178,4 +178,29 @@ public class StaticConditionalTest {
         assertEquals(404, t.send("GET", "/linked/").status());
         assertNull(t.send("GET", "/files/").header("Content-Disposition"));
     }
+
+    // FR-STATIC-009 AC-5
+    @Test
+    public void FR_STATIC_009_AC5_theTagOfAFileJustWrittenWorksForAChangeAndAResume() throws IOException {
+        File f = new File(tmp.getRoot(), "note.txt");
+        Files.write(f.toPath(), "first".getBytes(StandardCharsets.UTF_8));
+        TestApp t = TestApp.create();
+        t.app().staticFiles("/", tmp.getRoot());
+        t.app().put("/note", (req, res) -> {
+            req.checkPreconditions(f);
+            res.sendStatus(204);
+        });
+        String tag = t.send("GET", "/note.txt").header("ETag");
+        assertTrue(tag, tag.startsWith("\""));
+        assertEquals(204, t.send("PUT", "/note", "If-Match", tag).status());
+        assertEquals(206, t.send("GET", "/note.txt", "If-Range", tag, "Range", "bytes=1-").status());
+
+        long written = f.lastModified();
+        Files.write(f.toPath(), "other".getBytes(StandardCharsets.UTF_8));
+        assertTrue(f.setLastModified(written));
+        assertEquals("same length and time, same tag", tag, t.send("GET", "/note.txt").header("ETag"));
+        assertTrue(f.setLastModified(written + 5000));
+        assertEquals(412, t.send("PUT", "/note", "If-Match", tag).status());
+        assertEquals(200, t.send("GET", "/note.txt", "If-Range", tag, "Range", "bytes=1-").status());
+    }
 }

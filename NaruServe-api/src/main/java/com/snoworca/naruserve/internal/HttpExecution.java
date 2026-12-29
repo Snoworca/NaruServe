@@ -154,6 +154,7 @@ final class HttpExecution {
             }
         } catch(Error fatal) {
             response.abort(fatal);
+            request.logFailure(fatal,errors.logger); // SEC-APP-031 AC-5: the adapter reports only a closed connection
             synchronized(state) { queued.clear(); owner=null; }
             throw fatal;
         } finally {
@@ -226,7 +227,7 @@ final class HttpExecution {
                     response.send(allow.getBytes(java.nio.charset.StandardCharsets.UTF_8));return;
                 }
                 if(parent==null) {
-                    if(error==null)finalHandler.run();else FinalHandler.finish(request,response,error,errors.logger);
+                    if(error==null)finalHandler.run();else FinalHandler.finish(request,response,error,errors);
                 }else{
                     RequestView saved=Objects.requireNonNull(savedMount);
                     request.applyView(upgrade==null?saved:saved.withParams(request.pathParams()));parent.advance(error);

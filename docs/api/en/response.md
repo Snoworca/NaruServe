@@ -41,6 +41,8 @@ Header values use ISO-8859-1, one byte per character. Names must be HTTP tokens:
 | `relay(in, contentLength)` | The app's value; none added or changed | None; in Express set Content-Length and `stream.pipe(res)` | Send a stream framed by its known length; owns the input as stream does; see [relaying a stream](#relaying-a-stream-with-its-length) |
 | `file(File)` | File extension | res.sendFile | Range/conditional requests; no Content-Disposition |
 | `download(File, filename)` | File extension | res.download | Content-Disposition: attachment |
+| `fileFrom(File root, String path)` | File extension | `res.sendFile(path, { root })` | The file `path` names below `root`; for a name that comes from the request. See [sending a file the request names](#sending-a-file-the-request-names) |
+| `downloadFrom(File root, String path, String filename)` | File extension | `res.download(path, name, { root })` | As above with Content-Disposition: attachment |
 | `file(ContentSource, contentType)` | Argument | None; the nearest is `res.sendFile` | Send content that is not a file the way a file is sent; see [content that is not a file](#sending-content-that-is-not-a-file) |
 | `download(ContentSource, filename)` | Extension of `filename` | None; the nearest is `res.download` | As above with Content-Disposition: attachment |
 | `end()` | — | res.end | No body |
@@ -101,7 +103,7 @@ The response moves NEW → COMMITTED → COMPLETED, or COMMITTED → STREAMING �
 
 - After sending a body, changing status/headers/cookies or sending again throws IllegalStateException whose message includes the current state. isCommitted and request read methods remain callable, but request-owned resources still obey their lifetime rules.
 - Returning without sending or continuing leaves common HTTP pending. Call `send`, `json`, `end` or another completion API explicitly, or retain the response for a later callback. `next.run()` continues; it does not itself end the response.
-- Exceptions and `next.error(error)` enter downstream error layers in registration order. Before commit, the default final handler produces HTML with escaped Java `Throwable` details and stack frames, plus `Content-Security-Policy` and `X-Content-Type-Options`. Explicit JSON answers remain available through error middleware. After commit, an unhandled error aborts an unfinished response; an error after completion remains observable in logging without committing again.
+- Exceptions and `next.error(error)` enter downstream error layers in registration order. Before commit, the default final handler produces HTML with only the reason phrase of the status ([default error body](defaults.md#default-error-body-and-exposed-details)), plus `Content-Security-Policy` and `X-Content-Type-Options`. Explicit JSON answers remain available through error middleware. After commit, an unhandled error aborts an unfinished response; an error after completion remains observable in logging without committing again.
 - status accepts 100..999, matching Express 5's status range (its error is RangeError).
 - 204, 304 and HEAD suppress bodies, including values passed to json.
 - A later callback may send JSON or start a stream/SSE. Response completion and request-resource cleanup are separate: returned pending `Deferred` work can retain input and uploads after response bytes finish. See [request ownership](lifecycle.md#deferred-callbacks-and-request-resources).
@@ -121,7 +123,7 @@ app.get("/export", (req, res) -> {
 - A satisfiable single Range receives 206; an out-of-bounds start receives 416. Invalid or multiple ranges are ignored with a full 200. Conditional ETag/Last-Modified requests can return 304. See [ranges](static.md#range-and-conditional-requests).
 - When `If-Match` or `If-Unmodified-Since` of a `GET` or `HEAD` request fails, `res.file` and `res.download` answer `412` without opening the file. The error reaches `app.onError` as an `HttpException` with status `412`. For other methods the two methods do not look at these headers, so use [`req.checkPreconditions`](request.md#checking-preconditions-before-a-change) in a request that changes a file.
 - Content that is not a `File` goes out through a `ContentSource`; see [content that is not a file](#sending-content-that-is-not-a-file).
-- Do not construct file paths directly from user input: only staticFiles enforces a mount root.
+- Do not pass `file` or `download` a path made from user input: they check only the file they are given, not whether it left a directory. For a name that comes from the request use [`fileFrom` and `downloadFrom`](#sending-a-file-the-request-names).
 - file/download reject a supplied path that is itself a symbolic link, missing, a directory or not a regular file with an HTTP 404 error entering the ordered error path; the unhandled common HTTP result is HTML.
 - file leaves Content-Disposition unset so the browser may display it; download requests an attachment and sanitizes filename header-injection characters.
 
@@ -490,3 +492,26 @@ app.use("/downloads") { _, res, next ->
 }
 app.staticFiles("/downloads", File("./public"))
 ```
+
+## Sending a file the request names
+
+To send a file whose name comes from a path parameter or a query, use `res.fileFrom(root, path)`, the counterpart of Express `res.sendFile(path, { root })`. For a save dialog use `res.downloadFrom(root, path, filename)`.
+
+```java
+File shared = new File("/data/shared");
+app.get("/shared/:name", (req, res) -> res.fileFrom(shared, req.param("name")));
+app.get("/save/:name", (req, res) -> res.downloadFrom(shared, req.param("name"), "copy.bin"));
+```
+
+Kotlin:
+
+```kotlin
+val shared = File("/data/shared")
+app.get("/shared/:name") { req, res -> res.fileFrom(shared, req.param("name")) }
+app.get("/save/:name") { req, res -> res.downloadFrom(shared, req.param("name"), "copy.bin") }
+```
+
+- `path` is the decoded relative path as `req.param` and `req.query` return it, with `/` between directories. A file in a subdirectory, such as `docs/a.txt`, works too.
+- The rules are those of [static files](static.md#blocked-resources): `.` and `..`, a backslash, `NUL`, a path that starts or ends with `/`, an empty segment, a hidden file, a symbolic link and a name spelled differently from the real one are not sent. Such a path, a directory and a missing file are all the same `404`, which enters the error path as an `HttpException` with status `404`.
+- `Range`, conditional requests and `Content-Type` work as with `res.file`.
+- Who may see the file is for the app to decide. These methods only check that it is below `root`.

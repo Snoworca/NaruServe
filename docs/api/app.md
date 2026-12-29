@@ -119,6 +119,7 @@ public interface RouteHandler {
 | `staticFiles(prefix, dir)` | 정적 파일 폴더 마운트 | [정적 파일](static.md) |
 | `staticFiles(prefix, dir, options -> ...)` | 옵션과 함께 마운트 | [정적 파일](static.md) |
 | `mimeTypes()` | 전역 MIME 등록부 | [정적 파일](static.md#mime) |
+| `errorDetails(boolean)` | 처리하지 않은 오류의 기본 페이지에 예외 클래스·메시지·스택을 보일지. 기본 `false`(상태 문구만). 개발용 | [기본 오류 본문](defaults.md#기본-오류-본문과-노출-정보) |
 | `defaultCache(policy)` | Cache-Control을 지정하지 않은 응답의 기본 정책. `null`이면 생략. `res.relay`로 쓴 응답은 defaultCache를 받지 않는다 | [정적 파일](static.md#서버-기본-정책) |
 | `accessLog(options -> ...)` | 접근 로그 설정 | [로깅](logging.md) |
 | `logger(logger)` | 앱 로거 교체 | [로깅](logging.md) |

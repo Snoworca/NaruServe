@@ -231,7 +231,9 @@ public class AppLifecycleGuardTest {
                 // 0.11.0: IR-APP-008 AC-2 (onRegistration) and IR-ENGINE-003 AC-1 (trustProxyHops, trustProxyCidrs)
                 "onRegistration", "trustProxyHops", "trustProxyCidrs",
                 // 0.12.0: IR-APP-009 AC-4 (rawBodyLimit)
-                "rawBodyLimit"));
+                "rawBodyLimit",
+                // 0.13.1: SEC-APP-031 AC-3 (errorDetails)
+                "errorDetails"));
         java.util.Set<String> observedHttp = new java.util.TreeSet<>(), observedConfiguration = new java.util.TreeSet<>();
         int checked = 0;
         for (java.lang.reflect.Method m : RestApp.class.getMethods()) {

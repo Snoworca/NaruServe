@@ -92,6 +92,7 @@ public class TinyHttpdBodyStreamTest {
     @Test(timeout = 20000)
     public void sdsAc1_FR_ENGINE_005_AC1_truncatedBodyOverTheSocketGives400() throws Exception {
         app = Http.app(new TinyHttpdAdapter(), new RecordingLogger());
+        app.errorDetails(true); // SEC-APP-031: the page names the cause of the 400
         app.post("/json", (req, res) -> {
             req.body(Object.class);
             res.send("read");

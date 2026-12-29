@@ -90,6 +90,7 @@ final class SharedApp {
 
     /** The routes both engines serve; {@code file} is the file behind {@code /file} and {@code /download}. */
     static void define(RestApp app, File file) {
+        app.errorDetails(true); // SEC-APP-031: the /boom cases compare the exception on both engines
         app.use((req, res, next) -> {
             req.attribute("trail", "m1");
             next.run();

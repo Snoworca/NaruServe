@@ -79,8 +79,6 @@ public class JsonResponseTest {
         assertFalse(r.abnormallyClosed());
         JsonBodyAcceptanceTest.assertDefaultError(500, IllegalStateException.class, r);
         String body = r.text();
-        assertTrue(body, body.contains("IllegalStateException: encode failed half way"));
-        // The Java stack names this partial-encode test; only the encoder's actual document bytes must be absent.
         assertFalse(body, body.contains("{\"partial\":"));
         assertFalse(body, body.contains("{&quot;partial&quot;:"));
         assertEquals(Collections.singletonList(false), committedAtError);

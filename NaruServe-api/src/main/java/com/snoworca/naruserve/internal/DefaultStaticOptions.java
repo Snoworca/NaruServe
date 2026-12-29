@@ -22,6 +22,7 @@ final class DefaultStaticOptions implements StaticOptions {
     private final List<Map.Entry<String, CachePolicy>> cachePatterns = new ArrayList<>();
     private final Map<String, String> mimes = new LinkedHashMap<>();
     private boolean allowSymlinks;
+    private boolean untrustedContent;
 
     // @req IR-STATIC-001
     @Override
@@ -81,6 +82,13 @@ final class DefaultStaticOptions implements StaticOptions {
         return this;
     }
 
+    // @req SEC-STATIC-002
+    @Override
+    public StaticOptions untrustedContent(boolean on) {
+        this.untrustedContent = on;
+        return this;
+    }
+
     /**
      * A private copy taken at listen, so a configurer that kept this instance cannot change a running mount; it is
      * reachable only through the frozen mount, whose final fields publish it to the worker threads.
@@ -95,6 +103,7 @@ final class DefaultStaticOptions implements StaticOptions {
         c.cachePatterns.addAll(cachePatterns);
         c.mimes.putAll(mimes);
         c.allowSymlinks = allowSymlinks;
+        c.untrustedContent = untrustedContent;
         return c;
     }
 
@@ -130,5 +139,9 @@ final class DefaultStaticOptions implements StaticOptions {
 
     boolean allowSymlinksOn() {
         return allowSymlinks;
+    }
+
+    boolean untrustedContentOn() {
+        return untrustedContent;
     }
 }

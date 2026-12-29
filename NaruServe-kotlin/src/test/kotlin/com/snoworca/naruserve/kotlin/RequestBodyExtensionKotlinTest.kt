@@ -43,7 +43,7 @@ class RequestBodyExtensionKotlinTest {
 
     private fun start(register: (com.snoworca.naruserve.RestApp) -> Unit) {
         val t = TestApp.create(adapter)
-        t.app().jsonCodec(codec)
+        t.app().jsonCodec(codec).errorDetails(true) // SEC-APP-031: the page tells which 400 it was
         register(t.app())
         t.start()
     }

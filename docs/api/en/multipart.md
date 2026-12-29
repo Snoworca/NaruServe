@@ -164,6 +164,7 @@ Malformed multipart, limit and storage failures enter the common ordered error p
 ## Security
 
 - filename preserves client input. Backslashes in names such as C:\fakepath\a.txt remain; only escaped quote/backslash sequences inside quoted header values are unescaped.
+- Turn on [`untrustedContent(true)`](static.md#files-uploaded-by-users) for a static mount that sends uploaded files back, so that an HTML or SVG file does not run as a page of the app.
 - Never directly use filename as a destination path: it can contain traversal such as ../../etc/passwd. Generate a server-side name, validate permitted types and content, and save only within a fixed directory.
 - contentType and extensions are client-controlled. Inspect contents to identify file types.
 
@@ -171,6 +172,8 @@ Malformed multipart, limit and storage failures enter the common ordered error p
 
 - Files larger than memoryThreshold spool to temporary storage rather than buffering the whole request.
 - Temporary files are deleted when the request ends, after a successful `save()`, after a `413` for a passed limit, on client disconnect and at app `shutdown`.
+- Only the owner can read and write a temporary file. On a file system with owner permissions no other user can open it even while it is being created.
+- A process that is killed (`kill -9`, Android ending the process, a power loss) leaves the `naru-upload-*` files that were open. NaruServe does not remove them, because it cannot tell them from the files of another process that uses the same directory. See [removing leftover files](#removing-leftover-temporary-files).
 - When a temporary file cannot be written, for example on a full disk, the result is `500` and every temporary file of the request is deleted, those of earlier parts included.
 - A `save(dest)` that fails while copying rethrows the exception. It deletes `dest` if it did not exist before the call; an existing `dest` stays as the copy left it. The old content of an existing file is truncated when the copy starts, so it cannot be restored. The uploaded content stays available until the request ends, so you can save it elsewhere.
 - Two requests must not save to the same `dest` at the same time: the contents can mix, or the save that fails can delete the file of the one that succeeded. A unique server-generated name, as in the example, avoids this.
@@ -178,3 +181,28 @@ Malformed multipart, limit and storage failures enter the common ordered error p
 - Return the pending result through `app.getAsync`/`app.methodAsync`, and settle it only after the producer's last upload or input access. A detached thread or a `Deferred` merely stored in a variable does not acquire that lease. After cleanup, content access fails; persist data with `save` for later use. Abort/timeout/shutdown can cancel pending ownership, and late settlement cannot reopen it. See [lifetime](lifecycle.md#deferred-callbacks-and-request-resources).
 - save and close first close streams obtained from that part, then delete its temporary file, so Windows open handles do not block deletion. Failed deletions remain tracked for a shutdown retry.
 - Calling save on a released part throws IllegalStateException before touching the destination, preserving an already saved file.
+
+### Removing leftover temporary files
+
+Set `tempDirectory` to a directory only this process uses, and delete what is left when the app starts, before `listen`. Do not do this in a directory that several processes share, the default `java.io.tmpdir` included: it would delete the uploads of another running process.
+
+```java
+File spoolDir = new File("./upload-spool");   // used by this process only
+spoolDir.mkdirs();
+File[] leftovers = spoolDir.listFiles((dir, name) -> name.startsWith("naru-upload-"));
+if (leftovers != null) {
+    for (File leftover : leftovers) {
+        leftover.delete();
+    }
+}
+app.multipart(config -> config.tempDirectory(spoolDir));
+```
+
+Kotlin:
+
+```kotlin
+val spoolDir = File("./upload-spool")   // used by this process only
+spoolDir.mkdirs()
+spoolDir.listFiles { _, name -> name.startsWith("naru-upload-") }?.forEach { it.delete() }
+app.multipart { config -> config.tempDirectory(spoolDir) }
+```

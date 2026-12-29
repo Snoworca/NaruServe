@@ -167,6 +167,7 @@ public interface UploadFile extends AutoCloseable {
 ## 보안
 
 - `filename()`은 클라이언트 값을 그대로 돌려줍니다. 브라우저처럼 역슬래시를 그대로 보낸 이름(`C:\fakepath\a.txt`)도 바뀌지 않고, 따옴표 안의 `\"`와 `\\`만 이스케이프로 풉니다.
+- 올라온 파일을 다시 보내는 정적 마운트에는 [`untrustedContent(true)`](static.md#사용자가-올린-파일)를 켜세요. HTML이나 SVG 파일이 앱의 페이지로 실행되지 않습니다.
 - **`filename()`을 저장 경로에 그대로 쓰지 마세요.** `../../etc/passwd` 같은 값이 올 수 있습니다. 서버에서 이름을 만들고, 허용 확장자와 내용을 검사하고, 정해진 폴더 안에만 저장하세요.
 - `contentType()`과 확장자는 클라이언트가 마음대로 정합니다. 파일 종류는 내용으로 확인하세요.
 
@@ -174,6 +175,8 @@ public interface UploadFile extends AutoCloseable {
 
 - 업로드 파일은 `memoryThreshold`를 넘으면 임시 폴더에 저장됩니다. 요청 전체를 메모리에 올리지 않습니다.
 - 임시 파일은 요청이 끝날 때, `save()`가 성공한 뒤, 한도를 넘어 `413`으로 답한 뒤, 클라이언트가 중간에 끊었을 때, 앱을 `shutdown`할 때 지워집니다.
+- 임시 파일은 소유자만 읽고 쓸 수 있습니다. 소유자 권한을 지원하는 파일 시스템에서는 만드는 순간에도 다른 사용자가 열 수 없습니다.
+- 프로세스가 강제로 종료되면(`kill -9`, Android의 프로세스 종료, 정전) 그때 열려 있던 `naru-upload-*` 임시 파일이 남습니다. NaruServe는 이 파일을 지우지 않습니다. 같은 폴더를 쓰는 다른 프로세스의 파일인지 알 수 없기 때문입니다. [남은 임시 파일 지우기](#남은-임시-파일-지우기)를 참고하세요.
 - 디스크가 가득 차는 등 임시 파일을 쓰지 못하면 `500`이 되고, 그 요청의 임시 파일을 모두 지웁니다. 앞서 받은 파트의 파일도 함께 지웁니다.
 - `save(dest)`가 복사하다 실패하면 예외를 그대로 다시 던집니다. 이때 호출 전에 없던 `dest`는 지우고, 이미 있던 `dest`는 복사가 멈춘 상태 그대로 둡니다. 이미 있던 파일의 이전 내용은 복사를 시작할 때 지워지므로 되돌릴 수 없습니다. 업로드 내용은 요청이 끝날 때까지 남아 있어 다른 곳에 다시 저장할 수 있습니다.
 - 두 요청이 같은 `dest`에 동시에 저장하지 마세요. 내용이 섞이거나, 실패한 쪽이 성공한 쪽의 파일을 지울 수 있습니다. 예제처럼 서버가 만든 고유한 이름을 쓰면 겹치지 않습니다.
@@ -181,3 +184,28 @@ public interface UploadFile extends AutoCloseable {
 - 미완료 결과를 `app.getAsync`/`app.methodAsync`로 반환하고 생산자의 마지막 업로드·입력 접근을 마친 뒤 확정하세요. 따로 시작한 스레드나 변수에만 저장한 `Deferred`는 보유권을 얻지 않습니다. 정리 후에는 내용 접근이 실패하므로 이후에도 쓸 데이터는 `save`로 영구 저장하세요. abort·timeout·shutdown은 미완료 보유권을 취소할 수 있고 늦은 결과 확정으로 다시 열 수 없습니다. [수명주기](lifecycle.md#지연-콜백과-요청-자원)를 참고하세요.
 - `save()`나 `close()`는 그 파트의 `inputStream()`으로 받은 스트림을 먼저 닫고 임시 파일을 지웁니다. 열린 스트림이 Windows에서 삭제를 막지 않게 하려는 것입니다. 삭제가 실패한 임시 파일은 계속 추적해 `shutdown` 때 다시 지웁니다.
 - 이미 쓸 수 없게 된 파트에 `save(dest)`를 부르면 `dest`를 건드리지 않고 `IllegalStateException`을 던집니다. 앞서 저장한 파일이 지워지지 않습니다.
+
+### 남은 임시 파일 지우기
+
+`tempDirectory`를 이 프로세스만 쓰는 폴더로 정하고, 앱을 시작할 때 `listen` 전에 남은 파일을 지우세요. 여러 프로세스가 함께 쓰는 폴더(기본값 `java.io.tmpdir`를 포함해)에서는 이렇게 하지 마세요. 실행 중인 다른 프로세스의 업로드가 지워집니다.
+
+```java
+File spoolDir = new File("./upload-spool");   // used by this process only
+spoolDir.mkdirs();
+File[] leftovers = spoolDir.listFiles((dir, name) -> name.startsWith("naru-upload-"));
+if (leftovers != null) {
+    for (File leftover : leftovers) {
+        leftover.delete();
+    }
+}
+app.multipart(config -> config.tempDirectory(spoolDir));
+```
+
+Kotlin:
+
+```kotlin
+val spoolDir = File("./upload-spool")   // used by this process only
+spoolDir.mkdirs()
+spoolDir.listFiles { _, name -> name.startsWith("naru-upload-") }?.forEach { it.delete() }
+app.multipart { config -> config.tempDirectory(spoolDir) }
+```

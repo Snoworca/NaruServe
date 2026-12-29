@@ -112,6 +112,7 @@ See [middleware and errors](middleware.md).
 | `sse(options -> ...)` | Heartbeat and send queue options; send reconnect delays per event with `SseEvent.retry(millis)` | [SSE](sse.md) |
 | `staticFiles(prefix, dir[, options])` | Mount a static directory | [Static files](static.md) |
 | `mimeTypes()` | App-wide MIME registry | [MIME](static.md#mime) |
+| `errorDetails(boolean)` | Whether the default page of an unhandled error shows the exception class, message and stack; default `false`, the status text only. For development | [Default error body](defaults.md#default-error-body-and-exposed-details) |
 | `defaultCache(policy)` | Policy for responses without Cache-Control; null omits it. A response written by `res.relay` never receives defaultCache | [Default policy](static.md#default-server-policy) |
 | `accessLog(options -> ...)` | Access logging | [Logging](logging.md) |
 | `logger(logger)` / `logger()` | Replace / retrieve the app logger | [Logging](logging.md) |

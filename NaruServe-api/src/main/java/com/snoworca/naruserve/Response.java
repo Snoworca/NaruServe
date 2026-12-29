@@ -246,6 +246,27 @@ public interface Response {
     }
 
     /**
+     * Sends the file that {@code path} names below {@code root}, like Express {@code res.sendFile(path, {root})}, and
+     * otherwise like {@link #file(File)}. Use it when the path comes from the request, as {@code req.param} returns it:
+     * decoded, relative and with {@code /} between its names. A path that a static mount would refuse (a dot segment, a
+     * backslash, a hidden name, a symbolic link), a directory and a missing file are a 404. The default throws
+     * {@link UnsupportedOperationException}.
+     */
+    // @req IR-STATIC-003
+    default void fileFrom(File root, String path) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no file writer");
+    }
+
+    /**
+     * As {@link #fileFrom(File, String)}, as an attachment named {@code filename}, like Express
+     * {@code res.download(path, filename, {root})}. The default throws {@link UnsupportedOperationException}.
+     */
+    // @req IR-STATIC-003
+    default void downloadFrom(File root, String path, String filename) {
+        throw new UnsupportedOperationException(getClass().getName() + " has no file writer");
+    }
+
+    /**
      * Sends {@code source} as {@link #file(File)} sends a file, with {@code contentType} and no
      * {@code Content-Disposition}. A null argument throws {@link NullPointerException} and a content type that is no
      * valid header value {@link IllegalArgumentException}, both before the commit. The default throws

@@ -248,8 +248,8 @@ public final class Dispatcher implements ExchangeHandler {
                 if(wsPath!=null && wsPath.kind()==RouteMatch.Kind.WEBSOCKET_ONLY) {
                     fallback(router.lookup(ex.methodToken(),ex.rawPath(),false),req,res,rid);return;
                 }
-                FinalHandler.finish(req,res,null,errors.logger);
-            } catch(Exception failure) { FinalHandler.finish(req,res,failure,errors.logger); }
+                FinalHandler.finish(req,res,null,errors);
+            } catch(Exception failure) { FinalHandler.finish(req,res,failure,errors); }
         };
         new HttpExecution(Objects.requireNonNull(http),req,res,Objects.requireNonNull(lifecycle),errors,terminal,
                 accessLine(ex,req,res,rid,start)).start(ex);

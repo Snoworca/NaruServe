@@ -263,13 +263,14 @@ final class StaticHandler {
     // @req FR-STATIC-008
     private boolean send(StaticMount m, String path, DefaultRequest req, DefaultResponse res) throws IOException {
         FileResourceResolver r = m.resolver();
-        if (r == null) {
+        if (r == null || !new File(m.root(), path).isFile()) {
             return false;
         }
         String name = path.substring(path.lastIndexOf('/') + 1);
         CachePolicy policy = CachePattern.select(m.options().cachePatterns(), "/" + path);
         try {
-            FileResponder.respond(req, res, FileResponder.tapped(r, tap), path, mimeTypes.lookup(name, m.options().mimes()), policy);
+            FileResponder.respond(req, res, FileResponder.tapped(r, tap), path, FileAnswer.ofMount(name,
+                    mimeTypes.lookup(name, m.options().mimes()), policy, m.options().untrustedContentOn()));
         } catch (FileNotFoundException e) {
             return false;
         }

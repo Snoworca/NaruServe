@@ -44,7 +44,7 @@ public class ServletSettingsTest {
 
     private static void assertStandard413(SharedApp.Reply r) {
         assertEquals(r.text(), 413, r.status);
-        SharedApp.assertHtmlError(r, 413, "com.snoworca.naruserve.HttpException<br>");
+        SharedApp.assertHtmlError(r, 413, "Payload Too Large</pre>");
     }
 
     // SDS-AC-9; FR-SVL-008 AC-1

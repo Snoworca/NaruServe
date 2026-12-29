@@ -106,9 +106,9 @@ Duplicate/overlapping routes are valid; more specific paths do not jump ahead. D
 
 An unhandled method on an otherwise matched path also yields 404. Automatic OPTIONS collects methods actually traversed in the current router, then sends 200, Allow and the same plain-text body, with Content-Type text/plain and no charset. Distinguish CORS preflight 204, OPTIONS * and the WS legacy profile. HEAD preserves GET length and sends no body bytes.
 
-### 7. Default errors are HTML and may expose Java stacks
+### 7. Default errors are HTML with only the status text
 
-Errors proceed to ErrorMiddleware/onError after their registration position. Unhandled errors use an HTML-escaped Java exception representation, potentially exposing internal stack information. Explicitly send safe JSON/plain-text application errors when needed. A response already sent never receives a second error-body commit.
+Errors proceed to ErrorMiddleware/onError after their registration position. Unhandled errors are HTML with only the reason phrase of the status. Express answers this way only with `NODE_ENV=production` and shows the stack otherwise; NaruServe always starts this way. During development `app.errorDetails(true)` shows the Java exception and its stack. Send errors that tell the client a reason explicitly as JSON or plain text. A response already sent never receives a second error-body commit.
 
 The following illustrates the **retained standard-JSON extension** format. It is not the common HTTP default; pre-request, lifecycle and WS/legacy paths can retain this profile.
 

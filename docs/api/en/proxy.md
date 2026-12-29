@@ -283,7 +283,7 @@ Backend-side failures reach the app's error flow (`onError`, `ErrorMiddleware`) 
 | `CONCURRENCY_LIMIT` | 503 | The `maxConcurrent` limit was reached |
 
 - The message (`getMessage()`) is always `null`, so the default error response never echoes the backend address. The underlying failure is in `getCause()` (for example `java.net.ConnectException` or `java.net.UnknownHostException`).
-- Without `onError`, the default error page shows the causes of a `ProxyException` by class name only, so the target host and port are not revealed. The cause stays whole in `getCause()`.
+- Without `onError`, the default error page shows the status text only. Even with `app.errorDetails(true)`, meant for development, it shows the causes of a `ProxyException` by class name only, so the target host and port are not revealed. The cause stays whole in `getCause()`.
 - The proxy's own answers `400` (bad method, path, header or framing), `405` (`CONNECT`, `TRACE`) and `501` (unsupported transfer coding) are plain `HttpException`, not `ProxyException`, with a `null` message. The `413` of an over-limit body is a plain `HttpException` too. So is the `502` or `503` of an interrupted retry wait ([Retries](#retries)).
 - The public constructor `new ProxyException(kind, cause)` lets a test build one and throw it through `next.error(e)` to exercise `onError` ([Simulating proxy failures in tests](#simulating-proxy-failures-in-tests)).
 

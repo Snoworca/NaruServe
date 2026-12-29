@@ -381,6 +381,7 @@ class KotlinDocsExamplesKotlinTest {
     // docs-example: kotlin.md#7
     @Test
     fun `SDS-AC-2 FR-KT-004 AC-2 kotlin md elvis throw answers 400 for a JSON null body`() {
+        app.errorDetails(true) // SEC-APP-031: the page tells which 400 it was
         app.post("/users") { req, res ->
             val user = req.body(User::class.java) ?: throw HttpException(400, "JSON body is null")
             res.status(201).json(user.id)

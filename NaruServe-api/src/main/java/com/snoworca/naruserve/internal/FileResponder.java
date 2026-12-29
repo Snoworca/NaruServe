@@ -1,6 +1,5 @@
 package com.snoworca.naruserve.internal;
 
-import com.snoworca.naruserve.CachePolicy;
 import com.snoworca.naruserve.ContentSource;
 import com.snoworca.naruserve.HttpException;
 import com.snoworca.naruserve.ResourceResolver;
@@ -70,21 +69,20 @@ final class FileResponder {
     }
 
     /**
-     * Answers {@code path} of {@code r} with {@code type}; {@code policy}, when given, sets Cache-Control on every
-     * answer. A missing or refused file throws {@link java.io.FileNotFoundException}, and a failed precondition an
+     * Answers {@code path} of {@code r} as {@code file} describes it. A missing or refused file throws {@link java.io.FileNotFoundException}, and a failed precondition an
      * {@link HttpException} 412, before the response changes.
      */
     // @req FR-STATIC-003
     // @req FR-STATIC-009
     // @req FR-STATIC-010
     // @req FR-STATIC-011
-    static void respond(DefaultRequest req, DefaultResponse res, ResourceResolver r, String path, String type,
-            @Nullable CachePolicy policy) throws IOException {
-        respond(req, res, r, path, type, policy, true);
+    static void respond(DefaultRequest req, DefaultResponse res, ResourceResolver r, String path, FileAnswer file)
+            throws IOException {
+        respond(req, res, r, path, file, true);
     }
 
-    private static void respond(DefaultRequest req, DefaultResponse res, ResourceResolver r, String path, String type,
-            @Nullable CachePolicy policy, boolean retry) throws IOException {
+    private static void respond(DefaultRequest req, DefaultResponse res, ResourceResolver r, String path,
+            FileAnswer file, boolean retry) throws IOException {
         long[] stat = null;
         long length;
         long modified;
@@ -104,7 +102,7 @@ final class FileResponder {
         boolean changed = false;
         if (in != null && stat != null) {
             try {
-                changed = !Arrays.equals(stat, ((FileResourceResolver) r).stat(path));
+                changed = !Arrays.equals(stat, ((FileResourceResolver) r).statAgain(path));
             } catch (IOException | RuntimeException failure) {
                 in.close(); // vanished after the open: the stream must not outlive the failed request
                 throw failure;
@@ -113,12 +111,12 @@ final class FileResponder {
         if (changed) {
             in.close(); // replaced between the stat and the open: the length and validators no longer fit the body
             if (retry) {
-                respond(req, res, r, path, type, policy, false);
+                respond(req, res, r, path, file, false);
                 return;
             }
             throw new IOException("file changed while it was answered: " + path);
         }
-        send(req, res, e, in, e.first(), type, policy);
+        send(req, res, e, in, e.first(), file);
     }
 
     /**
@@ -200,11 +198,11 @@ final class FileResponder {
             try {
                 in = "HEAD".equals(req.methodToken()) ? new ByteArrayInputStream(new byte[0]) : owned.open(e.first());
             } catch (Throwable failure) {
-                res.dropFileHeaders(false);
+                res.dropFileHeaders(false, false);
                 throw failure;
             }
         }
-        send(req, res, e, in, 0, type, null);
+        send(req, res, e, in, 0, FileAnswer.of(type));
     }
 
     // @req FR-STATIC-014
@@ -321,14 +319,14 @@ final class FileResponder {
      * Closes {@code in} and drops the file headers when the response refuses the answer.
      */
     private static void send(DefaultRequest req, DefaultResponse res, Evaluation e, @Nullable InputStream in,
-            long skip, String type, @Nullable CachePolicy policy) throws IOException {
+            long skip, FileAnswer file) throws IOException {
         boolean sent = false;
         try {
-            answer(req, res, e, in, skip, type, policy);
+            answer(req, res, e, in, skip, file);
             sent = true;
         } finally {
             if (!sent) {
-                res.dropFileHeaders(policy != null);
+                file.withdraw(res);
                 if (in != null) {
                     in.close(); // a refused header (response already committed) must not leak the descriptor
                 }
@@ -337,7 +335,7 @@ final class FileResponder {
     }
 
     private static void answer(DefaultRequest req, DefaultResponse res, Evaluation e, @Nullable InputStream in,
-            long skip, String type, @Nullable CachePolicy policy) throws IOException {
+            long skip, FileAnswer file) throws IOException {
         if (e.tag != null) {
             res.header("ETag", e.tag);
         }
@@ -347,17 +345,14 @@ final class FileResponder {
         if (e.length != UNKNOWN_LENGTH) {
             res.header("Accept-Ranges", "bytes");
         }
-        res.header("X-Content-Type-Options", "nosniff");
-        if (policy != null) {
-            res.cache(policy);
-        }
+        file.describe(res);
         if (e.status == 304) {
             res.status(304).end();
         } else if (e.status == 416) {
             res.header("Content-Range", "bytes */" + e.length);
             Dispatcher.error(res, 416, req.requestId());
         } else if (in != null) {
-            res.header("Content-Type", type);
+            file.describeContent(res);
             if (e.range != null) {
                 res.header("Content-Range", "bytes " + e.range[0] + "-" + e.range[1] + "/" + e.length);
             }

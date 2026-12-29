@@ -101,7 +101,7 @@ The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE str
 | Symbolic links | Blocked | `options.allowSymlinks(true)`; targets outside the mount root still return `404` |
 | `Cache-Control` | Absent | `app.defaultCache(policy)` fills responses without it; values from `res.cache`, `res.header` or `options.cache` stay intact; a response written by `res.relay` never receives the `defaultCache` policy |
 | `X-Content-Type-Options` | `nosniff` on file responses, common finalhandler HTML and automatic common OPTIONS | Ordinary `send`/JSON responses do not add it automatically |
-| Default common HTTP errors | Escaped HTML containing the Java `Throwable` class, message and stack | Register an error handler that writes your chosen response; details are exposed by default |
+| Default common HTTP errors | HTML with only the reason phrase of the status, such as `Internal Server Error` | `app.errorDetails(true)` shows the exception class, message and stack, for development only. For another body, send it from an error handler |
 | Sensitive access-log values | Omitted | Keep this policy |
 | Proxy headers (`X-Forwarded-*`) | Untrusted | `app.trustProxy(true)` uses the leftmost value of the first `X-Forwarded-For` and the first `X-Forwarded-Proto` for `req.remoteAddress()` and `req.isSecure()`. Values are not validated. Enable only behind a reverse proxy that overwrites them. The `Forwarded` header is not read |
 | `Host` | Bind address, `localhost` and IP literals accepted | `app.server(options -> options.allowedHosts("myphone.local"))`; other hosts receive `421` with the standard error body (DNS rebinding defense) |
@@ -124,7 +124,25 @@ Recoverable body-read `400`, `408` and `413` can still produce their declared HT
 
 ### Default error body and exposed details
 
-Common HTTP final handling sends `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the exact byte `Content-Length`. A route miss uses `Cannot METHOD /path` with the original pathname and no query. An exception HTML-escapes the class, message and stack from Java `Throwable.printStackTrace`. The one exception is the proxy's `ProxyException`: its causes (`Caused by`) and suppressed exceptions appear by class name only, without their messages, because a cause message can name the target address; the cause stays whole in `getCause()` and in logs (`printStackTrace`). Stacks are exposed; frames vary with Java version and adapter. No JavaScript stack is invented. To hide details, register a later error handler that writes a safe response.
+Common HTTP final handling sends `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the exact byte `Content-Length`. A route miss uses `Cannot METHOD /path` with the original pathname and no query. An unhandled exception gives the reason phrase of its status (`Internal Server Error`, `Not Found`; `Error` for a status without one). Its class, message, stack and file paths are not sent to the client.
+
+An exception answered `500`, and a `java.lang.Error` that left a handler and closed the connection, are written to the app logger at `ERROR` with the stack. An `HttpException` with another status is not logged; to tell the client its message or to record it, handle it in `app.onError`.
+
+During development `app.errorDetails(true)` shows the exception on the page.
+
+```java
+app.errorDetails(true);   // development only: every client sees stack traces
+```
+
+Kotlin:
+
+```kotlin
+app.errorDetails(true)   // development only: every client sees stack traces
+```
+
+The body is then the HTML-escaped class, message and stack of Java `Throwable.printStackTrace`, and `listen` writes one warning. After `listen` the call throws `IllegalStateException`. The one exception is the proxy's `ProxyException`: its causes (`Caused by`) and suppressed exceptions appear by class name only, without their messages, because a cause message can name the target address; the cause stays whole in `getCause()` and in logs (`printStackTrace`). Frames vary with Java version and adapter.
+
+Express shows the stack unless `NODE_ENV` is `production`. NaruServe has no such environment value and always starts as in production, so that a forgotten setting exposes nothing. Up to 0.13.0 the stack was shown by default.
 
 Standard JSON remains available through explicit error renderers/`StandardErrors`, pre-request adapter rejection and retained WS/static extension boundaries. Do not assume every common HTTP default error is JSON. An error after response commit does not produce a second HTTP response.
 

@@ -94,8 +94,7 @@ public class CorsServletTest {
             assertNull(response.header("Access-Control-Allow-Credentials"));
             assertTrue(vary(response).contains("origin"));
             if (path.equals("/json")) assertJson(response);
-            else SharedApp.assertHtmlError(response, Integer.parseInt(path.substring(7)), path.endsWith("500")
-                    ? "java.lang.IllegalStateException: boom<br>" : "com.snoworca.naruserve.HttpException: invalid request<br>");
+            else SharedApp.assertHtmlError(response, Integer.parseInt(path.substring(7)), phrase(Integer.parseInt(path.substring(7))));
         }
     }
 
@@ -137,7 +136,7 @@ public class CorsServletTest {
         assertEquals(401, unauthenticated.status);
         assertEquals(1, authenticated.get());
         assertEquals(ORIGIN, unauthenticated.header("Access-Control-Allow-Origin"));
-        SharedApp.assertHtmlError(unauthenticated, 401, "com.snoworca.naruserve.HttpException: authentication required<br>");
+        SharedApp.assertHtmlError(unauthenticated, 401, phrase(401));
     }
 
     // FR-DX-010 AC-5: WebSocket Origin checks remain separate.
@@ -165,12 +164,16 @@ public class CorsServletTest {
             SharedApp.Reply error = request("GET", "/error/" + status, "Origin", ORIGIN);
             assertEquals(status, error.status);
             // CON-APP-010 AC-7: changing the default body never changes CORS privacy.
-            SharedApp.assertHtmlError(error, status, status == 500 ? "java.lang.IllegalStateException: boom<br>"
-                    : "com.snoworca.naruserve.HttpException: invalid request<br>");
+            SharedApp.assertHtmlError(error, status, phrase(status));
             assertEquals(ORIGIN, error.header("Access-Control-Allow-Origin"));
             assertEquals("true", error.header("Access-Control-Allow-Credentials"));
             assertEquals(new HashSet<>(Arrays.asList("origin")), vary(error));
             assertNull(error.header("X-Application-Leak"));
         }
+    }
+
+    /** What the default error page says for {@code status} (SEC-APP-031 AC-1). */
+    private static String phrase(int status) {
+        return (status == 400 ? "Bad Request" : status == 401 ? "Unauthorized" : "Internal Server Error") + "</pre>";
     }
 }

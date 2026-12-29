@@ -158,4 +158,13 @@ final class DefaultServerOptions implements ServerOptions {
         }
         return s;
     }
+
+    /** True for 127.0.0.0/8, ::1 and localhost, the binds that need no LAN warning. */
+    // @req FR-ENGINE-002
+    static boolean isLoopback(String address) {
+        String a = address.startsWith("[") && address.endsWith("]") ? address.substring(1, address.length() - 1)
+                : address;
+        return a.equalsIgnoreCase("localhost") || a.equals("::1") || a.equals("0:0:0:0:0:0:0:1")
+                || a.matches("127\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}");
+    }
 }

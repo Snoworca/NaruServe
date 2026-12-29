@@ -143,7 +143,8 @@ public class ServletMultipartTest {
     @Test
     public void sdsAc3_FR_SVL_004_AC3_bodiesAboveTheCoreLimitsAnswer413AndLeaveNoUploadFile() throws Exception {
         File dir = container.uploads(); // checked again by the rule after the test (FR-SVL-006 AC-5)
-        int port = jetty(app -> routes(app, dir));
+        // SEC-APP-031: the page tells which limit refused the body
+        int port = jetty(app -> routes(app.errorDetails(true), dir));
         StringBuilder many = new StringBuilder();
         for (int i = 0; i < 6; i++) {
             many.append(part("p" + i, null, "v"));

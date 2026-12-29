@@ -130,8 +130,14 @@ public class HttpMethodAndErrorContractTest {
         assertEquals(Collections.singletonList(Integer.toString(NOT_FOUND.length())),missing.committed("Content-Length"));
         RecordingExchange mismatch=dispatch(app,"GET","/x");assertEquals(404,mismatch.status);assertEquals(Collections.emptyList(),mismatch.committed("Allow"));assertTrue(text(mismatch),text(mismatch).contains("Cannot GET /x"));
     }
-    @Test public void unhandledRuntimeExceptionUsesDeclaredJavaInformationInExact500Html() { // FR-APP-024 AC-3
-        DefaultRestApp app=new DefaultRestApp();RuntimeException failure=new RuntimeException("boom<>&");
+    @Test public void unhandledRuntimeExceptionAnswersTheReasonPhraseOnly() { // FR-APP-024 AC-3; SEC-APP-031 AC-1
+        DefaultRestApp app=new DefaultRestApp();app.get("/error",(q,s)->{throw new RuntimeException("boom<>&");});
+        String expected=NOT_FOUND.replace("Cannot GET /missing","Internal Server Error");
+        RecordingExchange ex=dispatch(app,"GET","/error");assertEquals(500,ex.status);assertEquals(expected,text(ex));
+        assertEquals(Collections.singletonList(Integer.toString(expected.length())),ex.committed("Content-Length"));
+    }
+    @Test public void errorDetailsUsesDeclaredJavaInformationInExact500Html() { // SEC-APP-031 AC-3
+        DefaultRestApp app=new DefaultRestApp();app.errorDetails(true);RuntimeException failure=new RuntimeException("boom<>&");
         // A fixed Java stack makes its declared representation deterministic on Java8/newer JVMs.
         failure.setStackTrace(new StackTraceElement[]{new StackTraceElement("example.Handler","run","Handler.java",7)});
         app.get("/error",(q,s)->{throw failure;});
@@ -255,7 +261,7 @@ public class HttpMethodAndErrorContractTest {
         assertEquals(Collections.singletonList("5"),ex.committed("Retry-After"));
     }
     @Test public void defaultHttpExceptionPreservesStatusHeadersAndEscapesErrorDetails() { // FR-APP-024 AC-3 AC-5
-        DefaultRestApp app=new DefaultRestApp();app.get("/x",(q,s)->{throw new HttpException(422,"<bad>&value").withHeader("Retry-After","3");});
+        DefaultRestApp app=new DefaultRestApp();app.errorDetails(true);app.get("/x",(q,s)->{throw new HttpException(422,"<bad>&value").withHeader("Retry-After","3");});
         RecordingExchange ex=dispatch(app,"GET","/x");assertEquals(422,ex.status);assertEquals(Collections.singletonList("3"),ex.committed("Retry-After"));
         assertEquals("text/html; charset=utf-8",ex.committed("Content-Type").get(0).toLowerCase(Locale.ROOT));
         assertTrue(text(ex),text(ex).contains("&lt;bad&gt;&amp;value"));assertFalse(text(ex),text(ex).contains("<bad>"));

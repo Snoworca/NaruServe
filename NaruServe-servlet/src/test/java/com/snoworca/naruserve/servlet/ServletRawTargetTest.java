@@ -72,7 +72,7 @@ public class ServletRawTargetTest {
         }
         SharedApp.Reply slash=reply("GET","/capture/a%2Fb");
         assertEquals(200,slash.status);assertEquals("a/b",slash.text());
-        SharedApp.assertHtmlError(reply("GET","/capture/a%C3%28"),400,"com.snoworca.naruserve.internal.PathDecodeException: Failed to decode param &#39;a%C3%28&#39;<br>");
+        SharedApp.assertHtmlError(reply("GET","/capture/a%C3%28"),400,"Bad Request</pre>");
         SharedApp.Reply query=reply("GET","/a?x=%2F&v=1");
         assertEquals(200,query.status);assertEquals("reached /a",query.text());
         // Asterisk form has no application pathname and is rejected by the existing Servlet mapping boundary.

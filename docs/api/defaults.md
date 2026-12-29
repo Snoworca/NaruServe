@@ -101,7 +101,7 @@ Pong timeout은 Ping 주기와 같습니다. TinyHttpd의 `WebSocketListener`에
 | 심볼릭 링크 | 차단 | `options.allowSymlinks(true)`로 허용합니다. 허용해도 링크의 실제 대상이 마운트 루트 밖이면 `404`입니다. |
 | `Cache-Control` | 붙이지 않음 | `app.defaultCache(policy)`로 정하면 `Cache-Control`이 없는 응답에 붙습니다. `res.cache`, `res.header`, `options.cache`가 정한 값은 그대로 둡니다. `res.relay`로 쓴 응답에는 `defaultCache` 정책을 붙이지 않습니다. |
 | `X-Content-Type-Options` | 파일 응답·공통 finalhandler HTML·공통 자동 OPTIONS에 `nosniff` | 일반 `send`·JSON 응답에는 자동으로 추가하지 않음 |
-| 공통 HTTP 기본 오류 | Java `Throwable` 클래스·메시지·스택을 이스케이프한 HTML | 상세 정보가 기본으로 노출됩니다. 응답을 직접 작성하는 오류 핸들러로 바꾸세요 |
+| 공통 HTTP 기본 오류 | 상태의 설명 문구만 담은 HTML(예: `Internal Server Error`) | 개발할 때만 `app.errorDetails(true)`로 예외 클래스·메시지·스택을 보입니다. 다른 본문은 오류 핸들러에서 직접 보내세요 |
 | 접근 로그의 민감 값 | 기록하지 않음 | 바꾸지 않는 것을 권장 |
 | 프록시 헤더(`X-Forwarded-*`) | 믿지 않음 | `app.trustProxy(true)`. 첫 `X-Forwarded-For` 헤더의 맨 왼쪽 값과 첫 `X-Forwarded-Proto` 값을 `req.remoteAddress()`와 `req.isSecure()`에 씁니다. 값은 검증하지 않고 그대로 쓰므로 그 헤더를 덮어쓰는 리버스 프록시 뒤에서만 켜세요. `Forwarded` 헤더는 읽지 않습니다. |
 | `Host` 헤더 | 바인딩 주소, `localhost`, IP 리터럴만 받음 | `app.server(options -> options.allowedHosts("myphone.local"))`. 목록에 없는 `Host`는 `421`과 표준 오류 본문으로 거부합니다(DNS rebinding 방어). |
@@ -124,7 +124,25 @@ TinyHttpd가 요청을 해석하기 전에 거부하는 `400`(요청 형식), `4
 
 ### 기본 오류 본문과 노출 정보
 
-공통 HTTP의 최종 처리는 `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff`와 정확한 바이트 `Content-Length`를 보냅니다. 라우트 미일치는 쿼리를 제외한 원본 경로를 사용한 `Cannot METHOD /path`이고, 예외는 Java `Throwable.printStackTrace`의 클래스·메시지·스택을 HTML 이스케이프합니다. 다만 프록시의 `ProxyException`은 원인(`Caused by`)과 `Suppressed`를 클래스 이름으로만 보여 주고 메시지는 싣지 않습니다. 원인 메시지에 대상 주소가 들어 있을 수 있기 때문이며, 원인은 `getCause()`와 로그(`printStackTrace`)에 그대로 남습니다. 스택을 숨기지 않으며 Java 버전·어댑터에 따라 프레임은 달라집니다. JavaScript 스택을 모방하지 않습니다. 상세 정보를 노출하지 않으려면 뒤쪽 오류 핸들러에서 안전한 응답을 직접 작성하세요.
+공통 HTTP의 최종 처리는 `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff`와 정확한 바이트 `Content-Length`를 보냅니다. 라우트 미일치는 쿼리를 제외한 원본 경로를 사용한 `Cannot METHOD /path`이고, 처리하지 않은 예외는 상태의 설명 문구(`Internal Server Error`, `Not Found` 등, 문구가 없는 상태는 `Error`)입니다. 예외의 클래스·메시지·스택·파일 경로는 클라이언트에 보내지 않습니다.
+
+`500`으로 답한 예외와, 핸들러에서 나와 연결을 끊은 `java.lang.Error`는 스택과 함께 앱 로거에 `ERROR`로 남습니다. `500`이 아닌 `HttpException`은 로그에 남지 않으므로, 메시지를 클라이언트에 알리거나 기록하려면 `app.onError`에서 처리하세요.
+
+개발할 때는 `app.errorDetails(true)`로 예외를 페이지에 표시할 수 있습니다.
+
+```java
+app.errorDetails(true);   // development only: every client sees stack traces
+```
+
+Kotlin:
+
+```kotlin
+app.errorDetails(true)   // development only: every client sees stack traces
+```
+
+이때 본문은 Java `Throwable.printStackTrace`의 클래스·메시지·스택을 HTML 이스케이프한 것이고, `listen`이 경고 한 줄을 남깁니다. `listen` 뒤에 부르면 `IllegalStateException`입니다. 다만 프록시의 `ProxyException`은 원인(`Caused by`)과 `Suppressed`를 클래스 이름으로만 보여 주고 메시지는 싣지 않습니다. 원인 메시지에 대상 주소가 들어 있을 수 있기 때문이며, 원인은 `getCause()`와 로그(`printStackTrace`)에 그대로 남습니다. Java 버전·어댑터에 따라 프레임은 달라집니다.
+
+Express는 `NODE_ENV`가 `production`이 아니면 스택을 보여 줍니다. NaruServe에는 그런 환경 값이 없어, 설정을 잊어도 내부 정보가 나가지 않도록 항상 production과 같게 시작합니다. 0.13.0까지는 스택이 기본으로 보였습니다.
 
 표준 JSON은 명시적인 오류 렌더러·`StandardErrors` 도우미, 어댑터의 요청 전 거부 및 유지되는 WS/정적 확장 경계에 남습니다. 공통 HTTP 기본 오류 전체를 JSON으로 가정하지 마세요. 응답 커밋 뒤의 오류는 두 번째 HTTP 응답을 만들지 않습니다.
 
