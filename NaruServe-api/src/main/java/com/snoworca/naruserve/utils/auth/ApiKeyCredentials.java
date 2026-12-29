@@ -30,8 +30,8 @@ import org.jspecify.annotations.Nullable;
  * {@code findByPrefix} (a dummy hash for a missing prefix and a byte-wise prefix re-compare), a constant-time compare of
  * the SHA-256 of the secret, the expiry without leeway, the owner read through the principal cache, the owner's
  * {@code enabled} flag and {@code ver} (a key issued for a newer {@code ver} than the cached one re-reads the owner once).
- * Every failure is 401 {@code invalid_api_key} and counts in the key-only per-IP counter, which answers 429 before any
- * parsing once it is over its limit; a store failure propagates (503). No hash slot and no failure floor is used. A
+ * Every failure is 401 {@code invalid_api_key} and counts in the key-only per-IP counter, which answers 429 instead once it
+ * is over its limit (a valid key still passes); a store failure propagates (503). No hash slot and no failure floor is used. A
  * success records the key's {@code lastUsedAt} off the request path.
  */
 // @req SEC-APIKEY-001
@@ -91,7 +91,7 @@ final class ApiKeyCredentials implements CredentialResolver {
 
     /**
      * The credential of one key-scheme {@code Authorization} value of {@code req}, in the SEC-APIKEY-004 order: the
-     * key-only per-IP limit (429 {@code too_many_attempts} before parsing or lookup), then the key itself; every 401
+     * key-only per-IP limit (429 {@code too_many_attempts} for a key that is not valid), then the key itself; every 401
      * {@code invalid_api_key} counts once in that per-IP counter, on protected and public paths alike, and a success
      * never resets it. A store or throttle failure propagates (503 on a protected path, anonymous on a public one).
      */
@@ -128,8 +128,13 @@ final class ApiKeyCredentials implements CredentialResolver {
         });
     }
 
-    /** Runs {@code verification} under the key-only per-IP limit, counting its {@code invalid_api_key}. */
+    /**
+     * Runs {@code verification} under the key-only per-IP limit, counting its {@code invalid_api_key}. Over the limit a
+     * valid key still passes, and every invalid one is 429 and not counted: a key secret is random, so one more
+     * verification gives a guess nothing, while a refusal would stop every other client behind the address.
+     */
     // @req SEC-APIKEY-005
+    // @req SEC-APIKEY-014 AC-1; SEC-APIKEY-014 AC-2; SEC-APIKEY-014 AC-3; SEC-APIKEY-014 AC-4
     private Credential counted(Request req, Callable<Credential> verification) throws Exception {
         LoginThrottle throttle = auth.loginThrottle();
         String ip;
@@ -142,15 +147,16 @@ final class ApiKeyCredentials implements CredentialResolver {
         int max = auth.apiKeyFailureMax();
         long window = auth.apiKeyFailureWindowMillis();
         long wait = throttle.retryAfter(counter, max, window);
-        if (wait > 0) {
-            throw DefaultAuthUsers.tooMany(wait);
-        }
         try {
             return verification.call();
         } catch (AuthRejection r) {
-            if (isInvalidKey(r)) {
-                throttle.recordFailure(counter, max, window);
+            if (!isInvalidKey(r)) {
+                throw r;
             }
+            if (wait > 0) {
+                throw DefaultAuthUsers.tooMany(wait);
+            }
+            throttle.recordFailure(counter, max, window);
             throw r;
         }
     }

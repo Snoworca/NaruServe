@@ -40,7 +40,8 @@ import org.jspecify.annotations.Nullable;
 public final class AppStores {
 
     private final Map<String, AuthUser> userRows = new LinkedHashMap<>();
-    private final InMemoryRefreshTokenStore refreshRows = new InMemoryRefreshTokenStore();
+    private final InMemoryRefreshTokenStore refreshRows = new InMemoryRefreshTokenStore()
+            .maxSessionsPerUser(Integer.MAX_VALUE); // an application table without a limit of its own
     private final InMemoryLoginThrottle throttleRows;
     private final InMemoryDeviceTrust deviceRows;
     private final InMemoryApiKeyStore keyRows = new InMemoryApiKeyStore();

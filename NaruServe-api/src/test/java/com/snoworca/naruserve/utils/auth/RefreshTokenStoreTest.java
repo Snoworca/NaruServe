@@ -532,7 +532,8 @@ public class RefreshTokenStoreTest {
     public void fullFileStoreRefusesOnlyNewSignIns() throws Exception {
         File f = new File(tmp.getRoot(), "refresh-tokens.json");
         long limit = 32 * 1024;
-        FileRefreshTokenStore s = new FileRefreshTokenStore(f, limit, new RecordingLogger());
+        FileRefreshTokenStore s = new FileRefreshTokenStore(f, limit, new RecordingLogger())
+                .maxSessionsPerUser(1000); // the records are all of one user
         int stored = 0;
         IOException refused = null;
         for (int i = 0; i < 1000 && refused == null; i++) {

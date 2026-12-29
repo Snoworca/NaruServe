@@ -314,8 +314,9 @@ final class AdminEndpoints {
             throw new ShownError(400, "password must be a non-empty JSON string"); // OPS-AUTH-008 AC-5
         }
         final String actorId = actor(req);
-        auth.grantRule().checkGrant(req, actorId, key(req), null, "CREATE", auth.grants().scopesOfRoles(
-                new LinkedHashSet<>(roles)));
+        Set<String> granted = new LinkedHashSet<>(roles);
+        auth.grantRule().checkGrant(req, actorId, key(req), null, "CREATE", auth.grants().scopesOfRoles(granted));
+        auth.grantRule().checkRoles(req, actorId, key(req), null, "CREATE", granted);
         if (auth.userStore().findByUsername(name) != null) {
             throw new DuplicateUserException("the username is taken");
         }
@@ -639,6 +640,8 @@ final class AdminEndpoints {
                 Set<String> gained = new LinkedHashSet<>(g.scopesOfRoles(after));
                 gained.removeAll(g.scopesOf(target));
                 rule.check(req, actorId, key(req), id, GrantRule.Action.ADD_ROLES, gained);
+                added.removeAll(g.rolesOf(target)); // a role a group confers already is not new
+                rule.checkRoles(req, actorId, key(req), id, GrantRule.Action.ADD_ROLES.name(), added);
             }
         }
     }
@@ -951,10 +954,10 @@ final class AdminEndpoints {
     }
 
     /**
-     * G4 (00 R31 (2)): when the actor covers every scope the group and its ancestors confer, the group is deleted
-     * without enumerating its members; otherwise the affected users (direct and indirect members) are enumerated up to
-     * 1,001, more than 1,000 answer 409 {@code group_too_large}, and each must be covered by the actor and not be the
-     * actor. The actor among the affected users is refused in both cases (00 R31 (3)), found through its own groups.
+     * G4 (00 R31 (2)): when the actor covers every scope and holds every role the group and its ancestors confer,
+     * the group is deleted without enumerating its members; otherwise the affected users (direct and indirect members)
+     * are enumerated up to 1,001, more than 1,000 answer 409 {@code group_too_large}, and each must be covered by the
+     * actor and not be the actor. The actor among the affected users is refused in both cases (00 R31 (3)), found through its own groups.
      */
     // @req SEC-IAM-005
     private void deleteGroup(Request req, Response res, Next next) throws Exception {
@@ -968,26 +971,19 @@ final class AdminEndpoints {
 
     /**
      * The R31 checks of a write that takes away what {@code conferring} (and their ancestors) confer from every user
-     * at or below {@code top}: the skip when the actor covers the conferred scopes, else the bounded enumeration.
+     * at or below {@code top}: the skip when the actor covers the conferred scopes and holds the conferred roles,
+     * else the bounded enumeration.
      */
+    // @req SEC-IAM-011 AC-3
     private void protectAffected(Request req, GroupAdminStore g, String top, Set<String> conferring, String action)
             throws Exception {
         String actorId = actor(req);
         GrantRule rule = auth.grantRule();
-        Set<String> actorScopes = rule.actorScopes(req, actorId, top, action);
-        AuthPrincipal p = auth.user(req);
+        GrantRule.Actor actor = rule.actor(req, actorId, key(req), top, action);
         if (auth.grants().groupsOf(actorId).contains(top)) {
             rule.selfDenied(req, actorId, action);
         }
-        Set<String> conferred = conferredBy(g, conferring);
-        boolean skip = true;
-        for (String s : conferred) {
-            if (!GrantRule.covers(actorScopes, p.keyScopes(), s)) {
-                skip = false;
-                break;
-            }
-        }
-        if (skip) {
+        if (actor.holds(rolesConferredBy(g, conferring))) {
             return;
         }
         Set<String> affected = affectedUsers(g, top);
@@ -997,12 +993,12 @@ final class AdminEndpoints {
                     + " users; split it into smaller changes");
         }
         for (String u : affected) {
-            rule.checkAffected(req, actorId, actorScopes, p.keyScopes(), u, action);
+            rule.checkAffected(req, actor, u, action);
         }
     }
 
-    /** The scopes the roles of {@code groups} and all their ancestors confer. */
-    private Set<String> conferredBy(GroupAdminStore g, Set<String> groups) throws Exception {
+    /** The roles {@code groups} and all their ancestors confer. */
+    private Set<String> rolesConferredBy(GroupAdminStore g, Set<String> groups) throws Exception {
         Set<String> all = new LinkedHashSet<>(groups);
         Set<String> level = new LinkedHashSet<>(groups);
         int depth = 0;
@@ -1012,7 +1008,7 @@ final class AdminEndpoints {
             all.addAll(next);
             level = next;
         }
-        return auth.grants().scopesOfRoles(g.rolesOfGroups(all));
+        return new LinkedHashSet<>(g.rolesOfGroups(all));
     }
 
     /** The direct and indirect members of {@code top}, stopping at {@link #MAX_AFFECTED} + 1. */
@@ -1039,8 +1035,18 @@ final class AdminEndpoints {
         return users;
     }
 
+    /**
+     * Held from the grant check of a membership or an edge to its write: the edge check skips a group without members
+     * and the member check reads the edges, so the two must not interleave. Nodes that share a store do not share it;
+     * there {@link #addParent} checks every edge.
+     */
+    // @req SEC-IAM-010
+    private final ReentrantLock groupWrites = new ReentrantLock();
+
     /** G5: R31 (1) over what the group and its ancestors confer, and the self rule; 204, idempotent. */
     // @req IR-IAM-005
+    // @req SEC-IAM-009 AC-4
+    // @req SEC-IAM-010 AC-1
     private void addMember(Request req, Response res, Next next) throws Exception {
         String id = req.param("id");
         String userId = req.param("userId");
@@ -1049,10 +1055,18 @@ final class AdminEndpoints {
         if (u == null) {
             throw noUser(userId);
         }
-        Set<String> gained = new LinkedHashSet<>(conferredBy(g, Collections.singleton(id)));
-        gained.removeAll(auth.grants().scopesOf(u));
-        auth.grantRule().check(req, actor(req), key(req), userId, GrantRule.Action.ADD_TO_GROUP, gained);
-        g.addMember(id, userId);
+        groupWrites.lock();
+        try {
+            Set<String> roles = rolesConferredBy(g, Collections.singleton(id));
+            Set<String> gained = new LinkedHashSet<>(auth.grants().scopesOfRoles(roles));
+            gained.removeAll(auth.grants().scopesOf(u));
+            auth.grantRule().check(req, actor(req), key(req), userId, GrantRule.Action.ADD_TO_GROUP, gained);
+            roles.removeAll(auth.grants().rolesOf(u));
+            auth.grantRule().checkRoles(req, actor(req), key(req), userId, GrantRule.Action.ADD_TO_GROUP.name(), roles);
+            g.addMember(id, userId);
+        } finally {
+            groupWrites.unlock();
+        }
         auth.rolesChanged();
         res.sendStatus(204);
     }
@@ -1078,10 +1092,13 @@ final class AdminEndpoints {
 
     /**
      * G7: the cycle and depth check, then R31 (1): every user at or below the child gains what the parent and its
-     * ancestors confer, so the actor must cover it when the child has any member; 204.
+     * ancestors confer, so the actor must cover it when the child has any member (always under
+     * {@code MULTI_INSTANCE}, where another node may add one meanwhile); 204.
      */
     // @req IR-IAM-005
     // @req SEC-IAM-004
+    // @req SEC-IAM-009 AC-4
+    // @req SEC-IAM-010 AC-1; SEC-IAM-010 AC-2; SEC-IAM-010 AC-3
     private void addParent(Request req, Response res, Next next) throws Exception {
         String child = req.param("id");
         String parent = req.param("parentId");
@@ -1089,17 +1106,24 @@ final class AdminEndpoints {
         if (!GroupIds.isValid(parent) || !g.groupExists(parent)) {
             throw new ShownError(404, "no group " + parent); // OPS-AUTH-021 AC-6
         }
-        GroupEdges.checkChecked(GroupEdges.of(g), child, parent, auth.groupLimits());
-        Set<String> affected = affectedUsers(g, child);
-        if (!affected.isEmpty()) {
-            Set<String> gained = conferredBy(g, Collections.singleton(parent));
-            auth.grantRule().checkGrant(req, actor(req), key(req), child, "ADD group parent", gained);
-        }
         String actorId = actor(req);
-        if (auth.grants().groupsOf(actorId).contains(child)) { // the actor below the child: its own groups change
-            auth.grantRule().selfDenied(req, actorId, "ADD group parent");
+        groupWrites.lock();
+        try {
+            GroupEdges.checkChecked(GroupEdges.of(g), child, parent, auth.groupLimits());
+            if (auth.deployment() == Deployment.MULTI_INSTANCE || !affectedUsers(g, child).isEmpty()) {
+                Set<String> roles = rolesConferredBy(g, Collections.singleton(parent));
+                auth.grantRule().checkGrant(req, actorId, key(req), child, "ADD group parent",
+                        auth.grants().scopesOfRoles(roles));
+                roles.removeAll(rolesConferredBy(g, Collections.singleton(child)));
+                auth.grantRule().checkRoles(req, actorId, key(req), child, "ADD group parent", roles);
+            }
+            if (auth.grants().groupsOf(actorId).contains(child)) { // the actor below the child: its own groups change
+                auth.grantRule().selfDenied(req, actorId, "ADD group parent");
+            }
+            g.addParent(child, parent);
+        } finally {
+            groupWrites.unlock();
         }
-        g.addParent(child, parent);
         auth.rolesChanged();
         res.sendStatus(204);
     }

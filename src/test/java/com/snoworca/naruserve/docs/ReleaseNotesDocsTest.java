@@ -469,8 +469,10 @@ public final class ReleaseNotesDocsTest {
         return version.find() && Integer.parseInt(version.group(1)) <= 13;
     }
 
-    /** Added by 0.13.1, after the notes of 0.13.0 were published; the notes of 0.13.1 name them (SEC-ROUTE-001). */
-    private static final Set<String> ADDED_BY_0_13_1 = Collections.singleton("ExactPathMiddleware");
+    /** Added by 0.13.1, after the notes of 0.13.0 were published; the notes of 0.13.1 name them. */
+    // SEC-ROUTE-001, SEC-TOKEN-010
+    private static final List<String> ADDED_BY_0_13_1 = Arrays.asList("ExactPathMiddleware",
+            "FileRefreshTokenStore.maxSessionsPerUser(int)", "InMemoryRefreshTokenStore.maxSessionsPerUser(int)");
 
     // OPS-REL-018 AC-3: both notes name every added type and every member added to an older type
     @Test
@@ -484,7 +486,7 @@ public final class ReleaseNotesDocsTest {
                 names.add(PublicApi.written(part));
             }
         }
-        names.removeAll(ADDED_BY_0_13_1);
+        assertTrue(names.toString(), names.removeAll(ADDED_BY_0_13_1));
         for (String page : new String[] {part(read(NOTES_013), "## Upgrading from 0.12.0"),
             part(read(NOTES_013_KO), "## 0.12.0에서 올리기")}) {
             TreeSet<String> missing = new TreeSet<>(names);

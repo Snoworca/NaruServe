@@ -10,17 +10,30 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Refresh-token records in memory, lost on restart (every user then logs in again): the default beside an
- * {@code InMemoryUserStore} and for tests. Thread-safe; {@link #markUsed} is atomic. Not shared between nodes, so
+ * {@code InMemoryUserStore} and for tests. One user keeps at most 50 live sessions ({@link #maxSessionsPerUser}), and a
+ * session its 32 most recently used records. Thread-safe; {@link #markUsed} is atomic. Not shared between nodes, so
  * {@code Deployment.MULTI_INSTANCE} refuses it.
  */
 // @req FR-TOKEN-002
 public final class InMemoryRefreshTokenStore implements RefreshTokenStore {
 
     private final Map<String, RefreshRecord> records = new LinkedHashMap<>();
+    private int maxSessionsPerUser = RefreshSessions.MAX_PER_USER;
 
     /** An empty store. */
     // @req FR-TOKEN-002
     public InMemoryRefreshTokenStore() {
+    }
+
+    /**
+     * How many live sessions (refresh families) one user keeps, 50 when not called: a further sign-in ends the session
+     * of that user whose last sign-in or refresh is the longest ago, so one account cannot fill the store for the
+     * others. Raise it for an account that many devices share. Returns this store.
+     */
+    // @req SEC-TOKEN-010 AC-5
+    public synchronized InMemoryRefreshTokenStore maxSessionsPerUser(int max) {
+        maxSessionsPerUser = RefreshSessions.checkMax(max);
+        return this;
     }
 
     @Override
@@ -29,7 +42,21 @@ public final class InMemoryRefreshTokenStore implements RefreshTokenStore {
         if (records.containsKey(record.getTokenId())) {
             throw new IllegalArgumentException("token id " + record.getTokenId() + " is stored already");
         }
+        if (holdsFamily(record.getFamilyId())) {
+            RefreshSessions.pruneUsed(records, record.getFamilyId());
+        } else {
+            RefreshSessions.endOldest(records, record, maxSessionsPerUser);
+        }
         records.put(record.getTokenId(), record);
+    }
+
+    private boolean holdsFamily(String familyId) {
+        for (RefreshRecord r : records.values()) {
+            if (r.getFamilyId().equals(familyId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
