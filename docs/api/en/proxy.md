@@ -2,7 +2,7 @@
 
 [한국어](../proxy.md) | [API index](README.md)
 
-> **Version scope:** This page describes NaruServe 0.13.0. `NaruServe-proxy` is a module added in 0.12.0. It is not part of 0.11.0.
+> **Version scope:** This page describes NaruServe 0.13.1. `NaruServe-proxy` is a module added in 0.12.0. It is not part of 0.11.0.
 
 `Proxy` is a reverse proxy middleware: it forwards the request it receives to one backend HTTP server and relays that server's response to the client unchanged. In Express this is the job of `http-proxy-middleware`.
 

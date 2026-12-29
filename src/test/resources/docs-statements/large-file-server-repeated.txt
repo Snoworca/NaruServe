@@ -80,7 +80,7 @@ Read the current setting with `trustProxy()` (`boolean`), `trustProxyHops()` (`i
 @ OPS-ENGINE-003 defaults.md
 # 기본값과 보안
 [English](en/defaults.md) | [문서 목록](README.md)
-> **버전 범위:** NaruServe 0.13.0 기준입니다. 0.13.0은 Maven Central에 공개되어 있습니다([설치 안내](README.md)).
+> **버전 범위:** NaruServe 0.13.1 기준입니다. 0.13.1은 아직 릴리스되지 않았고, Maven Central의 최신 릴리스는 0.13.0입니다([설치 안내](README.md)).
 NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모든 입력에 한도를 켠 채로** 시작합니다. 무제한을 기본값으로 쓰지 않고, 어떤 설정도 무제한 값을 받지 않습니다. 모든 설정에 최대값이 있고, 범위를 벗어난 값은 설정 이름과 범위를 담은 `IllegalArgumentException`으로 거부합니다. 무제한을 막은 이유는 설정 실수 하나로 저사양 기기의 메모리와 스레드가 바닥나지 않게 하려는 것입니다. 필요하면 최대값 안에서 명시적으로 올리세요.
 ## 크기·개수 한도
 아래 기본값은 자원 사용에 한도를 두기 위한 설계값입니다. JVM 자동 테스트로 확인했으며 저사양 Android 기기에서 검증하거나 튜닝한 값은 아닙니다. `maxHeaderSize`처럼 이름만 적은 설정은 `app.server(options -> options.maxHeaderSize(32768))`로 바꾸는 `ServerOptions` 설정입니다([RestApp](app.md#서버-설정)).
@@ -134,7 +134,7 @@ Pong timeout은 Ping 주기와 같습니다. TinyHttpd의 `WebSocketListener`에
 | 요청 경로 스레드 stack | 256 KiB | — | — | 따로 없습니다. 위 스레드 중 acceptor·watchdog·keeper를 뺀 요청 경로의 449개(엔진 풀 192, 업그레이드 연결 읽기 128, WebSocket 송신 128, idle 스케줄러 1)가 스레드마다 256 KiB stack을 요청하므로, API 21 기기에서 모두 띄우면 112.25 MiB입니다. |
 ## 저사양 Android 튜닝(수동 후속 작업)
 위 기본값은 JVM 부하 테스트(WebSocket 60개와 SSE 60개를 함께 연 T26)로 확인한 값입니다. 저사양 Android 5.0 기기에 맞춘 `maxSseStreams`, `maxUpgradedConnections`, WebSocket과 SSE의 `sendQueueSize` 조정은 v1 이후 항목입니다. Android 기기 검증이 v1 범위 밖이므로 이 조정은 v1 릴리스의 수동 후속 작업이 아니며, 위 기본값은 자동 테스트가 JVM에서 확인한 값이며 기기에 맞춘 값이 아닙니다. 메모리가 작은 기기에서는 이 값들을 직접 낮춰 보세요.
-## 공통 HTTP 기본값 (0.13.0)
+## 공통 HTTP 기본값 (0.13.1)
 - 문자열 라우트는 대소문자를 구분하지 않고 끝의 슬래시 하나를 허용합니다. 반복 구분자는 그대로 구분합니다. Java `Pattern`은 Java 정규식 규칙을 유지합니다. [라우팅](routing.md)을 참고하세요.
 - 라우트·미들웨어·정적 서비스·오류 계층은 등록 위치에서 실행됩니다. 맞는 메서드·경로가 없으면 전역 `405`가 아니라 `404`입니다. 실제 정적 리소스와 별도 WS 네임스페이스의 메서드 응답은 유지됩니다.
 - `HEAD`는 스택 순서대로 각 Route 안에서 `GET`에 대체 매칭됩니다. 일반 `OPTIONS`는 맞는 라우트의 메서드를 모아 `GET`의 `HEAD`를 포함하고 중복 제거·정렬한 뒤 `Allow`와 평문 `200`을 보냅니다. 뒤의 미들웨어가 대신 응답할 수도 있습니다. `OPTIONS *`는 별도 사례입니다. 코어·내장 어댑터는 `204`로 답할 수 있고 Servlet 매핑은 그 전에 JSON `404`로 거부합니다.
@@ -158,7 +158,7 @@ Pong timeout은 Ping 주기와 같습니다. TinyHttpd의 `WebSocketListener`에
 - 헤더·응답 분할(CR/LF 삽입)을 막습니다. `res.header`, `res.addCookie`, `res.download`의 파일 이름도 검사합니다.
 - 헤더나 본문을 아주 천천히 보내는 공격(slowloris)을 timeout으로 끊습니다.
 ### 전송 수준 거부
-0.13.0 TinyHttpd 어댑터는 TinyHttpd 3.2.0의 RAW request-target 정책을 사용합니다. 공통 HTTP는 원본 경로를 매칭한 뒤 참여한 캡처만 엄격 UTF-8로 한 번 디코딩합니다. 인코딩된 `/`·NUL·`.`/`..`를 코어가 전역 거부하지는 않습니다. 잘못된 캡처는 오류 경로의 `400`이고, 정적 파일 및 WebSocket의 엄격 경로 검사·전송 형식/Host/framing 검사는 유지됩니다. 컨테이너 고유 제한은 [Servlet 경로 표](servlet.md#경로-처리)를 참고하세요.
+0.13.1 TinyHttpd 어댑터는 TinyHttpd 3.2.0의 RAW request-target 정책을 사용합니다. 공통 HTTP는 원본 경로를 매칭한 뒤 참여한 캡처만 엄격 UTF-8로 한 번 디코딩합니다. 인코딩된 `/`·NUL·`.`/`..`를 코어가 전역 거부하지는 않습니다. 잘못된 캡처는 오류 경로의 `400`이고, 정적 파일 및 WebSocket의 엄격 경로 검사·전송 형식/Host/framing 검사는 유지됩니다. 컨테이너 고유 제한은 [Servlet 경로 표](servlet.md#경로-처리)를 참고하세요.
 본문 읽기의 복구 가능한 `400`·`408`·`413`은 출력이 가능한 동안 선언된 HTTP 오류로 응답할 수 있습니다. 처리하지 않은 공통 HTTP 오류는 아래 HTML을 사용하며, 오류를 매핑했다는 이유만으로 먼저 연결을 중단하지 않습니다. 실제 I/O 단절·비동기 수명 시간 초과·오류 응답 쓰기 실패는 중단을 알립니다. `Host` 허용 목록의 `421` 같은 어댑터 생성 오류는 기존 설정된 표준 JSON 렌더러를 유지합니다.
 ### 기본 오류 본문과 노출 정보
 공통 HTTP의 최종 처리는 `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff`와 정확한 바이트 `Content-Length`를 보냅니다. 라우트 미일치는 쿼리를 제외한 원본 경로를 사용한 `Cannot METHOD /path`이고, 처리하지 않은 예외는 상태의 설명 문구(`Internal Server Error`, `Not Found` 등, 문구가 없는 상태는 `Error`)입니다. 예외의 클래스·메시지·스택·파일 경로는 클라이언트에 보내지 않습니다.
@@ -174,7 +174,7 @@ Pong timeout은 Ping 주기와 같습니다. TinyHttpd의 `WebSocketListener`에
 @ OPS-ENGINE-003 en/defaults.md
 # Defaults and security
 [한국어](../defaults.md) | [API index](README.md)
-> **Version scope:** This page describes NaruServe 0.13.0, published on Maven Central (see [installation](README.md)).
+> **Version scope:** This page describes NaruServe 0.13.1, which is not released yet; the latest release on Maven Central is 0.13.0 (see [installation](README.md)).
 NaruServe starts with bounded inputs to control memory and thread use, including on low-memory Android 5.0 devices. No numeric limit accepts an unlimited value. Each setting has an upper bound; invalid values throw `IllegalArgumentException` with the setting name and allowed range. Increase limits explicitly within those bounds.
 ## Size and count limits
 These are design defaults checked by JVM automated tests. They have not been validated or tuned on low-memory Android devices. Bare setting names such as `maxHeaderSize` belong to `ServerOptions`, for example `app.server(options -> options.maxHeaderSize(32768))`. See [RestApp](app.md).
@@ -228,7 +228,7 @@ The default bounds allow these thread counts per application:
 | Requested stack per request-path thread | 256 KiB | The 449 request-path threads exclude acceptor, watchdog and keeper: pool 192 + upgrade readers 128 + senders 128 + idle scheduler 1. If all start, their requested stacks total 112.25 MiB on API 21 |
 ## Tuning low-memory Android devices
 The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE streams together). Device-specific tuning of `maxSseStreams`, `maxUpgradedConnections` and WebSocket/SSE `sendQueueSize` is a post-v1 task. Device verification is outside v1 scope, so it is not a pending manual v1 release gate. Lower these values explicitly for devices with limited memory; do not treat JVM test results as device tuning evidence.
-## Common HTTP defaults (0.13.0)
+## Common HTTP defaults (0.13.1)
 - String routes match case-insensitively and accept one trailing slash; repeated separators stay significant. Java `Pattern` keeps Java regex semantics. See [routing](routing.md).
 - Routes, middleware, static services and error layers run at their registration positions. An unmatched method/path ends in `404`, rather than a global `405`. A real static resource and the separate WS namespace retain their own method responses.
 - `HEAD` falls back to `GET` inside each Route in stack order. Ordinary `OPTIONS` collects matching route methods, includes `HEAD` for `GET`, sorts/deduplicates them and sends a plain-text `200` with `Allow`; a later middleware can answer instead. `OPTIONS *` is a separate case: the core/embedded adapter can answer `204`; Servlet mapping rejects it earlier with JSON `404`.
@@ -252,7 +252,7 @@ The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE str
 - Reject CR/LF injection and response splitting, including in `res.header`, `res.addCookie` and download filenames.
 - Stop very slow header/body senders (slowloris) through timeouts.
 ### Transport-level rejection
-The 0.13.0 TinyHttpd adapter uses the RAW request-target policy from TinyHttpd 3.2.0. Common HTTP matches the original pathname before decoding participating captures exactly once with strict UTF-8. The core does not globally reject encoded slash/NUL/dot segments before matching. Malformed captures enter error handling with `400`; strict static/WS path checks and transport syntax/Host/framing checks remain. See the [Servlet path matrix](servlet.md#path-handling) for container restrictions.
+The 0.13.1 TinyHttpd adapter uses the RAW request-target policy from TinyHttpd 3.2.0. Common HTTP matches the original pathname before decoding participating captures exactly once with strict UTF-8. The core does not globally reject encoded slash/NUL/dot segments before matching. Malformed captures enter error handling with `400`; strict static/WS path checks and transport syntax/Host/framing checks remain. See the [Servlet path matrix](servlet.md#path-handling) for container restrictions.
 Recoverable body-read `400`, `408` and `413` can still produce their declared HTTP response while output is writable. Unhandled common HTTP errors use the HTML below; mapping a recoverable error does not itself eagerly abort the transport. Actual terminal I/O/reset, async lifetime timeout or failure writing the error response notifies abort. Adapter-generated errors such as Host allowlist `421` retain the configured standard JSON renderer.
 ### Default error body and exposed details
 Common HTTP final handling sends `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the exact byte `Content-Length`. A route miss uses `Cannot METHOD /path` with the original pathname and no query. An unhandled exception gives the reason phrase of its status (`Internal Server Error`, `Not Found`; `Error` for a status without one). Its class, message, stack and file paths are not sent to the client.

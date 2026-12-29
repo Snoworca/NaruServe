@@ -119,10 +119,10 @@ public final class ReadmeDocsTest {
     static final String PUBLISHED_VERSION = "0.13.0";
 
     /**
-     * The release version of this checkout (OPS-REL-020): every current installation coordinate of the READMEs, the
+     * The release version of this checkout (OPS-REL-024): every current installation coordinate of the READMEs, the
      * guides and the examples uses it. Until its publication it differs from {@link #PUBLISHED_VERSION}.
      */
-    static final String RELEASE_VERSION = "0.13.0";
+    static final String RELEASE_VERSION = "0.13.1";
 
     /** Whether the version of this checkout is published. */
     static boolean released() {
@@ -247,7 +247,7 @@ public final class ReadmeDocsTest {
     }
 
     // SDS-AC-9; OPS-REL-001 AC-1; OPS-DX-011 AC-5; OPS-REL-013 AC-2; OPS-REL-017: README.md lists the coordinate of
-    // every row of the docs/api/README.md module table at the release version of this checkout (0.13.0) and of
+    // every row of the docs/api/README.md module table at the release version of this checkout and of
     // no other row, plus the install lines; the published 0.13.0 staged every row (its publication record), and 0.11.0,
     // the last release before NaruServe-proxy, staged every row but naruserve-proxy (its publication
     // record), a historical fact this test keeps
@@ -384,7 +384,7 @@ public final class ReadmeDocsTest {
 
     // OPS-DX-011 AC-4; OPS-REL-013 AC-2: both READMEs name NaruServe-proxy in their module tables with its contents and
     // a link to docs/api/proxy.md, state that 0.11.0 does not contain it, and give its coordinate only at the release
-    // version of this checkout (0.13.0)
+    // version of this checkout
     @Test
     public void OPS_DX_011_AC4_readmesNameTheProxyModuleWithoutAPublishedCoordinate() throws IOException {
         String[][] cases = {

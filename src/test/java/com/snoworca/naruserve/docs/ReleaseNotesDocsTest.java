@@ -384,7 +384,7 @@ public final class ReleaseNotesDocsTest {
     private static final DocsStatements STATEMENTS_013 = new DocsStatements("release-0.13.0.txt");
 
     /** {@code heading} of {@code doc} and what follows it, up to the next heading of its level or above. */
-    private static String part(String doc, String heading) {
+    static String part(String doc, String heading) {
         int start = ("\n" + doc).indexOf("\n" + heading + "\n");
         assertTrue("has '" + heading + "'", start >= 0);
         Matcher next = Pattern.compile("(?m)^#{2," + heading.indexOf(' ') + "} ").matcher(doc);
@@ -398,7 +398,7 @@ public final class ReleaseNotesDocsTest {
     }
 
     /** The code spans of {@code text}. */
-    private static List<String> code(String text) {
+    static List<String> code(String text) {
         List<String> code = new ArrayList<>();
         Matcher m = Pattern.compile("`([^`\n]+)`").matcher(text);
         while (m.find()) {
@@ -471,7 +471,7 @@ public final class ReleaseNotesDocsTest {
     }
 
     /** Added by 0.13.1, after the notes of 0.13.0 were published; the notes of 0.13.1 name them. */
-    private static final List<String> ADDED_BY_0_13_1 = Arrays.asList("ConsoleLogger.stackTrace(Throwable)",
+    static final List<String> ADDED_BY_0_13_1 = Arrays.asList("ConsoleLogger.stackTrace(Throwable)",
             "ExactPathMiddleware", "FileRefreshTokenStore.maxSessionsPerUser(int)",
             "InMemoryRefreshTokenStore.maxSessionsPerUser(int)", "Response.downloadFrom(File, String, String)",
             "Response.fileFrom(File, String)", "RestApp.errorDetails(boolean)", "RestApp.parameterLimit(int)",
@@ -512,15 +512,13 @@ public final class ReleaseNotesDocsTest {
         assertNotes("OPS-REL-018 AC-5", "### Behaviour changes", "### 동작 변경");
     }
 
-    // OPS-REL-018 AC-6: the head of both notes, and, until the publication is recorded (OPS-REL-023 AC-2 checks the notes
-    // from then on), no mention of a place where the version could be downloaded
+    // OPS-REL-018 AC-6: the head of both notes. 0.13.0 is published (OPS-REL-023), so that the notes may name the places
+    // where it can be downloaded; ReleaseNotes0131DocsTest checks the notes of the version in preparation
     @Test
     public void OPS_REL_018_AC6_noNoteClaimsThatTheVersionIsPublished() throws IOException {
         for (String page : new String[] {NOTES_013, NOTES_013_KO}) {
             String notes = read(page);
             STATEMENTS_013.assertWhole("OPS-REL-018 AC-6", page, notes.substring(0, notes.indexOf("\n## ")));
-            assertFalse(page, !ReadmeDocsTest.released()
-                    && Pattern.compile("(?i)maven|github|sonatype").matcher(notes).find());
         }
     }
 
@@ -603,7 +601,7 @@ public final class ReleaseNotesDocsTest {
         assertLinks(NOTES_013_KO);
     }
 
-    private static void assertMirrored(String english, String korean) {
+    static void assertMirrored(String english, String korean) {
         String[] lines = english.trim().split("\n");
         String[] mirror = korean.trim().split("\n");
         assertEquals(lines.length, mirror.length);
@@ -617,7 +615,7 @@ public final class ReleaseNotesDocsTest {
     }
 
     /** Every link of {@code page} but a web address leads to a file, and to a heading of it when it names one. */
-    private static void assertLinks(String page) throws IOException {
+    static void assertLinks(String page) throws IOException {
         Matcher link = Pattern.compile("\\]\\(([^)#]*)(?:#([^)]*))?\\)").matcher(read(page));
         while (link.find()) {
             if (link.group(1).startsWith("https://")) {

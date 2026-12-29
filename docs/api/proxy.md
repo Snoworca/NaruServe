@@ -2,7 +2,7 @@
 
 [English](en/proxy.md) | [문서 목록](README.md)
 
-> **버전 범위:** NaruServe 0.13.0 기준입니다. `NaruServe-proxy`는 0.12.0에서 추가된 모듈입니다. 0.11.0에는 없습니다.
+> **버전 범위:** NaruServe 0.13.1 기준입니다. `NaruServe-proxy`는 0.12.0에서 추가된 모듈입니다. 0.11.0에는 없습니다.
 
 `Proxy`는 받은 요청을 백엔드 HTTP 서버 하나로 넘기고 그 응답을 클라이언트에 그대로 돌려주는 리버스 프록시 미들웨어입니다. Express에서 `http-proxy-middleware`로 하던 일입니다.
 
