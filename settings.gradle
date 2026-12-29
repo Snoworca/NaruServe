@@ -55,18 +55,28 @@ if (!tinyHttpdFromMaven) {
     includeBuild(tinyHttpdDir)
 }
 
-// Docs cite the TinyHttpd commit this build was verified against; warn (never fail) when the checkout differs.
+// Docs cite the TinyHttpd commit this build was verified against. A checkout that differs is a warning, so that the
+// engine can be developed next to NaruServe, but a -Prelease run fails: it must not describe another engine.
+// @req SEC-BUILD-001
 def verifiedTinyHttpd = 'e73cd5d' // TinyHttpd 3.1.1 (v3.1.1): explicit RAW request-target policy
 if (!tinyHttpdFromMaven) {
+    def mismatch = null
     try {
         def head = providers.exec {
             commandLine 'git', '-C', tinyHttpdDir.path, 'rev-parse', '--short=7', 'HEAD'
             ignoreExitValue = true
         }.standardOutput.asText.get().trim()
         if (head != verifiedTinyHttpd) {
-            logger.warn("tinyHttpdDir: TinyHttpd HEAD is '${head}', but NaruServe was verified against ${verifiedTinyHttpd}")
+            mismatch = "TinyHttpd HEAD is '${head}', but NaruServe was verified against ${verifiedTinyHttpd}"
         }
     } catch (Exception e) {
-        logger.warn("tinyHttpdDir: could not read the TinyHttpd commit (${e.message}); NaruServe was verified against ${verifiedTinyHttpd}")
+        mismatch = "could not read the TinyHttpd commit (${e.message}); NaruServe was verified against ${verifiedTinyHttpd}"
+    }
+    if (mismatch != null) {
+        if (providers.gradleProperty('release').isPresent()) {
+            throw new GradleException("tinyHttpdDir: ${mismatch}; a release build needs TinyHttpd ${verifiedTinyHttpd}"
+                    + ' or -PtinyHttpdFromMaven=true')
+        }
+        logger.warn("tinyHttpdDir: ${mismatch}")
     }
 }
