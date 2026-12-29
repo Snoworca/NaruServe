@@ -192,7 +192,8 @@ public class AuthHashSettingsTest {
             int now = inside.incrementAndGet();
             max.accumulateAndGet(now, Math::max);
             long until = System.nanoTime() + waitNanos;
-            while (inside.get() < 2 && System.nanoTime() < until) {
+            // max, not inside: a partner that verified and left already has still been here together with this one
+            while (max.get() < 2 && System.nanoTime() < until) {
                 Thread.yield();
             }
             max.accumulateAndGet(inside.get(), Math::max);
