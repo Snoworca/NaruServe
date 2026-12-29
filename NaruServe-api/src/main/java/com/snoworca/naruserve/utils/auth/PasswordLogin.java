@@ -43,6 +43,7 @@ import org.jspecify.annotations.Nullable;
  * below-target hash outside the slot.
  */
 // @req SEC-FLOW-012
+// @req SEC-FLOW-020
 // @req SEC-TOKEN-009
 // @req SEC-FLOW-013
 // @req FR-FLOW-004
@@ -163,9 +164,14 @@ final class PasswordLogin {
     // @req SEC-FLOW-012
     // @req IR-TOKEN-001
     void attempt(final String name, final char[] password, final String ip, @Nullable String deviceToken,
-            @Nullable AuthEventContext context, final Done done) throws Exception {
+            @Nullable AuthEventContext context, final Done answer) throws Exception {
         final AuthEventContext ctx = context != null ? context : new AuthEventContext(null, null, null, 0L);
         final String key = key(name);
+        final LoginLimits.Attempt attempt = limits.begin();
+        final Done done = outcome -> {
+            attempt.release(); // the failure is counted by now
+            answer.done(outcome);
+        };
         final DeviceToken device;
         final AuthUser user;
         final boolean trusted;
@@ -173,10 +179,10 @@ final class PasswordLogin {
             device = deviceToken == null || deviceToken.isEmpty() ? null : deviceTokens.read(deviceToken, key);
             long wait = 0;
             if (device == null) {
-                wait = limits.ipWait(ip); // step 1
+                wait = attempt.ipWait(ip); // step 1
             }
             if (wait <= 0) {
-                wait = limits.userIpWait(key, ip); // step 2
+                wait = attempt.userIpWait(key, ip); // step 2
             }
             if (wait > 0) {
                 Arrays.fill(password, '\0');
@@ -188,10 +194,10 @@ final class PasswordLogin {
                     && device.getTokenVersion() == user.getTokenVersion() && !trust.isInvalidated(device);
             if (!trusted) {
                 if (device != null) {
-                    wait = limits.ipWait(ip); // the deferred IP key
+                    wait = attempt.ipWait(ip); // the deferred IP key
                 }
                 if (wait <= 0) {
-                    wait = limits.userWait(key);
+                    wait = attempt.userWait(key);
                 }
                 if (wait > 0) {
                     Arrays.fill(password, '\0');
@@ -199,7 +205,8 @@ final class PasswordLogin {
                     return;
                 }
             }
-        } catch (Exception e) {
+        } catch (Exception | Error e) {
+            attempt.release();
             Arrays.fill(password, '\0');
             throw e;
         }
@@ -242,6 +249,9 @@ final class PasswordLogin {
                 check = work.call();
             } catch (Exception e) {
                 error = e;
+            } catch (Error e) {
+                attempt.release();
+                throw e;
             }
             after.done(check, error);
         } else {

@@ -198,6 +198,7 @@ public class AuthFailureFloorSocketTest {
                 .logger(new RecordingLogger()).build();
         app.server(o -> o.maxWorkers(workers).maxConnectionsPerAddress(200).maxConnections(400));
         Auth auth = Auth.builder(SECRET).users(users).hashCost(COST).loginThrottle(limit).permit("/health")
+                .loginFailureLimits(100, 100, 100, 900_000L) // 50 logins wait at once (SEC-FLOW-020)
                 .build();
         auth.install(app);
         app.get("/health", (req, res) -> res.send("ok"));

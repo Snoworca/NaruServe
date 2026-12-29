@@ -1,6 +1,10 @@
 package com.snoworca.naruserve.utils.auth.internal;
 
 import com.snoworca.naruserve.utils.auth.spi.LoginThrottle;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * The three password-login limits over a {@link LoginThrottle} (SEC-FLOW-011), all counted on the normalized login
@@ -57,24 +61,6 @@ public final class LoginLimits {
         return wait;
     }
 
-    /** Milliseconds the IP key of {@code ip} blocks, 0 when it does not (step 1, or the deferred step 3 check). */
-    // @req SEC-FLOW-012
-    public long ipWait(String ip) throws Exception {
-        return throttle.retryAfter(ThrottleKeys.loginIp(ip), ipMax, window);
-    }
-
-    /** Milliseconds the {@code (user, IP)} key blocks, 0 when it does not (step 2). */
-    // @req SEC-FLOW-012
-    public long userIpWait(String name, String ip) throws Exception {
-        return throttle.retryAfter(ThrottleKeys.loginUserIp(name, ip), userIpMax, window);
-    }
-
-    /** Milliseconds the user-only key of {@code name} blocks, 0 when it does not (step 3 without a trusted device). */
-    // @req SEC-FLOW-012
-    public long userWait(String name) throws Exception {
-        return throttle.retryAfter(ThrottleKeys.loginUser(name), userMax, window);
-    }
-
     /**
      * Counts one failed login of {@code name} from {@code ip}, whether or not the name exists: under the
      * {@code (user, IP)} key always, and under the IP and user-only keys only without a trusted device (the keys that
@@ -101,6 +87,81 @@ public final class LoginLimits {
             return first;
         } catch (Exception e) {
             return first != null ? first : e;
+        }
+    }
+
+    /** The wait answered to an attempt that only attempts in flight refuse. */
+    static final long IN_FLIGHT_WAIT_MILLIS = 1000L;
+
+    /** How many attempts reserve each key now. */
+    private final Map<String, Integer> inFlight = new HashMap<>();
+
+    /** An attempt that reserves every key it checks until {@link Attempt#release()}. */
+    // @req SEC-FLOW-020
+    public Attempt begin() {
+        return new Attempt();
+    }
+
+    /**
+     * One login attempt from its checks to its outcome. Each {@code ...Wait} call reserves its key and then compares the
+     * counted failures plus the attempts already in flight with the limit, so attempts sent together cannot all pass
+     * before the first failure is counted. Per process: nodes sharing a throttle each count their own.
+     */
+    // @req SEC-FLOW-020 AC-1; SEC-FLOW-020 AC-2; SEC-FLOW-020 AC-5
+    public final class Attempt {
+        private final List<String> reserved = new ArrayList<>(3);
+
+        private Attempt() {
+        }
+
+        /** Milliseconds the IP key of {@code ip} blocks, 0 when it does not (step 1, or the deferred step 3 check). */
+        // @req SEC-FLOW-012
+        public long ipWait(String ip) throws Exception {
+            return reserve(ThrottleKeys.loginIp(ip), ipMax);
+        }
+
+        /** Milliseconds the {@code (user, IP)} key blocks, 0 when it does not (step 2). */
+        // @req SEC-FLOW-012
+        public long userIpWait(String name, String ip) throws Exception {
+            return reserve(ThrottleKeys.loginUserIp(name, ip), userIpMax);
+        }
+
+        /** Milliseconds the user-only key of {@code name} blocks, 0 when not (step 3 without a trusted device). */
+        // @req SEC-FLOW-012
+        public long userWait(String name) throws Exception {
+            return reserve(ThrottleKeys.loginUser(name), userMax);
+        }
+
+        private long reserve(String key, int max) throws Exception {
+            int others;
+            synchronized (inFlight) {
+                Integer n = inFlight.get(key);
+                others = n == null ? 0 : n;
+                inFlight.put(key, others + 1);
+                reserved.add(key);
+            }
+            long wait = throttle.retryAfter(key, max, window);
+            if (wait > 0 || others == 0) {
+                return wait;
+            }
+            // the throttle tells whether a number of failures is reached, not how many there are
+            return others >= max || throttle.retryAfter(key, max - others, window) > 0 ? IN_FLIGHT_WAIT_MILLIS : 0L;
+        }
+
+        /** Frees the reserved keys, after the failure was counted; a second call does nothing. */
+        // @req SEC-FLOW-020 AC-4
+        public void release() {
+            synchronized (inFlight) {
+                for (String key : reserved) {
+                    Integer n = inFlight.get(key);
+                    if (n == null || n <= 1) {
+                        inFlight.remove(key);
+                    } else {
+                        inFlight.put(key, n - 1);
+                    }
+                }
+                reserved.clear();
+            }
         }
     }
 }
