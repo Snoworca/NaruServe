@@ -68,6 +68,7 @@ final class HttpExecution {
         }
         // The logger and the write of the answer may block; the clock of every other request must not wait for them.
         requests.answer(()->{
+            if(response.state()!=ResponseState.NEW)return; // answered while this waited for a thread
             errors.logger.warn("request "+request.requestId()+" "+AccessLog.escape(request.methodToken())+" "+AccessLog.escape(request.rawPath())
                     +" has no answer "+requests.timeoutMillis()+" ms after its handler returned; "
                     +(leased?"its Deferred is still open and holds a worker":"answering 503"));
@@ -305,16 +306,18 @@ final class HttpExecution {
                 if(matched==null && layer.route!=null)continue;
                 if(pending!=null && layer.error==null || pending==null && layer.error!=null)continue;
                 if(layer.route==null) {
-                    HttpPathSpec.Match other=covering(layer);
+                    // Error middleware can clear an error, and a Router that guards nothing has only routes and the param
+                    // callbacks of its mount: neither may see a value that no route reads. Read once, since middleware can
+                    // be added to a Router while requests run.
+                    // @req SEC-ROUTE-001 AC-11 AC-12
+                    boolean rawOnly=layer.error!=null || layer.child!=null && !layer.child.guards();
+                    HttpPathSpec.Match other=rawOnly?null:covering(layer);
                     if(pending==null && refuses(layer,matched,other)) {
                         refusal=new HttpException(400);
                         if(upgrade!=null) { exit(refusal);return; }
                         pending=refusal;request.logFailure(refusal,errors.logger);continue;
                     }
-                    // A Router that guards nothing has nothing to run for the other reading, and the param callbacks of its
-                    // mount must not see a value that no route reads.
-                    // @req SEC-ROUTE-001 AC-11
-                    if(matched==null && (layer.child==null || layer.child.guards()))matched=other;
+                    if(matched==null)matched=other;
                 }
                 if(layer.route!=null && !layer.route.handles(request.methodToken())) {
                     if(request.methodToken().equals("OPTIONS"))options.addAll(layer.route.methods());
@@ -336,13 +339,13 @@ final class HttpExecution {
          * and its covering form give the layer other captured values or a mounted Router another remainder, or only the
          * covering form matches although a route may divide the raw path into other segments. Running the
          * layer for one reading skips a check of the other one, and running it for both lets one grant what only the
-         * other may use, so neither runs. A Router that guards nothing takes the raw reading, like its routes.
+         * other may use, so neither runs.
          */
         // @req SEC-ROUTE-001 AC-3 AC-6 AC-9 AC-10
         private boolean refuses(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match raw,HttpPathSpec.@Nullable Match other) {
             if(layer.path.rootPrefix || layer.middleware instanceof ExactPathMiddleware)return false;
             if(covered.parentSegment())return true;
-            if(other==null || layer.child!=null && !layer.child.guards())return false;
+            if(other==null)return false;
             if(raw==null)return covered.redivided();
             String path=request.view().raw;
             return !(CoveringPath.sameCaptures(raw.params,other.params)

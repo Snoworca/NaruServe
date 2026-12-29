@@ -465,6 +465,31 @@ public class CoveringMiddlewareTest {
         assertEquals(418, get(files().use("/files", child), "/%66iles/x").status());
     }
 
+    // SEC-ROUTE-001 AC-12: middleware that clears an error may not do so for another value than the route reads
+    @Test
+    public void errorMiddlewareOnAPathTakesTheRawReading() {
+        for (String[] c : new String[][] {{"/projects%2Fmine/victim/secret", "401"}, {"/projects%5Cmine/victim/secret", "401"},
+                {"/%70rojects/mine/secret", "401"}, {"/projects/victim/secret", "401"}, {"/projects/mine/secret", "200"}}) {
+            List<Object> values = new ArrayList<>();
+            RestApp app = files();
+            app.param("project", (req, res, next, value, name) -> {
+                values.add(value.get(0));
+                next.run();
+            });
+            app.use((req, res, next) -> next.error(new HttpException(401)));
+            app.use("/projects/:project", (Throwable error, Request req, Response res, Next next) -> {
+                if ("mine".equals(req.param("project"))) {
+                    next.run();
+                } else {
+                    next.error(error);
+                }
+            });
+            app.get("/:kind/:id/secret", (req, res) -> res.send(req.param("id")));
+            assertEquals(c[0], Integer.parseInt(c[1]), get(app, c[0]).status());
+            assertEquals(c[0], c[0].startsWith("/projects/") ? 1 : 0, values.size());
+        }
+    }
+
     // SEC-ROUTE-001 AC-5
     @Test
     public void theViewIsTheNormalisedPathInTheClientsSpelling() {
