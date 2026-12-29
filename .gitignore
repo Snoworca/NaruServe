@@ -17,3 +17,5 @@
 /kiwi/pipeline.jsonl
 /kiwi/waves.jsonl
 /docs/.kiwi/
+# SpecKiwi: orchestrator run journal and run state, kept per checkout; never commit them (speckiwi remove takes these entries back)
+kiwi/orchestrator/
