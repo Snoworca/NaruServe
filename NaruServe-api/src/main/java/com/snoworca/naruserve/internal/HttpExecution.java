@@ -311,13 +311,15 @@ final class HttpExecution {
                     // be added to a Router while requests run.
                     // @req SEC-ROUTE-001 AC-11 AC-12
                     boolean rawOnly=layer.error!=null || layer.child!=null && !layer.child.guards();
-                    HttpPathSpec.Match other=rawOnly?null:covering(layer);
-                    if(pending==null && refuses(layer,matched,other)) {
+                    CoveringPath form=rawOnly?null:covering(layer);
+                    HttpPathSpec.Match other=form==null?null:layer.path.matchCovering(form);
+                    HttpPathSpec.Match sent=matched!=null || form==null?matched:layer.path.matchSent(form);
+                    if(pending==null && refuses(layer,sent,other)) {
                         refusal=new HttpException(400);
                         if(upgrade!=null) { exit(refusal);return; }
                         pending=refusal;request.logFailure(refusal,errors.logger);continue;
                     }
-                    if(matched==null)matched=other;
+                    matched=sent!=null?sent:other;
                 }
                 if(layer.route!=null && !layer.route.handles(request.methodToken())) {
                     if(request.methodToken().equals("OPTIONS"))options.addAll(layer.route.methods());
@@ -335,29 +337,29 @@ final class HttpExecution {
             }
         }
         /**
-         * Whether the path names more than one place for this use or mount: it holds a parent segment, or the raw path
-         * and its covering form give the layer other captured values or a mounted Router another remainder, or only the
-         * covering form matches although a route may read other values: the raw path has other segments, or
-         * other letters that are equal only after case folding, as the ws routes compare them. Running the layer for one
-         * reading skips a check of the other one, and running it for both lets one grant what only the other may use, so
-         * neither runs.
+         * Whether the path names more than one place for this use or mount: it holds a parent segment, or the path as
+         * sent and its covering form give the layer other captured values or a mounted Router another remainder, or only
+         * the covering form matches although a route may read other values: the mount captures some, the raw path has
+         * other segments, or other letters that are equal only after case folding, as the ws routes compare them.
+         * Running the layer for one reading skips a check of the other one, and running it for both lets one grant what
+         * only the other may use, so neither runs.
          */
-        // @req SEC-ROUTE-001 AC-3 AC-6 AC-9 AC-10 AC-13 AC-14
-        private boolean refuses(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match raw,HttpPathSpec.@Nullable Match other) {
+        // @req SEC-ROUTE-001 AC-3 AC-6 AC-9 AC-10 AC-13 AC-14 AC-15
+        private boolean refuses(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match sent,HttpPathSpec.@Nullable Match other) {
             if(layer.path.rootPrefix || layer.middleware instanceof ExactPathMiddleware)return false;
             if(covered.parentSegment())return true;
+            HttpPathSpec.Match used=sent==null?other:sent;
+            if(used!=null && used.rest!=null && covered.redivided())return true; // not the raw path itself
             if(other==null)return false;
-            if(raw==null)return covered.redivided() || other.altered || other.folded && upgrade==null;
+            if(sent==null)return !other.params.isEmpty() || other.folded && upgrade==null;
             String path=request.view().raw;
-            return !(CoveringPath.sameCaptures(raw.params,other.params)
-                    && (layer.child==null || CoveringPath.sameRest(other.rest(path),raw.rest(path))));
+            return !(CoveringPath.sameCaptures(sent.params,other.params)
+                    && (layer.child==null || CoveringPath.sameRest(other.rest(path),sent.rest(path))));
         }
-        /** The match of a use or mount with the covering form of the path; null where that form cannot differ. */
+        /** The covering form of the path for this use or mount; null where that form cannot differ. */
         // @req SEC-ROUTE-001 AC-4 AC-6 AC-7
-        private HttpPathSpec.@Nullable Match covering(HttpRouter.Layer layer) {
-            if(layer.middleware instanceof ExactPathMiddleware)return null;
-            CoveringPath form=covered.of(request.view().raw,layer.path.encoded);
-            return form==null?null:layer.path.matchCovering(form);
+        private @Nullable CoveringPath covering(HttpRouter.Layer layer) {
+            return layer.middleware instanceof ExactPathMiddleware?null:covered.of(request.view().raw,layer.path.encoded);
         }
         void dispatch(HttpRouter.Layer layer,HttpPathSpec.Match matched,@Nullable Throwable layerError) {
             if(layer.route!=null) { new RouteCursor(this,layer.route).advance(null);return; }

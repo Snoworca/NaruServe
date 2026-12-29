@@ -115,8 +115,14 @@ public class CoveringMiddlewareTest {
         for (Object prefix : Arrays.<Object>asList("/files/%70rivate", "/files%2Fprivate", "/:dir/private",
                 "/files{/v1}/private", "/*parts/private", Pattern.compile("^/files/private"),
                 Arrays.asList("/other", "/files/private"), new String[] {"/other", "/files/private"})) {
-            for (String path : Arrays.asList("/files/private/x", "/files/%70rivate/x")) {
-                assertDenied(files().use(prefix, deny()), path);
+            assertDenied(files().use(prefix, deny()), "/files/private/x");
+            boolean captures = "/:dir/private".equals(prefix) || "/*parts/private".equals(prefix); // AC-15
+            for (String path : Arrays.asList("/files/%70rivate/x", "/files//private/x")) {
+                if (captures) {
+                    assertRefused(files().use(prefix, deny()), path);
+                } else {
+                    assertDenied(files().use(prefix, deny()), path);
+                }
             }
             assertRefused(files().use(prefix, deny()), "/files/./private/x"); // AC-9 or AC-10
         }
@@ -137,7 +143,7 @@ public class CoveringMiddlewareTest {
         assertReached(files().use("/files/:dir/in", (req, res, next) -> {
             seen.add(req.param("dir"));
             next.run();
-        }), "/files//%2561/in");
+        }), "/files/%2561/in");
         assertEquals(Arrays.asList("a%2Fb", "%61"), seen);
     }
 
@@ -537,12 +543,12 @@ public class CoveringMiddlewareTest {
         String composed = "\u00e9";
         String decomposed = "e\u0301";
         String[][] cases = {
-            {"/docs/:id", "/%64ocs/e%CC%81/x", "200", decomposed}, {"/docs/:id", "/%64ocs/%C3%A9/x", "200", composed},
+            {"/docs/:id", "/%64ocs/e%CC%81/x", "400", null}, {"/docs/:id", "/docs/%C3%A9/x", "200", composed},
             {"/docs/:id", "/docs/e%CC%81/x", "200", decomposed},
             {"/\u00fc/:id", "/%C3%BC/e%CC%81/x", "200", decomposed}, {"/\u00fc/:id", "/u%CC%88/plain/x", "400", null},
             {"/\u00fc/:id", "/u%CC%88/e%CC%81/x", "400", null}, {"/\u00fc/:id", "/u%CC%88/%C3%A9/x", "400", null},
             {"/token/:id", "/to%E2%84%AAen/%E2%84%AAim/x", "400", null},
-            {"/token/:id", "/%74oken/%E2%84%AAim/x", "200", "\u212Aim"},
+            {"/token/:id", "/token/%E2%84%AAim/x", "200", "\u212Aim"},
         };
         for (String[] c : cases) {
             List<String> seen = new ArrayList<>();
@@ -557,6 +563,39 @@ public class CoveringMiddlewareTest {
             });
             assertEquals(c[1], Integer.parseInt(c[2]), get(app, c[1]).status());
             assertEquals(c[1], c[3] == null ? Collections.<String>emptyList() : Arrays.asList(c[3], c[3]), seen);
+        }
+    }
+
+    // SEC-ROUTE-001 AC-15: a captured value is cut where the route cuts it, or the request is refused
+    @Test
+    public void aCapturedValueIsCutFromTheRawPath() {
+        String[][] cases = {
+            {"/repos/:id-:repo", "/:k/:id-:r/s", "/repos/my-x/s", "200"},
+            {"/repos/:id-:repo", "/:k/:id-:r/s", "/%72epos/my-team%2Dx/s", "400"},
+            {"/\uBB38/:id-:repo", "/:k/:id-:r/s", "/%EB%AC%B8/my-x/s", "200"},
+            {"/\uBB38/:id-:repo", "/:k/:id-:r/s", "/%EB%AC%B8/my-team%2Dx/s", "400"},
+            {"/files/:base.:id", "/:k/:base.:id", "/%66iles/x.y%2Emine", "400"},
+            {"/docs{/draft}/:id", "/:k{/draft}/:id{/:t}", "/%64ocs/dr%61ft/mine", "400"},
+            {"/\uBB38/:id", "/:k/:id", "/%EB%AC%B8/a%2Db%20c%25", "200"},
+            {"/my docs/:id", "/:k/:id", "/my%20docs/7", "200"}, {"/%6Dy%20docs/:id", "/:k/:id", "/my%20docs/7", "200"},
+            {"/:id/\uBB38", "/:id/:k", "/a%2Fb/%EB%AC%B8", "400"}, {"/:id/\uBB38", "/:id/:k", "/./%EB%AC%B8", "400"},
+            {"/*id/\uBB38", "/:id/:k", "/a/../%EB%AC%B8", "400"}, {"/*id/\uBB38", "/*id/:k", "/a/././%EB%AC%B8", "400"},
+            {"/\uBB38/:id", "/*k/:id", "/%EB%AC%B8//x", "400"}, {"/files/:id", "/:k/:id", "/%66iles/x", "400"},
+        };
+        for (String[] c : cases) {
+            List<String> seen = new ArrayList<>();
+            RestApp app = files();
+            app.use(c[0], (req, res, next) -> {
+                seen.add(req.param("id"));
+                next.run();
+            });
+            app.get(c[1], (req, res) -> {
+                seen.add(req.param("id"));
+                res.send("reached");
+            });
+            assertEquals(c[2], Integer.parseInt(c[3]), get(app, c[2]).status());
+            assertEquals(c[2], c[3].equals("200") ? 2 : 0, seen.size());
+            assertEquals(c[2], seen.isEmpty() ? 0 : 1, new java.util.HashSet<>(seen).size());
         }
     }
 

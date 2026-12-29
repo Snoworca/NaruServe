@@ -134,8 +134,10 @@ public class WebSocketMiddlewareTest {
                 });
                 app.app().get("/ws/:name", (req, res) -> res.send("reached"));
                 app.start();
-                assertEquals(form.getKey() + " GET " + path, 401, own.send(ClientRequest.of("GET", path)).status());
-                assertEquals(form.getKey() + " upgrade " + path, 401, own.send(ClientRequest.upgrade(path)).status());
+                // SEC-ROUTE-001 AC-15: a needless escape in front of a captured value is refused instead
+                int status = form.getKey().equals("use(:param)") && path.startsWith("/%77s") ? 400 : 401;
+                assertEquals(form.getKey() + " GET " + path, status, own.send(ClientRequest.of("GET", path)).status());
+                assertEquals(form.getKey() + " upgrade " + path, status, own.send(ClientRequest.upgrade(path)).status());
                 app.app().shutdown(5, TimeUnit.SECONDS);
             }
         }

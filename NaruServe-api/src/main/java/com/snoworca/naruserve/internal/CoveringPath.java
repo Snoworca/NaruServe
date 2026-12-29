@@ -17,8 +17,12 @@ final class CoveringPath {
 
     /** The decoded segments, each after a '/'; a trailing separator of the path leaves an empty last segment. */
     final String text;
-    /** {@link #text} before the composition to NFC, with the characters a route reads; the same string when equal. */
-    final String decoded;
+    /**
+     * The path as sent, with only those escapes decoded without which a character cannot be sent at all, such as Hangul
+     * or a space. Everything else, separators included, stays as a route reads it.
+     */
+    // @req SEC-ROUTE-001 AC-15
+    final String sent;
     /** Whether the path holds a {@code ..} segment. */
     final boolean parent;
     /**
@@ -63,8 +67,8 @@ final class CoveringPath {
             raw.add("");
             decoded.add("");
         }
-        this.decoded = join(decoded, 0, decoded.size());
-        this.text = compose(this.decoded);
+        this.text = compose(join(decoded, 0, decoded.size()));
+        this.sent = sent(path);
         this.parent = parents;
         this.redivided = divided;
         this.ascii = ascii(text);
@@ -107,7 +111,7 @@ final class CoveringPath {
         return false;
     }
 
-    /** The client's spelling of what a match of {@code matched}, a prefix of {@link #text}, consumed. */
+    /** The client's spelling of what a match of {@code matched}, a prefix of {@link #text} or {@link #sent}, consumed. */
     String consumed(String matched) {
         String joined = join(raw, 0, segments(matched));
         return joined.endsWith("/") ? joined.substring(0, joined.length() - 1) : joined;
@@ -152,14 +156,14 @@ final class CoveringPath {
         return UnicodeCase.fold(compose(String.valueOf(value)));
     }
 
-    private static int segments(String matched) {
+    private int segments(String matched) {
         int n = 0;
-        for (int i = 0; i < matched.length(); i++) {
-            if (matched.charAt(i) == '/') {
+        for (int i = 1; i < matched.length(); i++) {
+            if (matched.charAt(i - 1) == '/' && matched.charAt(i) != '/') {
                 n++;
             }
         }
-        return n;
+        return Math.min(n, raw.size()); // fewer are left where a dot segment was dropped; such a path is refused
     }
 
     private static String join(List<String> segments, int from, int to) {
@@ -177,6 +181,37 @@ final class CoveringPath {
             return 1;
         }
         return path.regionMatches(true, i, "%2F", 0, 3) || path.regionMatches(true, i, "%5C", 0, 3) ? 3 : 0;
+    }
+
+    private static String sent(String path) {
+        StringBuilder out = new StringBuilder(path.length());
+        for (int i = 0; i < path.length();) {
+            int end = i;
+            while (end + 2 < path.length() && path.charAt(end) == '%' && !sendable(octet(path, end))) {
+                end += 3;
+            }
+            String decoded = end == i ? null : PercentDecoder.decode(path.substring(i, end), false);
+            end = Math.max(end, i + 1);
+            if (decoded == null) {
+                out.append(path, i, end);
+            } else {
+                out.append(decoded);
+            }
+            i = end;
+        }
+        return out.toString();
+    }
+
+    /** The octet of the escape at {@code i}, or '%', which stays escaped, when it is malformed. */
+    private static int octet(String path, int i) {
+        int high = Character.digit(path.charAt(i + 1), 16);
+        int low = Character.digit(path.charAt(i + 2), 16);
+        return high < 0 || low < 0 ? '%' : high * 16 + low;
+    }
+
+    /** Whether the character can stand in a path unescaped (RFC 3986), or means something else once decoded. */
+    private static boolean sendable(int octet) {
+        return octet > ' ' && octet < 0x7F && "\"<>[]^`{|}?#".indexOf(octet) < 0;
     }
 
     /** One strict decoding; a segment that cannot be decoded names no resource and stays as it is. */
