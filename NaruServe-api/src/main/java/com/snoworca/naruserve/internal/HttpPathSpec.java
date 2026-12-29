@@ -153,7 +153,7 @@ final class HttpPathSpec {
                 for(Map.Entry<String,List<String>> e:match.captures().entrySet())params.put(e.getKey(),e.getValue().get(0));
             }
             return new Match(path.consumed(matched),path.rest(matched),HttpParameters.ordered(params),fold,
-                    fold?!params.isEmpty():text!=path.decoded && CoveringPath.composable(params));
+                    !params.isEmpty() && !text.equals(path.decoded));
         }
         return null;
     }

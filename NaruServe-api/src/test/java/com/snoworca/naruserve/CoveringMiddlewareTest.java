@@ -539,8 +539,10 @@ public class CoveringMiddlewareTest {
         String[][] cases = {
             {"/docs/:id", "/%64ocs/e%CC%81/x", "200", decomposed}, {"/docs/:id", "/%64ocs/%C3%A9/x", "200", composed},
             {"/docs/:id", "/docs/e%CC%81/x", "200", decomposed},
-            {"/\u00fc/:id", "/%C3%BC/e%CC%81/x", "200", decomposed}, {"/\u00fc/:id", "/u%CC%88/plain/x", "200", "plain"},
+            {"/\u00fc/:id", "/%C3%BC/e%CC%81/x", "200", decomposed}, {"/\u00fc/:id", "/u%CC%88/plain/x", "400", null},
             {"/\u00fc/:id", "/u%CC%88/e%CC%81/x", "400", null}, {"/\u00fc/:id", "/u%CC%88/%C3%A9/x", "400", null},
+            {"/token/:id", "/to%E2%84%AAen/%E2%84%AAim/x", "400", null},
+            {"/token/:id", "/%74oken/%E2%84%AAim/x", "200", "\u212Aim"},
         };
         for (String[] c : cases) {
             List<String> seen = new ArrayList<>();

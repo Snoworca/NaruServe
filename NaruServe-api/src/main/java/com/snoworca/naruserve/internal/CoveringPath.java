@@ -124,16 +124,6 @@ final class CoveringPath {
         return rest.equals(other) || new CoveringPath(rest).text.equals(new CoveringPath(other).text);
     }
 
-    /** Whether a captured value holds a character outside ASCII, whose composition can differ from the client's. */
-    static boolean composable(Map<String, Object> captures) {
-        for (Object value : captures.values()) {
-            if (!ascii(String.valueOf(value))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /** Whether two matches captured the same values, whatever their letter case and Unicode composition. */
     // @req SEC-ROUTE-001 AC-9
     static boolean sameCaptures(Map<String, Object> captures, Map<String, Object> others) {
