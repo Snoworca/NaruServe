@@ -116,8 +116,9 @@ public class StaticApiTest {
             seen.add(o.cache("*.js", CachePolicy.noCache()));
             seen.add(o.mime(".webp", "image/webp"));
             seen.add(o.allowSymlinks(true));
+            seen.add(o.untrustedContent(true)); // 0.13.1: SEC-STATIC-002
         });
-        assertEquals(8, seen.size());
+        assertEquals(9, seen.size());
         for (Object o : seen) {
             assertSame(seen.get(0), o);
         }

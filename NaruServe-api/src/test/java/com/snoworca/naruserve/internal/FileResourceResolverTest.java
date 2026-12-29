@@ -172,7 +172,7 @@ public class FileResourceResolverTest {
     }
 
     // FR-STATIC-010, FR-STATIC-011: a file body that fails before the commit leaves none of the file headers for an
-    // onError handler that answers itself
+    // onError handler that answers itself; SEC-STATIC-002 AC-3: nor the Content-Disposition of an untrusted file
     @Test
     public void FR_STATIC_011_failureBeforeCommitDropsFileHeadersForOnErrorAnswer() throws Exception {
         File root = tmp.newFolder("shrunk");
@@ -180,7 +180,8 @@ public class FileResourceResolverTest {
             out.write("hello".getBytes(StandardCharsets.UTF_8));
         }
         TestApp t = TestApp.create();
-        t.app().staticFiles("/s", root, o -> o.cache("*", com.snoworca.naruserve.CachePolicy.noStore()));
+        t.app().staticFiles("/s", root, o -> o.cache("*", com.snoworca.naruserve.CachePolicy.noStore())
+                .untrustedContent(true).mime("txt", "text/html"));
         t.app().onError((error, req, res) -> res.status(500).send("failed"));
         assertEquals(200, t.send("GET", "/s/a.txt").status()); // listens
         Field f = Dispatcher.class.getDeclaredField("statics");

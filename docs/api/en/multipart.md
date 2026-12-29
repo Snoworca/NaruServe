@@ -164,6 +164,7 @@ Malformed multipart, limit and storage failures enter the common ordered error p
 ## Security
 
 - filename preserves client input. Backslashes in names such as C:\fakepath\a.txt remain; only escaped quote/backslash sequences inside quoted header values are unescaped.
+- Turn on [`untrustedContent(true)`](static.md#files-uploaded-by-users) for a static mount that sends uploaded files back, so that an HTML or SVG file does not run as a page of the app.
 - Never directly use filename as a destination path: it can contain traversal such as ../../etc/passwd. Generate a server-side name, validate permitted types and content, and save only within a fixed directory.
 - contentType and extensions are client-controlled. Inspect contents to identify file types.
 

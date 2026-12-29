@@ -30,4 +30,10 @@ public final class FileHardeningDocsTest {
     public void IR_STATIC_003_AC4_filesTheRequestNames() throws IOException {
         stated("IR-STATIC-003 AC-4", "response.md");
     }
+
+    // SEC-STATIC-002 AC-5
+    @Test
+    public void SEC_STATIC_002_AC5_filesUploadedByUsers() throws IOException {
+        stated("SEC-STATIC-002 AC-5", "static.md", "multipart.md");
+    }
 }

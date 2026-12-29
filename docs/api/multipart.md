@@ -167,6 +167,7 @@ public interface UploadFile extends AutoCloseable {
 ## 보안
 
 - `filename()`은 클라이언트 값을 그대로 돌려줍니다. 브라우저처럼 역슬래시를 그대로 보낸 이름(`C:\fakepath\a.txt`)도 바뀌지 않고, 따옴표 안의 `\"`와 `\\`만 이스케이프로 풉니다.
+- 올라온 파일을 다시 보내는 정적 마운트에는 [`untrustedContent(true)`](static.md#사용자가-올린-파일)를 켜세요. HTML이나 SVG 파일이 앱의 페이지로 실행되지 않습니다.
 - **`filename()`을 저장 경로에 그대로 쓰지 마세요.** `../../etc/passwd` 같은 값이 올 수 있습니다. 서버에서 이름을 만들고, 허용 확장자와 내용을 검사하고, 정해진 폴더 안에만 저장하세요.
 - `contentType()`과 확장자는 클라이언트가 마음대로 정합니다. 파일 종류는 내용으로 확인하세요.
 

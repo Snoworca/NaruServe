@@ -58,6 +58,7 @@ app.staticFiles("/", new File("./www"), options -> {
 | cache(pattern, policy) | None | Match mount-relative paths starting /; patterns without / act as if prefixed **/; first matching policy wins |
 | mime(ext, type) | None | Mount-local type; extension may have a leading dot |
 | allowSymlinks(boolean) | false | Allow links below the root only if their canonical targets remain inside it |
+| untrustedContent(boolean) | false | Whether the mount holds files the app cannot trust, such as uploads; see [files uploaded by users](#files-uploaded-by-users) |
 
 Options are copied and frozen per mount at listen. Later changes to a retained options object do not change it. Cache globs: * stays within one segment; ** matches zero or more segments, so **/*.html includes /index.html. On /static, /assets/** matches /static/assets/x.js and *.css matches /static/a/b.css. First-match ordering reads top-to-bottom like Express middleware.
 
@@ -184,3 +185,24 @@ Conditional headers are evaluated in the order of the table: `If-Match`, else `I
 
 Responses include Accept-Ranges: bytes, ETag and Last-Modified. Weak ETags (W/...) do not satisfy If-Range.
 Files stream without loading the complete contents into memory.
+
+## Files uploaded by users
+
+When a file uploaded by a user is served from the app's own origin, an HTML, SVG or XML file can run as a page of the app. Turn on `untrustedContent(true)` for a mount of such files.
+
+```java
+app.staticFiles("/uploads", new File("./uploads"), options -> options.untrustedContent(true));
+```
+
+Kotlin:
+
+```kotlin
+app.staticFiles("/uploads", File("./uploads")) { options -> options.untrustedContent(true) }
+```
+
+- Every file carries `Content-Security-Policy: sandbox`. A policy the app set before stays, and this one is added as another line; browsers enforce both.
+- `text/plain`, audio, video and images other than SVG are shown by the browser. Every other type, PDF included, is sent with `Content-Disposition: attachment` so that it is saved. The `Content-Type` after `options.mime` and `app.mimeTypes()` decides.
+- Do not turn it on for a mount that serves a web site: `index.html` and its scripts become attachments too.
+- The default is `false` because `staticFiles` serves the app's own web site, as in Express.
+- It does not check who may see a file or whether a file is malicious. Serving uploads from another domain separates them most reliably.
+- When a handler sends the file itself, set `res.header("Content-Security-Policy", "sandbox")` and use [`res.downloadFrom`](response.md#sending-a-file-the-request-names).

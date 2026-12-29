@@ -200,7 +200,7 @@ public class PreconditionsTest {
         };
         RecordingExchange ex = new RecordingExchange("GET", "/r", "If-None-Match", ifNoneMatch);
         FileResponder.respond(new DefaultRequest(ex, Method.GET, Collections.<String, String>emptyMap()),
-                new DefaultResponse(ex, false), tagged, "r", "text/plain", null);
+                new DefaultResponse(ex, false), tagged, "r", FileAnswer.of("text/plain"));
         return ex.status;
     }
 }

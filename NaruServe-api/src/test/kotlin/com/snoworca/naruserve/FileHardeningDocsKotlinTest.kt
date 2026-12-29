@@ -42,4 +42,17 @@ class FileHardeningDocsKotlinTest {
         assertEquals("attachment; filename=\"copy.bin\"", t.send("GET", "/save/a.txt").header("Content-Disposition"))
         assertEquals(404, t.send("GET", "/shared/b.txt").status())
     }
+
+    // docs-example: static.md#2
+    // adapted: the mount is a temporary folder
+    @Test
+    fun `SEC-STATIC-002 AC-5 a mount of uploaded files sends pages as attachments`() {
+        File(folder.root, "a.html").writeText("<p>a</p>")
+        val t = TestApp.create()
+        val app = t.app()
+        app.staticFiles("/uploads", folder.root) { options -> options.untrustedContent(true) }
+        val r = t.send("GET", "/uploads/a.html")
+        assertEquals("attachment; filename=\"a.html\"", r.header("Content-Disposition"))
+        assertEquals("sandbox", r.header("Content-Security-Policy"))
+    }
 }

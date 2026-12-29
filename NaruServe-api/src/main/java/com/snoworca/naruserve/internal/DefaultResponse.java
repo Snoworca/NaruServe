@@ -375,7 +375,7 @@ public final class DefaultResponse implements Response {
         answer(disposition != null, req -> {
             ResourceResolver r = FileResponder.tapped(root.resolver(), tap);
             attach(disposition);
-            FileResponder.respond(req, this, r, path, type, null);
+            FileResponder.respond(req, this, r, path, FileAnswer.of(type));
         });
     }
 
@@ -446,10 +446,11 @@ public final class DefaultResponse implements Response {
 
     /**
      * A file body that failed before the commit keeps none of its validator, range and cache headers, so an onError
-     * answer does not carry them; {@code cache} also drops the Cache-Control the file answer set.
+     * answer does not carry them; {@code cache} and {@code disposition} also drop the Cache-Control and the
+     * Content-Disposition the file answer set.
      */
     // @req FR-STATIC-011
-    synchronized void dropFileHeaders(boolean cache) {
+    synchronized void dropFileHeaders(boolean cache, boolean disposition) {
         if (state == ResponseState.NEW) {
             remove("ETag");
             remove("Last-Modified");
@@ -457,6 +458,9 @@ public final class DefaultResponse implements Response {
             remove("Content-Range");
             if (cache) {
                 remove("Cache-Control");
+            }
+            if (disposition) {
+                remove("Content-Disposition");
             }
         }
     }

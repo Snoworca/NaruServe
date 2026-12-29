@@ -269,7 +269,8 @@ final class StaticHandler {
         String name = path.substring(path.lastIndexOf('/') + 1);
         CachePolicy policy = CachePattern.select(m.options().cachePatterns(), "/" + path);
         try {
-            FileResponder.respond(req, res, FileResponder.tapped(r, tap), path, mimeTypes.lookup(name, m.options().mimes()), policy);
+            FileResponder.respond(req, res, FileResponder.tapped(r, tap), path, FileAnswer.ofMount(name,
+                    mimeTypes.lookup(name, m.options().mimes()), policy, m.options().untrustedContentOn()));
         } catch (FileNotFoundException e) {
             return false;
         }
