@@ -172,7 +172,9 @@ public class HttpApiSurfaceTest {
                 // 0.13.0: IR-HTTP-016 AC-7
                 "file(ContentSource,String)->void", "download(ContentSource,String)->void",
                 // 0.13.0: IR-HTTP-018 AC-9 (restates IR-HTTP-014 AC-3)
-                "throttle(long)->Response", "onProgress(ProgressListener)->Response"),
+                "throttle(long)->Response", "onProgress(ProgressListener)->Response",
+                // 0.13.1: IR-STATIC-003 AC-1 AC-3
+                "fileFrom(File,String)->void", "downloadFrom(File,String,String)->void"),
                 signatures(Response.class));
         assertEquals(InputStream.class, Response.class.getMethod("stream", InputStream.class, String.class)
                 .getParameterTypes()[0]);
@@ -797,6 +799,20 @@ public class HttpApiSurfaceTest {
             java.lang.reflect.Method override = com.snoworca.naruserve.internal.DefaultResponse.class
                     .getDeclaredMethod(name, ContentSource.class, String.class);
             assertTrue(override.toString(), Modifier.isPublic(override.getModifiers()));
+        }
+    }
+
+    // IR-STATIC-003 AC-3
+    @Test
+    public void IR_STATIC_003_AC3_aResponseWithoutTheRootMethodsThrows() {
+        for (Runnable call : new Runnable[] {() -> new BareResponse().fileFrom(new java.io.File("."), "a"),
+                () -> new BareResponse().downloadFrom(new java.io.File("."), "a", "a")}) {
+            try {
+                call.run();
+                fail("a bare Response sent a file");
+            } catch (UnsupportedOperationException e) {
+                assertEquals(BareResponse.class.getName() + " has no file writer", e.getMessage());
+            }
         }
     }
 

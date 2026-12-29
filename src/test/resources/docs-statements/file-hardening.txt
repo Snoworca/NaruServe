@@ -9,3 +9,15 @@ spoolDir.listFiles { _, name -> name.startsWith("naru-upload-") }?.forEach { it.
 Set `tempDirectory` to a directory only this process uses, and delete what is left when the app starts, before `listen`. Do not do this in a directory that several processes share, the default `java.io.tmpdir` included: it would delete the uploads of another running process.
 File[] leftovers = spoolDir.listFiles((dir, name) -> name.startsWith("naru-upload-"));
 spoolDir.listFiles { _, name -> name.startsWith("naru-upload-") }?.forEach { it.delete() }
+
+@ IR-STATIC-003 AC-4 response.md
+| `fileFrom(File root, String path)` | 확장자로 결정 | `res.sendFile(path, { root })` | `root` 아래에서 `path`가 가리키는 파일. 요청에서 온 이름에 씁니다. [요청이 정한 이름으로 파일 보내기](#요청이-정한-이름으로-파일-보내기) |
+| `downloadFrom(File root, String path, String filename)` | 확장자로 결정 | `res.download(path, name, { root })` | 위와 같고 `Content-Disposition: attachment` |
+- `file()`과 `download()`에 사용자 입력으로 만든 경로를 넘기지 마세요. 두 메서드는 넘긴 파일만 검사하고 폴더를 벗어났는지는 검사하지 않습니다. 요청에서 온 이름에는 [`fileFrom`과 `downloadFrom`](#요청이-정한-이름으로-파일-보내기)을 쓰세요.
+- [정적 파일](static.md#막혀-있는-것)과 같은 규칙으로 검사합니다. `.`·`..`, 역슬래시, `NUL`, `/`로 시작하거나 끝나는 경로, 빈 세그먼트, 숨김 파일, 심볼릭 링크, 실제 이름과 철자가 다른 이름은 보내지 않습니다. 이런 경로와 폴더, 없는 파일은 모두 같은 `404`이고, 상태 `404`인 `HttpException`으로 오류 경로에 도착합니다.
+
+@ IR-STATIC-003 AC-4 en/response.md
+| `fileFrom(File root, String path)` | File extension | `res.sendFile(path, { root })` | The file `path` names below `root`; for a name that comes from the request. See [sending a file the request names](#sending-a-file-the-request-names) |
+| `downloadFrom(File root, String path, String filename)` | File extension | `res.download(path, name, { root })` | As above with Content-Disposition: attachment |
+- Do not pass `file` or `download` a path made from user input: they check only the file they are given, not whether it left a directory. For a name that comes from the request use [`fileFrom` and `downloadFrom`](#sending-a-file-the-request-names).
+- The rules are those of [static files](static.md#blocked-resources): `.` and `..`, a backslash, `NUL`, a path that starts or ends with `/`, an empty segment, a hidden file, a symbolic link and a name spelled differently from the real one are not sent. Such a path, a directory and a missing file are all the same `404`, which enters the error path as an `HttpException` with status `404`.

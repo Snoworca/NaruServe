@@ -24,4 +24,10 @@ public final class FileHardeningDocsTest {
     public void SEC_MULTIPART_001_AC3_leftoversOfAKilledProcess() throws IOException {
         stated("SEC-MULTIPART-001 AC-3", "multipart.md");
     }
+
+    // IR-STATIC-003 AC-4
+    @Test
+    public void IR_STATIC_003_AC4_filesTheRequestNames() throws IOException {
+        stated("IR-STATIC-003 AC-4", "response.md");
+    }
 }

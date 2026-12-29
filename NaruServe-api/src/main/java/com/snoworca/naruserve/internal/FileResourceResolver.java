@@ -52,6 +52,18 @@ final class FileResourceResolver implements ResourceResolver {
         return new FileResourceResolver(parent.getCanonicalFile(), false);
     }
 
+    /**
+     * The resolver for {@code res.fileFrom} and {@code res.downloadFrom}, rooted at the canonical {@code root},
+     * symbolic links refused; a decoded {@code path} that a static mount would refuse names no file.
+     */
+    // @req IR-STATIC-003
+    static FileResourceResolver below(File root, String path) throws IOException {
+        if (!StaticPath.namesFile(path)) {
+            throw new FileNotFoundException(path);
+        }
+        return new FileResourceResolver(root.getCanonicalFile(), false);
+    }
+
     /** Test hook run between the first check and the open. */
     void afterCheck(@Nullable Runnable hook) {
         this.afterCheck = hook;
@@ -98,7 +110,7 @@ final class FileResourceResolver implements ResourceResolver {
     }
 
     /** The names of {@code f} below the root, or null when it does not lie there. */
-    private @Nullable Deque<String> below(File f) {
+    private @Nullable Deque<String> namesOf(File f) {
         Deque<String> segments = new ArrayDeque<>();
         File cur = f;
         while (cur != null && !cur.getPath().equals(rootPath)) {
@@ -114,7 +126,7 @@ final class FileResourceResolver implements ResourceResolver {
      */
     // @req FR-STATIC-006
     private boolean linkFree(File f) throws IOException {
-        Deque<String> segments = below(f);
+        Deque<String> segments = namesOf(f);
         if (segments == null) {
             return false;
         }
@@ -132,7 +144,7 @@ final class FileResourceResolver implements ResourceResolver {
     /** Whether every component of {@code f} below the root is spelled as its directory holds it. */
     // @req SEC-STATIC-001
     private boolean spelled(File f) throws IOException {
-        Deque<String> segments = below(f);
+        Deque<String> segments = namesOf(f);
         if (segments == null) {
             return false;
         }

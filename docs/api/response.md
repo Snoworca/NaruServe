@@ -39,6 +39,8 @@ res.status(201).header("X-Request-ID", id).json(created);
 | `relay(in, contentLength)` | 앱이 정한 값(더하거나 바꾸지 않음) | 없음. Express에서는 `Content-Length`를 정하고 `stream.pipe(res)` | 길이를 아는 스트림을 그 길이로 보냅니다. 입력 소유권은 `stream`과 같습니다. [길이를 아는 스트림 전달](#길이를-아는-스트림-전달) |
 | `file(File)` | 확장자로 결정 | `res.sendFile(path)` | 파일. Range·조건부 요청 지원. Express `res.sendFile`처럼 `Content-Disposition`을 보내지 않습니다 |
 | `download(File, filename)` | 확장자로 결정 | `res.download(path, name)` | `Content-Disposition: attachment` |
+| `fileFrom(File root, String path)` | 확장자로 결정 | `res.sendFile(path, { root })` | `root` 아래에서 `path`가 가리키는 파일. 요청에서 온 이름에 씁니다. [요청이 정한 이름으로 파일 보내기](#요청이-정한-이름으로-파일-보내기) |
+| `downloadFrom(File root, String path, String filename)` | 확장자로 결정 | `res.download(path, name, { root })` | 위와 같고 `Content-Disposition: attachment` |
 | `file(ContentSource, contentType)` | 인자 | 없음. 가장 가까운 것은 `res.sendFile` | 파일이 아닌 콘텐츠를 파일처럼 보냅니다. [파일이 아닌 콘텐츠 보내기](#파일이-아닌-콘텐츠-보내기) |
 | `download(ContentSource, filename)` | `filename`의 확장자로 결정 | 없음. 가장 가까운 것은 `res.download` | 위와 같고 `Content-Disposition: attachment` |
 | `end()` | — | `res.end()` | 본문 없이 끝냅니다. |
@@ -119,7 +121,7 @@ app.get("/export", (req, res) -> {
 - `Range` 요청에 `206`으로 답합니다. 범위를 충족할 수 없으면(시작 위치 ≥ 파일 크기) `416`, 잘못된 형식이거나 여러 범위면 `Range`를 무시하고 `200`입니다. `ETag`/`Last-Modified` 조건부 요청에 `304`로 답합니다. [정적 파일](static.md#range와-조건부-요청)
 - `GET`과 `HEAD` 요청의 `If-Match`나 `If-Unmodified-Since`가 맞지 않으면 `res.file`과 `res.download`는 파일을 열지 않고 `412`로 답합니다. 이 오류는 상태 `412`인 `HttpException`으로 `app.onError`에 도착합니다. 다른 메서드에서는 두 메서드가 이 헤더들을 보지 않으므로, 파일을 바꾸는 요청에는 [`req.checkPreconditions`](request.md#바꾸기-전에-조건-확인)를 쓰세요.
 - `File`이 아닌 콘텐츠는 `ContentSource`로 보냅니다. [파일이 아닌 콘텐츠 보내기](#파일이-아닌-콘텐츠-보내기)
-- `file()`에 사용자 입력으로 만든 경로를 넘기지 마세요. 경로 이탈 검사는 `staticFiles`만 합니다.
+- `file()`과 `download()`에 사용자 입력으로 만든 경로를 넘기지 마세요. 두 메서드는 넘긴 파일만 검사하고 폴더를 벗어났는지는 검사하지 않습니다. 요청에서 온 이름에는 [`fileFrom`과 `downloadFrom`](#요청이-정한-이름으로-파일-보내기)을 쓰세요.
 - `res.file`/`res.download`는 넘긴 파일 자체가 심볼릭 링크이거나 일반 파일이 아니면(폴더, 없는 파일) 보내지 않고 HTTP `404` 오류를 순서가 있는 오류 경로로 전달합니다. 처리되지 않은 공통 HTTP 결과는 HTML입니다.
 - `file()`이 `Content-Disposition`을 보내지 않는 이유는 Express `res.sendFile`과 같게 브라우저가 내용을 그대로 보여 주게 하려는 것입니다. 저장 대화상자가 필요하면 `download()`를 쓰세요.
 - `download()`의 `filename`은 헤더 인젝션 문자를 걸러서 씁니다.
@@ -489,3 +491,26 @@ app.use("/downloads") { _, res, next ->
 }
 app.staticFiles("/downloads", File("./public"))
 ```
+
+## 요청이 정한 이름으로 파일 보내기
+
+경로 파라미터나 쿼리에서 받은 이름으로 파일을 보낼 때는 `res.fileFrom(root, path)`를 쓰세요. Express의 `res.sendFile(path, { root })`에 해당합니다. 저장 대화상자가 필요하면 `res.downloadFrom(root, path, filename)`입니다.
+
+```java
+File shared = new File("/data/shared");
+app.get("/shared/:name", (req, res) -> res.fileFrom(shared, req.param("name")));
+app.get("/save/:name", (req, res) -> res.downloadFrom(shared, req.param("name"), "copy.bin"));
+```
+
+Kotlin:
+
+```kotlin
+val shared = File("/data/shared")
+app.get("/shared/:name") { req, res -> res.fileFrom(shared, req.param("name")) }
+app.get("/save/:name") { req, res -> res.downloadFrom(shared, req.param("name"), "copy.bin") }
+```
+
+- `path`는 `req.param`과 `req.query`가 돌려주는 그대로의 디코딩된 상대 경로이고, 폴더 구분자는 `/`입니다. `docs/a.txt`처럼 하위 폴더도 됩니다.
+- [정적 파일](static.md#막혀-있는-것)과 같은 규칙으로 검사합니다. `.`·`..`, 역슬래시, `NUL`, `/`로 시작하거나 끝나는 경로, 빈 세그먼트, 숨김 파일, 심볼릭 링크, 실제 이름과 철자가 다른 이름은 보내지 않습니다. 이런 경로와 폴더, 없는 파일은 모두 같은 `404`이고, 상태 `404`인 `HttpException`으로 오류 경로에 도착합니다.
+- `Range`, 조건부 요청, `Content-Type`은 `res.file`과 같습니다.
+- 누가 그 파일을 볼 수 있는지는 앱이 정합니다. 이 메서드는 `root` 아래의 파일인지만 검사합니다.

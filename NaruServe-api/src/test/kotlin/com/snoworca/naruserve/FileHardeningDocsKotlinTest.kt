@@ -1,0 +1,45 @@
+package com.snoworca.naruserve
+
+import com.snoworca.naruserve.testing.TestApp
+import java.io.File
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** The Kotlin examples about files, uploads and default errors, compiled and run. */
+class FileHardeningDocsKotlinTest {
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    // docs-example: multipart.md#3
+    // adapted: spoolDir is a temporary folder that holds a leftover and another file
+    @Test
+    fun `SEC-MULTIPART-001 AC-3 leftover upload files are deleted at the start`() {
+        val app = TestApp.create().app()
+        val spoolDir = File(folder.root, "upload-spool")
+        spoolDir.mkdirs()
+        File(spoolDir, "naru-upload-1.tmp").writeText("left")
+        File(spoolDir, "notes.txt").writeText("kept")
+        spoolDir.listFiles { _, name -> name.startsWith("naru-upload-") }?.forEach { it.delete() }
+        app.multipart { config -> config.tempDirectory(spoolDir) }
+        assertArrayEquals(arrayOf("notes.txt"), spoolDir.list())
+    }
+
+    // docs-example: response.md#10
+    // adapted: shared is a temporary folder
+    @Test
+    fun `IR-STATIC-003 AC-4 a file the request names is sent from below a root`() {
+        val shared = folder.newFolder("shared")
+        File(shared, "a.txt").writeText("A")
+        val t = TestApp.create()
+        val app = t.app()
+        app.get("/shared/:name") { req, res -> res.fileFrom(shared, req.param("name")) }
+        app.get("/save/:name") { req, res -> res.downloadFrom(shared, req.param("name"), "copy.bin") }
+        assertEquals("A", t.send("GET", "/shared/a.txt").text())
+        assertEquals("attachment; filename=\"copy.bin\"", t.send("GET", "/save/a.txt").header("Content-Disposition"))
+        assertEquals(404, t.send("GET", "/shared/b.txt").status())
+    }
+}
