@@ -288,6 +288,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     /** The {@code countKeysWithAdminScopes()} the last doctor read: -1 unknown (request-time WARN, once a minute), -2 not read. */
     private volatile int adminScopeKeys = -2;
     private final AtomicLong ignoredScopeWarnedAt = new AtomicLong(Long.MIN_VALUE);
+    private final KeyScopeWarnings keyScopeWarnings = new KeyScopeWarnings();
     /** The built-in account endpoints, mounted after {@link #routes()} so an app route on the same path wins. */
     private final Router accountRoutes = Router.create();
     private final Router routes = Router.create();
@@ -1039,7 +1040,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         }
         webSocketItems(app, d);
         PublicPaths.reportUnopened(app, permitWebSockets, d);
-        apiKeyItems(d);
+        apiKeyItems(app, d);
         startupItems(d);
         fileStateItems(d);
         plainSecretItems(d);
@@ -1181,7 +1182,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
      * store cannot count them (-1), each ignored scope WARNs at request time with the key id, once a minute.
      */
     // @req OPS-APIKEY-001
-    private void apiKeyItems(Doctor d) {
+    private void apiKeyItems(RestApp app, Doctor d) {
         ApiKeyStore keys = apiKeys;
         if (keys == null) {
             return;
@@ -1190,6 +1191,12 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             d.fail("atomic limit insert", "deployment(MULTI_INSTANCE) needs an ApiKeyStore whose "
                     + "supportsAtomicLimitInsert() returns true: " + keys.getClass().getSimpleName() + " does not, so "
                     + "two nodes could each insert past maxKeysPerUser");
+        }
+        for (Registration r : app.registrations()) {
+            if (r.getKind() == RegistrationKind.ROUTE && !underAuthMount(r) && !namesPublicPath(r.getPath())) {
+                keyScopeWarnings.start(d);
+                break;
+            }
         }
         if (allowAdminScopesOnApiKeys) {
             d.warn("admin scopes on keys", ADMIN_SCOPES_WARNING);
@@ -2119,6 +2126,10 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         req.attribute(PRINCIPAL, p);
         req.attribute(TOKEN_EXPIRES, c.getExpiresAt());
         next.run();
+        String keyId = c.getApiKeyId();
+        if (keyId != null && !underPrefix(canonical(req.path()), mountPath)) {
+            keyScopeWarnings.answered(req, res, keyId, time.nowMillis(), logger);
+        }
     }
 
     /** True when credentials may travel on the connection of {@code req}; elsewhere none is read. */
@@ -2376,6 +2387,25 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             return !inProtectedRange(path);
         }
         return false;
+    }
+
+    /** True when a public rule opens the route path {@code path}, for one method or for all. */
+    // @req OPS-APIKEY-002 AC-1
+    private boolean namesPublicPath(@Nullable String path) {
+        if (path == null) {
+            return false;
+        }
+        for (PathRule p : permits) {
+            if (p.path.equals(path)) {
+                return true;
+            }
+        }
+        for (String prefix : permitPrefixes) {
+            if (underPrefix(path, prefix)) {
+                return true;
+            }
+        }
+        return !protectOnly.isEmpty() && !inProtectedRange(path);
     }
 
     /**
@@ -3001,7 +3031,9 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             required.add(Scopes.validateRequired(Objects.requireNonNull(s, "scope")));
         }
         guardScopes.addAll(required); // the doctor warns about a scope no RolePolicy role grants (OPS-AUTH-008 AC-1)
+        keyScopeWarnings.guardMade();
         return guard((p, req) -> {
+            KeyScopeWarnings.judged(req);
             for (String s : required) {
                 if (!p.hasScope(s)) {
                     return false;
@@ -3061,7 +3093,11 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     // @req IR-AUTH-004
     public Middleware check(final AccessRule rule) {
         Objects.requireNonNull(rule, "rule");
-        return guard(rule::allows, "its auth.check rule to allow the principal"); // OPS-AUTH-029 AC-7
+        keyScopeWarnings.guardMade();
+        return guard((p, req) -> {
+            KeyScopeWarnings.judged(req);
+            return rule.allows(p, req);
+        }, "its auth.check rule to allow the principal"); // OPS-AUTH-029 AC-7
     }
 
     /** {@link #check(AccessRule)} whose 403 names {@code need} (the admin endpoints, OPS-AUTH-018 AC-4). */
