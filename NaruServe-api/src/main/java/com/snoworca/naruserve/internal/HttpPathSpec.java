@@ -130,11 +130,12 @@ final class HttpPathSpec {
     /**
      * The comparison of a use or mount with the covering form; captures come out of it decoded already.
      */
-    // @req SEC-ROUTE-001 AC-1 AC-2 AC-5 AC-13
+    // @req SEC-ROUTE-001 AC-1 AC-2 AC-5 AC-13 AC-14
     @Nullable Match matchCovering(CoveringPath path) {
         if(rootPrefix)return null; // the raw comparison always matches
-        Match exact=matchCovering(path,path.text,covering,false);
-        return exact!=null || folded==null || path.ascii && !encoded?exact:matchCovering(path,path.folded(),folded,true);
+        Match match=matchCovering(path,path.decoded,covering,false);
+        if(match==null && !path.text.equals(path.decoded))match=matchCovering(path,path.text,covering,false);
+        return match!=null || folded==null || path.ascii && !encoded?match:matchCovering(path,path.folded(),folded,true);
     }
     private static @Nullable Match matchCovering(CoveringPath path,String text,List<Object> patterns,boolean fold) {
         for(Object compiled:patterns) {
@@ -151,7 +152,8 @@ final class HttpPathSpec {
                 matched=match.matchedPath();
                 for(Map.Entry<String,List<String>> e:match.captures().entrySet())params.put(e.getKey(),e.getValue().get(0));
             }
-            return new Match(path.consumed(matched),path.rest(matched),HttpParameters.ordered(params),fold);
+            return new Match(path.consumed(matched),path.rest(matched),HttpParameters.ordered(params),fold,
+                    fold?!params.isEmpty():text!=path.decoded && CoveringPath.composable(params));
         }
         return null;
     }
@@ -162,11 +164,13 @@ final class HttpPathSpec {
         final @Nullable String rest;
         /** Whether only the case-folded text matched, whose letters are not those the client sent. */
         final boolean folded;
+        /** Whether a captured value may hold other characters than the client sent and a route reads. */
+        final boolean altered;
         Match(String matchedPath,int start,int end,Map<String,Object> params) {
-            this.matchedPath=matchedPath;this.start=start;this.end=end;this.params=params;this.rest=null;this.folded=false;
+            this.matchedPath=matchedPath;this.start=start;this.end=end;this.params=params;this.rest=null;this.folded=false;this.altered=false;
         }
-        Match(String matchedPath,String rest,Map<String,Object> params,boolean folded) {
-            this.matchedPath=matchedPath;this.start=0;this.end=0;this.params=params;this.rest=rest;this.folded=folded;
+        Match(String matchedPath,String rest,Map<String,Object> params,boolean folded,boolean altered) {
+            this.matchedPath=matchedPath;this.start=0;this.end=0;this.params=params;this.rest=rest;this.folded=folded;this.altered=altered;
         }
         /** The path the layer sees after this match of {@code path}. */
         String rest(String path) {

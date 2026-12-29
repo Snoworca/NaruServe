@@ -531,6 +531,33 @@ public class CoveringMiddlewareTest {
         }
     }
 
+    // SEC-ROUTE-001 AC-14: ids that differ in their Unicode composition alone stay apart
+    @Test
+    public void aCapturedValueKeepsTheCompositionOfTheClient() {
+        String composed = "\u00e9";
+        String decomposed = "e\u0301";
+        String[][] cases = {
+            {"/docs/:id", "/%64ocs/e%CC%81/x", "200", decomposed}, {"/docs/:id", "/%64ocs/%C3%A9/x", "200", composed},
+            {"/docs/:id", "/docs/e%CC%81/x", "200", decomposed},
+            {"/\u00fc/:id", "/%C3%BC/e%CC%81/x", "200", decomposed}, {"/\u00fc/:id", "/u%CC%88/plain/x", "200", "plain"},
+            {"/\u00fc/:id", "/u%CC%88/e%CC%81/x", "400", null}, {"/\u00fc/:id", "/u%CC%88/%C3%A9/x", "400", null},
+        };
+        for (String[] c : cases) {
+            List<String> seen = new ArrayList<>();
+            RestApp app = files();
+            app.use(c[0], (req, res, next) -> {
+                seen.add(req.param("id"));
+                next.run();
+            });
+            app.get("/:kind/:id/:part", (req, res) -> {
+                seen.add(req.param("id"));
+                res.send("reached");
+            });
+            assertEquals(c[1], Integer.parseInt(c[2]), get(app, c[1]).status());
+            assertEquals(c[1], c[3] == null ? Collections.<String>emptyList() : Arrays.asList(c[3], c[3]), seen);
+        }
+    }
+
     // SEC-ROUTE-001 AC-5
     @Test
     public void theViewIsTheNormalisedPathInTheClientsSpelling() {

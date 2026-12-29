@@ -17,6 +17,8 @@ final class CoveringPath {
 
     /** The decoded segments, each after a '/'; a trailing separator of the path leaves an empty last segment. */
     final String text;
+    /** {@link #text} before the composition to NFC, with the characters a route reads; the same string when equal. */
+    final String decoded;
     /** Whether the path holds a {@code ..} segment. */
     final boolean parent;
     /**
@@ -61,7 +63,8 @@ final class CoveringPath {
             raw.add("");
             decoded.add("");
         }
-        this.text = join(decoded, 0, decoded.size());
+        this.decoded = join(decoded, 0, decoded.size());
+        this.text = compose(this.decoded);
         this.parent = parents;
         this.redivided = divided;
         this.ascii = ascii(text);
@@ -119,6 +122,16 @@ final class CoveringPath {
     /** Whether {@code other}, the rest another comparison left, names the same segments as {@code rest}. */
     static boolean sameRest(String rest, String other) {
         return rest.equals(other) || new CoveringPath(rest).text.equals(new CoveringPath(other).text);
+    }
+
+    /** Whether a captured value holds a character outside ASCII, whose composition can differ from the client's. */
+    static boolean composable(Map<String, Object> captures) {
+        for (Object value : captures.values()) {
+            if (!ascii(String.valueOf(value))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether two matches captured the same values, whatever their letter case and Unicode composition. */
@@ -179,7 +192,7 @@ final class CoveringPath {
     /** One strict decoding; a segment that cannot be decoded names no resource and stays as it is. */
     private static String decode(String segment) {
         String decoded = PercentDecoder.decode(segment, false);
-        return compose(decoded == null ? segment : decoded);
+        return decoded == null ? segment : decoded;
     }
 
     private static String compose(String s) {
