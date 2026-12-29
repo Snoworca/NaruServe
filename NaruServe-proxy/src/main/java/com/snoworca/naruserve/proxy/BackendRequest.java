@@ -143,25 +143,32 @@ final class BackendRequest {
      * The client header lines to forward, in received order with duplicates and the reported name letters: without
      * the names in {@link HeaderRules#REQUEST_NOT_FORWARDED}, the forwarding names of
      * {@link #CLIENT_FORWARDING_NAMES}, those listed in a {@code Connection} line and the lower-case
-     * {@code ruledNames} of the {@code .requestHeader} and {@code .removeRequestHeader} rules (FR-PROXY-005), and with
-     * every remaining {@code Cookie} line joined by {@code "; "} into one line at the position (and with the name
-     * letters) of the first; a ruled {@code Cookie} leaves no client {@code Cookie} line to merge. The lines must have
-     * passed {@link #checkClientHeaders}.
+     * {@code ruledNames} of the {@code .requestHeader} and {@code .removeRequestHeader} rules (FR-PROXY-005), where a
+     * forwarding or ruled name also covers its spelling with underscores (SEC-PROXY-006), and with every
+     * remaining {@code Cookie} line joined by {@code "; "} into one line at the position (and with the name letters)
+     * of the first; a ruled {@code Cookie} leaves no client {@code Cookie} line to merge. The lines must have passed
+     * {@link #checkClientHeaders}.
      */
     // @req FR-PROXY-003
     // @req SEC-PROXY-002
     // @req FR-PROXY-005
+    // @req SEC-PROXY-006
     static List<Map.Entry<String, String>> forwardedClientHeaders(List<Map.Entry<String, String>> rawHeaders,
             Set<String> ruledNames) {
         Set<String> connectionNames = HeaderRules.connectionNames(rawHeaders);
         List<Map.Entry<String, String>> out = new ArrayList<>(rawHeaders.size());
+        Set<String> ruled = new HashSet<>();
+        for (String name : ruledNames) {
+            ruled.add(hyphenated(name));
+        }
         int cookieAt = -1;
         String cookieName = "";
         @Nullable StringBuilder cookie = null;
         for (Map.Entry<String, String> h : rawHeaders) {
             String lower = h.getKey().toLowerCase(Locale.ROOT);
-            if (HeaderRules.REQUEST_NOT_FORWARDED.contains(lower) || CLIENT_FORWARDING_NAMES.contains(lower)
-                    || connectionNames.contains(lower) || ruledNames.contains(lower)) {
+            String spelled = hyphenated(lower);
+            if (HeaderRules.REQUEST_NOT_FORWARDED.contains(lower) || CLIENT_FORWARDING_NAMES.contains(spelled)
+                    || connectionNames.contains(lower) || ruled.contains(spelled)) {
                 continue;
             }
             if (!lower.equals("cookie")) {
@@ -179,6 +186,12 @@ final class BackendRequest {
             out.set(cookieAt, new SimpleImmutableEntry<>(cookieName, cookie.toString()));
         }
         return out;
+    }
+
+    /** {@code name} with each underscore as a hyphen: a CGI-style backend reads both spellings as one variable. */
+    // @req SEC-PROXY-006
+    private static String hyphenated(String name) {
+        return name.replace('_', '-');
     }
 
     /**

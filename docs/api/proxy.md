@@ -204,6 +204,10 @@ Express 대응: `preserveHost(true)`는 `changeOrigin: false`입니다. `bodyLim
 | `Forwarded` | 신뢰 설정과 상관없이 버리고, 프록시가 따로 만들지도 않습니다 | 관리하는 이름이라 호출할 때 `IllegalArgumentException` |
 | `X-Real-IP`, `X-Forwarded-Port`, `X-Forwarded-Prefix` | 신뢰 설정과 상관없이 버립니다 | 받습니다. 정한 값이 정확히 한 줄 백엔드에 갑니다 |
 
+위 표의 이름은 하이픈 대신 밑줄로 쓴 것(`X_Forwarded_For`)도 버립니다. CGI 방식으로 헤더를 변수로 바꾸는 백엔드는 두 표기를 같은 이름으로 읽기 때문입니다. `requestHeader`와 `removeRequestHeader`에 준 이름도 두 표기의 클라이언트 헤더에 함께 적용됩니다. 그 밖의 밑줄 헤더(`X_Trace_Id`)는 그대로 보냅니다.
+
+백엔드에 따라 믿는 다른 헤더, 예를 들어 `X-Original-URL`, `X-Rewrite-URL`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, 앞단 인증이 넣는 `X-Remote-User`는 프록시가 버리지 않습니다. 백엔드가 이런 헤더를 읽으면 `.removeRequestHeader("X-Original-URL")`처럼 버리거나 `requestHeader`로 값을 고정하세요.
+
 관리하는 이름은 `removeRequestHeader`에서도 `IllegalArgumentException`입니다. 백엔드가 마운트 경로를 알아야 하면 `.requestHeader("X-Forwarded-Prefix", "/api")`처럼 직접 정하세요. 고정 헤더는 전달용 헤더 다음에 적용되므로 클라이언트가 보낸 `X-Forwarded-Prefix`는 버려지고 정한 값만 갑니다.
 
 Express 대응: `xfwd: true`.

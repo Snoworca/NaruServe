@@ -204,6 +204,10 @@ Express counterpart: `preserveHost(true)` is `changeOrigin: false`. Nothing corr
 | `Forwarded` | Dropped whatever the trust setting, and the proxy writes none of its own | A managed name: `IllegalArgumentException` at the call |
 | `X-Real-IP`, `X-Forwarded-Port`, `X-Forwarded-Prefix` | Dropped whatever the trust setting | Accepted: exactly one line with the configured value reaches the backend |
 
+The names above are dropped with underscores in place of hyphens as well (`X_Forwarded_For`), because a backend that turns headers into CGI-style variables reads both spellings as one name. A name given to `requestHeader` or `removeRequestHeader` covers the client headers of both spellings too. Other headers with an underscore (`X_Trace_Id`) are forwarded unchanged.
+
+The proxy does not drop other headers that some backends trust, such as `X-Original-URL`, `X-Rewrite-URL`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, or the `X-Remote-User` of a front authentication. When the backend reads one of them, drop it with `.removeRequestHeader("X-Original-URL")` or fix its value with `requestHeader`.
+
 The managed names also throw `IllegalArgumentException` from `removeRequestHeader`. When the backend needs the mount path, set it yourself, for example `.requestHeader("X-Forwarded-Prefix", "/api")`. Fixed headers apply after the forwarding headers, so a client's `X-Forwarded-Prefix` is dropped and only the configured value arrives.
 
 Express counterpart: `xfwd: true`.
