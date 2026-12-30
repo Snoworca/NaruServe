@@ -184,17 +184,22 @@ public class ReleaseEvidenceSnapshotsTest {
     // OPS-REL-021 AC-3 (replaces the pending interval of OPS-REL-020): 0.13.0 needs both of its own records, and those of
     // 0.12.0 do not stand in for them
     @Test public void version013IsCheckedAgainstItsOwnRecords()throws Exception {
+        assertNeedsItsOwnRecords("0.13.0","0.12.0");
+    }
+    private void assertNeedsItsOwnRecords(String version,String previous)throws Exception {
         Class<?>[] types=new Class<?>[]{File.class,List.class};
-        String results="docs/release/0.13.0-test-results.md", scan="docs/release/0.13.0-vulnerability-scan.md";
-        File local=fixture("0.13.0");write(local,PATH,"class Example { void currentOnly() {} }\n");
-        write(local,"docs/release/0.12.0-test-results.md",currentResults());
-        write(local,"docs/release/0.12.0-vulnerability-scan.md",report("g:a:1"));
-        rejected("current evidence",()->call("current",types,local,Arrays.asList("g:a:1")));
-        write(local,results,currentResults());
-        rejected("current evidence",()->call("current",types,local,Arrays.asList("g:a:1")));
-        write(local,scan,report("g:a:1"));
-        assertEquals(true,call("current",types,local,Arrays.asList("g:a:1")));
-        rejected("current scan dependencies",()->call("current",types,local,Arrays.asList("g:b:2")));
+        String results="docs/release/"+version+"-test-results.md", scan="docs/release/"+version+"-vulnerability-scan.md";
+        for(boolean resultsFirst:new boolean[]{true,false}) {
+            File local=fixture(version);write(local,PATH,"class Example { void currentOnly() {} }\n");
+            write(local,"docs/release/"+previous+"-test-results.md",currentResults());
+            write(local,"docs/release/"+previous+"-vulnerability-scan.md",report("g:a:1"));
+            rejected("current evidence",()->call("current",types,local,Arrays.asList("g:a:1")));
+            write(local,resultsFirst?results:scan,resultsFirst?currentResults():report("g:a:1"));
+            rejected("current evidence",()->call("current",types,local,Arrays.asList("g:a:1")));
+            write(local,resultsFirst?scan:results,resultsFirst?report("g:a:1"):currentResults());
+            assertEquals(true,call("current",types,local,Arrays.asList("g:a:1")));
+            rejected("current scan dependencies",()->call("current",types,local,Arrays.asList("g:b:2")));
+        }
         rejected("unsupported release version",()->call("current",types,fixture("0.14.0"),Collections.emptyList()));
     }
     private static void assertSuccessfulTests(String results,String run) {
@@ -204,13 +209,36 @@ public class ReleaseEvidenceSnapshotsTest {
         assertTrue(run+": "+m.group(3),c.find());
         assertTrue(c.group(1),Long.parseLong(c.group(1))>0);
     }
-    // OPS-REL-021 AC-1, AC-2, AC-3: the gate passes on this repository's own 0.13.0 records against the current runtime
-    // graph, and the references hold tests of the new features
-    @Test public void realRecords013PassTheGateAndHoldEveryTestRun()throws Exception {
+    // OPS-REL-025 AC-3 (replaces the pending interval of OPS-REL-024): 0.13.1 needs both of its own records, and those of
+    // 0.13.0 do not stand in for them
+    @Test public void version0131IsCheckedAgainstItsOwnRecords()throws Exception {
+        assertNeedsItsOwnRecords("0.13.1","0.13.0");
+    }
+    // OPS-REL-025 AC-1, AC-2, AC-3, AC-4: the gate passes on this repository's own 0.13.1 records against the current
+    // runtime graph, and the references hold tests of the 0.13.1 changes
+    @Test public void realRecords0131PassTheGateAndHoldEveryTestRun()throws Exception {
         List<String> graph=com.snoworca.naruserve.release.ReleaseMain.graphLines(new File(System.getProperty("naruserve.depReport")));
         List<String> runtime=new ArrayList<>(com.snoworca.naruserve.release.DependencyList.runtime(graph));
         assertEquals(true,call("current",new Class<?>[]{File.class,List.class},root(),runtime));
+        String results=ReadmeDocsTest.read("docs/release/0.13.1-test-results.md");
+        for(String run:new String[]{"full-suite","java8-full","long-running"})assertSuccessfulTests(results,run);
+        assertTrue(runLine(results,"java8-full").group(1).contains("-I gradle/java8-tests.gradle"));
+        assertTrue(runLine(results,"long-running").group(1).contains(" longRunningTest"));
+        String references="";
+        for(String[] row:ReleaseResultsDocsTest.rows(results))references+=row[3]+"\n";
+        for(String feature:new String[]{"CoveringMiddlewareSocketTest","LoginAttemptsInFlightTest","RefreshSessionLimitTest",
+                "ParameterLimitTest","BufferedBodyDeadlineSocketTest","ResponseTimeoutSocketTest"})
+            assertTrue("a reference to "+feature,references.contains(feature));
+    }
+    // OPS-REL-025 AC-4: the 0.13.1 record holds the staging run with the eleven artifactIds and the SBOM run
+    @Test public void realRecords0131HoldTheCentralStagingAndReleaseSbomRuns()throws Exception {
+        assertStagingAndSbomRuns(ReadmeDocsTest.read("docs/release/0.13.1-test-results.md"),"0.13.1");
+    }
+    // OPS-REL-021 AC-1, AC-2: the 0.13.0 records hold every test run, a completed scan and references to tests of the
+    // features of 0.13.0. Since 0.13.1 they are historical files
+    @Test public void realRecords013PassTheGateAndHoldEveryTestRun()throws Exception {
         String results=ReadmeDocsTest.read("docs/release/0.13.0-test-results.md");
+        assertTrue(ReadmeDocsTest.read("docs/release/0.13.0-vulnerability-scan.md").contains("\nStatus: completed\n"));
         for(String run:new String[]{"full-suite","java8-full","long-running"})assertSuccessfulTests(results,run);
         assertTrue(runLine(results,"java8-full").group(1).contains("-I gradle/java8-tests.gradle"));
         assertTrue(runLine(results,"long-running").group(1).contains(" longRunningTest"));

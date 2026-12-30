@@ -66,7 +66,7 @@ final class AdminFixture {
     }
 
     /** A GroupAdminStore over InMemoryGroupStore whose groups confer roles, counting membersOf and childrenOf. */
-    static final class RoleGroups implements GroupAdminStore {
+    static class RoleGroups implements GroupAdminStore {
         final InMemoryGroupStore d = new InMemoryGroupStore();
         final Map<String, Set<String>> roles = new HashMap<>();
         final AtomicInteger traversals = new AtomicInteger();

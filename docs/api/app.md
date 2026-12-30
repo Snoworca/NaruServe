@@ -4,7 +4,7 @@
 
 `RestApp`은 Express의 `app`에 해당합니다. 라우트·미들웨어·설정을 등록하고 서버를 시작하고 끕니다. 아래 예제는 API 조각입니다. import와 실행할 수 있는 진입점은 [5분 시작](README.md#5분-시작)을 보세요. `Database`, `UserService` 같은 타입은 앱이 만드는 것입니다.
 
-이 페이지는 **NaruServe 0.13.0**의 일반 HTTP를 설명합니다. 설치는 [설치 안내](README.md)를 따르세요. TinyHttpd는 raw request-target을 그대로 넘기는 3.1.1이고, 기본 Gson은 2.14.0입니다. 코어 API는 Java 8/API 21을 대상으로 하며 기기 성능 검증을 뜻하지 않습니다.
+이 페이지는 **NaruServe 0.13.1**의 일반 HTTP를 설명합니다. 설치는 [설치 안내](README.md)를 따르세요. TinyHttpd는 raw request-target을 그대로 넘기는 3.2.0이고, 기본 Gson은 2.14.0입니다. 코어 API는 Java 8/API 21을 대상으로 하며 기기 성능 검증을 뜻하지 않습니다.
 
 ## 앱 만들기
 
@@ -16,7 +16,7 @@ RestApp app = RestApp.create();
 이 조립은 기본 bootstrap 모듈 `NaruServe`가 맡습니다. `create()`를 쓰려면 이 모듈을 의존성에 넣습니다. Kotlin은 `NaruServe-kotlin`, Android 앱은 `NaruServe-android`를 넣어도 이 모듈이 함께 들어옵니다. `NaruServe-android`에서는 `create()`가 Logcat 로거를 씁니다.
 
 ```groovy
-implementation 'com.snoworca.naruserve:naruserve:0.13.0'
+implementation 'com.snoworca.naruserve:naruserve:0.13.1'
 ```
 
 엔진을 직접 고를 때는 builder를 씁니다. `NaruServe-api`만 의존하는 경우에도 이 방법을 씁니다. 기본 JSON 구현을 코드에서 직접 넘기려면 `new GsonJsonCodec()`을 `jsonCodec(...)`에 넘깁니다. `GsonJsonCodec`은 `NaruServe`에 함께 들어 있고, `NaruServe-api`만 쓸 때는 Gson 모듈 `com.snoworca.naruserve:naruserve-gson`을 넣습니다([JSON](json.md#기본-gson-설정)).
@@ -105,6 +105,7 @@ public interface RouteHandler {
 | `jsonLimit(bytes)` | JSON 요청 본문 한도(기본 1 MiB, 최대 1 GiB) | [JSON](json.md#한도) |
 | `formLimit(bytes)` | urlencoded 본문 및 multipart 텍스트 필드 합계 한도(기본 1 MiB, 최대 1 GiB) | [Request](request.md#폼과-파일) |
 | `rawBodyLimit(bytes)` | `req.bodyStream()`의 원시 본문 기본 한도(기본 1 MiB, 최대 1 TiB) | [원시 본문 한도](#원시-본문-한도) |
+| `parameterLimit(count)` | 쿼리 문자열과 urlencoded 본문의 이름-값 쌍 수 한도(기본 1000, 최대 1000000) | [Request](request.md#폼과-파일) |
 | `cors(options -> ...)` | HTTP CORS 허용 출처·preflight 설정 | [HTTP CORS](middleware.md#http-cors) |
 | `group(prefix, configurer)` | 공통 접두사와 미들웨어로 라우트 묶기 | [라우트 그룹](middleware.md#라우트-그룹) |
 | `server(options -> ...)` | 바인딩 주소, 허용 Host, 크기·시간·연결 한도 | [서버 설정](#서버-설정) |
@@ -119,6 +120,7 @@ public interface RouteHandler {
 | `staticFiles(prefix, dir)` | 정적 파일 폴더 마운트 | [정적 파일](static.md) |
 | `staticFiles(prefix, dir, options -> ...)` | 옵션과 함께 마운트 | [정적 파일](static.md) |
 | `mimeTypes()` | 전역 MIME 등록부 | [정적 파일](static.md#mime) |
+| `errorDetails(boolean)` | 처리하지 않은 오류의 기본 페이지에 예외 클래스·메시지·스택을 보일지. 기본 `false`(상태 문구만). 개발용 | [기본 오류 본문](defaults.md#기본-오류-본문과-노출-정보) |
 | `defaultCache(policy)` | Cache-Control을 지정하지 않은 응답의 기본 정책. `null`이면 생략. `res.relay`로 쓴 응답은 defaultCache를 받지 않는다 | [정적 파일](static.md#서버-기본-정책) |
 | `accessLog(options -> ...)` | 접근 로그 설정 | [로깅](logging.md) |
 | `logger(logger)` | 앱 로거 교체 | [로깅](logging.md) |
@@ -138,13 +140,15 @@ public interface RouteHandler {
 | `maxRequestLineLength(bytes)` | 8190 | 1..65534 |
 | `headerTimeout(timeout, unit)` | 10초 | 1 ms..1시간 |
 | `bodyReadTimeout(timeout, unit)` | 30초 | 1 ms..1시간 |
+| `responseTimeout(timeout, unit)` | 5분 | 1 ms..24시간 |
 | `writeTimeout(timeout, unit)` | 30초 | 1 ms..1시간 |
 | `minBodyRate(bytesPerSecond)` | 240 | 1..104857600 |
+| `minResponseRate(bytesPerSecond)` | 240 | 1..104857600 |
 | `maxWorkers(workers)` | 64 | 1..1024 |
 | `maxSseStreams(streams)` | 128 | 1..1024 |
 | `maxConnections(connections)` | 512 | 1..65536 |
 | `maxUpgradedConnections(connections)` | 128 | 1..65536 |
-| `maxConnectionsPerAddress(connections)` | 256 | 1..65536 |
+| `maxConnectionsPerAddress(connections)` | 64 | 1..65536 |
 
 `maxWorkers`는 일반 HTTP 요청에 보장되는 작업 스레드 수입니다. 엔진 스레드 풀은 `maxWorkers + maxSseStreams`이고 SSE 스트림은 그중 `maxSseStreams`개까지만 쓰므로, 열린 SSE 스트림이 없으면 일반 요청이 최대 `maxWorkers + maxSseStreams`개 스레드(기본 192)에서 돌 수 있습니다. 스레드 수를 줄이려면 두 값을 함께 낮추세요.
 

@@ -217,6 +217,14 @@ public interface RestApp extends HttpRoutes<RestApp> {
     RestApp formLimit(long bytes);
 
     /**
+     * The most name-value pairs of one query string and of one urlencoded form body, {@code 1..1000000}; default 1000,
+     * as Express {@code express.urlencoded({ parameterLimit })}. A form body with more is answered 413, a query string
+     * with more 400. Out-of-range values throw {@link IllegalArgumentException}.
+     */
+    // @req SEC-HTTP-011
+    RestApp parameterLimit(int count);
+
+    /**
      * The app-wide limit in bytes of {@link Request#bodyStream()}, {@code 1..1099511627776} (1 TiB); default 1048576
      * (1 MiB), as the {@code limit} of Express {@code express.raw()}. A read past it throws {@link BodyTooLargeException};
      * {@link Request#bodyStream(long)} sets the limit for one call instead. Out-of-range values throw
@@ -248,6 +256,14 @@ public interface RestApp extends HttpRoutes<RestApp> {
      */
     // @req IR-STATIC-002
     RestApp defaultCache(@Nullable CachePolicy policy);
+
+    /**
+     * Whether the default error page shows the exception class, message and stack trace; default false, which shows the
+     * reason phrase of the status only, as Express does with {@code NODE_ENV=production}. For development: the page goes
+     * to every client. The log has every error answered {@code 500} either way.
+     */
+    // @req SEC-APP-031
+    RestApp errorDetails(boolean show);
 
     /**
      * Runs {@code configurer} at once on the app's one server options, as {@code app.server(o ->

@@ -27,12 +27,7 @@ final class StaticPath {
         String[] decoded = new String[raw.length];
         for (int i = 0; i < raw.length; i++) {
             String d = PercentDecoder.decode(raw[i], false);
-            if (d == null || d.equals(".") || d.equals("..") || d.indexOf('/') >= 0 || d.indexOf('\\') >= 0
-                    || d.indexOf('\0') >= 0) {
-                return 400;
-            }
-            String lower = d.toLowerCase(Locale.ROOT);
-            if (lower.contains("%2e") || lower.contains("%2f") || lower.contains("%00")) {
+            if (d == null || leaves(d)) {
                 return 400;
             }
             decoded[i] = d;
@@ -44,6 +39,25 @@ final class StaticPath {
             }
         }
         return 0;
+    }
+
+    /** Whether a decoded segment is a dot segment or holds a separator or NUL, plain or still encoded. */
+    // @req FR-STATIC-005
+    private static boolean leaves(String segment) {
+        String lower = segment.toLowerCase(Locale.ROOT);
+        return segment.equals(".") || segment.equals("..") || segment.indexOf('/') >= 0 || segment.indexOf('\\') >= 0
+                || segment.indexOf('\0') >= 0 || lower.contains("%2e") || lower.contains("%2f") || lower.contains("%00");
+    }
+
+    /** Whether every segment of the already decoded {@code path} is one that {@link #check} lets name a file. */
+    // @req IR-STATIC-003
+    static boolean namesFile(String path) {
+        for (String segment : path.split("/", -1)) {
+            if (segment.isEmpty() || segment.startsWith(".") || leaves(segment)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The decoded segments of a path that passed {@link #check}, without the trailing empty one. */

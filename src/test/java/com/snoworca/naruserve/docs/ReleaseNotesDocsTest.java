@@ -15,9 +15,11 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -382,7 +384,7 @@ public final class ReleaseNotesDocsTest {
     private static final DocsStatements STATEMENTS_013 = new DocsStatements("release-0.13.0.txt");
 
     /** {@code heading} of {@code doc} and what follows it, up to the next heading of its level or above. */
-    private static String part(String doc, String heading) {
+    static String part(String doc, String heading) {
         int start = ("\n" + doc).indexOf("\n" + heading + "\n");
         assertTrue("has '" + heading + "'", start >= 0);
         Matcher next = Pattern.compile("(?m)^#{2," + heading.indexOf(' ') + "} ").matcher(doc);
@@ -396,7 +398,7 @@ public final class ReleaseNotesDocsTest {
     }
 
     /** The code spans of {@code text}. */
-    private static List<String> code(String text) {
+    static List<String> code(String text) {
         List<String> code = new ArrayList<>();
         Matcher m = Pattern.compile("`([^`\n]+)`").matcher(text);
         while (m.find()) {
@@ -446,6 +448,7 @@ public final class ReleaseNotesDocsTest {
                 added.add(PublicApi.written(part));
             }
         }
+        added.removeAll(ADDED_BY_0_13_1);
         for (String page : new String[] {part(read(NOTES_013), "### New default methods"),
             part(read(NOTES_013_KO), "### 새 기본 메서드")}) {
             TreeSet<String> rows = new TreeSet<>();
@@ -467,6 +470,15 @@ public final class ReleaseNotesDocsTest {
         return version.find() && Integer.parseInt(version.group(1)) <= 13;
     }
 
+    /** Added by 0.13.1, after the notes of 0.13.0 were published; the notes of 0.13.1 name them. */
+    static final List<String> ADDED_BY_0_13_1 = Arrays.asList("ConsoleLogger.stackTrace(Throwable)",
+            "ExactPathMiddleware", "FileRefreshTokenStore.maxSessionsPerUser(int)",
+            "InMemoryRefreshTokenStore.maxSessionsPerUser(int)", "Response.downloadFrom(File, String, String)",
+            "Response.fileFrom(File, String)", "RestApp.errorDetails(boolean)", "RestApp.parameterLimit(int)",
+            "ServerOptions.minResponseRate(int)", "ServerOptions.responseTimeout(long, TimeUnit)",
+            "ServerSettings.Builder.minResponseRate(int)", "ServerSettings.minResponseRate()",
+            "StaticOptions.untrustedContent(boolean)");
+
     // OPS-REL-018 AC-3: both notes name every added type and every member added to an older type
     @Test
     public void OPS_REL_018_AC3_theOtherAdditions() throws IOException {
@@ -479,6 +491,7 @@ public final class ReleaseNotesDocsTest {
                 names.add(PublicApi.written(part));
             }
         }
+        assertTrue(names.toString(), names.removeAll(ADDED_BY_0_13_1));
         for (String page : new String[] {part(read(NOTES_013), "## Upgrading from 0.12.0"),
             part(read(NOTES_013_KO), "## 0.12.0에서 올리기")}) {
             TreeSet<String> missing = new TreeSet<>(names);
@@ -499,15 +512,13 @@ public final class ReleaseNotesDocsTest {
         assertNotes("OPS-REL-018 AC-5", "### Behaviour changes", "### 동작 변경");
     }
 
-    // OPS-REL-018 AC-6: the head of both notes, and, until the publication is recorded (OPS-REL-023 AC-2 checks the notes
-    // from then on), no mention of a place where the version could be downloaded
+    // OPS-REL-018 AC-6: the head of both notes. 0.13.0 is published (OPS-REL-023), so that the notes may name the places
+    // where it can be downloaded; ReleaseNotes0131DocsTest checks the notes of the version in preparation
     @Test
     public void OPS_REL_018_AC6_noNoteClaimsThatTheVersionIsPublished() throws IOException {
         for (String page : new String[] {NOTES_013, NOTES_013_KO}) {
             String notes = read(page);
             STATEMENTS_013.assertWhole("OPS-REL-018 AC-6", page, notes.substring(0, notes.indexOf("\n## ")));
-            assertFalse(page, !ReadmeDocsTest.released()
-                    && Pattern.compile("(?i)maven|github|sonatype").matcher(notes).find());
         }
     }
 
@@ -590,7 +601,7 @@ public final class ReleaseNotesDocsTest {
         assertLinks(NOTES_013_KO);
     }
 
-    private static void assertMirrored(String english, String korean) {
+    static void assertMirrored(String english, String korean) {
         String[] lines = english.trim().split("\n");
         String[] mirror = korean.trim().split("\n");
         assertEquals(lines.length, mirror.length);
@@ -604,7 +615,7 @@ public final class ReleaseNotesDocsTest {
     }
 
     /** Every link of {@code page} but a web address leads to a file, and to a heading of it when it names one. */
-    private static void assertLinks(String page) throws IOException {
+    static void assertLinks(String page) throws IOException {
         Matcher link = Pattern.compile("\\]\\(([^)#]*)(?:#([^)]*))?\\)").matcher(read(page));
         while (link.find()) {
             if (link.group(1).startsWith("https://")) {

@@ -9,6 +9,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import com.snoworca.naruserve.internal.ContentDisposition;
 import com.snoworca.naruserve.internal.DefaultResponse;
 import com.snoworca.naruserve.internal.Dispatcher;
 import com.snoworca.naruserve.internal.ResponseState;
@@ -141,8 +142,8 @@ public class FileResponseTest {
         }
         String ko = "attachment; filename=\"___.pdf\"; filename*=UTF-8''%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf";
         assertEquals(ko, t.send("GET", "/ko").header("Content-Disposition"));
-        assertEquals(ko, DefaultResponse.disposition("보고서.pdf"));
-        assertEquals("attachment; filename=\"ab.txt\"", DefaultResponse.disposition("a\u0001\u0085b\\.txt"));
+        assertEquals(ko, ContentDisposition.attachment("보고서.pdf"));
+        assertEquals("attachment; filename=\"ab.txt\"", ContentDisposition.attachment("a\u0001\u0085b\\.txt"));
     }
 
     // SDS-AC-12; FR-STATIC-011 AC-4

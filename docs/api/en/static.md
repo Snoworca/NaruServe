@@ -2,7 +2,7 @@
 
 [한국어](../static.md) | [API index](README.md)
 
-> **Version scope:** This page describes NaruServe 0.13.0, published on Maven Central (see [installation](README.md)).
+> **Version scope:** This page describes NaruServe 0.13.1, which is not released yet; the latest release on Maven Central is 0.13.0 (see [installation](README.md)).
 
 ## staticFiles
 
@@ -24,7 +24,8 @@ Directory requests without the slash receive 301 to the slash form, preserving t
 
 ### Routes and methods
 
-- In the 0.13.0 common HTTP stack, `staticFiles` adds a service **at its registration position**. An earlier route or middleware that answers wins; a successful earlier static service stops later routes/middleware. Put authentication before the static registration. There is no universal “all routes, then static” pass.
+- In the 0.13.1 common HTTP stack, `staticFiles` adds a service **at its registration position**. An earlier route or middleware that answers wins; a successful earlier static service stops later routes/middleware. Put authentication before the static registration. There is no universal “all routes, then static” pass.
+- Authentication mounted with `use(path, ...)` before the static registration also runs for other spellings of a file path, such as percent or Unicode escapes ([What path-mounted middleware covers](middleware.md#what-path-mounted-middleware-covers)).
 - A miss continues to the next registered layer with the request view intact. A different-method route does not reserve the ordinary HTTP path: `GET`/`HEAD` can reach a later static service, and an unanswered method/path falls through to common HTML `404`, not that route's global `405`.
 - A real retained WebSocket-only footprint remains reserved regardless of static registration order. A file or SPA fallback cannot replace its `426`/legacy OPTIONS/method behavior. A common HTTP route sharing that pathname still follows common stack order. See [WebSocket](websocket.md).
 - A reached static service answers real files, directory indexes/listings and slash redirects for `GET`/`HEAD`. For another token, including `OPTIONS`, `TRACE`, `CONNECT` or `COPY`, a real filesystem resource yields `405` with `Allow: GET, HEAD`; an absent resource continues to later layers. Common HTTP has no earlier unknown-method/TRACE/CONNECT `501` guard. The separate WS/strict profile retains its guards.
@@ -58,6 +59,7 @@ app.staticFiles("/", new File("./www"), options -> {
 | cache(pattern, policy) | None | Match mount-relative paths starting /; patterns without / act as if prefixed **/; first matching policy wins |
 | mime(ext, type) | None | Mount-local type; extension may have a leading dot |
 | allowSymlinks(boolean) | false | Allow links below the root only if their canonical targets remain inside it |
+| untrustedContent(boolean) | false | Whether the mount holds files the app cannot trust, such as uploads; see [files uploaded by users](#files-uploaded-by-users) |
 
 Options are copied and frozen per mount at listen. Later changes to a retained options object do not change it. Cache globs: * stays within one segment; ** matches zero or more segments, so **/*.html includes /index.html. On /static, /assets/** matches /static/assets/x.js and *.css matches /static/a/b.css. First-match ordering reads top-to-bottom like Express middleware.
 
@@ -72,6 +74,7 @@ The `/api` and `/ws` prefixes, including the prefix itself, are always excluded,
 - Traversal, encoded dot-dot/slash/backslash, double encoding or NUL used to escape the root.
 - Symbolic links by default, even those pointing inside. allowSymlinks(true) still requires canonical targets within the mounted root.
 - Dotfiles such as .git and .env.
+- A name spelled differently from the one in the directory. Some file systems (macOS, Windows, Android shared storage) also open a file under another letter case or another Unicode form (NFC/NFD); only the exact name is answered there too. Routes, middleware and authorization rules compare paths character by character, so another spelling must not get past them. The same holds with allowSymlinks(true) and for res.file and res.download.
 - Directory listings unless enabled.
 
 Rejected files look absent with 404. The java.io resolver cannot tie its post-open recheck to an open file descriptor, so replacing path components between recheck and read remains a TOCTOU limitation. Java 8 can cache canonical paths for up to 30 seconds; use -Dsun.io.useCanonCaches=false to observe changed links immediately. Android has no such cache.
@@ -182,4 +185,28 @@ Conditional headers are evaluated in the order of the table: `If-Match`, else `I
 | If-Range differs | Full 200 |
 
 Responses include Accept-Ranges: bytes, ETag and Last-Modified. Weak ETags (W/...) do not satisfy If-Range.
+
+The `ETag` of a file is a strong tag made of its length and its modification time in milliseconds. A file rewritten with the same length within one step of that time keeps its tag, so conditions on `ETag` or `Last-Modified` and a resumed download do not notice the change. The step is usually 1 millisecond, but 1 second on some Java 8 JVMs and Android versions and 2 seconds on FAT storage. A file that has just changed does not get a weak tag, because a client that reads its tag right after saving and sends it as `If-Match` of the next save would always get `412`. Where this is not exact enough, use a [`ContentSource`](response.md#sending-content-that-is-not-a-file) whose `etag()` returns a hash of the content or a version number, and `req.checkPreconditions(etag, lastModified)`.
+
 Files stream without loading the complete contents into memory.
+
+## Files uploaded by users
+
+When a file uploaded by a user is served from the app's own origin, an HTML, SVG or XML file can run as a page of the app. Turn on `untrustedContent(true)` for a mount of such files.
+
+```java
+app.staticFiles("/uploads", new File("./uploads"), options -> options.untrustedContent(true));
+```
+
+Kotlin:
+
+```kotlin
+app.staticFiles("/uploads", File("./uploads")) { options -> options.untrustedContent(true) }
+```
+
+- Every file carries `Content-Security-Policy: sandbox`. A policy the app set before stays, and this one is added as another line; browsers enforce both.
+- `text/plain`, audio, video and images other than SVG are shown by the browser. Every other type, PDF included, is sent with `Content-Disposition: attachment` so that it is saved. The `Content-Type` after `options.mime` and `app.mimeTypes()` decides.
+- Do not turn it on for a mount that serves a web site: `index.html` and its scripts become attachments too.
+- The default is `false` because `staticFiles` serves the app's own web site, as in Express.
+- It does not check who may see a file or whether a file is malicious. Serving uploads from another domain separates them most reliably.
+- When a handler sends the file itself, set `res.header("Content-Security-Policy", "sandbox")` and use [`res.downloadFrom`](response.md#sending-a-file-the-request-names).

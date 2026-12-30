@@ -18,7 +18,7 @@ ws.sendJson(user);                                          // WebSocket
 - Kotlin의 `object : TypeRef<List<String>>() {}`는 Java의 `new TypeRef<List<String>>() {}`와 같은 `List<String>`을 담습니다. Kotlin은 선언 위치 변성 때문에 `List<? extends String>`을 기록하지만, `TypeRef`가 Kotlin 클래스(`kotlin.Metadata`가 남아 있을 때)에서는 `? extends` 와일드카드를 떼어 냅니다. R8이 이 어노테이션을 지운 빌드에서는 와일드카드가 남지만 기본 Gson 코덱은 두 타입을 똑같이 읽습니다.
 - `res.json`은 객체, 배열, `Map`, 문자열, 숫자, `null`을 모두 올바른 JSON으로 씁니다.
 
-타입을 지정하는 요청 읽기와 명시적 `res.json` 쓰기는 0.13.0 공통 HTTP에서도 유지됩니다. 위 두 요청 읽기는 같은 본문을 서로 다른 타입으로 연속해서 읽는 예제가 아니라 선택지입니다. 파싱·한도 오류는 이후에 등록된 오류 처리기로 전달되고, 처리되지 않은 공통 HTTP 오류는 자동 JSON envelope가 아니라 Java 예외 정보를 이스케이프한 HTML입니다. JSON API가 필요하면 오류 미들웨어에서 `res.status(...).json(...)`으로 명시하세요.
+타입을 지정하는 요청 읽기와 명시적 `res.json` 쓰기는 0.13.1 공통 HTTP에서도 유지됩니다. 위 두 요청 읽기는 같은 본문을 서로 다른 타입으로 연속해서 읽는 예제가 아니라 선택지입니다. 파싱·한도 오류는 이후에 등록된 오류 처리기로 전달되고, 처리되지 않은 공통 HTTP 오류는 자동 JSON envelope가 아니라 상태 문구만 담은 HTML입니다. JSON API가 필요하면 오류 미들웨어에서 `res.status(...).json(...)`으로 명시하세요.
 
 async 라우트가 반환한 미완료 `Deferred`는 응답 완료 후에도 같은 캐시 본문이나 미소비 입력을 보유할 수 있습니다. 생산자의 마지막 접근을 마친 뒤 결과를 확정하고 취소된 입력은 재사용하지 마세요. [요청 소유권](lifecycle.md#지연-콜백과-요청-자원)을 참고하세요.
 
@@ -56,7 +56,7 @@ app.jsonCodec(new GsonJsonCodec(gson));
 `GsonJsonCodec`은 `NaruServe-api`에 들어 있지 않습니다(공개 API는 Gson에 의존하지 않습니다). `GsonJsonCodec`은 `NaruServe-gson` 모듈에 있습니다. 이 모듈은 Gson을 `api`로 노출하므로 `Gson`을 직접 만들 때 따로 의존성을 넣지 않아도 됩니다. `RestApp.create()`용 bootstrap 모듈 `com.snoworca.naruserve:naruserve`는 이 모듈을 `api`로 함께 가져오므로, `NaruServe`를 넣었다면 따로 추가할 것이 없습니다(`NaruServe-kotlin`, `NaruServe-android`도 같습니다). `NaruServe` 없이 `RestApp.builder()`로 조립할 때만 아래 의존성을 넣으세요.
 
 ```groovy
-implementation 'com.snoworca.naruserve:naruserve-gson:0.13.0'
+implementation 'com.snoworca.naruserve:naruserve-gson:0.13.1'
 // transitive Gson dependency: com.google.code.gson:gson:2.14.0
 ```
 
@@ -72,6 +72,8 @@ implementation 'com.snoworca.naruserve:naruserve-gson:0.13.0'
 | 중첩 깊이 | 64 | 255 | `400` | `new GsonJsonCodec(gson, maxDepth)` |
 
 - 크기 한도는 앱 설정입니다. Express의 `express.json({ limit })`에 해당하며 바이트 수를 받습니다. 범위 밖이면 `IllegalArgumentException`(`jsonLimit must be in 1..1073741824 bytes: <n>`)을 던지고, 다른 설정처럼 `listen()` 전에만 부를 수 있습니다.
+- 바이트 한도와 별도로, 문자열 밖의 `{`, `[`, `,`가 262144개를 넘는 본문은 `413`입니다. 빈 객체를 늘어놓은 본문처럼 크기에 비해 힙을 많이 쓰는 입력을 막으려는 한도이며, 작은 레코드나 좌표 배열 같은 보통 문서는 1 MiB를 가득 채워도 걸리지 않습니다. 1–3자리 수만 길게 늘어놓은 배열은 걸릴 수 있습니다. 그런 본문을 받아야 하면 `jsonLimit`을 올리세요. 한도가 4바이트에 하나꼴로 함께 커집니다. 이 계산은 표준 JSON을 기준으로 하므로, 작은따옴표 문자열을 받는 `LENIENT` Gson을 직접 넣으면 한도를 비켜 가는 본문이 있습니다. 신뢰하지 않는 요청에는 `STRICT`를 쓰세요.
+- `Object`나 `Map`으로 읽으면 본문의 20배 정도까지 힙을 쓸 수 있습니다. 메모리가 작은 기기에서는 필드가 정해진 클래스로 읽고 `jsonLimit`을 필요한 만큼으로 낮추세요.
 - 깊이 한도는 코덱 설정입니다. 직접 만든 `Gson`을 넘길 때도 `new GsonJsonCodec(gson)`은 64를 쓰고, 다른 깊이는 생성자의 두 번째 인자로 정합니다. 한도가 코덱에 있는 이유는 다른 `JsonCodec` 구현마다 깊이를 세는 방법이 다르기 때문입니다.
 - 값 뒤에 다른 데이터가 있거나(`{} {}`) 빈 본문이면 `400`입니다. 빈 본문은 JSON `null`과 다르게 취급합니다.
 - 직접 등록한 Gson `JsonDeserializer`가 `JsonParseException`을 던져 입력을 거부해도 `400`입니다. 기본 생성자가 없는 클래스처럼 타입 자체의 문제(`JsonIOException`)는 `500`입니다.

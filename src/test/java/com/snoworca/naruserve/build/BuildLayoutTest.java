@@ -30,7 +30,7 @@ import org.junit.Test;
 /**
  * Inspects the root build's files and the outputs of the module builds that run before this test.
  */
-// @req CON-BUILD-018 AC-1 AC-2 AC-3
+// @req CON-BUILD-024 AC-1 AC-2 AC-3
 public class BuildLayoutTest {
 
     public static final List<String> MODULES = Arrays.asList("NaruServe-api", "NaruServe-servlet", "NaruServe-tinyhttpd",
@@ -242,8 +242,8 @@ public class BuildLayoutTest {
     public void con_BUILD_006_AC1_AC4_AC6_AC7_runtimeClasspathsHoldExactlyTheDeclaredMainDependencies()
             throws IOException {
         String api = "com.snoworca.naruserve:NaruServe-api";
-        String core = "com.snoworca:tinyhttpd-core:3.1.1";
-        String websocket = "com.snoworca:tinyhttpd-websocket:3.1.1";
+        String core = "com.snoworca:tinyhttpd-core:3.2.0";
+        String websocket = "com.snoworca:tinyhttpd-websocket:3.2.0";
         String gson = "com.google.code.gson:gson:2.14.0";
         // Gson 2.14.0 itself brings error_prone_annotations; AC-4 limits declarations, not transitive edges.
         String gsonTransitive = "com.google.errorprone:error_prone_annotations:2.48.0";
@@ -278,7 +278,7 @@ public class BuildLayoutTest {
             assertTrue(module + " " + compile, compile.contains("com.google.code.gson:gson:2.14.0"));
             assertTrue(module + " " + compile, compile.contains("com.snoworca.naruserve:NaruServe-gson"));
             assertFalse(module + " " + compile, compile.contains("com.snoworca.naruserve:NaruServe-logcat"));
-            assertEquals(module, module.equals("NaruServe") ? set("com.snoworca:tinyhttpd-core:3.1.1") : set(),
+            assertEquals(module, module.equals("NaruServe") ? set("com.snoworca:tinyhttpd-core:3.2.0") : set(),
                     tinyHttpdArtifacts(compile));
         }
         // The bootstrap compiles against its adapter module; a caller of NaruServe does not.
@@ -315,7 +315,7 @@ public class BuildLayoutTest {
         Set<String> runtime = components(ANDROID_MODULE, "releaseRuntimeClasspath");
         assertEquals(set(api, "com.snoworca.naruserve:NaruServe", "com.snoworca.naruserve:NaruServe-tinyhttpd",
                 "com.snoworca.naruserve:NaruServe-gson", "com.snoworca.naruserve:NaruServe-logcat",
-                "com.snoworca:tinyhttpd-core:3.1.1", "com.snoworca:tinyhttpd-websocket:3.1.1",
+                "com.snoworca:tinyhttpd-core:3.2.0", "com.snoworca:tinyhttpd-websocket:3.2.0",
                 "com.google.code.gson:gson:2.14.0", "com.google.errorprone:error_prone_annotations:2.48.0"), runtime);
         Set<String> compile = components(ANDROID_MODULE, "releaseCompileClasspath");
         assertTrue(compile.toString(), compile.contains("com.snoworca.naruserve:NaruServe-logcat"));
@@ -397,7 +397,7 @@ public class BuildLayoutTest {
     // CON-BUILD-006 AC-8; OPS-REL-013 AC-1: the jar carries the release version
     @Test
     public void con_BUILD_006_AC8_apiHasTestFixtures() {
-        assertTrue(new File(ROOT, "NaruServe-api/build/libs/NaruServe-api-0.13.0-test-fixtures.jar").isFile());
+        assertTrue(new File(ROOT, "NaruServe-api/build/libs/NaruServe-api-0.13.1-test-fixtures.jar").isFile());
     }
 
     // CON-BUILD-007 AC-1, CON-BUILD-007 AC-2
@@ -566,16 +566,16 @@ public class BuildLayoutTest {
     @Test
     public void sdsAc20_OPS_BUILD_003_AC1_readmeNamesTinyHttpdCommit() throws IOException {
         String readme = read(new File(ROOT, "docs/api/README.md"));
-        assertTrue(readme.contains("e73cd5d"));
+        assertTrue(readme.contains("f783542"));
         assertFalse("the previous verified commit is gone", readme.contains("46b973e"));
     }
 
     // OPS-BUILD-003 AC-1; OPS-BUILD-001 AC-1: settings.gradle, CLAUDE.md and docs/api name one verified TinyHttpd commit
     @Test
     public void ops_BUILD_003_AC1_settingsGradleAndClaudeMdNameTheSameVerifiedCommit() throws IOException {
-        assertTrue(read(new File(ROOT, "settings.gradle")).contains("def verifiedTinyHttpd = 'e73cd5d'"));
+        assertTrue(read(new File(ROOT, "settings.gradle")).contains("def verifiedTinyHttpd = 'f783542'"));
         String claude = read(new File(ROOT, "CLAUDE.md"));
-        assertTrue(claude.contains("e73cd5d"));
+        assertTrue(claude.contains("f783542"));
         assertFalse("the previous verified commit is gone", claude.contains("46b973e"));
         assertFalse("settings.gradle keeps no previous commit", read(new File(ROOT, "settings.gradle")).contains("46b973e"));
     }
@@ -633,7 +633,7 @@ public class BuildLayoutTest {
                     && before.contains("resources {"));
         }
         assertTrue(read(new File(ROOT, "docs/api/README.md")).contains(
-                "TinyHttpd 3.1.1의 core와 websocket JAR에 같은 경로, 같은 내용의 라이선스 고지가 들어 있어"));
+                "TinyHttpd 3.2.0의 core와 websocket JAR에 같은 경로, 같은 내용의 라이선스 고지가 들어 있어"));
     }
 
     // SDS-AC-20; OPS-BUILD-003 AC-3, OPS-BUILD-003 AC-4
@@ -851,8 +851,8 @@ public class BuildLayoutTest {
         Map<String, String> expected = new LinkedHashMap<>();
         expected.put(":NaruServe-api", "[:]");
         expected.put(":NaruServe-servlet", "[api:[':NaruServe-api']]");
-        expected.put(":NaruServe-tinyhttpd", "[api:[':NaruServe-api','com.snoworca:tinyhttpd-core:3.1.1'],"
-                + "implementation:['com.snoworca:tinyhttpd-websocket:3.1.1']]");
+        expected.put(":NaruServe-tinyhttpd", "[api:[':NaruServe-api','com.snoworca:tinyhttpd-core:3.2.0'],"
+                + "implementation:['com.snoworca:tinyhttpd-websocket:3.2.0']]");
         expected.put(":NaruServe-gson", "[api:[':NaruServe-api','com.google.code.gson:gson:2.14.0']]");
         expected.put(":NaruServe", "[api:[':NaruServe-api',':NaruServe-gson'],implementation:[':NaruServe-tinyhttpd']]");
         expected.put(":NaruServe-kotlin", "[api:[':NaruServe',\"org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}\"]]");

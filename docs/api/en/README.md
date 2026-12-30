@@ -5,7 +5,7 @@ English | [한국어](../README.md)
 NaruServe is a lightweight HTTP server library for Java 8 and Kotlin with an Express.js-style API.
 Use the same API on Android 5.0 (API 21) and later and on a regular JVM.
 
-> **Documentation status:** These guides describe the 0.13.0 common HTTP profile and retained extensions. 0.13.0 is on Maven Central; follow the [installation guide](../../../README.md#install) for its coordinates and for the source build of changes that are not released yet. See [Coming from Express](express-migration.md) for routing, errors, asynchronous ownership and the Java Pattern boundary.
+> **Documentation status:** These guides describe the 0.13.1 common HTTP profile and retained extensions. 0.13.1 is not released yet, and the latest release on Maven Central is 0.13.0; follow the [installation guide](../../../README.md#install) for its coordinates and for the source build of changes that are not released yet. See [Coming from Express](express-migration.md) for routing, errors, asynchronous ownership and the Java Pattern boundary.
 
 If you have used Express, start with [Coming from Express](express-migration.md).
 
@@ -74,7 +74,7 @@ The complete [Java example](../../../examples/java) and [Kotlin example](../../.
 
 ## Modules
 
-All modules use Maven group `com.snoworca.naruserve` and version `0.13.0`. The artifactId is the module name in lowercase (`NaruServe-api` → `naruserve-api`). `NaruServe-proxy` is new in 0.12.0; it is the only module of the table that 0.11.0 does not contain.
+All modules use Maven group `com.snoworca.naruserve` and version `0.13.1`. The artifactId is the module name in lowercase (`NaruServe-api` → `naruserve-api`). `NaruServe-proxy` is new in 0.12.0; it is the only module of the table that 0.11.0 does not contain.
 
 | Module | Coordinates | Contents | Android |
 |---|---|---|---|
@@ -93,7 +93,7 @@ All modules use Maven group `com.snoworca.naruserve` and version `0.13.0`. The a
 Modules marked “Supported (API 21+)” undergo the animal-sniffer `android-api-level-21` check at build time.
 `NaruServe-proxy` (`com.snoworca.naruserve:naruserve-proxy`) is the reverse proxy module added in 0.12.0. It depends only on `NaruServe-api`, and `NaruServe`, `NaruServe-kotlin` and `NaruServe-android` do not include it, so only an app that uses the proxy adds it.
 `NaruServe-android` is an Android Gradle Plugin AAR and builds only when an Android SDK is available. The build searches `local.properties` `sdk.dir`, `ANDROID_HOME` and `ANDROID_SDK_ROOT`, in that order. Without an SDK, it warns and builds the other ten modules. This module has no code of its own and uses `minSdk 21`.
-The default HTTP engine build uses a TinyHttpd checkout, verified at commit `e73cd5d` (TinyHttpd 3.1.1, tag `v3.1.1`: RAW request-target policy). A different checkout HEAD produces a warning rather than a build failure. Set `-PtinyHttpdFromMaven=true` to use the 3.1.1 JARs from Maven Central without a checkout. The adapter selects `RequestTargetPolicy.RAW` to preserve encoded paths and raw queries; HTTP syntax, Host, framing and WebSocket path checks remain active.
+The default HTTP engine build uses a TinyHttpd checkout, verified at commit `f783542` (TinyHttpd 3.2.0, tag `v3.2.0`: RAW request-target policy). A different checkout HEAD produces a warning, and fails a release build (`-Prelease`). Set `-PtinyHttpdFromMaven=true` to use the 3.2.0 JARs from Maven Central without a checkout. The adapter selects `RequestTargetPolicy.RAW` to preserve encoded paths and raw queries; HTTP syntax, Host, framing and WebSocket path checks remain active.
 
 `RestApp.create()` uses `NaruServe` to assemble the default HTTP engine (TinyHttpd) and Gson.
 To choose the engine and JSON implementation explicitly, set the required `httpAdapter` and `jsonCodec` and optional `logger` on `RestApp.builder()`, then call `build()` (see [RestApp](app.md)).
@@ -104,16 +104,16 @@ Android apps use `NaruServe-android`, which adds the Logcat logger and `android.
 
 ```groovy
 // Regular JDK (Java 8+): start immediately with RestApp.create().
-implementation 'com.snoworca.naruserve:naruserve:0.13.0'
+implementation 'com.snoworca.naruserve:naruserve:0.13.1'
 
 // Kotlin: NaruServe and reified extensions.
-implementation 'com.snoworca.naruserve:naruserve-kotlin:0.13.0'
+implementation 'com.snoworca.naruserve:naruserve-kotlin:0.13.1'
 
 // Android app: NaruServe, the Logcat logger and INTERNET permission.
-implementation 'com.snoworca.naruserve:naruserve-android:0.13.0'
+implementation 'com.snoworca.naruserve:naruserve-android:0.13.1'
 ```
 
-Also add the following to the Android app module's `build.gradle`. The TinyHttpd 3.1.1 core and websocket JARs contain identical license notices at the same paths. Without this configuration, the app's resource merge (`mergeDebugJavaResource`) fails on duplicate files. Keeping one copy preserves the notices in the APK because both copies have the same contents.
+Also add the following to the Android app module's `build.gradle`. The TinyHttpd 3.2.0 core and websocket JARs contain identical license notices at the same paths. Without this configuration, the app's resource merge (`mergeDebugJavaResource`) fails on duplicate files. Keeping one copy preserves the notices in the APK because both copies have the same contents.
 
 ```groovy
 android {

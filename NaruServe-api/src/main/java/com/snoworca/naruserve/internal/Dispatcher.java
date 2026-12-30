@@ -61,6 +61,11 @@ public final class Dispatcher implements ExchangeHandler {
     private volatile ProxyTrustSetting proxyTrust;
     /** The app's raw body limit of req.bodyStream(); DefaultRestApp.freeze sets it before the first request. */
     private volatile long rawBodyLimit = JsonBodyReader.DEFAULT_LIMIT;
+    /** Set by DefaultRestApp.freeze with the common HTTP router. */
+    private volatile @Nullable UnansweredRequests unanswered;
+    /** The app's limit of query and form pairs; DefaultRestApp.freeze sets it before the first request. */
+    private volatile int parameterLimit = UrlencodedParameters.DEFAULT_LIMIT;
+    private volatile long bodyReadTimeoutMillis = BufferedBodyDeadline.DEFAULT_READ_TIMEOUT_MILLIS;
     private final MultipartSettings multipart;
     private final long formLimit;
     private final SpoolRegistry spool;
@@ -185,19 +190,21 @@ public final class Dispatcher implements ExchangeHandler {
     public void handle(HttpExchange ex) {
         if(http!=null) {
             boolean upgrade=Router.isWebSocketUpgrade(ex.methodToken(),joined(ex,"Connection"),joined(ex,"Upgrade"));
-            boolean legacyUpgrade=false;
             if(upgrade) {
-                try {
-                    RouteMatch<RouteHandler> ws=router.lookup(ex.methodToken(),ex.rawPath(),true);
-                    legacyUpgrade=ws.kind()==RouteMatch.Kind.MATCHED && ws.routeKind()==RouteKind.WEBSOCKET;
-                } catch(IllegalArgumentException invalidLegacyPath) { handleLegacy(ex);return; }
+                RouteMatch<RouteHandler> ws;
+                try { ws=router.lookup(ex.methodToken(),ex.rawPath(),true); }
+                catch(IllegalArgumentException invalidLegacyPath) { handleLegacy(ex);return; }
+                if(ws.kind()==RouteMatch.Kind.MATCHED && ws.routeKind()==RouteKind.WEBSOCKET) { handleUpgrade(ex,ws);return; }
             }
-            if(!legacyUpgrade) { handleHttp(ex);return; }
+            handleHttp(ex);return;
         }
         handleLegacy(ex);
     }
 
-    void commonHttp(HttpRouter http,AppLifecycle lifecycle) { this.http=http;this.lifecycle=lifecycle; }
+    // @req SEC-ENGINE-012
+    void commonHttp(HttpRouter http,AppLifecycle lifecycle,long responseTimeoutMillis,int maxAnswers) {
+        this.http=http;this.lifecycle=lifecycle;this.unanswered=new UnansweredRequests(responseTimeoutMillis,maxAnswers);
+    }
 
     // Static layers use the same frozen resources and test hooks as legacy fallback, at their actual stack position.
     // @req FR-APP-021 AC-1; CON-APP-010 AC-4
@@ -221,6 +228,14 @@ public final class Dispatcher implements ExchangeHandler {
     // @req IR-APP-009
     void rawBodyLimit(long bytes) {
         this.rawBodyLimit = bytes;
+    }
+
+    /** Replaces the limit of query and form pairs and the bodyReadTimeout; DefaultRestApp.freeze calls it. */
+    // @req SEC-HTTP-011
+    // @req SEC-ENGINE-011
+    void bodyLimits(int parameters, long readTimeoutMillis) {
+        this.parameterLimit = parameters;
+        this.bodyReadTimeoutMillis = readTimeoutMillis;
     }
 
     /** Ends every throttle wait of the app's transfers and allows no other; the shutdown calls it. */
@@ -249,10 +264,47 @@ public final class Dispatcher implements ExchangeHandler {
                 if(wsPath!=null && wsPath.kind()==RouteMatch.Kind.WEBSOCKET_ONLY) {
                     fallback(router.lookup(ex.methodToken(),ex.rawPath(),false),req,res,rid);return;
                 }
-                FinalHandler.finish(req,res,null,errors.logger);
-            } catch(Exception failure) { FinalHandler.finish(req,res,failure,errors.logger); }
+                FinalHandler.finish(req,res,null,errors);
+            } catch(Exception failure) { FinalHandler.finish(req,res,failure,errors); }
         };
-        Runnable log=()->{
+        new HttpExecution(Objects.requireNonNull(http),req,res,Objects.requireNonNull(lifecycle),errors,terminal,
+                accessLine(ex,req,res,rid,start)).unanswered(Objects.requireNonNull(unanswered)).start(ex);
+    }
+
+    /**
+     * An upgrade to a matched app.ws route: the middleware of the HTTP stack first, on whatever threads it continues,
+     * then the upgrade on this adapter thread, which the session keeps until it ends.
+     */
+    // @req SEC-WS-001
+    // @req FR-WS-001
+    private void handleUpgrade(HttpExchange ex,RouteMatch<RouteHandler> route) {
+        String rid=RequestIds.next();long start=System.nanoTime();
+        if(preCheck(ex,rid,start))return;
+        DefaultRequest req=new DefaultRequest(ex,Objects.requireNonNull(route.method()),route.params(),context,codec,jsonLimit,
+                trustProxy,multipart,formLimit,spool);
+        DefaultResponse res=wiredResponse(ex,false,req,rid,start);
+        UpgradeChain chain=new UpgradeChain(req.pathParams(),failure->errors.handle(failure,req,res,rid));
+        HttpExecution execution=new HttpExecution(Objects.requireNonNull(http),req,res,Objects.requireNonNull(lifecycle),errors,
+                ()->{ if(res.state()==ResponseState.NEW)error(res,404,rid); },accessLine(ex,req,res,rid,start),chain)
+                .unanswered(Objects.requireNonNull(unanswered));
+        if(!execution.runUpgrade(ex)) {
+            if(res.state()==ResponseState.NEW)finish(req,res);
+            return;
+        }
+        try {
+            RouteHandler handler=route.handler();
+            upgrades.run(ex,req,res,handler instanceof WebSocketRoute?((WebSocketRoute)handler).handler():null,rid);
+        } catch(Exception failure) {
+            errors.handle(failure,req,res,rid);
+        } catch(Error failure) {
+            res.abort(failure); // closes a pending stream before the Error reaches the adapter
+            throw failure;
+        }
+    }
+
+    /** One line when the response ends: an SSE stream's with its cause, none for a 101, whose session writes its own. */
+    private Runnable accessLine(HttpExchange ex,DefaultRequest req,DefaultResponse res,String rid,long start) {
+        return ()->{
             DefaultSseClient stream=res.sseClient();
             if(stream!=null) {
                 String cause=stream.cause();
@@ -264,7 +316,6 @@ public final class Dispatcher implements ExchangeHandler {
                         res.state()==ResponseState.ABORTED,start,req.body().bytesRead(),metrics.bytes,rid);
             }
         };
-        new HttpExecution(Objects.requireNonNull(http),req,res,Objects.requireNonNull(lifecycle),errors,terminal,log).start(ex);
     }
 
     /** The response of {@code req}, after both got every setting of the app that the two request paths share. */
@@ -273,6 +324,7 @@ public final class Dispatcher implements ExchangeHandler {
         req.startNanos(start);
         req.proxyTrust(proxyTrust);
         req.rawBodyLimit(rawBodyLimit);
+        req.bodyLimits(parameterLimit, bodyReadTimeoutMillis);
         req.throttleWaits(throttleWaits);
         DefaultResponse res = new DefaultResponse(ex, head, codec);
         res.mimeTypes(statics.mimeTypes());

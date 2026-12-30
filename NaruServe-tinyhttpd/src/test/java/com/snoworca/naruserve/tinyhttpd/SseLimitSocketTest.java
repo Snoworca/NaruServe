@@ -91,7 +91,7 @@ public class SseLimitSocketTest {
         next();
         String third = Http.send(port, Http.get("/events"));
         assertEquals(third, 503, Http.status(third));
-        CrossAdapterTest.htmlError(third, "com.snoworca.naruserve.HttpException");
+        CrossAdapterTest.htmlError(third, "<pre>Service Unavailable</pre>");
         assertEquals("503 false", refused.get());
         first.close();
         streams.get(0).readAll();

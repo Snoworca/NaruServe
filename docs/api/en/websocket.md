@@ -2,7 +2,7 @@
 
 [한국어](../websocket.md) | [API index](README.md)
 
-> **Version scope:** This page describes NaruServe 0.13.0, published on Maven Central (see [installation](README.md)).
+> **Version scope:** This page describes NaruServe 0.13.1, which is not released yet; the latest release on Maven Central is 0.13.0 (see [installation](README.md)).
 
 Serve WebSocket (RFC 6455) on **the same port** as HTTP with the embedded adapter. This is NaruServe's retained WebSocket extension; the `express-ws` snippets compare concepts, not Express 5 API or grammar equivalence. The Servlet adapter cannot upgrade and returns `501`.
 
@@ -47,7 +47,10 @@ This corresponds to express-ws's `app.ws('/ws', (ws, req) => ...)`.
 - An ordinary `app.get` can share the path; only WebSocket Upgrade requests select `app.ws`.
 - A path with only an `app.ws` route returns `426 Upgrade Required` to ordinary non-upgrade GET/HEAD requests. The core and TinyHttpd adapter send `Upgrade: websocket`, `Connection: Upgrade` and the standard JSON error body.
 - On the reserved WS-only footprint, retained automatic OPTIONS returns `204` with `Allow`, and disabled extension methods/unknown tokens receive `501`. These are WS/strict-profile rules; common HTTP uses ordered OPTIONS and explicit method registration with ordinary `404` fallthrough. Static files and SPA fallback cannot occupy the reserved footprint, even when registered earlier. Common routes sharing the path follow their own stack.
-- Upgrade dispatch uses the retained global/string-prefix middleware pipeline. Common mounted routers, route parameter hooks, splats and deferred HTTP continuation are not a new WS routing API. Register Upgrade authentication before `listen` and keep it synchronous: later common HTTP middleware does not change the frozen WS pipeline, which must reach its terminal before it can upgrade.
+- **An upgrade passes through the same middleware as an HTTP GET to its path.** Every form of `use` and `useAsync` takes part (no path, a string, a list or array, a Java `Pattern`, `:param`, a wildcard, an optional group), as does the middleware of a mounted `Router` and of Routers nested in it, all in one registration order. Letter case and [what path-mounted middleware covers](middleware.md#what-path-mounted-middleware-covers) are those of HTTP, and middleware added after `listen` runs too.
+- Route callbacks, `staticFiles` and error middleware (four arguments) do not run for an upgrade. A failure in middleware is answered by `app.onError` and the standard JSON error body.
+- The `101` is sent only after all middleware continued with `next.run()`. `useAsync` may continue or answer later from another thread, and the upgrade waits for it. `use` middleware must call `next` or answer before it returns; middleware that ends without either gets a warning in the log and an empty response, and no connection is opened.
+- In `app.use(path, ...)` middleware `req.path()` is the whole decoded path, including the mount path. Inside a `Router` it is the rest after the mount path, as over HTTP. All middleware can read the parameters of the `app.ws` path, and their `app.param` callbacks run just before the upgrade. A callback that calls `next.route()`, or app-level middleware that calls `next.router()`, leads to `404`.
 
 ```java
 app.ws("/ws/rooms/:room", (req, ws) -> {
@@ -219,7 +222,7 @@ See [configuration](#configuration) for message size, queue, ping (30 seconds) a
 
 | Item | Default |
 |---|---|
-| Maximum connections | 128; configure `app.server(options -> options.maxUpgradedConnections(256))`, maximum 65536. Excess upgrades receive `503` |
+| Maximum connections | 128; configure `app.server(options -> options.maxUpgradedConnections(256))`, maximum 65536. One address opens at most `maxConnectionsPerAddress` (64 by default). Excess upgrades receive `503` |
 | Handshake timeout | No dedicated upgrade deadline; only `headerTimeout` and `bodyReadTimeout` bound the handshake |
 
 Protocol violations such as unmasked client frames, invalid UTF-8 and oversized frames close the connection. Large binary streaming is not supported in v1.

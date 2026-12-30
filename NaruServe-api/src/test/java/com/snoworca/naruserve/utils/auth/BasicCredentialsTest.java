@@ -363,13 +363,15 @@ public class BasicCredentialsTest {
         assertUser("a success", kim, basic("kim", key));
         assertRefused("3", send("Basic"));
         int lookups = keys.lookups.get();
-        for (String header : new String[] {basic("kim", key), "Basic %%%", "ApiKey " + key}) {
+        for (String header : new String[] {"Basic %%%", "ApiKey abc", basic("lee", key),
+            "ApiKey " + Wave9KeyAuthTest.wrongSecret(key)}) {
             ClientResponse r = send(header);
             assertEquals(r.text(), 429, r.status());
             assertEquals("too_many_attempts", W8.code(r));
             assertNotNull(r.header("Retry-After"));
         }
-        assertEquals(lookups, keys.lookups.get());
+        assertEquals("a malformed value is not looked up", lookups + 2, keys.lookups.get());
+        assertUser("a valid pair over the limit", kim, basic("kim", key));
         assertEquals(200, f.get("/dav/a", "Authorization", basic("kim", key), "X-Forwarded-For", "198.51.100.9")
                 .status());
     }

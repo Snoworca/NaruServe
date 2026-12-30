@@ -69,11 +69,12 @@ public class ServerOptionsTest {
         assertEquals(30000L, s.bodyReadTimeoutMillis());
         assertEquals(30000L, s.writeTimeoutMillis());
         assertEquals(240, s.minBodyRate());
+        assertEquals(240, s.minResponseRate()); // SEC-ENGINE-013 AC-1
         assertEquals(64, s.maxWorkers());
         assertEquals(128, s.maxSseStreams());
         assertEquals(512, s.maxConnections());
         assertEquals(128, s.maxUpgradedConnections());
-        assertEquals(256, s.maxConnectionsPerAddress());
+        assertEquals(64, s.maxConnectionsPerAddress()); // SEC-ENGINE-004 AC-1
         assertNotNull(s.logger());
         assertNotNull(s.errorRenderer());
     }
@@ -84,7 +85,7 @@ public class ServerOptionsTest {
         RestApp app = app().server(o -> o.bindAddress("0.0.0.0").allowedHosts("myphone.local", "box.lan")
                 .maxHeaderSize(32768).maxHeaderCount(50).maxRequestLineLength(4096)
                 .headerTimeout(2, TimeUnit.SECONDS).bodyReadTimeout(3, TimeUnit.SECONDS)
-                .writeTimeout(4, TimeUnit.SECONDS).minBodyRate(1000).maxWorkers(8).maxSseStreams(4)
+                .writeTimeout(4, TimeUnit.SECONDS).minBodyRate(1000).minResponseRate(2000).maxWorkers(8).maxSseStreams(4)
                 .maxConnections(100).maxUpgradedConnections(10).maxConnectionsPerAddress(20));
         ServerSettings s = frozen(app);
         assertEquals("0.0.0.0", s.bindAddress());
@@ -96,6 +97,7 @@ public class ServerOptionsTest {
         assertEquals(3000L, s.bodyReadTimeoutMillis());
         assertEquals(4000L, s.writeTimeoutMillis());
         assertEquals(1000, s.minBodyRate());
+        assertEquals(2000, s.minResponseRate()); // SEC-ENGINE-013 AC-1
         assertEquals(8, s.maxWorkers());
         assertEquals(4, s.maxSseStreams());
         assertEquals(100, s.maxConnections());
@@ -114,7 +116,7 @@ public class ServerOptionsTest {
     public void sdsAc2_IR_ENGINE_001_AC3_intSettersRejectZeroNegativeAndAboveTheMaximumNamingTheRange() {
         Object[][] table = {
             {"maxHeaderSize", 1048576}, {"maxHeaderCount", 10000}, {"maxRequestLineLength", 65534},
-            {"minBodyRate", 104857600}, {"maxWorkers", 1024}, {"maxSseStreams", 1024},
+            {"minBodyRate", 104857600}, {"minResponseRate", 104857600}, {"maxWorkers", 1024}, {"maxSseStreams", 1024},
             {"maxConnections", 65536}, {"maxUpgradedConnections", 65536}, {"maxConnectionsPerAddress", 65536},
         };
         for (Object[] row : table) {

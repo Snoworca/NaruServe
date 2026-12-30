@@ -196,7 +196,7 @@ public final class WaveSixDocsTest {
         contains("response.md", lineWith(r, "| `cache(policy)`"), "`Cache-Control`");
         contains("response.md", lineWith(r, "| `download(File, filename)`"), "attachment");
         contains("response.md", lineWith(r, "`app.defaultCache(policy)`로"), "`null`");
-        contains("response.md", lineWith(r, "경로 이탈 검사는 `staticFiles`만"), "`file()`");
+        contains("response.md", lineWith(r, "폴더를 벗어났는지는 검사하지 않습니다"), "`file()`", "`fileFrom`"); // IR-STATIC-003
         contains("response.md", lineWith(r, "`res.file`/`res.download`는 넘긴 파일 자체가"), "심볼릭 링크", "일반 파일",
                 "`404`");
     }

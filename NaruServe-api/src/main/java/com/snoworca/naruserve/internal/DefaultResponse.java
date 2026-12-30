@@ -306,7 +306,8 @@ public final class DefaultResponse implements Response {
     // @req FR-STATIC-011
     @Override
     public void file(File file) {
-        answerFile(Objects.requireNonNull(file, "file"), null);
+        Objects.requireNonNull(file, "file");
+        answerFile(() -> FileResourceResolver.forFile(file), file.getName(), null);
     }
 
     /** As {@link #file}, with {@code Content-Disposition: attachment} naming the sanitised {@code filename}. */
@@ -314,7 +315,25 @@ public final class DefaultResponse implements Response {
     @Override
     public void download(File file, String filename) {
         Objects.requireNonNull(filename, "filename");
-        answerFile(Objects.requireNonNull(file, "file"), disposition(filename));
+        Objects.requireNonNull(file, "file");
+        answerFile(() -> FileResourceResolver.forFile(file), file.getName(), ContentDisposition.attachment(filename));
+    }
+
+    // @req IR-STATIC-003
+    @Override
+    public void fileFrom(File root, String path) {
+        Objects.requireNonNull(root, "root");
+        Objects.requireNonNull(path, "path");
+        answerFile(() -> FileResourceResolver.below(root, path), path, null);
+    }
+
+    // @req IR-STATIC-003
+    @Override
+    public void downloadFrom(File root, String path, String filename) {
+        Objects.requireNonNull(root, "root");
+        Objects.requireNonNull(path, "path");
+        Objects.requireNonNull(filename, "filename");
+        answerFile(() -> FileResourceResolver.below(root, path), path, ContentDisposition.attachment(filename));
     }
 
     /** As {@link #file(File)} for bytes that are not a file, with the given Content-Type. */
@@ -335,7 +354,7 @@ public final class DefaultResponse implements Response {
     public void download(ContentSource source, String filename) {
         try (FileResponder.OwnedSource owned = own(source)) {
             Objects.requireNonNull(filename, "filename");
-            answerSource(owned, mimeType(filename), disposition(filename));
+            answerSource(owned, mimeType(filename), ContentDisposition.attachment(filename));
         }
     }
 
@@ -344,13 +363,19 @@ public final class DefaultResponse implements Response {
         return new FileResponder.OwnedSource(Objects.requireNonNull(source, "source"), listenerLogger());
     }
 
+    /** The resolver of one file answer; a {@link FileNotFoundException} is a 404. */
+    private interface FileRoot {
+        ResourceResolver resolver() throws IOException;
+    }
+
+    /** Sends the file {@code path} names in {@code root}, its type taken from the last name of the path. */
     // @req FR-STATIC-011
-    private void answerFile(File file, @Nullable String disposition) {
-        String type = mimeType(file.getName());
+    private void answerFile(FileRoot root, String path, @Nullable String disposition) {
+        String type = mimeType(path.substring(path.lastIndexOf('/') + 1));
         answer(disposition != null, req -> {
-            ResourceResolver r = FileResponder.tapped(FileResourceResolver.forFile(file), tap);
+            ResourceResolver r = FileResponder.tapped(root.resolver(), tap);
             attach(disposition);
-            FileResponder.respond(req, this, r, file.getName(), type, null);
+            FileResponder.respond(req, this, r, path, FileAnswer.of(type));
         });
     }
 
@@ -421,10 +446,11 @@ public final class DefaultResponse implements Response {
 
     /**
      * A file body that failed before the commit keeps none of its validator, range and cache headers, so an onError
-     * answer does not carry them; {@code cache} also drops the Cache-Control the file answer set.
+     * answer does not carry them; {@code cache} and {@code disposition} also drop the Cache-Control and the
+     * Content-Disposition the file answer set.
      */
     // @req FR-STATIC-011
-    synchronized void dropFileHeaders(boolean cache) {
+    synchronized void dropFileHeaders(boolean cache, boolean disposition) {
         if (state == ResponseState.NEW) {
             remove("ETag");
             remove("Last-Modified");
@@ -433,6 +459,9 @@ public final class DefaultResponse implements Response {
             if (cache) {
                 remove("Cache-Control");
             }
+            if (disposition) {
+                remove("Content-Disposition");
+            }
         }
     }
 
@@ -440,38 +469,6 @@ public final class DefaultResponse implements Response {
         if (state == ResponseState.NEW) {
             remove("Content-Disposition");
         }
-    }
-
-    /**
-     * {@code attachment; filename="..."} with CR, LF, '"', '\\' and other controls dropped and non-ASCII replaced by
-     * '_', plus {@code filename*=UTF-8''} percent-encoding when the name holds non-ASCII.
-     */
-    // @req FR-STATIC-011
-    public static String disposition(String filename) {
-        StringBuilder clean = new StringBuilder();
-        StringBuilder ascii = new StringBuilder();
-        boolean nonAscii = false;
-        for (int i = 0; i < filename.length(); i++) {
-            char c = filename.charAt(i);
-            if (Character.isISOControl(c) || c == '"' || c == '\\') {
-                continue;
-            }
-            clean.append(c);
-            if (c > 0x7E) {
-                nonAscii = true;
-                if (Character.isHighSurrogate(c)) {
-                    continue; // one '_' for the pair, written at its low surrogate
-                }
-                ascii.append('_');
-            } else {
-                ascii.append(c);
-            }
-        }
-        String v = "attachment; filename=\"" + ascii + "\"";
-        if (!nonAscii) {
-            return v;
-        }
-        return v + "; filename*=UTF-8''" + PercentDecoder.percentEncode(clean.toString(), "!#$&+-.^_`|~");
     }
 
     // @req FR-HTTP-013

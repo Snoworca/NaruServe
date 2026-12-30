@@ -126,7 +126,7 @@ public class GsonJsonCodecTest {
         String body = response.text();
         assertTrue(body, body.startsWith("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n"
                 + "<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>"));
-        assertTrue(body, body.contains("com.snoworca.naruserve.HttpException"));
+        assertTrue(body, body.contains("<pre>" + (response.status() == 400 ? "Bad Request" : "Internal Server Error") + "</pre>"));
         assertTrue(body, body.endsWith("</pre>\n</body>\n</html>\n"));
         assertEquals(Integer.toString(body.getBytes(StandardCharsets.UTF_8).length), response.header("Content-Length"));
     }

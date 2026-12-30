@@ -36,7 +36,7 @@ public class CrossAdapterTest {
         RestApp newApp() {
             TestApp t = TestApp.create();
             apps.put(t.app(), t);
-            return t.app();
+            return t.app().errorDetails(true); // SEC-APP-031: the runs compare the exception on the page
         }
 
         @Override
@@ -61,7 +61,7 @@ public class CrossAdapterTest {
         @Override
         RestApp newApp() {
             return RestApp.builder().httpAdapter(new TinyHttpdAdapter()).jsonCodec(new StubJsonCodec())
-                    .logger(new RecordingLogger()).build();
+                    .logger(new RecordingLogger()).build().errorDetails(true);
         }
 
         @Override

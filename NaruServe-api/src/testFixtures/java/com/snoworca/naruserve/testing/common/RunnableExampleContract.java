@@ -35,6 +35,7 @@ public final class RunnableExampleContract {
         try {
             app = factory.create(uploads);
             check(uploads.isDirectory(), "example must prepare upload directory at startup");
+            app.errorDetails(true); // SEC-APP-031: the checks below read the exception message from the page
             int port = app.listen(0).port();
             request(port, "GET", "/hello", null, null, 200, "Hello World");
             request(port, "GET", "/page", null, null, 200, "1");

@@ -297,6 +297,7 @@ public final class WaveFiveDocsTest {
             assertEquals(dflt(d, "본문 읽기 timeout"), s.bodyReadTimeoutMillis());
             assertEquals(dflt(d, "쓰기 timeout"), s.writeTimeoutMillis());
             assertEquals(dflt(d, "최소 본문 전송 속도"), s.minBodyRate());
+            assertEquals(dflt(d, "최소 응답 전송 속도"), s.minResponseRate()); // SEC-ENGINE-013 AC-5
             assertEquals(dflt(d, "HTTP 작업 스레드"), s.maxWorkers());
             assertEquals(dflt(d, "동시 SSE 스트림"), s.maxSseStreams());
             assertEquals(dflt(d, "열린 연결"), s.maxConnections());
@@ -358,6 +359,8 @@ public final class WaveFiveDocsTest {
                 o -> o.writeTimeout(wt + 1, TimeUnit.MILLISECONDS));
         final int rate = (int) max(d, "최소 본문 전송 속도");
         bounded("minBodyRate", o -> o.minBodyRate(rate), o -> o.minBodyRate(rate + 1));
+        final int taken = (int) max(d, "최소 응답 전송 속도");
+        bounded("minResponseRate", o -> o.minResponseRate(taken), o -> o.minResponseRate(taken + 1));
         final int workers = (int) max(d, "HTTP 작업 스레드");
         bounded("maxWorkers", o -> o.maxWorkers(workers), o -> o.maxWorkers(workers + 1));
         final int sse = (int) max(d, "동시 SSE 스트림");
@@ -470,6 +473,7 @@ public final class WaveFiveDocsTest {
         String app = doc("app.md");
         for (String setter : new String[] {"bindAddress", "allowedHosts", "maxHeaderSize", "maxHeaderCount",
                 "maxRequestLineLength", "headerTimeout", "bodyReadTimeout", "writeTimeout", "minBodyRate",
+                "minResponseRate",
                 "maxWorkers", "maxSseStreams", "maxConnections", "maxUpgradedConnections",
                 "maxConnectionsPerAddress"}) {
             assertTrue("app.md documents " + setter, app.contains("`" + setter + "("));

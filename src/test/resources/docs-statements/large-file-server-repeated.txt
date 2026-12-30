@@ -80,7 +80,7 @@ Read the current setting with `trustProxy()` (`boolean`), `trustProxyHops()` (`i
 @ OPS-ENGINE-003 defaults.md
 # 기본값과 보안
 [English](en/defaults.md) | [문서 목록](README.md)
-> **버전 범위:** NaruServe 0.13.0 기준입니다. 0.13.0은 Maven Central에 공개되어 있습니다([설치 안내](README.md)).
+> **버전 범위:** NaruServe 0.13.1 기준입니다. 0.13.1은 아직 릴리스되지 않았고, Maven Central의 최신 릴리스는 0.13.0입니다([설치 안내](README.md)).
 NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모든 입력에 한도를 켠 채로** 시작합니다. 무제한을 기본값으로 쓰지 않고, 어떤 설정도 무제한 값을 받지 않습니다. 모든 설정에 최대값이 있고, 범위를 벗어난 값은 설정 이름과 범위를 담은 `IllegalArgumentException`으로 거부합니다. 무제한을 막은 이유는 설정 실수 하나로 저사양 기기의 메모리와 스레드가 바닥나지 않게 하려는 것입니다. 필요하면 최대값 안에서 명시적으로 올리세요.
 ## 크기·개수 한도
 아래 기본값은 자원 사용에 한도를 두기 위한 설계값입니다. JVM 자동 테스트로 확인했으며 저사양 Android 기기에서 검증하거나 튜닝한 값은 아닙니다. `maxHeaderSize`처럼 이름만 적은 설정은 `app.server(options -> options.maxHeaderSize(32768))`로 바꾸는 `ServerOptions` 설정입니다([RestApp](app.md#서버-설정)).
@@ -121,7 +121,7 @@ NaruServe는 저사양 Android 5.0 기기에서도 안전하게 돌도록 **모�
 | 열린 연결 | 512 | 65536 | 소켓 수준 `503` | `maxConnections(connections)`. `maxWorkers + maxSseStreams` 이상이어야 하며, 작으면 `listen()`이 `IllegalStateException`을 던집니다. |
 | 대기 큐 | 320 | — | 소켓 수준 `503` | 따로 없습니다. `maxConnections - maxWorkers - maxSseStreams`로 정해집니다. |
 | 업그레이드 연결 | 128 | 65536 | `503` | `maxUpgradedConnections(connections)` (WebSocket 연결 수) |
-| 주소 하나의 연결 | 256 | 65536 | 소켓 수준 `503` | `maxConnectionsPerAddress(connections)` |
+| 주소 하나의 연결 | 64 | 65536 | 소켓 수준 `503` | `maxConnectionsPerAddress(connections)` |
 시간 설정의 최소값은 1 ms, 나머지 설정의 최소값은 1입니다.
 WebSocket 시간 한도는 `ServerOptions`가 아니라 `app.webSocket(o -> ...)`로, SSE heartbeat는 `app.sse(o -> ...)`로 정합니다([WebSocket](websocket.md#설정), [SSE](sse.md#설정)).
 | WebSocket Ping 주기 | 30초 | 1시간 | 한 주기 동안 받은 프레임이 없으면 Ping을 보내고, 다음 주기에도 없으면 연결 종료(1001) | `pingInterval(time, unit)`. 최소 1초 |
@@ -134,7 +134,7 @@ Pong timeout은 Ping 주기와 같습니다. TinyHttpd의 `WebSocketListener`에
 | 요청 경로 스레드 stack | 256 KiB | — | — | 따로 없습니다. 위 스레드 중 acceptor·watchdog·keeper를 뺀 요청 경로의 449개(엔진 풀 192, 업그레이드 연결 읽기 128, WebSocket 송신 128, idle 스케줄러 1)가 스레드마다 256 KiB stack을 요청하므로, API 21 기기에서 모두 띄우면 112.25 MiB입니다. |
 ## 저사양 Android 튜닝(수동 후속 작업)
 위 기본값은 JVM 부하 테스트(WebSocket 60개와 SSE 60개를 함께 연 T26)로 확인한 값입니다. 저사양 Android 5.0 기기에 맞춘 `maxSseStreams`, `maxUpgradedConnections`, WebSocket과 SSE의 `sendQueueSize` 조정은 v1 이후 항목입니다. Android 기기 검증이 v1 범위 밖이므로 이 조정은 v1 릴리스의 수동 후속 작업이 아니며, 위 기본값은 자동 테스트가 JVM에서 확인한 값이며 기기에 맞춘 값이 아닙니다. 메모리가 작은 기기에서는 이 값들을 직접 낮춰 보세요.
-## 공통 HTTP 기본값 (0.13.0)
+## 공통 HTTP 기본값 (0.13.1)
 - 문자열 라우트는 대소문자를 구분하지 않고 끝의 슬래시 하나를 허용합니다. 반복 구분자는 그대로 구분합니다. Java `Pattern`은 Java 정규식 규칙을 유지합니다. [라우팅](routing.md)을 참고하세요.
 - 라우트·미들웨어·정적 서비스·오류 계층은 등록 위치에서 실행됩니다. 맞는 메서드·경로가 없으면 전역 `405`가 아니라 `404`입니다. 실제 정적 리소스와 별도 WS 네임스페이스의 메서드 응답은 유지됩니다.
 - `HEAD`는 스택 순서대로 각 Route 안에서 `GET`에 대체 매칭됩니다. 일반 `OPTIONS`는 맞는 라우트의 메서드를 모아 `GET`의 `HEAD`를 포함하고 중복 제거·정렬한 뒤 `Allow`와 평문 `200`을 보냅니다. 뒤의 미들웨어가 대신 응답할 수도 있습니다. `OPTIONS *`는 별도 사례입니다. 코어·내장 어댑터는 `204`로 답할 수 있고 Servlet 매핑은 그 전에 JSON `404`로 거부합니다.
@@ -149,7 +149,7 @@ Pong timeout은 Ping 주기와 같습니다. TinyHttpd의 `WebSocketListener`에
 | 심볼릭 링크 | 차단 | `options.allowSymlinks(true)`로 허용합니다. 허용해도 링크의 실제 대상이 마운트 루트 밖이면 `404`입니다. |
 | `Cache-Control` | 붙이지 않음 | `app.defaultCache(policy)`로 정하면 `Cache-Control`이 없는 응답에 붙습니다. `res.cache`, `res.header`, `options.cache`가 정한 값은 그대로 둡니다. `res.relay`로 쓴 응답에는 `defaultCache` 정책을 붙이지 않습니다. |
 | `X-Content-Type-Options` | 파일 응답·공통 finalhandler HTML·공통 자동 OPTIONS에 `nosniff` | 일반 `send`·JSON 응답에는 자동으로 추가하지 않음 |
-| 공통 HTTP 기본 오류 | Java `Throwable` 클래스·메시지·스택을 이스케이프한 HTML | 상세 정보가 기본으로 노출됩니다. 응답을 직접 작성하는 오류 핸들러로 바꾸세요 |
+| 공통 HTTP 기본 오류 | 상태의 설명 문구만 담은 HTML(예: `Internal Server Error`) | 개발할 때만 `app.errorDetails(true)`로 예외 클래스·메시지·스택을 보입니다. 다른 본문은 오류 핸들러에서 직접 보내세요 |
 | 접근 로그의 민감 값 | 기록하지 않음 | 바꾸지 않는 것을 권장 |
 | `TRACE`, `CONNECT` 메서드 | 공통 HTTP는 `app.method(...)`로 명시 등록 가능. 전송 계층의 제한은 별도 | `routerPolicy`의 확장 메서드 가드는 유지되는 엄격/WS 프로필에 적용되며 공통 메서드 등록을 차단하지 않습니다 |
 | JSON 다형성 자동 바인딩 | 끔 | — |
@@ -158,10 +158,10 @@ Pong timeout은 Ping 주기와 같습니다. TinyHttpd의 `WebSocketListener`에
 - 헤더·응답 분할(CR/LF 삽입)을 막습니다. `res.header`, `res.addCookie`, `res.download`의 파일 이름도 검사합니다.
 - 헤더나 본문을 아주 천천히 보내는 공격(slowloris)을 timeout으로 끊습니다.
 ### 전송 수준 거부
-0.13.0 TinyHttpd 어댑터는 TinyHttpd 3.1.1의 RAW request-target 정책을 사용합니다. 공통 HTTP는 원본 경로를 매칭한 뒤 참여한 캡처만 엄격 UTF-8로 한 번 디코딩합니다. 인코딩된 `/`·NUL·`.`/`..`를 코어가 전역 거부하지는 않습니다. 잘못된 캡처는 오류 경로의 `400`이고, 정적 파일 및 WebSocket의 엄격 경로 검사·전송 형식/Host/framing 검사는 유지됩니다. 컨테이너 고유 제한은 [Servlet 경로 표](servlet.md#경로-처리)를 참고하세요.
+0.13.1 TinyHttpd 어댑터는 TinyHttpd 3.2.0의 RAW request-target 정책을 사용합니다. 공통 HTTP는 원본 경로를 매칭한 뒤 참여한 캡처만 엄격 UTF-8로 한 번 디코딩합니다. 인코딩된 `/`·NUL·`.`/`..`를 코어가 전역 거부하지는 않습니다. 잘못된 캡처는 오류 경로의 `400`이고, 정적 파일 및 WebSocket의 엄격 경로 검사·전송 형식/Host/framing 검사는 유지됩니다. 컨테이너 고유 제한은 [Servlet 경로 표](servlet.md#경로-처리)를 참고하세요.
 본문 읽기의 복구 가능한 `400`·`408`·`413`은 출력이 가능한 동안 선언된 HTTP 오류로 응답할 수 있습니다. 처리하지 않은 공통 HTTP 오류는 아래 HTML을 사용하며, 오류를 매핑했다는 이유만으로 먼저 연결을 중단하지 않습니다. 실제 I/O 단절·비동기 수명 시간 초과·오류 응답 쓰기 실패는 중단을 알립니다. `Host` 허용 목록의 `421` 같은 어댑터 생성 오류는 기존 설정된 표준 JSON 렌더러를 유지합니다.
 ### 기본 오류 본문과 노출 정보
-공통 HTTP의 최종 처리는 `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff`와 정확한 바이트 `Content-Length`를 보냅니다. 라우트 미일치는 쿼리를 제외한 원본 경로를 사용한 `Cannot METHOD /path`이고, 예외는 Java `Throwable.printStackTrace`의 클래스·메시지·스택을 HTML 이스케이프합니다. 다만 프록시의 `ProxyException`은 원인(`Caused by`)과 `Suppressed`를 클래스 이름으로만 보여 주고 메시지는 싣지 않습니다. 원인 메시지에 대상 주소가 들어 있을 수 있기 때문이며, 원인은 `getCause()`와 로그(`printStackTrace`)에 그대로 남습니다. 스택을 숨기지 않으며 Java 버전·어댑터에 따라 프레임은 달라집니다. JavaScript 스택을 모방하지 않습니다. 상세 정보를 노출하지 않으려면 뒤쪽 오류 핸들러에서 안전한 응답을 직접 작성하세요.
+공통 HTTP의 최종 처리는 `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff`와 정확한 바이트 `Content-Length`를 보냅니다. 라우트 미일치는 쿼리를 제외한 원본 경로를 사용한 `Cannot METHOD /path`이고, 처리하지 않은 예외는 상태의 설명 문구(`Internal Server Error`, `Not Found` 등, 문구가 없는 상태는 `Error`)입니다. 예외의 클래스·메시지·스택·파일 경로는 클라이언트에 보내지 않습니다.
 표준 JSON은 명시적인 오류 렌더러·`StandardErrors` 도우미, 어댑터의 요청 전 거부 및 유지되는 WS/정적 확장 경계에 남습니다. 공통 HTTP 기본 오류 전체를 JSON으로 가정하지 마세요. 응답 커밋 뒤의 오류는 두 번째 HTTP 응답을 만들지 않습니다.
 ## 앱이 할 일
 프레임워크가 대신하지 않는 것입니다.
@@ -174,7 +174,7 @@ Pong timeout은 Ping 주기와 같습니다. TinyHttpd의 `WebSocketListener`에
 @ OPS-ENGINE-003 en/defaults.md
 # Defaults and security
 [한국어](../defaults.md) | [API index](README.md)
-> **Version scope:** This page describes NaruServe 0.13.0, published on Maven Central (see [installation](README.md)).
+> **Version scope:** This page describes NaruServe 0.13.1, which is not released yet; the latest release on Maven Central is 0.13.0 (see [installation](README.md)).
 NaruServe starts with bounded inputs to control memory and thread use, including on low-memory Android 5.0 devices. No numeric limit accepts an unlimited value. Each setting has an upper bound; invalid values throw `IllegalArgumentException` with the setting name and allowed range. Increase limits explicitly within those bounds.
 ## Size and count limits
 These are design defaults checked by JVM automated tests. They have not been validated or tuned on low-memory Android devices. Bare setting names such as `maxHeaderSize` belong to `ServerOptions`, for example `app.server(options -> options.maxHeaderSize(32768))`. See [RestApp](app.md).
@@ -212,7 +212,7 @@ Set socket timeouts through `headerTimeout`, `bodyReadTimeout` and `writeTimeout
 | Open connections | 512 | 65536 | Socket-level `503` | `maxConnections(connections)`; must be at least `maxWorkers + maxSseStreams`, otherwise `listen()` throws `IllegalStateException` |
 | Waiting queue | 320 | Derived | Socket-level `503` | `maxConnections - maxWorkers - maxSseStreams` |
 | Upgraded connections | 128 | 65536 | `503` | `maxUpgradedConnections(connections)` for WebSocket |
-| Connections per address | 256 | 65536 | Socket-level `503` | `maxConnectionsPerAddress(connections)` |
+| Connections per address | 64 | 65536 | Socket-level `503` | `maxConnectionsPerAddress(connections)` |
 Socket timeout values must be at least 1 ms; the other numeric values above must be at least one.
 WebSocket time settings belong to `app.webSocket(o -> ...)`, and the SSE heartbeat belongs to `app.sse(o -> ...)`, rather than `ServerOptions`. See [WebSocket](websocket.md#configuration) and [SSE](sse.md#configuration).
 | Item | Default | Maximum | Behavior | Setting |
@@ -228,7 +228,7 @@ The default bounds allow these thread counts per application:
 | Requested stack per request-path thread | 256 KiB | The 449 request-path threads exclude acceptor, watchdog and keeper: pool 192 + upgrade readers 128 + senders 128 + idle scheduler 1. If all start, their requested stacks total 112.25 MiB on API 21 |
 ## Tuning low-memory Android devices
 The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE streams together). Device-specific tuning of `maxSseStreams`, `maxUpgradedConnections` and WebSocket/SSE `sendQueueSize` is a post-v1 task. Device verification is outside v1 scope, so it is not a pending manual v1 release gate. Lower these values explicitly for devices with limited memory; do not treat JVM test results as device tuning evidence.
-## Common HTTP defaults (0.13.0)
+## Common HTTP defaults (0.13.1)
 - String routes match case-insensitively and accept one trailing slash; repeated separators stay significant. Java `Pattern` keeps Java regex semantics. See [routing](routing.md).
 - Routes, middleware, static services and error layers run at their registration positions. An unmatched method/path ends in `404`, rather than a global `405`. A real static resource and the separate WS namespace retain their own method responses.
 - `HEAD` falls back to `GET` inside each Route in stack order. Ordinary `OPTIONS` collects matching route methods, includes `HEAD` for `GET`, sorts/deduplicates them and sends a plain-text `200` with `Allow`; a later middleware can answer instead. `OPTIONS *` is a separate case: the core/embedded adapter can answer `204`; Servlet mapping rejects it earlier with JSON `404`.
@@ -243,7 +243,7 @@ The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE str
 | Symbolic links | Blocked | `options.allowSymlinks(true)`; targets outside the mount root still return `404` |
 | `Cache-Control` | Absent | `app.defaultCache(policy)` fills responses without it; values from `res.cache`, `res.header` or `options.cache` stay intact; a response written by `res.relay` never receives the `defaultCache` policy |
 | `X-Content-Type-Options` | `nosniff` on file responses, common finalhandler HTML and automatic common OPTIONS | Ordinary `send`/JSON responses do not add it automatically |
-| Default common HTTP errors | Escaped HTML containing the Java `Throwable` class, message and stack | Register an error handler that writes your chosen response; details are exposed by default |
+| Default common HTTP errors | HTML with only the reason phrase of the status, such as `Internal Server Error` | `app.errorDetails(true)` shows the exception class, message and stack, for development only. For another body, send it from an error handler |
 | Sensitive access-log values | Omitted | Keep this policy |
 | `TRACE`, `CONNECT` | Common HTTP can explicitly register them with `app.method(...)`; transport restrictions still apply | `routerPolicy` extension guards apply to the retained strict/WS profile, not these common method registrations |
 | Automatic JSON polymorphic binding | Off | — |
@@ -252,10 +252,10 @@ The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE str
 - Reject CR/LF injection and response splitting, including in `res.header`, `res.addCookie` and download filenames.
 - Stop very slow header/body senders (slowloris) through timeouts.
 ### Transport-level rejection
-The 0.13.0 TinyHttpd adapter uses the RAW request-target policy from TinyHttpd 3.1.1. Common HTTP matches the original pathname before decoding participating captures exactly once with strict UTF-8. The core does not globally reject encoded slash/NUL/dot segments before matching. Malformed captures enter error handling with `400`; strict static/WS path checks and transport syntax/Host/framing checks remain. See the [Servlet path matrix](servlet.md#path-handling) for container restrictions.
+The 0.13.1 TinyHttpd adapter uses the RAW request-target policy from TinyHttpd 3.2.0. Common HTTP matches the original pathname before decoding participating captures exactly once with strict UTF-8. The core does not globally reject encoded slash/NUL/dot segments before matching. Malformed captures enter error handling with `400`; strict static/WS path checks and transport syntax/Host/framing checks remain. See the [Servlet path matrix](servlet.md#path-handling) for container restrictions.
 Recoverable body-read `400`, `408` and `413` can still produce their declared HTTP response while output is writable. Unhandled common HTTP errors use the HTML below; mapping a recoverable error does not itself eagerly abort the transport. Actual terminal I/O/reset, async lifetime timeout or failure writing the error response notifies abort. Adapter-generated errors such as Host allowlist `421` retain the configured standard JSON renderer.
 ### Default error body and exposed details
-Common HTTP final handling sends `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the exact byte `Content-Length`. A route miss uses `Cannot METHOD /path` with the original pathname and no query. An exception HTML-escapes the class, message and stack from Java `Throwable.printStackTrace`. The one exception is the proxy's `ProxyException`: its causes (`Caused by`) and suppressed exceptions appear by class name only, without their messages, because a cause message can name the target address; the cause stays whole in `getCause()` and in logs (`printStackTrace`). Stacks are exposed; frames vary with Java version and adapter. No JavaScript stack is invented. To hide details, register a later error handler that writes a safe response.
+Common HTTP final handling sends `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the exact byte `Content-Length`. A route miss uses `Cannot METHOD /path` with the original pathname and no query. An unhandled exception gives the reason phrase of its status (`Internal Server Error`, `Not Found`; `Error` for a status without one). Its class, message, stack and file paths are not sent to the client.
 Standard JSON remains available through explicit error renderers/`StandardErrors`, pre-request adapter rejection and retained WS/static extension boundaries. Do not assume every common HTTP default error is JSON. An error after response commit does not produce a second HTTP response.
 ## Application responsibilities
 - **Authentication and authorization:** use the built-in [auth module](auth.md) (`app.use(auth)`: login, tokens, roles and groups), or implement your own [middleware](middleware.md).
@@ -270,8 +270,8 @@ Standard JSON remains available through explicit error renderers/`StandardErrors
 | WebSocket | 내장 | 이 어댑터에서는 지원하지 않음. `app.ws` 라우트는 `501` |
 - 종료가 시작되면 새 요청은 코어 핸들러에 닿기 전에 어댑터가 표준 오류 본문과 요청 ID로 `503`과 `Connection: close`를 답합니다.
 - 마지막에 핸들러를 떼어 내므로 그 뒤의 요청은 모두 `503`입니다. 종료가 끝나고 2초 안에 `naruserve-servlet-sse-*` 스레드는 남지 않습니다.
-- 무시하는 `ServerOptions` 설정: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `bodyReadTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`
-- 적용하는 설정: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`
+- 무시하는 `ServerOptions` 설정: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `minResponseRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`
+- 적용하는 설정: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`, `bodyReadTimeout`(JSON·폼 본문의 전체 시간), `responseTimeout`(컨테이너의 비동기 제한 시간이 더 짧으면 그쪽이 먼저 끝냄)
 본문 한도는 코어가 검사합니다. 어댑터는 컨테이너 쪽 한도를 걸지 않으므로 `jsonLimit`, `formLimit`, `app.multipart` 한도를 넘는 본문은 공통 오류 경로의 `413`이며 기본 본문은 HTML입니다. `allowedHosts`가 동작하지 않으므로 Host 제한은 컨테이너의 가상 호스트 설정으로 거세요. LAN 경고와 `ServerHandle.address()`는 설정한 `bindAddress` 값을 말할 뿐 컨테이너 커넥터의 주소가 아닙니다. 기본 설정(`127.0.0.1`)이면 LAN 경고는 나오지 않습니다.
 - 공통 HTTP 경로 매칭 동안 퍼센트 인코딩을 그대로 둡니다. 참여한 캡처만 엄격 UTF-8로 한 번 디코딩하며, 잘못된 캡처는 순서가 있는 오류 경로의 `400`입니다. `;name=value` 경로 파라미터도 경로에 남습니다.
 - 원본 URI가 컨텍스트 경로 + 접두사로 경로 구분자(`/`) 경계에서 시작하지 않으면(예: `/app/%61pi/users`) 어댑터가 표준 오류 본문으로 `404`를 답합니다. 앱이 아직 시작되지 않았거나 종료 중이면 `503`과 `Connection: close`입니다.
@@ -294,8 +294,8 @@ Servlet 어댑터는 WebSocket을 지원하지 않습니다. `app.ws` 라우트�
 | WebSocket | Supported | Not supported by this adapter; upgrade to an `app.ws` route receives `501` |
 - Once shutdown starts, new requests receive `503`, `Connection: close`, the standard error body and request ID before reaching the core handler.
 - Finally the handler is detached; subsequent requests receive `503`. No `naruserve-servlet-sse-*` threads remain within two seconds after shutdown finishes under the verified container behavior.
-- Ignored: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `bodyReadTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`.
-- Applied: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`.
+- Ignored: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `minResponseRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`.
+- Applied: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`, `bodyReadTimeout` (the total time of a JSON or form body), `responseTimeout` (a shorter async timeout of the container ends the request first).
 The core enforces body limits. Bodies over the JSON/form/multipart limit receive `413` through the common error path (HTML by default); the adapter does not add container-specific limits. Configure Host restrictions using the container's virtual hosts because `allowedHosts` is ignored. LAN warnings and `ServerHandle.address()` describe the configured `bindAddress`, not the real connector; the default `127.0.0.1` therefore produces no LAN warning even if the container listens elsewhere.
 - Percent encoding stays intact during common HTTP path matching. Only participating captures decode once with strict UTF-8; malformed captures enter ordered error handling with `400`. Path parameters such as `;name=value` remain in the path.
 - If the original URI does not start with context + prefix at a `/` segment boundary, such as `/app/%61pi/users`, the adapter returns standard `404`. Before startup or during shutdown it returns `503` and `Connection: close`.
@@ -318,14 +318,14 @@ On this adapter `socketAddress()` (`req.socketAddress()`) is the `getRemoteAddr(
 | `minBodyRate(bytesPerSecond)` | 240 | 1..104857600 |
 | `maxConnections(connections)` | 512 | 1..65536 |
 | `maxUpgradedConnections(connections)` | 128 | 1..65536 |
-| `maxConnectionsPerAddress(connections)` | 256 | 1..65536 |
+| `maxConnectionsPerAddress(connections)` | 64 | 1..65536 |
 
 @ OPS-DX-012 en/app.md
 | `maxHeaderSize(bytes)` | 16384 | 1..1048576 |
 | `minBodyRate(bytesPerSecond)` | 240 | 1..104857600 |
 | `maxConnections(connections)` | 512 | 1..65536 |
 | `maxUpgradedConnections(connections)` | 128 | 1..65536 |
-| `maxConnectionsPerAddress(connections)` | 256 | 1..65536 |
+| `maxConnectionsPerAddress(connections)` | 64 | 1..65536 |
 
 @ OPS-DX-012 proxy.md
         .totalTimeout(10, TimeUnit.MINUTES)
@@ -384,7 +384,7 @@ app.formLimit(2L * 1024 * 1024)
 `bodyStream`으로 읽는 본문이 한도를 넘으면 예외가 두 가지 모양으로 옵니다.
 | 상황 | 예외 | 던지는 곳 |
 | 선언한 `Content-Length`가 한도보다 큼 | `status()`가 `413`인 `HttpException` | `bodyStream` 호출 자체. 본문을 한 바이트도 읽기 전에 던집니다 |
-`onError`에서 본문 한도 초과를 알아보려면 두 모양을 모두 확인하세요. 감싸지 않은 채 핸들러 밖으로 나간 `BodyTooLargeException`은 `413` 응답이 되고, `onError`는 그 예외 객체를 그대로 받습니다. `onError`가 응답하지 않으면 이 `413`은 공통 HTTP 기본 오류 페이지입니다. 본문은 예외의 클래스·메시지·스택을 이스케이프한 `text/html; charset=utf-8`이고, `code`가 있는 JSON 오류 본문이 아닙니다([기본 오류 본문과 노출 정보](defaults.md#기본-오류-본문과-노출-정보)). 이 `413`은 `500`이 아니므로 앱 로거에 기록하지 않습니다. JSON이나 다른 본문으로 답하려면 아래 예처럼 `onError`에서 직접 응답하세요. 다른 예외로 감싼 것(예: `new RuntimeException(e)`)은 일반 예외로 처리되어 `500`이 됩니다(감싼 예외가 `HttpException`이면 그 예외의 상태입니다). `onError`가 응답하지 않으면 오류는 다음 오류 처리로 넘어갑니다([app.onError](middleware.md#apponerror)).
+`onError`에서 본문 한도 초과를 알아보려면 두 모양을 모두 확인하세요. 감싸지 않은 채 핸들러 밖으로 나간 `BodyTooLargeException`은 `413` 응답이 되고, `onError`는 그 예외 객체를 그대로 받습니다. `onError`가 응답하지 않으면 이 `413`은 공통 HTTP 기본 오류 페이지입니다. 본문은 상태 문구 `Payload Too Large`만 담은 `text/html; charset=utf-8`이고, `code`가 있는 JSON 오류 본문이 아닙니다([기본 오류 본문과 노출 정보](defaults.md#기본-오류-본문과-노출-정보)). 이 `413`은 `500`이 아니므로 앱 로거에 기록하지 않습니다. JSON이나 다른 본문으로 답하려면 아래 예처럼 `onError`에서 직접 응답하세요. 다른 예외로 감싼 것(예: `new RuntimeException(e)`)은 일반 예외로 처리되어 `500`이 됩니다(감싼 예외가 `HttpException`이면 그 예외의 상태입니다). `onError`가 응답하지 않으면 오류는 다음 오류 처리로 넘어갑니다([app.onError](middleware.md#apponerror)).
             || (error instanceof HttpException && ((HttpException) error).status() == 413);
         res.status(413).send("body too large");
         (error is HttpException && error.status() == 413)
@@ -417,7 +417,7 @@ The stream is read once. A successful body result, including null, is cached for
 A body read through `bodyStream` that is over its limit arrives in two forms.
 | Case | Exception | Thrown by |
 | the declared `Content-Length` exceeds the limit | `HttpException` with `status()` `413` | the `bodyStream` call itself, before any byte is read |
-So an `onError` handler that wants to recognise an over-limit body must check both forms. Note that an unwrapped `BodyTooLargeException` that leaves the handler becomes a `413` response, and `onError` receives that exception object itself. When `onError` does not answer, this `413` is the common HTTP default error page: a `text/html; charset=utf-8` body with the exception's class, message and stack escaped, not a JSON error body with a `code` ([Default error body and exposed details](defaults.md#default-error-body-and-exposed-details)). Because it is not a `500`, it is not written to the app logger. To answer JSON or another body, answer in `onError` as the example below does. One wrapped in another exception (for example `new RuntimeException(e)`) is handled as an ordinary exception and answered `500` (or with its own status when the wrapper is an `HttpException`). When `onError` does not answer, the error moves on to the next error layer ([app.onError](middleware.md#apponerror)).
+So an `onError` handler that wants to recognise an over-limit body must check both forms. Note that an unwrapped `BodyTooLargeException` that leaves the handler becomes a `413` response, and `onError` receives that exception object itself. When `onError` does not answer, this `413` is the common HTTP default error page: a `text/html; charset=utf-8` body with only the reason phrase `Payload Too Large`, not a JSON error body with a `code` ([Default error body and exposed details](defaults.md#default-error-body-and-exposed-details)). Because it is not a `500`, it is not written to the app logger. To answer JSON or another body, answer in `onError` as the example below does. One wrapped in another exception (for example `new RuntimeException(e)`) is handled as an ordinary exception and answered `500` (or with its own status when the wrapper is an `HttpException`). When `onError` does not answer, the error moves on to the next error layer ([app.onError](middleware.md#apponerror)).
             || (error instanceof HttpException && ((HttpException) error).status() == 413);
         res.status(413).send("body too large");
         (error is HttpException && error.status() == 413)

@@ -28,6 +28,7 @@ public final class ServerSettings {
     private final long bodyReadTimeoutMillis;
     private final long writeTimeoutMillis;
     private final int minBodyRate;
+    private final int minResponseRate;
     private final int maxWorkers;
     private final int maxSseStreams;
     private final int maxConnections;
@@ -47,6 +48,7 @@ public final class ServerSettings {
         this.bodyReadTimeoutMillis = b.bodyReadTimeoutMillis;
         this.writeTimeoutMillis = b.writeTimeoutMillis;
         this.minBodyRate = b.minBodyRate;
+        this.minResponseRate = b.minResponseRate;
         this.maxWorkers = b.maxWorkers;
         this.maxSseStreams = b.maxSseStreams;
         this.maxConnections = b.maxConnections;
@@ -103,6 +105,11 @@ public final class ServerSettings {
         return minBodyRate;
     }
 
+    // @req SEC-ENGINE-013 AC-1
+    public int minResponseRate() {
+        return minResponseRate;
+    }
+
     public int maxWorkers() {
         return maxWorkers;
     }
@@ -145,11 +152,12 @@ public final class ServerSettings {
         private long bodyReadTimeoutMillis = 30000;
         private long writeTimeoutMillis = 30000;
         private int minBodyRate = 240;
+        private int minResponseRate = 240;
         private int maxWorkers = 64;
         private int maxSseStreams = 128;
         private int maxConnections = 512;
         private int maxUpgradedConnections = DEFAULT_MAX_UPGRADED_CONNECTIONS;
-        private int maxConnectionsPerAddress = 256;
+        private int maxConnectionsPerAddress = 64;
         private @Nullable Logger logger;
         private @Nullable ErrorRenderer errorRenderer;
 
@@ -207,6 +215,11 @@ public final class ServerSettings {
 
         public Builder minBodyRate(int bytesPerSecond) {
             this.minBodyRate = bytesPerSecond;
+            return this;
+        }
+
+        public Builder minResponseRate(int bytesPerSecond) {
+            this.minResponseRate = bytesPerSecond;
             return this;
         }
 

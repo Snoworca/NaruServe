@@ -2,7 +2,7 @@
 
 [한국어](../proxy.md) | [API index](README.md)
 
-> **Version scope:** This page describes NaruServe 0.13.0. `NaruServe-proxy` is a module added in 0.12.0. It is not part of 0.11.0.
+> **Version scope:** This page describes NaruServe 0.13.1. `NaruServe-proxy` is a module added in 0.12.0. It is not part of 0.11.0.
 
 `Proxy` is a reverse proxy middleware: it forwards the request it receives to one backend HTTP server and relays that server's response to the client unchanged. In Express this is the job of `http-proxy-middleware`.
 
@@ -27,6 +27,8 @@
 `Proxy.to(url)` is the only way to create a proxy. `url` is an `http` or `https` origin, optionally followed by a base path (`http://127.0.0.1:8081`, `https://backend.example/v1`). Trailing `/` characters are removed. `null` throws `NullPointerException`; a URL with a query, a fragment or user information, another scheme, a host that is not an ASCII name, a dotted-quad IPv4 literal (four numbers joined by three dots, `1.2.3.4`) or a bracketed IPv6 literal without a zone id, a port outside `1..65535`, or a base path that fails the request path checks throws `IllegalArgumentException`. Everything is checked when `Proxy.to` is called, so a wrong configuration shows at startup rather than on the first request.
 
 `Proxy` implements `Middleware` (not `Installable`), so it is mounted with `app.use(path, proxy)` or a router's `use`. A `Proxy` is immutable. Every option method returns a new `Proxy` and leaves its receiver unchanged, so one configured value can be shared by several mounts.
+
+`Proxy` answers rather than checks, so it is an `ExactPathMiddleware`: mounted on a path, it runs only when the raw path the client sent matches. Middleware that calls a `Proxy` itself follows its own rule and may run for other spellings ([What path-mounted middleware covers](middleware.md#what-path-mounted-middleware-covers)), so declare the wrapper an `ExactPathMiddleware` too.
 
 The example below shares one `Proxy` holding the common settings between two mounts. Every request gets the fixed header `X-Gateway-Source`; the read timeout is shortened to 30 seconds and the total timeout is raised to 10 minutes. A path whose request must never run twice, such as payments, is mounted first with the defaults (no retries); the rest of `/api` is mounted with `retries(2)`.
 
@@ -204,6 +206,10 @@ Express counterpart: `preserveHost(true)` is `changeOrigin: false`. Nothing corr
 | `Forwarded` | Dropped whatever the trust setting, and the proxy writes none of its own | A managed name: `IllegalArgumentException` at the call |
 | `X-Real-IP`, `X-Forwarded-Port`, `X-Forwarded-Prefix` | Dropped whatever the trust setting | Accepted: exactly one line with the configured value reaches the backend |
 
+The names above are dropped with underscores in place of hyphens as well (`X_Forwarded_For`), because a backend that turns headers into CGI-style variables reads both spellings as one name. A name given to `requestHeader` or `removeRequestHeader` covers the client headers of both spellings too. Other headers with an underscore (`X_Trace_Id`) are forwarded unchanged.
+
+The proxy does not drop other headers that some backends trust, such as `X-Original-URL`, `X-Rewrite-URL`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, or the `X-Remote-User` of a front authentication. When the backend reads one of them, drop it with `.removeRequestHeader("X-Original-URL")` or fix its value with `requestHeader`.
+
 The managed names also throw `IllegalArgumentException` from `removeRequestHeader`. When the backend needs the mount path, set it yourself, for example `.requestHeader("X-Forwarded-Prefix", "/api")`. Fixed headers apply after the forwarding headers, so a client's `X-Forwarded-Prefix` is dropped and only the configured value arrives.
 
 Express counterpart: `xfwd: true`.
@@ -224,7 +230,7 @@ So move checks that relied on the address, such as protecting admin paths, to me
 - Hop-by-hop headers and the headers named in `Connection` are not copied. `Content-Length` is not copied either; it reaches the client only as the length argument of `res.relay`. No `Content-Type` the backend did not send is added.
 - The body is streamed through `res.relay`. Responses to `HEAD` and `204` and `304` responses carry no body.
 - The `Date` header and the reason phrase of the status line that clients see come from the gateway's adapter, not from the backend. When the backend sends `HTTP/1.1 404 Nope`, the client gets the standard phrase the adapter writes for `404`.
-- Backend headers are read as ISO-8859-1 and handed to the adapter unchanged. TinyHttpd 3.1.1 writes header characters as UTF-8, so the byte `0xE9` in a backend header value reaches the client as `0xC3 0xA9`. This is an adapter-dependent limit.
+- Backend headers are read as ISO-8859-1 and handed to the adapter unchanged. TinyHttpd 3.2.0 writes header characters as UTF-8, so the byte `0xE9` in a backend header value reaches the client as `0xC3 0xA9`. This is an adapter-dependent limit.
 
 **Do not set representation metadata headers before the proxy.** The public `Response` has no method that removes a header, so when the app sets a header such as `Content-Type`, `Content-Encoding` or `ETag` before the proxy and the backend does not send that header, the app's value stays on the relayed backend body. For example, a `Content-Encoding: gzip` from an earlier middleware ends up on an uncompressed backend body. Leave such headers to the backend, or set them with `responseHeader`.
 
@@ -281,7 +287,7 @@ Backend-side failures reach the app's error flow (`onError`, `ErrorMiddleware`) 
 | `CONCURRENCY_LIMIT` | 503 | The `maxConcurrent` limit was reached |
 
 - The message (`getMessage()`) is always `null`, so the default error response never echoes the backend address. The underlying failure is in `getCause()` (for example `java.net.ConnectException` or `java.net.UnknownHostException`).
-- Without `onError`, the default error page shows the causes of a `ProxyException` by class name only, so the target host and port are not revealed. The cause stays whole in `getCause()`.
+- Without `onError`, the default error page shows the status text only. Even with `app.errorDetails(true)`, meant for development, it shows the causes of a `ProxyException` by class name only, so the target host and port are not revealed. The cause stays whole in `getCause()`.
 - The proxy's own answers `400` (bad method, path, header or framing), `405` (`CONNECT`, `TRACE`) and `501` (unsupported transfer coding) are plain `HttpException`, not `ProxyException`, with a `null` message. The `413` of an over-limit body is a plain `HttpException` too. So is the `502` or `503` of an interrupted retry wait ([Retries](#retries)).
 - The public constructor `new ProxyException(kind, cause)` lets a test build one and throw it through `next.error(e)` to exercise `onError` ([Simulating proxy failures in tests](#simulating-proxy-failures-in-tests)).
 

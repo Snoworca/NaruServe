@@ -29,7 +29,7 @@ public final class ReadmeDocsTest {
 
     static final String INCLUDE_BUILD_SNIPPET = "includeBuild('/path/to/TinyHttpd')";
 
-    static final String VERIFIED_COMMIT = "e73cd5d";
+    static final String VERIFIED_COMMIT = "f783542";
 
     private static final String MARKER = "(미확정)";
 
@@ -119,10 +119,10 @@ public final class ReadmeDocsTest {
     static final String PUBLISHED_VERSION = "0.13.0";
 
     /**
-     * The release version of this checkout (OPS-REL-020): every current installation coordinate of the READMEs, the
+     * The release version of this checkout (OPS-REL-024): every current installation coordinate of the READMEs, the
      * guides and the examples uses it. Until its publication it differs from {@link #PUBLISHED_VERSION}.
      */
-    static final String RELEASE_VERSION = "0.13.0";
+    static final String RELEASE_VERSION = "0.13.1";
 
     /** Whether the version of this checkout is published. */
     static boolean released() {
@@ -247,7 +247,7 @@ public final class ReadmeDocsTest {
     }
 
     // SDS-AC-9; OPS-REL-001 AC-1; OPS-DX-011 AC-5; OPS-REL-013 AC-2; OPS-REL-017: README.md lists the coordinate of
-    // every row of the docs/api/README.md module table at the release version of this checkout (0.13.0) and of
+    // every row of the docs/api/README.md module table at the release version of this checkout and of
     // no other row, plus the install lines; the published 0.13.0 staged every row (its publication record), and 0.11.0,
     // the last release before NaruServe-proxy, staged every row but naruserve-proxy (its publication
     // record), a historical fact this test keeps
@@ -384,7 +384,7 @@ public final class ReadmeDocsTest {
 
     // OPS-DX-011 AC-4; OPS-REL-013 AC-2: both READMEs name NaruServe-proxy in their module tables with its contents and
     // a link to docs/api/proxy.md, state that 0.11.0 does not contain it, and give its coordinate only at the release
-    // version of this checkout (0.13.0)
+    // version of this checkout
     @Test
     public void OPS_DX_011_AC4_readmesNameTheProxyModuleWithoutAPublishedCoordinate() throws IOException {
         String[][] cases = {
@@ -459,7 +459,7 @@ public final class ReadmeDocsTest {
         assertTrue(readme.contains(NOT_PUBLISHED_PHRASE));
     }
 
-    // OPS-REL-008 AC-1 AC-2; CON-BUILD-018 AC-1: current instructions supersede the historical engine pin.
+    // OPS-REL-008 AC-1 AC-2; CON-BUILD-024 AC-2: current instructions supersede the historical engine pin.
     @Test
     public void ops_REL_005_AC1_readmeAndReleaseNotesHoldTheTinyHttpdInstruction() throws IOException {
         for (String path : new String[] {"README.md", "README.ko.md", "docs/release/release-notes.md"}) {
@@ -467,8 +467,8 @@ public final class ReadmeDocsTest {
             assertTrue(path, doc.contains(path.equals("README.ko.md")
                     ? "이 저장소는 TinyHttpd를 게시하지 않습니다" : NOT_PUBLISHED_PHRASE));
             for (String part : new String[] {INCLUDE_BUILD_SNIPPET,
-                    "com.snoworca:tinyhttpd-core:3.1.1",
-                    "com.snoworca:tinyhttpd-websocket:3.1.1", "-PtinyHttpdFromMaven=true", VERIFIED_COMMIT}) {
+                    "com.snoworca:tinyhttpd-core:3.2.0",
+                    "com.snoworca:tinyhttpd-websocket:3.2.0", "-PtinyHttpdFromMaven=true", VERIFIED_COMMIT}) {
                 assertTrue(path + " holds " + part, doc.contains(part));
             }
         }

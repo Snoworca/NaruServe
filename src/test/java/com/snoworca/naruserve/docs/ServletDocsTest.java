@@ -84,13 +84,13 @@ public final class ServletDocsTest {
 
     /** The ServerOptions settings FR-SVL-008 names as ignored on the Servlet adapter. */
     static final Set<String> IGNORED = new LinkedHashSet<>(Arrays.asList("bindAddress", "allowedHosts",
-            "maxHeaderSize", "maxHeaderCount", "maxRequestLineLength", "headerTimeout", "bodyReadTimeout",
-            "writeTimeout", "minBodyRate", "maxWorkers", "maxConnections", "maxUpgradedConnections",
+            "maxHeaderSize", "maxHeaderCount", "maxRequestLineLength", "headerTimeout",
+            "writeTimeout", "minBodyRate", "minResponseRate", "maxWorkers", "maxConnections", "maxUpgradedConnections",
             "maxConnectionsPerAddress"));
 
     /** The settings FR-SVL-008 names as applied; {@code app.} marks a RestApp method. */
     static final Set<String> APPLIED = new LinkedHashSet<>(Arrays.asList("jsonLimit", "formLimit",
-            "app.multipart", "maxSseStreams", "app.sse", "trustProxy"));
+            "app.multipart", "maxSseStreams", "app.sse", "trustProxy", "bodyReadTimeout", "responseTimeout"));
 
     /** The backticked names of the one line of {@code doc} that starts with {@code prefix}. */
     private static Set<String> listed(String doc, String prefix) {

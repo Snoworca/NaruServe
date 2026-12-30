@@ -1,5 +1,6 @@
 package com.snoworca.naruserve
 
+import com.snoworca.naruserve.spi.ServerSettings
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest
 import com.snoworca.naruserve.testing.TestApp
@@ -95,6 +96,49 @@ class WaveSixKotlinTest {
                 .header("Content-Type", type)
                 .header("Content-Length", body.size.toString()),
         )
+
+    // SEC-APP-011 AC-4
+    @Test
+    fun `SEC-APP-011 AC-4 stackTrace gives a logger its escaped lines`() {
+        val lines: List<String> = ConsoleLogger.stackTrace(IllegalStateException("a\nb"))
+        assertEquals("java.lang.IllegalStateException: a\\nb", lines[0])
+    }
+
+    // SEC-ENGINE-012 AC-5
+    @Test
+    fun `SEC-ENGINE-012 AC-5 responseTimeout chains in the server options`() {
+        val t = TestApp.create(InMemoryHttpAdapter())
+        t.app().server { o ->
+            val same: ServerOptions = o.responseTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            assertEquals(o, same)
+        }
+    }
+
+    // SEC-ENGINE-013 AC-1
+    @Test
+    fun `SEC-ENGINE-013 AC-1 minResponseRate chains and reaches the settings of an adapter`() {
+        TestApp.create(InMemoryHttpAdapter()).app().server { o ->
+            val same: ServerOptions = o.minResponseRate(1000)
+            assertEquals(o, same)
+        }
+        val settings = ServerSettings.builder().minResponseRate(1000)
+            .logger(ConsoleLogger()).errorRenderer { "" }.build()
+        val rate: Int = settings.minResponseRate()
+        assertEquals(1000, rate)
+    }
+
+    // SEC-HTTP-011 AC-5
+    @Test
+    fun `SEC-HTTP-011 AC-5 parameterLimit chains without a platform type`() {
+        val adapter = InMemoryHttpAdapter()
+        val t = TestApp.create(adapter)
+        val app: RestApp = t.app().parameterLimit(5).formLimit(2048)
+        app.post("/f") { req, res -> res.send("${req.form("a")}") }
+        t.start()
+        val form = "application/x-www-form-urlencoded"
+        assertEquals(200, post(adapter, "/f", form, "a=1&b&c&d&e".toByteArray(Charsets.UTF_8)).status())
+        assertEquals(413, post(adapter, "/f", form, "a=1&b&c&d&e&f".toByteArray(Charsets.UTF_8)).status())
+    }
 
     // IR-MULTIPART-001 AC-7
     @Test

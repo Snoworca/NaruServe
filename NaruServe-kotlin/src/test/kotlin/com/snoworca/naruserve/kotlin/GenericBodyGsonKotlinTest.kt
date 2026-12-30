@@ -66,6 +66,7 @@ class GenericBodyGsonKotlinTest {
         val adapter = InMemoryHttpAdapter()
         val testApp = TestApp.create(adapter)
         testApp.app().jsonCodec(GsonJsonCodec())
+        testApp.app().errorDetails(true) // SEC-APP-031: the page tells which 400 it was
         testApp.app().post("/users") { req, res ->
             res.json(req.body<List<User>>())
         }

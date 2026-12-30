@@ -1,16 +1,19 @@
 package com.snoworca.naruserve;
 
+import com.snoworca.naruserve.internal.StackTraceText;
 import java.io.Flushable;
 import java.io.PrintStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
 /**
  * Default logger: one line {@code <timestamp> <LEVEL> <message>} per record at or above the threshold (INFO by
  * default); TRACE, DEBUG and INFO go to {@code System.out}, WARN and ERROR to {@code System.err}, both read at
- * write time. {@link #close()} and {@link #flush()} flush both streams and never close them.
+ * write time. A stack trace follows its line with the control characters of the exception text escaped.
+ * {@link #close()} and {@link #flush()} flush both streams and never close them.
  */
 // @req IR-APP-006
 public final class ConsoleLogger implements Logger, Flushable, AutoCloseable {
@@ -57,6 +60,7 @@ public final class ConsoleLogger implements Logger, Flushable, AutoCloseable {
     }
 
     // @req IR-APP-006
+    // @req SEC-APP-011
     private void write(LogLevel level, String message, @org.jspecify.annotations.Nullable Throwable error) {
         if (level.compareTo(threshold) < 0) {
             return;
@@ -67,7 +71,9 @@ public final class ConsoleLogger implements Logger, Flushable, AutoCloseable {
         synchronized (stream) {
             stream.println(line);
             if (error != null) {
-                error.printStackTrace(stream);
+                for (String traceLine : stackTrace(error)) {
+                    stream.println(traceLine);
+                }
             }
         }
     }
@@ -81,6 +87,16 @@ public final class ConsoleLogger implements Logger, Flushable, AutoCloseable {
         // Locale.US keeps the digits ASCII under locales such as ar or fa.
         return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US).format(new Date()) + " " + level.name() + " "
                 + message;
+    }
+
+    /**
+     * The lines of {@code error.printStackTrace()} without line ends, for loggers that write this format: the control
+     * characters of every exception text are escaped, causes and suppressed exceptions included, so that a message
+     * cannot write a log line of its own.
+     */
+    // @req SEC-APP-011
+    public static List<String> stackTrace(Throwable error) {
+        return StackTraceText.lines(error);
     }
 
     // @req IR-APP-006

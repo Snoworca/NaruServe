@@ -85,7 +85,8 @@ public class UnicodeRoutingContractTest {
             assertEquals("encoded literal", app.send("GET", "/encoded/" + RAW_UPPER).text());
             HttpAcceptanceTest.assertCommon404("GET", "/" + RAW_UPPER + "/" + RAW_LOWER,
                     app.send("GET", "/" + RAW_UPPER + "/" + RAW_LOWER));
-            assertEquals("an encoded literal must not run a different decoded authorization prefix", 1, checks.get());
+            // SEC-ROUTE-001 AC-1 AC-4: the route stays raw, the middleware mounted on the same path covers the escapes.
+            assertEquals("the mounted middleware covers the escaped spelling", 2, checks.get());
         } finally { app.app().shutdown(5, TimeUnit.SECONDS); }
     }
 

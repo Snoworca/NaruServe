@@ -78,6 +78,7 @@ public class MultipartCrossAdapterTest {
     }
 
     private static RestApp configure(RestApp app, File dir, Configurer<MultipartOptions> config) {
+        app.errorDetails(true); // SEC-APP-031: the adapters are compared by the exception on the page
         app.multipart(o -> config.configure(o.tempDirectory(dir)));
         app.post("/up", (req, res) -> upload(req, res, dir));
         return app;

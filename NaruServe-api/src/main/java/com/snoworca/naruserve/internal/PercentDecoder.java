@@ -55,6 +55,17 @@ public final class PercentDecoder {
         }
     }
 
+    /** As {@link #decode}; IllegalArgumentException for malformed {@code %XX} or invalid UTF-8. */
+    // @req FR-HTTP-009
+    // @req FR-HTTP-025
+    static String require(String s, boolean plusAsSpace) {
+        String decoded = decode(s, plusAsSpace);
+        if (decoded == null) {
+            throw new IllegalArgumentException("malformed percent-encoding or invalid UTF-8");
+        }
+        return decoded;
+    }
+
     /** {@code bytes} as UTF-8, malformed or unmappable input reported rather than replaced. */
     // @req FR-HTTP-025
     // @req FR-MULTIPART-002

@@ -15,7 +15,12 @@ final class DefaultServerOptions implements ServerOptions {
 
     private static final long MAX_TIMEOUT_MILLIS = TimeUnit.HOURS.toMillis(1);
 
-    private final ServerSettings.Builder values = ServerSettings.builder();
+    private int maxWorkers = 64;
+    private int maxSseStreams = 128;
+    private final ServerSettings.Builder values = ServerSettings.builder().maxWorkers(maxWorkers)
+            .maxSseStreams(maxSseStreams);
+    private long bodyReadTimeoutMillis = BufferedBodyDeadline.DEFAULT_READ_TIMEOUT_MILLIS;
+    private long responseTimeoutMillis = UnansweredRequests.DEFAULT_TIMEOUT_MILLIS;
     private int maxUpgradedConnections = ServerSettings.DEFAULT_MAX_UPGRADED_CONNECTIONS;
 
     // @req IR-ENGINE-001
@@ -29,11 +34,15 @@ final class DefaultServerOptions implements ServerOptions {
     /** toMillis saturates, so an overflowing timeout lands above the maximum instead of wrapping. */
     // @req IR-ENGINE-001
     private static long millis(String name, long timeout, TimeUnit unit) {
+        return millis(name, timeout, unit, 1);
+    }
+
+    private static long millis(String name, long timeout, TimeUnit unit, int maxHours) {
         Objects.requireNonNull(unit, "unit");
         long ms = unit.toMillis(timeout);
-        // toMillis truncates: the nanos check keeps 1 h plus a fraction from passing as 1 h
-        if (timeout < 1 || ms < 1 || unit.toNanos(timeout) > TimeUnit.HOURS.toNanos(1)) {
-            throw new IllegalArgumentException(name + " must be in 1 ms..1 h: " + timeout + " " + unit);
+        // toMillis truncates: the nanos check keeps the maximum plus a fraction from passing as the maximum
+        if (timeout < 1 || ms < 1 || unit.toNanos(timeout) > TimeUnit.HOURS.toNanos(maxHours)) {
+            throw new IllegalArgumentException(name + " must be in 1 ms.." + maxHours + " h: " + timeout + " " + unit);
         }
         return ms;
     }
@@ -90,8 +99,34 @@ final class DefaultServerOptions implements ServerOptions {
 
     @Override
     public synchronized ServerOptions bodyReadTimeout(long timeout, TimeUnit unit) {
-        values.bodyReadTimeoutMillis(millis("bodyReadTimeout", timeout, unit));
+        bodyReadTimeoutMillis = millis("bodyReadTimeout", timeout, unit);
+        values.bodyReadTimeoutMillis(bodyReadTimeoutMillis);
         return this;
+    }
+
+    /** Read at the app's freeze for the time of a JSON or form body; the builder keeps its values private. */
+    // @req SEC-ENGINE-011
+    synchronized long bodyReadTimeoutMillis() {
+        return bodyReadTimeoutMillis;
+    }
+
+    // @req SEC-ENGINE-012
+    @Override
+    public synchronized ServerOptions responseTimeout(long timeout, TimeUnit unit) {
+        responseTimeoutMillis = millis("responseTimeout", timeout, unit, 24);
+        return this;
+    }
+
+    /** Read at the app's freeze: the core, not the adapter, watches for the answer. */
+    // @req SEC-ENGINE-012
+    synchronized long responseTimeoutMillis() {
+        return responseTimeoutMillis;
+    }
+
+    /** The most handlers the engine runs at once; a container may run more. */
+    // @req SEC-ENGINE-012 AC-9
+    synchronized int maxHandlerThreads() {
+        return maxWorkers + maxSseStreams;
     }
 
     @Override
@@ -106,15 +141,24 @@ final class DefaultServerOptions implements ServerOptions {
         return this;
     }
 
+    // @req SEC-ENGINE-013 AC-1
+    @Override
+    public synchronized ServerOptions minResponseRate(int bytesPerSecond) {
+        values.minResponseRate(range("minResponseRate", bytesPerSecond, 104857600));
+        return this;
+    }
+
     @Override
     public synchronized ServerOptions maxWorkers(int workers) {
-        values.maxWorkers(range("maxWorkers", workers, 1024));
+        maxWorkers = range("maxWorkers", workers, 1024);
+        values.maxWorkers(maxWorkers);
         return this;
     }
 
     @Override
     public synchronized ServerOptions maxSseStreams(int streams) {
-        values.maxSseStreams(range("maxSseStreams", streams, 1024));
+        maxSseStreams = range("maxSseStreams", streams, 1024);
+        values.maxSseStreams(maxSseStreams);
         return this;
     }
 
@@ -157,5 +201,14 @@ final class DefaultServerOptions implements ServerOptions {
                     + s.maxWorkers() + ") + maxSseStreams (" + s.maxSseStreams() + ")");
         }
         return s;
+    }
+
+    /** True for 127.0.0.0/8, ::1 and localhost, the binds that need no LAN warning. */
+    // @req FR-ENGINE-002
+    static boolean isLoopback(String address) {
+        String a = address.startsWith("[") && address.endsWith("]") ? address.substring(1, address.length() - 1)
+                : address;
+        return a.equalsIgnoreCase("localhost") || a.equals("::1") || a.equals("0:0:0:0:0:0:0:1")
+                || a.matches("127\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}");
     }
 }

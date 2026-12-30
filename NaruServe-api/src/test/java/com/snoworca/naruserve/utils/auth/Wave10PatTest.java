@@ -1175,7 +1175,7 @@ public class Wave10PatTest {
     public void FR_APIKEY_004_AC8_targetProtectionOnTheOwner() throws Exception {
         Wave8AccountTest.Counting counting = new Wave8AccountTest.Counting();
         start(b -> b.passwordHasher(counting));
-        String delegated = f.user("dee", W8.PW, "keyadmin", "editor");
+        String delegated = f.user("dee", W8.PW, "keyadmin", "editor", "reader"); // u1 is a reader, SEC-IAM-011
         int work = counting.verifies.get() + counting.hashes.get();
         ClientResponse r = adminIssue(delegated, admin(root, W8.PW, "posts:read"));
         assertEquals(r.text(), 403, r.status());

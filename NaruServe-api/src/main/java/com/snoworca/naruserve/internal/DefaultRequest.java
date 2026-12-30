@@ -81,6 +81,9 @@ public final class DefaultRequest implements Request {
     private volatile ProxyTrustSetting proxyTrust;
     /** The app's raw body limit of {@link #bodyStream()}; the Dispatcher sets it before any middleware runs. */
     private volatile long rawBodyLimit = JsonBodyReader.DEFAULT_LIMIT;
+    /** The app's limit of query and form pairs; the Dispatcher sets it before any middleware runs. */
+    private volatile int parameterLimit = UrlencodedParameters.DEFAULT_LIMIT;
+    private volatile long bodyReadTimeoutMillis = BufferedBodyDeadline.DEFAULT_READ_TIMEOUT_MILLIS;
     private final MultipartSettings multipart;
     private final long formLimit;
     private final SpoolRegistry spool;
@@ -138,59 +141,30 @@ public final class DefaultRequest implements Request {
         this.context = context;
         this.ex = ex;
         this.method = method;
-        this.view = new RequestView(commonHttp?ex.rawPath():decodePath(ex.rawPath()),"",params);
+        this.view = new RequestView(commonHttp?ex.rawPath():decodePath(ex.rawPath()),ex.rawPath(),"",params);
         this.originalUrl = ex.rawPath()+(ex.rawQuery()==null?"":"?"+ex.rawQuery());
     }
 
     /** One UTF-8 percent-decoding pass; '+' stays '+' and no slash, trailing-slash or case policy applies. */
     // @req FR-HTTP-009
     static String decodePath(String rawPath) {
-        return decode(rawPath, false);
+        return PercentDecoder.require(rawPath, false);
     }
 
     /**
-     * Parses the raw query once; a new {@code HttpException(400)} without message on every call for bad %XX or
-     * invalid UTF-8, which the error path answers.
+     * Parses the raw query once; a new {@code HttpException(400)} without message on every call for bad %XX,
+     * invalid UTF-8 or more pairs than the app's parameterLimit, which the error path answers.
      */
     // @req FR-HTTP-025
+    // @req SEC-HTTP-011
     void decodeQuery() {
         if (query == null) {
             try {
-                query = parseQuery(ex.rawQuery());
-            } catch (IllegalArgumentException e) {
+                query = UrlencodedParameters.parse(ex.rawQuery(), parameterLimit);
+            } catch (IllegalArgumentException | UrlencodedParameters.TooManyParametersException e) {
                 throw new HttpException(400);
             }
         }
-    }
-
-    /**
-     * {@code application/x-www-form-urlencoded} pairs split on '&', name and value split on the first '='; a pair
-     * without '=' has an empty value, empty names are kept and empty pairs skipped. '+' is a space.
-     */
-    // @req FR-HTTP-025
-    static Map<String, List<String>> parseQuery(@Nullable String rawQuery) {
-        if (rawQuery == null || rawQuery.isEmpty()) {
-            return Collections.emptyMap();
-        }
-        Map<String, List<String>> map = new LinkedHashMap<>();
-        for (String pair : rawQuery.split("&", -1)) {
-            if (pair.isEmpty()) {
-                continue;
-            }
-            int eq = pair.indexOf('=');
-            String name = decode(eq < 0 ? pair : pair.substring(0, eq), true);
-            String value = eq < 0 ? "" : decode(pair.substring(eq + 1), true);
-            List<String> values = map.get(name);
-            if (values == null) {
-                values = new ArrayList<>(1);
-                map.put(name, values);
-            }
-            values.add(value);
-        }
-        for (Map.Entry<String, List<String>> e : map.entrySet()) {
-            e.setValue(Collections.unmodifiableList(e.getValue()));
-        }
-        return Collections.unmodifiableMap(map);
     }
 
     /** Package-visible owner of the body for the readers later waves add. */
@@ -724,7 +698,8 @@ public final class DefaultRequest implements Request {
         try {
             FormData d = body.sharedParse(() -> {
                 if (urlencoded) {
-                    return FormData.urlencoded(FormBodyReader.read(exchangeInput(), contentLength(), formLimit));
+                    return FormData.urlencoded(FormBodyReader.read(bufferedInput(formLimit), contentLength(), formLimit,
+                            parameterLimit));
                 }
                 if (!multipartBody) {
                     return FormData.EMPTY; // unreachable: sharedParse refuses a body that is not UNREAD
@@ -847,6 +822,22 @@ public final class DefaultRequest implements Request {
         this.rawBodyLimit = bytes;
     }
 
+    /** The app's limit of query and form pairs and its bodyReadTimeout. */
+    // @req SEC-HTTP-011
+    // @req SEC-ENGINE-011
+    void bodyLimits(int parameters, long readTimeoutMillis) {
+        this.parameterLimit = parameters;
+        this.bodyReadTimeoutMillis = readTimeoutMillis;
+    }
+
+    /** {@link #exchangeInput} under the time a body of at most {@code limit} bytes in memory may take. */
+    // @req SEC-ENGINE-011
+    InputStream bufferedInput(long limit) {
+        long declared = contentLength();
+        return new BufferedBodyDeadline(exchangeInput(), bodyReadTimeoutMillis,
+                declared < 0 ? limit : Math.min(declared, limit), TransferTime.SYSTEM);
+    }
+
     /** The adapter's peer address, whatever the proxy trust setting and the forwarding headers say. */
     // @req SEC-HTTP-001
     // @req IR-HTTP-010
@@ -892,14 +883,14 @@ public final class DefaultRequest implements Request {
         Objects.requireNonNull(name,"name");
         Map<String,Object> copy=new LinkedHashMap<>(view.params);
         if(value==null)copy.remove(name);else copy.put(name,value);
-        applyView(new RequestView(view.path,view.baseUrl,copy));
+        applyView(view.withParams(copy));
     }
     @Override public void paramValues(String name,List<String> values) {
         Objects.requireNonNull(name,"name");Objects.requireNonNull(values,"values");
         List<String> checked=new ArrayList<>(values);
         for(String value:checked)Objects.requireNonNull(value,"parameter value");
         Map<String,Object> copy=new LinkedHashMap<>(view.params);copy.put(name,checked);
-        applyView(new RequestView(view.path,view.baseUrl,copy));
+        applyView(view.withParams(copy));
     }
     @Override public String param(String name) {
         String value=paramOrNull(name);
@@ -994,15 +985,6 @@ public final class DefaultRequest implements Request {
 
     static Class<?> wrapper(Class<?> type) {
         return AttributeValues.wrapper(type);
-    }
-
-    /** {@link PercentDecoder#decode}; IllegalArgumentException for bad %XX or invalid UTF-8. */
-    private static String decode(String s, boolean plusAsSpace) {
-        String decoded = PercentDecoder.decode(s, plusAsSpace);
-        if (decoded == null) {
-            throw new IllegalArgumentException("malformed percent-encoding or invalid UTF-8");
-        }
-        return decoded;
     }
 
     /** The Cookie header lines parsed once; a race parses twice to equal results, which is harmless. */

@@ -171,12 +171,13 @@ public class LimitsSocketTest {
         assertEquals(30000, defaults.getBodyReadTimeout());
         assertEquals(30000, defaults.getWriteTimeout());
         assertEquals(240, defaults.getMinRequestBodyRate());
+        assertEquals(240, defaults.getMinResponseRate()); // SEC-ENGINE-013 AC-2
 
         TinyHttpdAdapter adapter = new TinyHttpdAdapter();
         RestApp a = app(adapter);
         a.server(o -> o.maxHeaderSize(32768).maxHeaderCount(50).maxRequestLineLength(9000)
                 .headerTimeout(7, TimeUnit.SECONDS).bodyReadTimeout(9, TimeUnit.SECONDS)
-                .writeTimeout(11, TimeUnit.SECONDS).minBodyRate(100));
+                .writeTimeout(11, TimeUnit.SECONDS).minBodyRate(100).minResponseRate(300));
         int port = a.listen(0).port();
         ServerConfig c = adapter.config();
         assertEquals(32768, c.maxHeaderBytes);
@@ -187,6 +188,7 @@ public class LimitsSocketTest {
         assertEquals(9000, c.getBodyReadTimeout());
         assertEquals(11000, c.getWriteTimeout());
         assertEquals(100, c.getMinRequestBodyRate());
+        assertEquals(300, c.getMinResponseRate()); // SEC-ENGINE-013 AC-2
 
         assertEquals(200, Http.status(Http.send(port, Http.get("/h", padHeaders(4, 5000)))));
     }

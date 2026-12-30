@@ -141,8 +141,8 @@ class AuthWave5KotlinTest {
     fun `refresh token stores from Kotlin`() {
         val record = RefreshRecord.builder().tokenId("t1").familyId("f1").userId("u1").tokenHash(hash).createdAt(1L)
             .expiresAt(9_000L).build()
-        val stores: List<RefreshTokenStore> = listOf(InMemoryRefreshTokenStore(),
-            FileRefreshTokenStore(java.io.File(tmp.root, "rt.json")))
+        val stores: List<RefreshTokenStore> = listOf(InMemoryRefreshTokenStore().maxSessionsPerUser(2),
+            FileRefreshTokenStore(java.io.File(tmp.root, "rt.json")).maxSessionsPerUser(2))
         for (s in stores) {
             s.save(record)
             assertTrue(s.markUsed("t1", 2L))

@@ -200,7 +200,7 @@ class RawRequestDocsKotlinTest {
         assertEquals(413, r.status())
         val type = r.header("Content-Type")
         assertEquals("the default 413 is the common HTTP error page", "text/html; charset=utf-8", type)
-        assertTrue("the page carries the escaped stack: ${r.text()}", r.text().contains("BodyTooLargeException"))
+        assertTrue("the page carries the reason phrase only: ${r.text()}", r.text().contains("<pre>Payload Too Large</pre>"))
         assertFalse("no JSON error code in the default 413: ${r.text()}", r.text().contains("PAYLOAD_TOO_LARGE"))
         assertFalse("no JSON error body in the default 413", r.text().trim().startsWith("{"))
         assertEquals("the default 413 writes no logger error or warning: ${log.lines}", emptyList<String>(),

@@ -158,13 +158,13 @@ public class StaticPreconditionTest {
         String[] headers = {"Content-Type", "Content-Security-Policy", "X-Content-Type-Options", "Cache-Control",
             "Content-Disposition", "Accept-Ranges"};
         ClientResponse thrown = t.send("GET", "/thrown");
-        String page = thrown.text().substring(0, thrown.text().indexOf("HttpException<br>")); // the stack trace differs
+        String page = thrown.text();
         for (String path : PATHS) {
             ClientResponse r = t.send("GET", path, FAILING[0]);
             for (String header : headers) {
                 assertEquals(path + " " + header, thrown.header(header), r.header(header));
             }
-            assertTrue(r.text(), r.text().startsWith(page + "HttpException<br>"));
+            assertTrue(r.text(), page.equals(r.text()));
             assertEquals(0, t.send("HEAD", path, FAILING[0]).body().length);
         }
     }

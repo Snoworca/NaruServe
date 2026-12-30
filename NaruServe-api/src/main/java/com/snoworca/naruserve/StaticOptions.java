@@ -30,4 +30,12 @@ public interface StaticOptions {
 
     /** Whether symbolic links below the root are served; default false. Root containment still applies. */
     StaticOptions allowSymlinks(boolean allow);
+
+    /**
+     * Whether the files come from somebody the app does not trust, such as uploads; default false. Every file is then
+     * sent with {@code Content-Security-Policy: sandbox}, and as an attachment unless its type is {@code text/plain},
+     * audio, video or an image other than SVG, so that none runs as a page of the app's origin.
+     */
+    // @req SEC-STATIC-002
+    StaticOptions untrustedContent(boolean on);
 }

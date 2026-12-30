@@ -11,7 +11,11 @@ import com.snoworca.naruserve.testing.RecordingLogger;
 import com.snoworca.naruserve.tinyhttpd.RawTargetSocketTest.Http;
 import com.snoworca.tinyhttpd.ServerConfig;
 import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -23,6 +27,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import org.junit.After;
+import org.junit.Assume;
 import org.junit.Rule;
 import org.junit.Test;
 
@@ -105,7 +110,8 @@ public class ConnectionLimitsTest {
         assertEquals(128, c.getMaxEventStreams());
         assertEquals(512, c.getMaxConnections());
         assertEquals(128, c.getMaxUpgradedConnections());
-        assertEquals(256, c.maxConnectionsPerAddress);
+        assertEquals(64, c.maxConnectionsPerAddress); // SEC-ENGINE-004 AC-1
+        assertEquals(64, c.getMaxUpgradedConnectionsPerAddress()); // SEC-ENGINE-013 AC-4
         assertEquals(320, c.getMaxConnections() - c.getMaxWorkers());
     }
 
@@ -173,5 +179,68 @@ public class ConnectionLimitsTest {
         assertEquals(third, 503, Http.status(third));
         assertEquals(0, onError.get());
         assertEquals(0, accessLines("503"));
+    }
+
+    // SEC-ENGINE-004 AC-2 AC-3: under the defaults one address gets 64 connections, each of which holds a worker here,
+    // and a request from another address is still answered
+    @Test(timeout = 60000)
+    public void SEC_ENGINE_004_AC2_AC3_oneAddressWithItsFullAllowanceLeavesAnotherRequestServed() throws Exception {
+        InetAddress other = secondLocalAddress();
+        Assume.assumeNotNull(other);
+        AtomicInteger entered = new AtomicInteger();
+        app = Http.app(new TinyHttpdAdapter(), log);
+        app.get("/block", (req, res) -> {
+            entered.incrementAndGet();
+            release.await(50, TimeUnit.SECONDS);
+            res.send("held");
+        });
+        app.get("/ok", (req, res) -> res.send("served"));
+        int port = app.listen(0).port();
+        for (int i = 0; i < 64; i++) {
+            blocked(port);
+        }
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (entered.get() < 64 && System.nanoTime() < end) {
+            Thread.sleep(5);
+        }
+        assertEquals(64, entered.get());
+        for (int i = 0; i < 136; i++) { // 200 attempts in all, more than the 192 workers
+            Socket refused = blocked(port);
+            refused.setSoTimeout(5000);
+            assertEquals(503, Http.status(Http.readAll(refused.getInputStream())));
+        }
+        try (Socket s = new Socket()) {
+            s.bind(new InetSocketAddress(other, 0));
+            s.connect(new InetSocketAddress("127.0.0.1", port), 5000);
+            s.setSoTimeout(5000);
+            s.getOutputStream().write(Http.get("/ok").getBytes(StandardCharsets.ISO_8859_1));
+            s.getOutputStream().flush();
+            String answer = Http.readAll(s.getInputStream());
+            assertEquals(answer, 200, Http.status(answer));
+        }
+        assertEquals(64, entered.get());
+    }
+
+    /** A local IPv4 address other than 127.0.0.1 that can reach it: 127.0.0.2 on Linux, an interface address on macOS. */
+    private static InetAddress secondLocalAddress() throws IOException {
+        List<InetAddress> candidates = new ArrayList<>();
+        candidates.add(InetAddress.getByName("127.0.0.2"));
+        for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+            for (InetAddress a : Collections.list(n.getInetAddresses())) {
+                if (a instanceof Inet4Address && !a.isLoopbackAddress()) {
+                    candidates.add(a);
+                }
+            }
+        }
+        for (InetAddress a : candidates) {
+            try (ServerSocket target = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")); Socket s = new Socket()) {
+                s.bind(new InetSocketAddress(a, 0));
+                s.connect(target.getLocalSocketAddress(), 1000);
+                return a;
+            } catch (IOException unusable) {
+                // the next candidate
+            }
+        }
+        return null;
     }
 }

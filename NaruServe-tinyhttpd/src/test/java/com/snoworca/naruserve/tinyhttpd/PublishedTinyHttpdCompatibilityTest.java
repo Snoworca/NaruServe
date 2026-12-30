@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 
 /** OPS-BUILD-001 AC-4, CON-BUILD-006 AC-1: run only in tinyHttpdFromMaven mode. */
-// @req CON-BUILD-018 AC-1 AC-2 AC-3
+// @req CON-BUILD-024 AC-1 AC-3
 public class PublishedTinyHttpdCompatibilityTest {
     // Binary origins make a local-source substitution impossible to mistake for a publication check.
     @Test
@@ -17,11 +17,11 @@ public class PublishedTinyHttpdCompatibilityTest {
         for (Class<?> type : new Class<?>[] {Request.class, Response.class}) {
             URL source = type.getProtectionDomain().getCodeSource().getLocation();
             assertTrue("must load the release JAR, not local classes: " + source,
-                    source.getPath().endsWith("tinyhttpd-core-3.1.1.jar"));
+                    source.getPath().endsWith("tinyhttpd-core-3.2.0.jar"));
         }
         URL websocket = WebSocket.class.getProtectionDomain().getCodeSource().getLocation();
         assertTrue("must load the pinned WebSocket release JAR: " + websocket,
-                websocket.getPath().endsWith("tinyhttpd-websocket-3.1.1.jar"));
+                websocket.getPath().endsWith("tinyhttpd-websocket-3.2.0.jar"));
         assertNotNull(Request.class.getMethod("getHeaderEntries"));
         assertTrue(Response.class.getMethod("abort").isDefault());
         Class<?> policy=Class.forName("com.snoworca.tinyhttpd.RequestTargetPolicy");

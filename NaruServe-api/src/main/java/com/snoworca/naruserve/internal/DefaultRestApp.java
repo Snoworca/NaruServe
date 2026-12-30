@@ -96,24 +96,13 @@ public final class DefaultRestApp implements RestApp {
         }
     }
 
-    /** One use call as recorded; a null prefix denotes global middleware. */
-    // @req IR-APP-002
-    static final class MiddlewareRegistration {
-        final @Nullable String prefix;
-        final Middleware middleware;
-
-        MiddlewareRegistration(@Nullable String prefix, Middleware middleware) {
-            this.prefix = prefix;
-            this.middleware = middleware;
-        }
-    }
-
     private final @Nullable HttpAdapter adapter;
     // Written only in NEW under this; the Dispatcher reads both once at freeze.
     private volatile @Nullable JsonCodec codec;
     private volatile long jsonLimit = JsonBodyReader.DEFAULT_LIMIT;
     private volatile MultipartSettings multipartSettings = new MultipartSettings();
     private volatile long formLimit = 1048576L;
+    private volatile int parameterLimit = UrlencodedParameters.DEFAULT_LIMIT;
     private volatile long rawBodyLimit = JsonBodyReader.DEFAULT_LIMIT;
     private volatile DefaultWebSocketOptions webSocketOptions = new DefaultWebSocketOptions();
     /** The copy freeze took for the upgrade step; null before freeze. */
@@ -123,6 +112,7 @@ public final class DefaultRestApp implements RestApp {
     volatile @Nullable DefaultSseOptions frozenSseOptions;
     private final List<StaticMount> staticMounts = new ArrayList<>();
     private volatile @Nullable CachePolicy defaultCache;
+    private volatile boolean errorDetails;
     private volatile Logger logger;
     private final AppLifecycle lifecycle = new AppLifecycle();
     private final DefaultMimeTypes mimeTypes = new DefaultMimeTypes(lifecycle);
@@ -156,7 +146,6 @@ public final class DefaultRestApp implements RestApp {
 
     // Guarded by this.
     private final List<Registration> registrations = new ArrayList<>();
-    private final List<MiddlewareRegistration> middlewareRegistrations = new ArrayList<>();
     private final List<ErrorHandler> errorHandlers = new ArrayList<>();
     private final List<LifecycleCallback> startCallbacks = new ArrayList<>();
     private final List<LifecycleCallback> stopCallbacks = new ArrayList<>();
@@ -205,6 +194,16 @@ public final class DefaultRestApp implements RestApp {
         }
     }
 
+    /** Makes one change of the settings, which are open only until the app starts. */
+    private RestApp configure(String setting, Runnable change) {
+        refuseForeignWatcher();
+        synchronized (this) {
+            lifecycle.requireConfigurable(setting);
+            change.run();
+            return this;
+        }
+    }
+
     /** The JSON body limit in bytes; 1048576 unless {@link #jsonLimit(long)} changed it. */
     // @req IR-JSON-002
     public long jsonLimit() {
@@ -214,12 +213,7 @@ public final class DefaultRestApp implements RestApp {
     // @req IR-JSON-002
     @Override
     public RestApp jsonLimit(long bytes) {
-        refuseForeignWatcher();
-        synchronized (this) {
-            lifecycle.requireConfigurable("jsonLimit");
-            this.jsonLimit = LimitedInputStream.byteLimit("jsonLimit", bytes);
-            return this;
-        }
+        return configure("jsonLimit", () -> this.jsonLimit = LimitedInputStream.byteLimit("jsonLimit", bytes));
     }
 
     /** A field-by-field copy of an options object. */
@@ -306,12 +300,13 @@ public final class DefaultRestApp implements RestApp {
     // @req IR-MULTIPART-001
     @Override
     public RestApp formLimit(long bytes) {
-        refuseForeignWatcher();
-        synchronized (this) {
-            lifecycle.requireConfigurable("formLimit");
-            this.formLimit = LimitedInputStream.byteLimit("formLimit", bytes);
-            return this;
-        }
+        return configure("formLimit", () -> this.formLimit = LimitedInputStream.byteLimit("formLimit", bytes));
+    }
+
+    // @req SEC-HTTP-011
+    @Override
+    public RestApp parameterLimit(int count) {
+        return configure("parameterLimit", () -> this.parameterLimit = UrlencodedParameters.checkLimit(count));
     }
 
     /** The raw body limit of {@code req.bodyStream()} in bytes; 1048576 unless {@link #rawBodyLimit(long)} changed it. */
@@ -324,12 +319,7 @@ public final class DefaultRestApp implements RestApp {
     // @req IR-APP-010
     @Override
     public RestApp rawBodyLimit(long bytes) {
-        refuseForeignWatcher();
-        synchronized (this) {
-            lifecycle.requireConfigurable("rawBodyLimit");
-            this.rawBodyLimit = LimitedInputStream.streamedByteLimit("rawBodyLimit", bytes);
-            return this;
-        }
+        return configure("rawBodyLimit", () -> this.rawBodyLimit = LimitedInputStream.streamedByteLimit("rawBodyLimit", bytes));
     }
 
     // @req IR-STATIC-001
@@ -364,7 +354,7 @@ public final class DefaultRestApp implements RestApp {
                 options.configure(o);
             }
             int mount=staticMounts.size();
-            HttpRouter.Layer layer=http.prepareUse("",(request,response,next)->{
+            HttpRouter.Layer layer=http.prepareUse("",(HttpRouter.StaticMiddleware)(request,response,next)->{
                 if(!((Dispatcher)dispatcher()).serveStatic(mount,(DefaultRequest)request,(DefaultResponse)response))next.run();
             });
             // FR-APP-025 AC-2: one STATIC record, not the MIDDLEWARE its inner use("") would be.
@@ -398,6 +388,17 @@ public final class DefaultRestApp implements RestApp {
         synchronized (this) {
             lifecycle.requireConfigurable("defaultCache");
             this.defaultCache = policy;
+            return this;
+        }
+    }
+
+    // @req SEC-APP-031
+    @Override
+    public RestApp errorDetails(boolean show) {
+        refuseForeignWatcher();
+        synchronized (this) {
+            lifecycle.requireConfigurable("errorDetails");
+            this.errorDetails = show;
             return this;
         }
     }
@@ -549,24 +550,6 @@ public final class DefaultRestApp implements RestApp {
                 apply);
     }
 
-    /** {@code methods} as one record method: the upper-case tokens in set order joined by ",". */
-    private static String methodText(MethodSet methods) {
-        StringBuilder b = new StringBuilder();
-        for (Method m : methods) {
-            b.append(b.length() == 0 ? "" : ",").append(m.name());
-        }
-        return b.toString();
-    }
-
-    /** True for 127.0.0.0/8, ::1 and localhost, the binds that need no LAN warning. */
-    // @req FR-ENGINE-002
-    static boolean isLoopback(String address) {
-        String a = address.startsWith("[") && address.endsWith("]") ? address.substring(1, address.length() - 1)
-                : address;
-        return a.equalsIgnoreCase("localhost") || a.equals("::1") || a.equals("0:0:0:0:0:0:0:1")
-                || a.matches("127\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}");
-    }
-
     /** The app's internal shutdown participant registry; later waves add their steps here. */
     // @req FR-APP-011
     ShutdownParticipants shutdownParticipants() {
@@ -675,7 +658,7 @@ public final class DefaultRestApp implements RestApp {
             ServerSettings frozen = serverOptions.freeze(port, logger, StandardErrors.renderer());
             settings = frozen;
             throwIfStopPending();
-            if (!isLoopback(frozen.bindAddress())) {
+            if (!DefaultServerOptions.isLoopback(frozen.bindAddress())) {
                 frozen.logger().warn("listening on " + frozen.bindAddress() + ", reachable beyond this device:"
                         + " the app must add its own authentication");
             }
@@ -989,10 +972,7 @@ public final class DefaultRestApp implements RestApp {
             Middleware mw = options.middleware();
             HttpRouter.Layer layer = http.prepareUse("", mw);
             // FR-APP-025 AC-2: one CORS record, not the MIDDLEWARE of the use(mw) it amounts to.
-            admit(RegistrationKind.CORS, null, "", configurer, () -> {
-                http.apply(layer);
-                middlewareRegistrations.add(new MiddlewareRegistration(null, mw));
-            });
+            admit(RegistrationKind.CORS, null, "", configurer, () -> http.apply(layer));
             return this;
         }
     }
@@ -1025,10 +1005,7 @@ public final class DefaultRestApp implements RestApp {
         synchronized (this) {
             lifecycle.requireHttpRegistration("use");
             HttpRouter.Layer layer=http.prepareUse("",Objects.requireNonNull(mw,"mw"));
-            admit(RegistrationKind.MIDDLEWARE, null, "", RegistrationLog.target(mw), () -> {
-                http.apply(layer);
-                middlewareRegistrations.add(new MiddlewareRegistration(null,mw));
-            });
+            admit(RegistrationKind.MIDDLEWARE, null, "", RegistrationLog.target(mw), () -> http.apply(layer));
             return this;
         }
     }
@@ -1055,10 +1032,7 @@ public final class DefaultRestApp implements RestApp {
         synchronized (this) {
             lifecycle.requireHttpRegistration("use");
             HttpRouter.Layer layer=http.prepareUse(prefix,mw);
-            admit(RegistrationKind.MIDDLEWARE, null, prefix, RegistrationLog.target(mw), () -> {
-                http.apply(layer);
-                middlewareRegistrations.add(new MiddlewareRegistration(prefix,mw));
-            });
+            admit(RegistrationKind.MIDDLEWARE, null, prefix, RegistrationLog.target(mw), () -> http.apply(layer));
             return this;
         }
     }
@@ -1125,7 +1099,7 @@ public final class DefaultRestApp implements RestApp {
                     new Middleware[]{com.snoworca.naruserve.HttpRoutes.terminal(h)};
             // Validate all inputs before the watcher, publish only after it (SEC-APP-002).
             HttpRouter.Layer layer=http.prepareMethods(methods,path,callbacks);
-            admit(RegistrationKind.ROUTE, methodText(methods), path, h, () -> {
+            admit(RegistrationKind.ROUTE, methods.toString().replace(" ", ""), path, h, () -> {
                 http.apply(layer);
                 registrations.add(new Registration(methods,path,route.isEmpty()?h:new MiddlewarePipeline.RouteChain(route,h),RouteKind.HTTP));
             });
@@ -1305,14 +1279,6 @@ public final class DefaultRestApp implements RestApp {
                 }
             }
             router.freeze();
-            MiddlewarePipeline pipeline = new MiddlewarePipeline(policy);
-            for (MiddlewareRegistration registration : middlewareRegistrations) {
-                if (registration.prefix == null) {
-                    pipeline.addGlobal(registration.middleware);
-                } else {
-                    pipeline.addCommonPrefix(registration.prefix, registration.middleware);
-                }
-            }
             DefaultWebSocketOptions ws = webSocketOptions().copy();
             frozenWebSocketOptions = ws;
             DefaultSseOptions sse = sseOptions().copy();
@@ -1324,14 +1290,15 @@ public final class DefaultRestApp implements RestApp {
             WebSocketRegistry registry = new WebSocketRegistry(sender, idle);
             SseRegistry streams = new SseRegistry(sse, lifecycle, safe);
             AccessLog accessLog = new AccessLog(accessLogOptions, safe); // shared with the sessions for their lines
-            dispatcher = new Dispatcher(router, pipeline, new ErrorPath(errorHandlers, safe),
+            dispatcher = new Dispatcher(router, new MiddlewarePipeline(policy), new ErrorPath(errorHandlers, safe, errorDetails),
                     accessLog, context, jsonCodec(), jsonLimit(), proxyTrust.legacyFlag(),
                     multipartSettings().copy(), formLimit(), spool(), new StaticHandler(staticMounts, mimeTypes, defaultCache),
                     new WebSocketUpgrade(ws, jsonCodec(), safe, sender, idle, registry, accessLog),
                     streams);
             dispatcher.proxyTrust(proxyTrust);
             dispatcher.rawBodyLimit(rawBodyLimit());
-            dispatcher.commonHttp(http,lifecycle);
+            dispatcher.bodyLimits(parameterLimit, serverOptions.bodyReadTimeoutMillis());
+            dispatcher.commonHttp(http,lifecycle,serverOptions.responseTimeoutMillis(),serverOptions.maxHandlerThreads());
             webSocketRegistry = registry;
             sseRegistry = streams;
             // SSE first: its closeAll returns at once, while the WebSocket one waits for the closes.

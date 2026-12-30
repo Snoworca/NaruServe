@@ -76,13 +76,15 @@ Duration covers the whole stream; `out` counts streamed bytes; `start` is epoch 
 
 Newlines and similar characters in logged values are escaped to prevent log forgery.
 
+The console and file loggers also escape line breaks and control characters in exception messages when they write a stack trace, as `\n`, `\r` or `\u001b`, for causes and suppressed exceptions as well. A message string the app passes to `app.logger()` is written as given, so filter line breaks from request values you put into it. The SLF4J and Logcat loggers hand the exception on; its layout follows their configuration. A logger of your own gets the escaped lines as a `List<String>` from `ConsoleLogger.stackTrace(error)`.
+
 ### Common HTTP error records
 
 Ordered error handlers do not suppress the original failure record. An error whose internal `StandardErrors.statusOf` classification is 500 is passed once per request and `Throwable` identity to `logger.error(message, throwable)`, including an error that is handled later or occurs after a successful response. Re-propagating the same object does not duplicate that record; distinct server failures may each be recorded. Client errors are not promoted to ERROR merely because the default body is HTML. The response remains single-commit.
 
-Access logging and request cleanup are separate. A returned pending `Deferred` can keep input/uploads alive after the response's one access line has been written; settlement does not add another line. Existing access-log privacy exclusions remain unchanged. Exception messages and Java stack details in application logs/default error HTML are not an automatic scrubber for application-supplied secrets.
+Access logging and request cleanup are separate. A returned pending `Deferred` can keep input/uploads alive after the response's one access line has been written; settlement does not add another line. Existing access-log privacy exclusions remain unchanged. Exception messages and Java stack details in application logs, and on the error page with `app.errorDetails(true)`, are not an automatic scrubber for application-supplied secrets.
 
-The module coordinates and common HTTP behavior below target NaruServe 0.13.0. See [installation](README.md) to add a module.
+The module coordinates and common HTTP behavior below target NaruServe 0.13.1. See [installation](README.md) to add a module.
 
 ## Application logger
 
@@ -137,9 +139,9 @@ Implement `Logger` and pass it to `app.logger(customLogger)`.
 
 | Logger | Module | Coordinates | Android |
 |---|---|---|---|
-| Logcat | `NaruServe-logcat` | `com.snoworca.naruserve:naruserve-logcat:0.13.0` | API 21+. Builds without the Android SDK and calls `android.util.Log` by reflection |
-| Rotating file | `NaruServe-filelog` | `com.snoworca.naruserve:naruserve-filelog:0.13.0` | API 21+ |
-| SLF4J adapter | `NaruServe-slf4j` | `com.snoworca.naruserve:naruserve-slf4j:0.13.0` (`org.slf4j:slf4j-api:1.7.36`) | JVM only |
+| Logcat | `NaruServe-logcat` | `com.snoworca.naruserve:naruserve-logcat:0.13.1` | API 21+. Builds without the Android SDK and calls `android.util.Log` by reflection |
+| Rotating file | `NaruServe-filelog` | `com.snoworca.naruserve:naruserve-filelog:0.13.1` | API 21+ |
+| SLF4J adapter | `NaruServe-slf4j` | `com.snoworca.naruserve:naruserve-slf4j:0.13.1` (`org.slf4j:slf4j-api:1.7.36`) | JVM only |
 
 The general `NaruServe` bootstrap uses the console and does not include `NaruServe-logcat`. Android applications use `NaruServe-android`, which brings in Logcat and makes `RestApp.create()` choose it. Add the corresponding module when referencing a logger class directly. Logging failures do not stop HTTP service.
 
@@ -154,6 +156,8 @@ The general `NaruServe` bootstrap uses the console and does not include `NaruSer
 Each line uses the console format. A separate thread writes to disk. Queue overflow or a write failure (including an `Error` such as `OutOfMemoryError`) drops that line, increments `droppedCount()` and allows subsequent lines to proceed.
 
 If renaming an active file or backup fails, rotation stops before overwriting `naruserve.log.1`; existing lines remain and writing continues in the same file. `rotationFailureCount()` records the failure. Another rotation attempt happens after the active file grows by another `maxFileBytes`. The oldest backup is deleted only when no backup slot is free, so repeated failures do not keep removing backups. The active file can exceed `maxFileBytes` during failures: check directory permissions and disk space when `rotationFailureCount()` is nonzero.
+
+A log directory and log files the logger creates are for their owner only (on POSIX `rwx------` for the directory, `rw-------` for a file). Existing directories and files keep their permissions. When another account, such as a log collector, has to read the log, note that each file rotation starts is owner-only again: read it with the same account or use the SLF4J logger.
 
 On Android, pass a writable directory such as `context.getFilesDir()` rather than the default working directory. The module has no `android.*` dependency and therefore does not choose an Android-specific directory:
 

@@ -20,7 +20,7 @@ The two request body calls above illustrate alternatives, not successive reads o
 - Kotlin `object : TypeRef<List<String>>() {}` records a covariance wildcard. With kotlin.Metadata retained, TypeRef normalizes extends wildcards to match Java's List<String>. If R8 removes the annotation, the wildcard remains, but default Gson decodes both equally.
 - res.json writes objects, arrays, maps, strings, numbers and null as valid JSON.
 
-These typed request readers and explicit `res.json` writes remain available in 0.13.0 common HTTP. A parse/limit failure enters downstream ordered error handlers; unhandled common HTTP errors are HTML with escaped Java exception details, not an automatic JSON envelope. Use error middleware and `res.status(...).json(...)` for an explicitly JSON API.
+These typed request readers and explicit `res.json` writes remain available in 0.13.1 common HTTP. A parse/limit failure enters downstream ordered error handlers; unhandled common HTTP errors are HTML with only the status text, not an automatic JSON envelope. Use error middleware and `res.status(...).json(...)` for an explicitly JSON API.
 
 A returned pending `Deferred` from an async route can retain the same cached body or unread input beyond response completion. Complete the result after the producer's last access, and never reuse cancelled input. See [request ownership](lifecycle.md#deferred-callbacks-and-request-resources).
 
@@ -56,7 +56,7 @@ app.jsonCodec(new GsonJsonCodec(gson));
 GsonJsonCodec lives in NaruServe-gson, not the dependency-free public API module. NaruServe-gson exposes Gson as an api dependency, so constructing Gson does not need an additional dependency. The naruserve bootstrap exposes this module too; naruserve-kotlin and naruserve-android inherit it. Add this dependency only when assembling with the builder without the bootstrap:
 
 ```groovy
-implementation 'com.snoworca.naruserve:naruserve-gson:0.13.0'
+implementation 'com.snoworca.naruserve:naruserve-gson:0.13.1'
 // transitive Gson dependency: com.google.code.gson:gson:2.14.0
 ```
 
@@ -72,6 +72,8 @@ Output retains Gson's default HTML escaping (for example `<` becomes `\u003c`), 
 | Nesting depth | 64 | 255 | 400 | new GsonJsonCodec(gson, maxDepth) |
 
 - jsonLimit is an app setting, like express.json({ limit }), with inclusive range 1..1073741824. Out-of-range values throw `IllegalArgumentException` with `jsonLimit must be in 1..1073741824 bytes: <n>`. Configure before listen.
+- Apart from the byte limit, a body with more than 262144 of the characters `{`, `[` and `,` outside strings receives `413`. The limit stops input that costs much more heap than its size, such as a long run of empty objects; ordinary documents, arrays of small records or coordinates included, stay below it even when they fill 1 MiB. A long array of numbers with one to three digits can reach it. To accept such a body raise `jsonLimit`; the token limit grows with it, one per four bytes. The count follows standard JSON, so a `LENIENT` Gson of your own, which also accepts single-quoted strings, lets some bodies past the limit: use `STRICT` for untrusted requests.
+- Read as `Object` or `Map`, a body can take up to about twenty times its size on the heap. On a device with little memory, bind to a class with fixed fields and lower `jsonLimit` to what the route needs.
 - Depth belongs to the codec because different codecs count nesting differently. GsonJsonCodec(gson) still uses 64; the second constructor argument changes it.
 - Trailing data (`{} {}`) and an empty body produce 400. Empty input differs from JSON null.
 - A custom Gson JsonDeserializer rejecting input with JsonParseException produces 400; type-definition failures such as no usable constructor (JsonIOException) produce 500.

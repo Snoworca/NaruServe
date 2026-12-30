@@ -2,7 +2,7 @@
 
 [English](en/proxy.md) | [문서 목록](README.md)
 
-> **버전 범위:** NaruServe 0.13.0 기준입니다. `NaruServe-proxy`는 0.12.0에서 추가된 모듈입니다. 0.11.0에는 없습니다.
+> **버전 범위:** NaruServe 0.13.1 기준입니다. `NaruServe-proxy`는 0.12.0에서 추가된 모듈입니다. 0.11.0에는 없습니다.
 
 `Proxy`는 받은 요청을 백엔드 HTTP 서버 하나로 넘기고 그 응답을 클라이언트에 그대로 돌려주는 리버스 프록시 미들웨어입니다. Express에서 `http-proxy-middleware`로 하던 일입니다.
 
@@ -27,6 +27,8 @@
 `Proxy.to(url)`은 프록시를 만드는 유일한 방법입니다. `url`은 `http` 또는 `https` 원점(origin)이고 뒤에 기본 경로를 붙일 수 있습니다(`http://127.0.0.1:8081`, `https://backend.example/v1`). 끝의 `/`는 지웁니다. `null`이면 `NullPointerException`, 쿼리·프래그먼트·사용자 정보가 있는 URL, 다른 스킴, ASCII 이름이나 숫자 네 개를 점 세 개로 이은 IPv4 리터럴(`1.2.3.4`)이나 괄호로 감싼 IPv6 리터럴(zone id 없이)이 아닌 호스트, `1..65535` 밖의 포트, 요청 경로 검사를 통과하지 못하는 기본 경로는 `IllegalArgumentException`입니다. 모두 `Proxy.to`를 부를 때 검사하므로 잘못된 설정은 첫 요청이 아니라 시작할 때 드러납니다.
 
 `Proxy`는 `Middleware`를 구현하므로(`Installable`은 아닙니다) `app.use(path, proxy)`나 라우터의 `use`로 경로에 붙입니다. `Proxy`는 바뀌지 않는(immutable) 값입니다. 옵션 메서드는 모두 새 `Proxy`를 돌려주고 받는 쪽은 그대로 두므로, 설정한 값 하나를 여러 마운트가 나눠 써도 됩니다.
+
+`Proxy`는 검사가 아니라 응답하는 미들웨어라 `ExactPathMiddleware`입니다. 경로에 붙이면 클라이언트가 보낸 raw 경로가 맞을 때만 실행됩니다. 다른 미들웨어 안에서 직접 부르면 그 미들웨어의 규칙을 따라 다른 표기에도 불릴 수 있으므로([경로에 붙인 미들웨어가 맡는 범위](middleware.md#경로에-붙인-미들웨어가-맡는-범위)), 감싸는 쪽도 `ExactPathMiddleware`로 선언하세요.
 
 아래 예제는 공통 설정을 담은 `Proxy` 하나를 두 마운트가 함께 씁니다. 모든 요청에 고정 헤더 `X-Gateway-Source`를 붙이고, 읽기 타임아웃은 30초로 줄이고 전체 타임아웃은 10분으로 늘립니다. 결제처럼 같은 요청이 두 번 실행되면 안 되는 경로는 기본값(재시도 없음)으로 먼저 붙이고, 나머지 `/api` 요청은 `retries(2)`로 붙입니다.
 
@@ -204,6 +206,10 @@ Express 대응: `preserveHost(true)`는 `changeOrigin: false`입니다. `bodyLim
 | `Forwarded` | 신뢰 설정과 상관없이 버리고, 프록시가 따로 만들지도 않습니다 | 관리하는 이름이라 호출할 때 `IllegalArgumentException` |
 | `X-Real-IP`, `X-Forwarded-Port`, `X-Forwarded-Prefix` | 신뢰 설정과 상관없이 버립니다 | 받습니다. 정한 값이 정확히 한 줄 백엔드에 갑니다 |
 
+위 표의 이름은 하이픈 대신 밑줄로 쓴 것(`X_Forwarded_For`)도 버립니다. CGI 방식으로 헤더를 변수로 바꾸는 백엔드는 두 표기를 같은 이름으로 읽기 때문입니다. `requestHeader`와 `removeRequestHeader`에 준 이름도 두 표기의 클라이언트 헤더에 함께 적용됩니다. 그 밖의 밑줄 헤더(`X_Trace_Id`)는 그대로 보냅니다.
+
+백엔드에 따라 믿는 다른 헤더, 예를 들어 `X-Original-URL`, `X-Rewrite-URL`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, 앞단 인증이 넣는 `X-Remote-User`는 프록시가 버리지 않습니다. 백엔드가 이런 헤더를 읽으면 `.removeRequestHeader("X-Original-URL")`처럼 버리거나 `requestHeader`로 값을 고정하세요.
+
 관리하는 이름은 `removeRequestHeader`에서도 `IllegalArgumentException`입니다. 백엔드가 마운트 경로를 알아야 하면 `.requestHeader("X-Forwarded-Prefix", "/api")`처럼 직접 정하세요. 고정 헤더는 전달용 헤더 다음에 적용되므로 클라이언트가 보낸 `X-Forwarded-Prefix`는 버려지고 정한 값만 갑니다.
 
 Express 대응: `xfwd: true`.
@@ -224,7 +230,7 @@ Express 대응: `xfwd: true`.
 - hop-by-hop 헤더와 `Connection`에 이름이 오른 헤더는 복사하지 않습니다. `Content-Length`도 복사하지 않고 `res.relay`의 길이 인자로만 넘깁니다. 백엔드가 보내지 않은 `Content-Type`은 더하지 않습니다.
 - 본문은 `res.relay`로 흘려 보냅니다. `HEAD` 요청과 `204`·`304` 응답에는 본문을 보내지 않습니다.
 - 클라이언트가 보는 `Date` 헤더와 상태 줄의 reason phrase는 백엔드의 것이 아니라 게이트웨이 어댑터가 쓴 것입니다. 백엔드가 `HTTP/1.1 404 Nope`을 보내도 클라이언트는 어댑터가 `404`에 쓰는 표준 문구를 받습니다.
-- 백엔드 헤더는 ISO-8859-1로 읽어 그대로 어댑터에 넘깁니다. TinyHttpd 3.1.1은 헤더 문자를 UTF-8로 쓰므로, 백엔드 헤더 값의 바이트 `0xE9`는 클라이언트에 `0xC3 0xA9`로 갑니다. 어댑터에 따른 한계입니다.
+- 백엔드 헤더는 ISO-8859-1로 읽어 그대로 어댑터에 넘깁니다. TinyHttpd 3.2.0은 헤더 문자를 UTF-8로 쓰므로, 백엔드 헤더 값의 바이트 `0xE9`는 클라이언트에 `0xC3 0xA9`로 갑니다. 어댑터에 따른 한계입니다.
 
 **프록시 앞에서 표현 메타데이터 헤더를 정하지 마세요.** 공개 `Response`에는 헤더를 지우는 메서드가 없으므로, 앱이 프록시 앞에서 `Content-Type`, `Content-Encoding`, `ETag` 같은 헤더를 정했는데 백엔드가 그 헤더를 보내지 않으면 앱의 값이 백엔드 본문에 그대로 붙어 나갑니다. 예를 들어 앞선 미들웨어의 `Content-Encoding: gzip`이 압축하지 않은 백엔드 본문에 붙습니다. 이런 헤더는 백엔드가 정하게 두거나 `responseHeader`로 정하세요.
 
@@ -281,7 +287,7 @@ Express 대응: `autoRewrite`, `hostRewrite`, `protocolRewrite`. http-proxy-midd
 | `CONCURRENCY_LIMIT` | 503 | `maxConcurrent` 한도에 걸림 |
 
 - 메시지(`getMessage()`)는 언제나 `null`입니다. 기본 오류 응답이 백엔드 주소를 내보내지 않게 하려는 것입니다. 실패의 원인은 `getCause()`에 있습니다(예: `java.net.ConnectException`, `java.net.UnknownHostException`).
-- `onError`가 없을 때의 기본 오류 페이지는 `ProxyException`의 원인을 클래스 이름으로만 보여 주므로 대상 호스트와 포트가 드러나지 않습니다. 원인은 `getCause()`에 그대로 남습니다.
+- `onError`가 없을 때의 기본 오류 페이지는 상태 문구만 보여 줍니다. 개발용 `app.errorDetails(true)`를 켜도 `ProxyException`의 원인을 클래스 이름으로만 보여 주므로 대상 호스트와 포트가 드러나지 않습니다. 원인은 `getCause()`에 그대로 남습니다.
 - 프록시가 스스로 답하는 `400`(잘못된 메서드·경로·헤더·프레이밍), `405`(`CONNECT`·`TRACE`), `501`(지원하지 않는 전송 코딩)은 `ProxyException`이 아닌 보통 `HttpException`이고 메시지는 `null`입니다. 한도를 넘은 본문의 `413`도 보통 `HttpException`입니다. 재시도 대기가 인터럽트된 `502`·`503`도 보통 `HttpException`입니다([재시도](#재시도)).
 - 공개 생성자 `new ProxyException(kind, cause)`가 있으므로 테스트에서 직접 만들어 `next.error(e)`로 `onError`를 시험할 수 있습니다([테스트에서 프록시 실패 만들기](#테스트에서-프록시-실패-만들기)).
 

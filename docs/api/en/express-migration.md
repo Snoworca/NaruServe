@@ -2,7 +2,7 @@
 
 [한국어](../express-migration.md) | [API index](README.md)
 
-The **common HTTP routing profile of 0.13.0** provides common Express 5 string paths, ordering, Router, param, next and error flow through Java APIs. It does not claim all of Express, the Node runtime, every middleware package or JavaScript regex compatibility. Typed bodies, text/plain string responses and retained WS/SSE/file/security extensions remain NaruServe contracts. See [installation](README.md) to add the dependency.
+The **common HTTP routing profile of 0.13.1** provides common Express 5 string paths, ordering, Router, param, next and error flow through Java APIs. It does not claim all of Express, the Node runtime, every middleware package or JavaScript regex compatibility. Typed bodies, text/plain string responses and retained WS/SSE/file/security extensions remain NaruServe contracts. See [installation](README.md) to add the dependency.
 
 ## API mapping
 
@@ -10,7 +10,7 @@ The **common HTTP routing profile of 0.13.0** provides common Express 5 string p
 
 | Express | NaruServe | Boundary |
 |---|---|---|
-| `express()` | `RestApp.create()` | Default TinyHttpd 3.1.1 RAW, Gson 2.14.0 and console logger |
+| `express()` | `RestApp.create()` | Default TinyHttpd 3.2.0 RAW, Gson 2.14.0 and console logger |
 | `app.listen(port, callback)` | `app.listen(port)` / `RestApp.start(port, routes)` | Returns after binding, failure throws; default 127.0.0.1 |
 | `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | One app serves either plain HTTP or TLS. See [Serving over TLS](app.md#serving-over-tls) |
 | `passport`, `express-jwt`, `express-session` login | `Auth.builder(secret)...build()`, then `app.use(auth)` | Built-in login, refresh, roles and API keys; attach without a path. See [auth](auth.md) |
@@ -25,7 +25,7 @@ The **common HTTP routing profile of 0.13.0** provides common Express 5 string p
 | Path array | Nested Object[]/List of strings, Pattern and RegexPathPattern | Validate the whole tree, then select first match |
 | Express 5 `/:id`, `/*parts`, `{/:id}` | Same string forms | Raw match followed by one decode of participating captures |
 | JavaScript RegExp | Java Pattern / RegexPathPattern | Search matching and Java flags; no ECMAScript/lastIndex emulation |
-| `app.use('/api', mw)` | `app.use("/api", mw)` | path/url trimmed inside callback |
+| `app.use('/api', mw)` | `app.use("/api", mw)` | path/url trimmed inside callback; also runs for other spellings of the path ([difference](middleware.md#what-path-mounted-middleware-covers)) |
 | `next()`, `next(err)` | `next.run()`, `next.error(err)` | Java rejects null errors |
 | `next('route')`, `next('router')` | `next.route()`, `next.router()` | Skip Route / exit nearest Router |
 | Error middleware | Four-argument ErrorMiddleware through `use` | Positioned propagation/replacement/normal resumption |
@@ -58,7 +58,7 @@ Request caches successful body reads for the same type. Different types, mixed J
 
 ### Built-in extensions and security
 
-- Instead of installing `express.json()`/`urlencoded()`, `body(...)`/`form(...)` reads when needed. Configure `jsonLimit`, `formLimit` and `multipart`. There is no separate public raw/text body parser corresponding to `express.raw()`/`text()`. [`req.bodyStream()`](request.md#raw-body-stream) gives the body as received as an `InputStream`. A JSON string is available through `body(String.class)`.
+- Instead of installing `express.json()`/`urlencoded()`, `body(...)`/`form(...)` reads when needed. Configure `jsonLimit`, `formLimit`, `parameterLimit` and `multipart`. There is no separate public raw/text body parser corresponding to `express.raw()`/`text()`. [`req.bodyStream()`](request.md#raw-body-stream) gives the body as received as an `InputStream`. A JSON string is available through `body(String.class)`.
 - Explicit `app.cors(...)` handles CORS. Distinguish preflight 204 from ordinary OPTIONS 200; WS Origin is separate. CORS error privacy retains tracked grants/Vary and drops ordinary application headers.
 - `staticFiles` replaces `express.static` and now participates in common HTTP registration order. Canonical containment, symlink rejection, Range and conditional responses remain. Cache(pattern, policy) uses the first matching policy.
 - Multipart defaults remain 32 MiB/file, 64 MiB/request, 20 parts and 64 KiB memory threshold, without an unlimited setting. Temporary files not persisted through `file.save(...)` are removed after owned request work ends.
@@ -106,9 +106,9 @@ Duplicate/overlapping routes are valid; more specific paths do not jump ahead. D
 
 An unhandled method on an otherwise matched path also yields 404. Automatic OPTIONS collects methods actually traversed in the current router, then sends 200, Allow and the same plain-text body, with Content-Type text/plain and no charset. Distinguish CORS preflight 204, OPTIONS * and the WS legacy profile. HEAD preserves GET length and sends no body bytes.
 
-### 7. Default errors are HTML and may expose Java stacks
+### 7. Default errors are HTML with only the status text
 
-Errors proceed to ErrorMiddleware/onError after their registration position. Unhandled errors use an HTML-escaped Java exception representation, potentially exposing internal stack information. Explicitly send safe JSON/plain-text application errors when needed. A response already sent never receives a second error-body commit.
+Errors proceed to ErrorMiddleware/onError after their registration position. Unhandled errors are HTML with only the reason phrase of the status. Express answers this way only with `NODE_ENV=production` and shows the stack otherwise; NaruServe always starts this way. During development `app.errorDetails(true)` shows the Java exception and its stack. Send errors that tell the client a reason explicitly as JSON or plain text. A response already sent never receives a second error-body commit.
 
 The following illustrates the **retained standard-JSON extension** format. It is not the common HTTP default; pre-request, lifecycle and WS/legacy paths can retain this profile.
 

@@ -2,7 +2,7 @@
 
 [한국어](../servlet.md) | [API index](README.md)
 
-> **Documentation version:** This page targets NaruServe 0.13.0. See [installation](README.md) for coordinates.
+> **Documentation version:** This page targets NaruServe 0.13.1. See [installation](README.md) for coordinates.
 
 `NaruServe-servlet` runs a NaruServe application inside a Servlet container such as Tomcat or Jetty. The container accepts connections instead of the embedded engine; route, middleware and `req`/`res` code remain the same.
 
@@ -17,9 +17,9 @@
 
 ```groovy
 // Dependencies for a web application running in a Servlet container.
-implementation 'com.snoworca.naruserve:naruserve-servlet:0.13.0'
+implementation 'com.snoworca.naruserve:naruserve-servlet:0.13.1'
 // JSON codec; otherwise configure Builder.jsonCodec(...) yourself.
-implementation 'com.snoworca.naruserve:naruserve-gson:0.13.0'
+implementation 'com.snoworca.naruserve:naruserve-gson:0.13.1'
 // The container provides the Servlet API.
 compileOnly 'javax.servlet:javax.servlet-api:3.1.0'
 ```
@@ -130,8 +130,8 @@ If the web application classpath contains `com.snoworca.naruserve.gson.GsonJsonC
 
 The container owns connections, threads and virtual hosts. The connection-level embedded-engine `ServerOptions` listed below have no effect here, while `maxSseStreams` still applies. The `listen` port argument is ignored.
 
-- Ignored: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `bodyReadTimeout`, `writeTimeout`, `minBodyRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`.
-- Applied: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`.
+- Ignored: `bindAddress`, `allowedHosts`, `maxHeaderSize`, `maxHeaderCount`, `maxRequestLineLength`, `headerTimeout`, `writeTimeout`, `minBodyRate`, `minResponseRate`, `maxWorkers`, `maxConnections`, `maxUpgradedConnections`, `maxConnectionsPerAddress`.
+- Applied: `jsonLimit`, `formLimit`, `app.multipart`, `maxSseStreams`, `app.sse`, `trustProxy`, `bodyReadTimeout` (the total time of a JSON or form body), `responseTimeout` (a shorter async timeout of the container ends the request first).
 
 The core enforces body limits. Bodies over the JSON/form/multipart limit receive `413` through the common error path (HTML by default); the adapter does not add container-specific limits. Configure Host restrictions using the container's virtual hosts because `allowedHosts` is ignored. LAN warnings and `ServerHandle.address()` describe the configured `bindAddress`, not the real connector; the default `127.0.0.1` therefore produces no LAN warning even if the container listens elsewhere.
 
@@ -170,6 +170,16 @@ The following observations use Jetty **9.4.58** / Servlet **3.1** with default c
 
 With an additional `/capture/:x` route that sends `req.param("x")`, `GET /capture/a%2Fb` returns `200` and `a/b`; `GET /capture/a%C3%28` returns common HTML `400` containing `PathDecodeException` and the failed capture. `GET /a?x=%2F&v=1` still routes on `/a`, preserving the original query. Direct retained strict `routing.Router` rejects all twelve historical unsafe paths; ordinary common matching does not inherit that global rejection. Other containers or compliance settings can reject earlier and need their own verification.
 
+### Path rules of the container
+
+The container matches the `<security-constraint>` elements of `web.xml` and filter mappings **with their case**, while routes ignore case by default, as in Express. A rule on `/admin/*` therefore does not apply to `/ADMIN/...`, which the route does accept. Control access in one of these ways:
+
+- Check inside the app, with `app.use("/admin", ...)` or [IAM](auth.md). This is the safest, because it matches paths the way routes do.
+- To rely on container rules, make routes case-sensitive with `app.routerPolicy(RouterPolicy.strict())`, and create the routers you mount with `Router.create(false, true, true)`: a router does not inherit the policy of the app. Requests that used another case or an extra trailing slash then get `404`.
+- Write the rule as a prefix such as `/admin/*`. A rule on `/admin` alone does not apply to `/admin/`.
+
+When a constraint or filter covers only part of the app's paths, startup logs one `WARN` with the patterns. It does so whatever the router policy is, and it does not see filters that another initializer adds later or constraints from annotations and web fragments. The default stays as it is: a change would make addresses that work on the embedded engine and in Express answer `404` in a container only.
+
 ## Deferred completion and retained input
 
 An unfinished response remains pending when its initial callback returns. The adapter establishes `AsyncContext` before the servlet returns; a later `Next`, response write, stream or SSE registration can proceed while the app is running. Deferred HTTP retains the container's async timeout; starting SSE sets it to zero. The servlet and all preceding filters must support async.
@@ -203,7 +213,7 @@ An app on the servlet adapter has every Core feature that 0.13.0 adds: `ContentS
 The body size limits, timeouts and TLS of the container are outside NaruServe. Raise or set them in the container for large transfers.
 
 - **Body size**: a limit of the container on the request body applies in addition to `rawBodyLimit` and `app.multipart`, so raise it to the largest body the app accepts.
-- **Timeouts**: `bodyReadTimeout`, `writeTimeout` and `minBodyRate` have no effect on this adapter. The idle timeout of the container ends a connection that is silent for too long. Its async timeout ends a response that is still being sent after the handler returned, so make it longer than the longest such transfer.
+- **Timeouts**: `writeTimeout`, `minBodyRate` and `minResponseRate` have no effect on this adapter. `bodyReadTimeout` counts only for the [total time](defaults.md) of a JSON or form body, which the core measures. The idle timeout of the container ends a connection that is silent for too long. Its async timeout ends a response that is still being sent after the handler returned, so make it longer than the longest such transfer.
 - **TLS**: set up certificates and protocols in the container or in a proxy in front of it.
 
 ## SSE

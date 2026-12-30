@@ -2,7 +2,7 @@
 
 [English](en/static.md) | [문서 목록](README.md)
 
-> **버전 범위:** NaruServe 0.13.0 기준입니다. 0.13.0은 Maven Central에 공개되어 있습니다([설치 안내](README.md)).
+> **버전 범위:** NaruServe 0.13.1 기준입니다. 0.13.1은 아직 릴리스되지 않았고, Maven Central의 최신 릴리스는 0.13.0입니다([설치 안내](README.md)).
 
 ## staticFiles
 
@@ -25,7 +25,8 @@ app.staticFiles("/", new File("./www"));
 
 ### 라우트와 메서드
 
-- 0.13.0 공통 HTTP 스택에서 `staticFiles`는 **등록한 위치**에 서비스를 추가합니다. 앞선 라우트·미들웨어가 응답하면 그것이 이기고, 앞선 정적 서비스가 파일을 보내면 뒤의 라우트·미들웨어는 실행하지 않습니다. 정적 등록 앞에 인증을 두세요. 모든 명시 라우트 뒤에 정적 파일을 따로 찾는 전역 단계는 없습니다.
+- 0.13.1 공통 HTTP 스택에서 `staticFiles`는 **등록한 위치**에 서비스를 추가합니다. 앞선 라우트·미들웨어가 응답하면 그것이 이기고, 앞선 정적 서비스가 파일을 보내면 뒤의 라우트·미들웨어는 실행하지 않습니다. 정적 등록 앞에 인증을 두세요. 모든 명시 라우트 뒤에 정적 파일을 따로 찾는 전역 단계는 없습니다.
+- 정적 등록 앞에 `use(path, ...)`로 붙인 인증은 파일 경로의 다른 표기(퍼센트 인코딩, 유니코드 이스케이프)에도 실행됩니다([경로에 붙인 미들웨어가 맡는 범위](middleware.md#경로에-붙인-미들웨어가-맡는-범위)).
 - 파일이 없으면 요청 뷰를 유지한 채 다음 등록 계층으로 넘어갑니다. 메서드가 다른 라우트는 일반 HTTP 경로를 독점하지 않습니다. `GET`/`HEAD`는 뒤의 정적 서비스에 도달할 수 있고, 끝까지 응답하지 않은 메서드·경로는 그 라우트의 전역 `405`가 아닌 공통 HTML `404`입니다.
 - 실제로 유지되는 WebSocket 전용 경로는 정적 등록 순서와 무관하게 예약됩니다. 파일이나 SPA fallback이 `426`·기존 OPTIONS·메서드 동작을 대신하지 않습니다. 같은 경로의 공통 HTTP 라우트는 공통 스택 순서를 따릅니다. [WebSocket](websocket.md)을 참고하세요.
 - 도달한 정적 서비스는 실제 파일·폴더 index·폴더 목록·슬래시 리다이렉트에 `GET`/`HEAD`로 답합니다. `OPTIONS`·`TRACE`·`CONNECT`·`COPY`를 포함한 다른 토큰은 실제 파일 시스템 리소스가 있으면 `405`와 `Allow: GET, HEAD`, 없으면 뒤 계층으로 넘어갑니다. 공통 HTTP에는 앞선 알 수 없는 메서드/TRACE/CONNECT `501` 가드가 없습니다. 별도 WS/엄격 프로필의 가드는 유지됩니다.
@@ -59,6 +60,7 @@ app.staticFiles("/", new File("./www"), options -> {
 | `cache(pattern, policy)` | — | 경로 패턴별 캐시 정책. 패턴은 마운트 접두사를 뺀, `/`로 시작하는 경로에 맞춥니다. `/`로 시작하지 않는 패턴은 앞에 `**/`가 붙은 것처럼 맞춥니다. `*`는 세그먼트 하나 안에서, `**`는 0개 이상의 세그먼트에 맞으므로 `**/*.html`은 `/index.html`에도 맞습니다. 여러 패턴이 맞으면 먼저 등록한 패턴이 이깁니다 |
 | `mime(ext, type)` | — | 이 마운트에만 쓸 MIME. 확장자의 앞 점은 있어도 없어도 됩니다 |
 | `allowSymlinks(boolean)` | `false` | 루트 아래의 심볼릭 링크를 보낼지 |
+| `untrustedContent(boolean)` | `false` | 앱이 믿을 수 없는 파일(사용자가 올린 파일)을 담은 마운트인지. [사용자가 올린 파일](#사용자가-올린-파일) |
 
 옵션은 `listen` 때 마운트마다 복사해 고정합니다. 설정 함수가 받은 `options`를 붙잡아 두었다가 `listen` 뒤에 바꿔도 실행 중인 마운트는 바뀌지 않습니다.
 
@@ -75,6 +77,7 @@ SPA fallback은 `/api/`, `/ws/` 아래 경로(`/api`, `/ws` 자신 포함)에서
 - `..`, `%2e%2e`, `%2f`, `%5C`(`\`), 이중 인코딩, `NUL`로 루트 밖에 나가는 요청
 - 심볼릭 링크(루트 안을 가리켜도 기본 거부. `allowSymlinks(true)`로 허용하면 루트 아래의 링크를 보내지만, 링크의 실제 대상이 마운트 루트의 정규 경로 밖이면 여전히 `404`입니다)
 - `.git`, `.env` 같은 점(.)으로 시작하는 숨김 파일
+- 폴더에 있는 이름과 철자가 다른 요청. 대소문자나 유니코드 형식(NFC/NFD)이 다른 이름으로도 파일을 열어 주는 파일 시스템(macOS, Windows, Android 공유 저장소)에서도 실제 이름과 똑같이 쓴 경로에만 답합니다. 라우트·미들웨어·인가 규칙은 경로를 글자 그대로 비교하므로, 다른 철자가 그 규칙을 지나치지 못하게 하려는 것입니다. `allowSymlinks(true)`, `res.file`, `res.download`에서도 같습니다
 - 폴더 목록
 
 거부한 파일은 없는 파일과 같이 `404`입니다. 심볼릭 링크를 기본으로 막는 이유는 루트 안에 만든 링크 하나로 루트 밖 파일이 공개되는 일을 막기 위해서입니다.
@@ -197,4 +200,28 @@ app.defaultCache(CachePolicy.noStore());   // no-store for responses without an 
 | `If-Range`가 현재 값과 다름 | `200` 전체 응답 |
 
 응답에는 `Accept-Ranges: bytes`, `ETag`, `Last-Modified`가 붙습니다. 약한 ETag(`W/"..."`)는 `If-Range` 비교에 쓰지 않습니다.
+
+파일의 `ETag`는 길이와 수정 시각(밀리초)으로 만든 강한 태그입니다. 수정 시각의 눈금 안에서 같은 길이로 다시 쓴 파일은 태그가 같으므로, `ETag`·`Last-Modified` 조건과 이어받기가 그 변경을 알아채지 못합니다. 눈금은 보통 1밀리초이지만 일부 Java 8 JVM과 Android 버전에서는 1초, FAT 계열 저장소에서는 2초입니다. 방금 바뀐 파일에 약한 태그를 보내지 않는 이유는, 저장한 직후에 받은 태그로 다음 저장의 `If-Match`를 확인하는 흐름이 항상 `412`가 되기 때문입니다. 이 눈금보다 정확해야 하면 내용의 해시나 버전 번호를 `etag()`로 돌려주는 [`ContentSource`](response.md#파일이-아닌-콘텐츠-보내기)와 `req.checkPreconditions(etag, lastModified)`를 쓰세요.
+
 파일은 메모리에 올리지 않고 스트리밍합니다.
+
+## 사용자가 올린 파일
+
+사용자가 올린 파일을 앱과 같은 출처(origin)로 보내면, HTML·SVG·XML 파일은 앱의 페이지처럼 실행될 수 있습니다. 그런 폴더의 마운트에는 `untrustedContent(true)`를 켜세요.
+
+```java
+app.staticFiles("/uploads", new File("./uploads"), options -> options.untrustedContent(true));
+```
+
+Kotlin:
+
+```kotlin
+app.staticFiles("/uploads", File("./uploads")) { options -> options.untrustedContent(true) }
+```
+
+- 모든 파일에 `Content-Security-Policy: sandbox`를 붙입니다. 앱이 먼저 정한 정책은 그대로 두고 한 줄을 더합니다. 브라우저는 두 정책을 모두 지킵니다.
+- `text/plain`, 오디오, 비디오, SVG가 아닌 이미지는 브라우저가 바로 보여 줍니다. PDF를 포함한 나머지 형식은 `Content-Disposition: attachment`로 보내 저장하게 합니다. 형식은 `options.mime`과 `app.mimeTypes()`까지 적용한 `Content-Type`으로 판단합니다.
+- 웹 사이트를 서비스하는 마운트에는 켜지 마세요. `index.html`과 스크립트도 첨부 파일이 됩니다.
+- 기본값이 `false`인 이유는 `staticFiles`가 Express처럼 앱의 웹 사이트를 보내는 용도이기 때문입니다.
+- 누가 어떤 파일을 볼 수 있는지, 파일에 악성 코드가 있는지는 검사하지 않습니다. 가장 확실한 분리는 업로드를 다른 도메인에서 서비스하는 것입니다.
+- 핸들러에서 직접 보낼 때는 `res.header("Content-Security-Policy", "sandbox")`를 정하고 [`res.downloadFrom`](response.md#요청이-정한-이름으로-파일-보내기)을 쓰세요.

@@ -527,7 +527,7 @@ public class BuildChecksTest {
                 new File(work, "build/reports/naruserve/dependency-graphs.txt")).split("\n"));
         for (String reached : new String[] {":NaruServe|compileClasspath", ":NaruServe-proxy|testCompileClasspath",
             ":NaruServe-filelog|testCompileClasspath"}) {
-            assertTrue(reached, report.contains(reached + "|com.snoworca:tinyhttpd-core:3.1.1"));
+            assertTrue(reached, report.contains(reached + "|com.snoworca:tinyhttpd-core:3.2.0"));
         }
     }
 
@@ -556,8 +556,8 @@ public class BuildChecksTest {
     // depends on the adapter
     @Test
     public void con_BUILD_022_AC5_aDirectDeclarationOutsideTheAdapterFailsInAnyConfiguration() throws IOException {
-        String core = "'com.snoworca:tinyhttpd-core:3.1.1'";
-        String websocket = "'com.snoworca:tinyhttpd-websocket:3.1.1'";
+        String core = "'com.snoworca:tinyhttpd-core:3.2.0'";
+        String websocket = "'com.snoworca:tinyhttpd-websocket:3.2.0'";
         appendBuild("project(':NaruServe-servlet') { dependencies { compileOnly " + core + " } }\n"
                 + "project(':NaruServe-slf4j') { dependencies { testRuntimeOnly " + websocket + " } }\n"
                 + "project(':NaruServe-api') { dependencies { testFixturesCompileOnly " + core + " } }\n"
@@ -581,7 +581,7 @@ public class BuildChecksTest {
     // CON-BUILD-022 AC-5 — tinyhttpd-websocket stays off the compile classpaths of the modules that use the adapter
     @Test
     public void con_BUILD_022_AC5_websocketOnACompileClasspathOutsideTheAdapterFails() throws IOException {
-        appendBuild("project(':NaruServe-tinyhttpd') { dependencies { api 'com.snoworca:tinyhttpd-websocket:3.1.1' } }");
+        appendBuild("project(':NaruServe-tinyhttpd') { dependencies { api 'com.snoworca:tinyhttpd-websocket:3.2.0' } }");
         String out = runner(":checkDependencyRules").buildAndFail().getOutput();
         assertTrue(out, out.contains("com.snoworca:tinyhttpd-websocket on compileClasspath of :NaruServe "));
         assertTrue(out, out.contains("com.snoworca:tinyhttpd-websocket on testCompileClasspath of :NaruServe-proxy "));
@@ -621,8 +621,8 @@ public class BuildChecksTest {
     @Test
     public void con_BUILD_022_AC5_routerOrSessionOnAnyClasspathFails() throws IOException {
         appendBuild("project(':NaruServe-tinyhttpd') { dependencies {\n"
-                + "    api 'com.snoworca:tinyhttpd-session:3.1.1'\n"
-                + "    annotationProcessor 'com.snoworca:tinyhttpd-router:3.1.1'\n"
+                + "    api 'com.snoworca:tinyhttpd-session:3.2.0'\n"
+                + "    annotationProcessor 'com.snoworca:tinyhttpd-router:3.2.0'\n"
                 + "} }\n"
                 + "project(':NaruServe-api') { dependencies { testFixturesImplementation project(':NaruServe-tinyhttpd') } }");
         String out = runnerWithOuterSdk(":checkDependencyRules").buildAndFail().getOutput();
@@ -645,8 +645,8 @@ public class BuildChecksTest {
     public void con_BUILD_022_AC5_routerOrSessionOnAnAnnotationProcessorClasspathFails() throws IOException {
         String adapter = "project(':NaruServe-tinyhttpd')";
         appendBuild(adapter + " { dependencies {\n"
-                + "    implementation 'com.snoworca:tinyhttpd-router:3.1.1'\n"
-                + "    implementation 'com.snoworca:tinyhttpd-session:3.1.1'\n"
+                + "    implementation 'com.snoworca:tinyhttpd-router:3.2.0'\n"
+                + "    implementation 'com.snoworca:tinyhttpd-session:3.2.0'\n"
                 + "} }\n"
                 + "project(':NaruServe-slf4j') { dependencies { annotationProcessor " + adapter + " } }\n"
                 + "project(':NaruServe-filelog') { dependencies { testAnnotationProcessor " + adapter + " } }\n"
@@ -685,7 +685,7 @@ public class BuildChecksTest {
     private static String routerBehindAThirdPartyArtifact(String module, String configuration) {
         return "project('" + module + "') { dependencies {\n"
                 + "    components { withModule('org.hamcrest:hamcrest-library') { allVariants { withDependencies {\n"
-                + "        add('com.snoworca:tinyhttpd-router:3.1.1')\n"
+                + "        add('com.snoworca:tinyhttpd-router:3.2.0')\n"
                 + "    } } } }\n"
                 + "    " + configuration + " 'org.hamcrest:hamcrest-library:1.3'\n"
                 + "} }";

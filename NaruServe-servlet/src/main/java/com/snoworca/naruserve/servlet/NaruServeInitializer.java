@@ -1,6 +1,7 @@
 package com.snoworca.naruserve.servlet;
 
 import com.snoworca.naruserve.RestApp;
+import com.snoworca.naruserve.spi.ServerSettings;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import javax.servlet.ServletContainerInitializer;
@@ -58,6 +59,10 @@ public class NaruServeInitializer implements ServletContainerInitializer {
         if (!reg.addMapping(pattern).isEmpty()) {
             throw new ServletException(InitParams.URL_PATTERN + " '" + pattern
                     + "' conflicts with a mapping of another servlet");
+        }
+        ServerSettings settings = adapter.settings();
+        if (settings != null) {
+            PathRules.warn(ctx, InitParams.prefix(pattern), settings.logger());
         }
     }
 }

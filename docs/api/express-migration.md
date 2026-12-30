@@ -2,7 +2,7 @@
 
 [English](en/express-migration.md) | [문서 목록](README.md)
 
-**0.13.0의 일반 HTTP 라우팅 프로필**은 Express 5의 흔한 문자열 경로·등록 순서·Router·param·next·오류 흐름을 Java API로 제공합니다. Express 전체, Node 런타임, 모든 미들웨어, JavaScript 정규식 호환을 주장하지 않습니다. NaruServe의 타입 지정 본문·text/plain 문자열 응답·기존 WS/SSE/파일·보안 확장은 유지합니다. 설치는 [설치 안내](README.md)를 보세요.
+**0.13.1의 일반 HTTP 라우팅 프로필**은 Express 5의 흔한 문자열 경로·등록 순서·Router·param·next·오류 흐름을 Java API로 제공합니다. Express 전체, Node 런타임, 모든 미들웨어, JavaScript 정규식 호환을 주장하지 않습니다. NaruServe의 타입 지정 본문·text/plain 문자열 응답·기존 WS/SSE/파일·보안 확장은 유지합니다. 설치는 [설치 안내](README.md)를 보세요.
 
 ## API 대응
 
@@ -10,7 +10,7 @@
 
 | Express | NaruServe | 경계 |
 |---|---|---|
-| `express()` | `RestApp.create()` | 기본 TinyHttpd 3.1.1 RAW + Gson 2.14.0 + 콘솔 로거 |
+| `express()` | `RestApp.create()` | 기본 TinyHttpd 3.2.0 RAW + Gson 2.14.0 + 콘솔 로거 |
 | `app.listen(port, callback)` | `app.listen(port)` / `RestApp.start(port, routes)` | 바인딩 완료 후 반환, 실패는 예외. 기본 127.0.0.1 |
 | `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | 앱 하나는 평문 HTTP와 TLS 중 하나로만 서비스. [TLS로 서비스하기](app.md#tls로-서비스하기) |
 | `passport`·`express-jwt`·`express-session` 로그인 | `Auth.builder(secret)...build()` 뒤 `app.use(auth)` | 내장 로그인·refresh·역할·API 키. 경로 없이 붙입니다. [auth](auth.md) |
@@ -25,7 +25,7 @@
 | 경로 배열 | 문자열·Pattern·RegexPathPattern의 중첩 Object[]/List | 원소 전체 검증 후 첫 매칭 선택 |
 | Express 5 `/:id`, `/*parts`, `{/:id}` | 같은 문자열 형태 | raw 매칭 후 참여 캡처만 한 번 디코딩 |
 | JavaScript RegExp | Java Pattern / RegexPathPattern | 검색 매칭, Java 플래그. ECMAScript/lastIndex 에뮬레이션 없음 |
-| `app.use('/api', mw)` | `app.use("/api", mw)` | 콜백 안의 path/url은 제거된 뷰 |
+| `app.use('/api', mw)` | `app.use("/api", mw)` | 콜백 안의 path/url은 제거된 뷰. 같은 경로의 다른 표기에도 실행됩니다([차이](middleware.md#경로에-붙인-미들웨어가-맡는-범위)) |
 | `next()`, `next(err)` | `next.run()`, `next.error(err)` | Java에서는 null 오류 거부 |
 | `next('route')`, `next('router')` | `next.route()`, `next.router()` | Route 건너뛰기 / 가까운 Router 이탈 |
 | 오류 미들웨어 | 네 인자 ErrorMiddleware를 `use` | 등록 위치, next로 전파·교체·정상 재개 |
@@ -58,7 +58,7 @@
 
 ### 내장 확장과 보안
 
-- `express.json()`/`urlencoded()` 미들웨어 설치 대신 `body(...)`/`form(...)`이 필요할 때 읽습니다. `jsonLimit`, `formLimit`, `multipart`로 제한합니다. `express.raw()`/`text()`에 해당하는 별도 공개 raw/text 본문 파서는 없습니다. 받은 본문 그대로는 [`req.bodyStream()`](request.md#원시-본문-스트림)이 `InputStream`으로 줍니다. JSON 문자열은 `body(String.class)`로 읽을 수 있습니다.
+- `express.json()`/`urlencoded()` 미들웨어 설치 대신 `body(...)`/`form(...)`이 필요할 때 읽습니다. `jsonLimit`, `formLimit`, `parameterLimit`, `multipart`로 제한합니다. `express.raw()`/`text()`에 해당하는 별도 공개 raw/text 본문 파서는 없습니다. 받은 본문 그대로는 [`req.bodyStream()`](request.md#원시-본문-스트림)이 `InputStream`으로 줍니다. JSON 문자열은 `body(String.class)`로 읽을 수 있습니다.
 - `cors()` 대신 명시 `app.cors(...)`를 사용합니다. preflight `204`와 일반 OPTIONS `200`을 구분하고 WS Origin은 별도로 설정합니다. CORS 오류는 추적한 grant/Vary만 남기고 앱 헤더를 지우는 개인정보 보호 확장을 유지합니다.
 - `express.static`은 `staticFiles`입니다. 이제 일반 HTTP 등록 순서에 참여합니다. 정적 파일 canonical containment·symlink 거부·Range/조건부 응답은 유지합니다. cache(pattern, policy)는 먼저 맞는 정책을 씁니다.
 - multipart 기본 한도는 파일 32 MiB·요청 64 MiB·파트 20개·메모리 임계 64 KiB이며 무제한 설정을 추가하지 않습니다. `file.save(...)`로 보존하지 않은 임시 파일은 보유 중인 요청 작업이 끝난 뒤 정리합니다.
@@ -106,9 +106,9 @@ Java의 body(Class/TypeRef)는 JSON null을 null로 돌려줍니다. 선택 Kotl
 
 메서드만 다른 경로도 미처리이면 404입니다. 자동 OPTIONS는 실제 순회한 현재 라우터의 메서드만 모아 200·Allow·같은 평문 본문을 보내며 Content-Type은 charset 없는 text/plain입니다. CORS preflight 204·OPTIONS *·WS legacy 프로필과 구분하세요. HEAD는 GET 길이를 유지하고 본문 바이트를 보내지 않습니다.
 
-### 7. 기본 오류는 HTML이고 Java stack이 보일 수 있습니다
+### 7. 기본 오류는 HTML이고 상태 문구만 보입니다
 
-오류는 등록 위치 뒤의 ErrorMiddleware/onError로 진행합니다. 미처리 오류는 HTML 이스케이프한 Java 예외 표현이며 기본적으로 내부 stack이 보일 수 있습니다. 안전한 공개 오류는 앱이 JSON/평문으로 명시 처리하세요. 이미 보낸 응답에 두 번째 오류 본문을 commit하지 않습니다.
+오류는 등록 위치 뒤의 ErrorMiddleware/onError로 진행합니다. 미처리 오류는 상태의 설명 문구만 담은 HTML입니다. Express는 `NODE_ENV=production`일 때만 이렇게 답하고 그 밖에는 stack을 보여 주지만, NaruServe는 항상 이렇게 시작합니다. 개발할 때는 `app.errorDetails(true)`로 Java 예외와 stack을 볼 수 있습니다. 클라이언트에 이유를 알리는 오류는 앱이 JSON/평문으로 명시 처리하세요. 이미 보낸 응답에 두 번째 오류 본문을 commit하지 않습니다.
 
 아래는 보존된 **표준 JSON 확장**의 형식 예입니다. 일반 HTTP 기본 오류라고 해석하지 마세요. pre-request·수명주기·WS/legacy 경로에서 이 프로필이 남습니다.
 

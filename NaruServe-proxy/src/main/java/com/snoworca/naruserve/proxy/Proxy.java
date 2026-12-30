@@ -1,7 +1,7 @@
 package com.snoworca.naruserve.proxy;
 
 import com.snoworca.naruserve.HttpException;
-import com.snoworca.naruserve.Middleware;
+import com.snoworca.naruserve.ExactPathMiddleware;
 import com.snoworca.naruserve.Next;
 import com.snoworca.naruserve.Request;
 import com.snoworca.naruserve.Response;
@@ -39,7 +39,7 @@ import org.jspecify.annotations.Nullable;
  * several mounts.
  */
 // @req IR-PROXY-001
-public final class Proxy implements Middleware {
+public final class Proxy implements ExactPathMiddleware {
 
     private static final long DEFAULT_CONNECT_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(10);
     private static final long DEFAULT_WRITE_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(60);
@@ -892,8 +892,8 @@ public final class Proxy implements Middleware {
      * path itself) or a suffix of the raw path of {@code originalUrl()} that starts with {@code /}, followed by the
      * same raw query, so the path and the query go out exactly as the client encoded them and the
      * {@link PathChecker} check of {@code originalUrl()} covers them. A WebSocket upgrade to an {@code app.ws} route
-     * reaches the middleware without a mount view: its {@code url()} is the percent-decoded full path. The guard
-     * answers 400 before any backend connection when that decoded path differs from the raw one, so decoded
+     * reaches the middleware with a percent-decoded {@code url()}, without a mount view at the app and with one inside
+     * a mounted Router. The guard answers 400 before any backend connection when the decoded path differs from the raw one, so decoded
      * characters never reach the backend request line; the WebSocket upgrade check of FR-PROXY-009, which hands such
      * requests to {@code next()} first, is what keeps them away from this method altogether.
      */

@@ -31,11 +31,26 @@ public interface ServerOptions {
     /** Socket read timeout while reading a request body, 1 ms..1 h; default 30 s. */
     ServerOptions bodyReadTimeout(long timeout, TimeUnit unit);
 
+    /**
+     * Time for the answer to start once the last callback of a request returned, 1 ms..24 h; default 5 min. A request
+     * without an answer by then is logged as WARN and answered 503. One whose handler returned a {@link Deferred} that
+     * is still open is only logged and keeps waiting.
+     */
+    // @req SEC-ENGINE-012
+    ServerOptions responseTimeout(long timeout, TimeUnit unit);
+
     /** Socket write timeout, 1 ms..1 h; default 30 s. */
     ServerOptions writeTimeout(long timeout, TimeUnit unit);
 
     /** Minimum request body rate, {@code 1..104857600} bytes per second; default 240. */
     ServerOptions minBodyRate(int bytesPerSecond);
+
+    /**
+     * Minimum rate at which a client takes a response, {@code 1..104857600} bytes per second; default 240. Only the
+     * time in which writes wait for the client counts, and only after 5 s of it: a slower client is disconnected.
+     */
+    // @req SEC-ENGINE-013 AC-1
+    ServerOptions minResponseRate(int bytesPerSecond);
 
     /**
      * HTTP worker budget, {@code 1..1024}; default 64. The engine thread pool is maxWorkers + maxSseStreams:
@@ -53,6 +68,10 @@ public interface ServerOptions {
     /** Upgraded (WebSocket) connections, {@code 1..65536}; default 128. */
     ServerOptions maxUpgradedConnections(int connections);
 
-    /** Open connections from one remote address, {@code 1..65536}; default 256. */
+    /**
+     * Open connections from one remote address, {@code 1..65536}; default 64, below the default 192 workers so that
+     * one address cannot hold them all. The same number limits its WebSocket connections. Clients behind one reverse proxy or NAT share its address: raise it there.
+     */
+    // @req SEC-ENGINE-004 AC-1 AC-4
     ServerOptions maxConnectionsPerAddress(int connections);
 }

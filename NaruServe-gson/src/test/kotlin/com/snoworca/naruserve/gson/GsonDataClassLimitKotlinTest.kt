@@ -36,7 +36,7 @@ class GsonDataClassLimitKotlinTest {
     fun `FR-KT-006 AC-2 CON-APP-010 AC-4 data class failure answers 500 common HTML`() {
         val adapter = InMemoryHttpAdapter()
         val t = TestApp.create(adapter)
-        t.app().jsonCodec(GsonJsonCodec())
+        t.app().jsonCodec(GsonJsonCodec()).errorDetails(true) // SEC-APP-031: the page names the cause
         t.app().post("/users") { req, res ->
             val user = req.body(User::class.java)
             res.status(201).json(user?.name)

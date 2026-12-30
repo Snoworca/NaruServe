@@ -2,7 +2,7 @@
 
 [한국어](../middleware.md) | [API index](README.md)
 
-This is the common HTTP stack of 0.13.0. Callbacks, responses and errors work on Java 8/API 21 without a mandatory Promise or coroutine library.
+This is the common HTTP stack of 0.13.1. Callbacks, responses and errors work on Java 8/API 21 without a mandatory Promise or coroutine library.
 
 ## Middleware
 
@@ -174,11 +174,27 @@ This measures callback work rather than total network transmission. Streams, SSE
 
 Captures after continuing in the same router are not blindly reset to earlier values. Exiting a mounted child restores parent path/url/baseUrl/params views. `next.route()` does not rewrite the URL or select a named route.
 
-Returning without response or next **leaves the request pending**, rather than logging a warning and automatically ending empty 200. A saved callback can later next, send, stream or start SSE. The application must provide completion, timeout and cancellation paths.
+Returning without response or next **leaves the request pending**, rather than logging a warning and automatically ending empty 200. A saved callback can later next, send, stream or start SSE. The application must provide completion, timeout and cancellation paths. The embedded engine cannot tell that the client left while a request waits, so a request whose response has not started within [`responseTimeout`](defaults.md) (5 minutes by default) of the return of its handler is logged as `WARN` and ends with `503`. Return a `Deferred` for work that takes longer: while it is open the request is only logged and keeps waiting, and it uses one worker.
+
+### What path-mounted middleware covers
+
+Middleware mounted on a path (`use(path, ...)`, `useAsync(path, ...)`, and the middleware inside a mounted `Router`) covers **every spelling** that a later handler or `staticFiles` could resolve below that path: it runs, or the request is refused with `400` when the path has two readings, as described below. The raw path is compared first. If it does not match, the comparison is repeated with each segment decoded once and composed to Unicode NFC, with `%2F` and a backslash (also `%5C`) as separators, repeated slashes merged, and `.` segments removed. Non-ASCII text in a prefix, as in `app.use("/files/비공개", guard)`, matches its UTF-8 escapes in the request.
+
+- Routes and `staticFiles` are unchanged and match the raw path only. A Router that the raw path does not reach runs its middleware but none of its routes.
+- A path that contains a `..` segment, also an encoded one, gets `400` as soon as it reaches middleware or a `Router` mounted on a path, and that middleware does not run. Such a path can name two places, so no choice of middleware is right for it. Browsers and ordinary HTTP clients resolve `..` before they send a request.
+- For the same reason middleware or a `Router` that captures a value, as in `app.use("/files/:folder", guard)`, answers `400` when the two comparisons capture different values: the `folder` of `/files/private%2Fx` can be `private` or `private/x`. With a wildcard, an optional group or a list of paths, a repeated slash or a `.` segment can make the values differ too. Escapes that do not divide a segment, such as `%20` or a non-ASCII letter, are not affected.
+- When only the normalised path matches and the path holds `%2F`, a backslash (also `%5C`) or a `.` segment anywhere, the answer is `400` as well. A later route could divide the same path differently and capture another value than the one that was checked. A prefix written with non-ASCII letters never matches the raw path of an escaped request, so a `%2F` below it falls under this rule.
+- To accept ids that contain a separator, such as `group%2Fapp`, handle them in a route or in a `Router` without middleware, or mount `app.use("/projects/:id", (ExactPathMiddleware) (req, res, next) -> { ... })`. It runs with the value of the raw path (`group/app`) only. The `param` callbacks for the mount path of a `Router` without middleware also run only when the raw path matches, with its value. An `ExactPathMiddleware` does not run for other spellings, so do not use it for a check that keeps requests out.
+- A captured value is cut from the raw path as a route cuts it, decoded but not composed to NFC. The prefix may hold characters that can only be sent escaped, such as Hangul or a space. If a prefix that captures a value matches only in another spelling, that is, needless escapes (`%66iles`, or `%26` where `encodeURIComponent` replaced `&`), repeated slashes or letters that are equal only after composition to NFC or in another case (`é` and `É`), the answer is `400`. In an optional group of a prefix that captures a value, write Hangul or a space escaped, as in `{/%EB%AC%B8}`. Also keep characters that some clients escape and others do not, such as `|`, `[`, `]`, `^` and the double quote, and needless escapes such as `%40` out of optional groups and the part after them, lists of paths, the part after a wildcard and segments with a parameter. The place where a value ends is not certain there, so a request that matches only with escapes gets `400`. A `Pattern` that captures a value needs such characters written escaped, as in `%EB%AC%B8`, and then misses other spellings such as `%eb%ac%b8`. Use a string path for a check that keeps requests out. A check that refuses certain values should compose them with `java.text.Normalizer` before it compares. If a prefix matches only because of letters that Unicode case rules alone make equal, such as `ſ` and `s`, the answer is `400`. `app.ws` routes compare by the same rules, so middleware on a prefix that captures nothing still runs for an upgrade. A `Pattern` follows only its own rule for letter case.
+- Error middleware mounted on a path (four arguments) is not a check and runs only when the raw path matches.
+- For middleware matched this way, `req.baseUrl()` and `req.path()` split the normalised path, with each segment spelled as the client sent it. `req.originalUrl()` and `req.rawPath()` do not change.
+- **This differs from Express.** `use(path)` in Express 5 compares the raw path only. The difference is deliberate: a check that runs too often is safer than one that is missed. An ordinary path, without `%`, a backslash, a non-ASCII character, a repeated slash or a segment starting with a dot, behaves the same.
+- Code that answers instead of checking should be a route, or an `ExactPathMiddleware`, rather than plain `use(path, ...)`. An `ExactPathMiddleware` runs only when the raw path matches; [`Proxy`](proxy.md) is one. It does not refuse a path with `..`, so do not let it leave a mark that grants access: `/public/../private` would get the mark of `/public`.
+- Register a check before the handlers and `staticFiles` it protects. A check that compares the `req.path()` string inside a handler gets no help from this rule.
 
 ### WebSocket
 
-Existing `app.use("/ws", checkAuth)` authenticates the HTTP Upgrade, not every message afterward. Existing valid global/string-prefix middleware and strict WS path/Origin rules remain. Do not generalize advanced HTTP paths or HTTP layers appended after listen to WS behavior. See [WebSocket](websocket.md).
+A WebSocket upgrade passes through the same middleware as an HTTP GET to its path, in registration order. That includes `useAsync`, list, `Pattern` and `:param` paths, and the middleware of a mounted `Router`. Route callbacks, `staticFiles` and error middleware do not run for it, and no middleware runs for the messages of an open connection. [WebSocket](websocket.md#handler) has the details.
 
 ## Error handling
 
@@ -269,7 +285,7 @@ app.onError { error, req, res ->
 
 ### Standard error format
 
-The common HTTP default is **HTML**. A 404 uses `Cannot METHOD /raw/path`. Errors use the `HttpException` status, otherwise an already-selected valid 400..599 response status, otherwise 500, with an HTML-escaped Java exception/stack representation. Responses include `Content-Type: text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the UTF-8 byte length. HEAD retains that length without transmitting body bytes. Default errors can expose stack traces to clients; public services that need to hide internals should send a safe application error response explicitly.
+The common HTTP default is **HTML**. A 404 uses `Cannot METHOD /raw/path`, HTML-escaped. Errors use the `HttpException` status, otherwise an already-selected valid 400..599 response status, otherwise 500, and the body holds only the reason phrase of that status. Responses include `Content-Type: text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the UTF-8 byte length. HEAD retains that length without transmitting body bytes. The exception class, message and stack trace appear only with [`app.errorDetails(true)`](defaults.md#default-error-body-and-exposed-details), for development. To tell the client a reason, send the response from an application error handler.
 
 The following JSON is an **example of the retained standard-error extension format**, not the common HTTP default. Pre-request validation, lifecycle rejection and retained WS/legacy paths may still use it. `HttpException.code()` does not make the default HTML become JSON. Do not assume an unspecified public standard-JSON renderer exists; send `res.json(...)` explicitly in your `onError`/`ErrorMiddleware`.
 

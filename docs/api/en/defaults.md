@@ -2,7 +2,7 @@
 
 [한국어](../defaults.md) | [API index](README.md)
 
-> **Version scope:** This page describes NaruServe 0.13.0, published on Maven Central (see [installation](README.md)).
+> **Version scope:** This page describes NaruServe 0.13.1, which is not released yet; the latest release on Maven Central is 0.13.0 (see [installation](README.md)).
 
 NaruServe starts with bounded inputs to control memory and thread use, including on low-memory Android 5.0 devices. No numeric limit accepts an unlimited value. Each setting has an upper bound; invalid values throw `IllegalArgumentException` with the setting name and allowed range. Increase limits explicitly within those bounds.
 
@@ -14,7 +14,9 @@ These are design defaults checked by JVM automated tests. They have not been val
 |---|---:|---:|---|---|
 | JSON request body | 1 MiB | 1 GiB | `413` | `app.jsonLimit(bytes)` |
 | JSON nesting depth | 64 | 255 | `400` | `new GsonJsonCodec(gson, maxDepth)` |
+| JSON structural tokens | 262144 | A quarter of `jsonLimit` | `413` | No setting of its own. Counts `{`, `[` and `,` outside strings; grows with `app.jsonLimit(bytes)` above 1 MiB, one per four bytes |
 | Form body | 1 MiB | 1 GiB | `413` | `app.formLimit(bytes)`; applies to the urlencoded body and the total multipart text-field contents per request |
+| Form and query pairs | 1000 | 1000000 | Form `413`, query `400` | `app.parameterLimit(count)`; the query string and the urlencoded body are counted separately |
 | Raw body (`req.bodyStream()`) | 1 MiB | 1 TiB | `413` | `app.rawBodyLimit(bytes)`; in a route that takes large bodies, raise the limit of that call only with `req.bodyStream(maxBytes)` |
 | One uploaded file | 32 MiB | 1 TiB | `413` | `app.multipart(c -> c.maxFileSize(...))` |
 | Entire upload request | 64 MiB | 1 TiB | `413` | `c.maxRequestSize(...)` |
@@ -44,14 +46,19 @@ Set socket timeouts through `headerTimeout`, `bodyReadTimeout` and `writeTimeout
 |---|---:|---:|---|---|
 | Header receive timeout | 10 seconds | 1 hour | `408` | `headerTimeout(timeout, unit)` |
 | Body read timeout | 30 seconds | 1 hour | `408` | `bodyReadTimeout(timeout, unit)` |
+| Total time of a JSON or form body | 30 seconds + 1 second per 8192 bytes | — | `408` | Derived from `bodyReadTimeout`. The size is the `Content-Length`, or the byte limit without one: 158 seconds for 1 MiB. Does not apply to `req.bodyStream()` or multipart |
+| Time without an answer | 5 minutes | 24 hours | `WARN` log and `503` | `responseTimeout(timeout, unit)`, counted from the return of the handler. A request whose handler returned a `Deferred` that is still open is only logged and keeps waiting |
 | Write timeout | 30 seconds | 1 hour | Close connection | `writeTimeout(timeout, unit)` |
 | Minimum body rate | 240 B/s | 104857600 B/s | `408` | `minBodyRate(bytesPerSecond)` |
+| Minimum response rate | 240 B/s | 104857600 B/s | Close connection | `minResponseRate(bytesPerSecond)`. Only the time in which writes wait for the client counts, and the rate is judged after 5 seconds of it in total. Time in which the app produces data or a throttle pauses does not count |
 | HTTP worker allocation | 64 | 1024 | Wait in queue | `maxWorkers(workers)`; engine pool size is `maxWorkers + maxSseStreams` (192 by default). SSE uses at most its reserved `maxSseStreams`, leaving at least `maxWorkers` for ordinary requests. Without open SSE streams, HTTP can use the whole pool: this is a guaranteed allocation, not an upper bound on ordinary request threads |
 | Concurrent SSE streams | 128 | 1024 | `503` | `maxSseStreams(streams)` |
 | Open connections | 512 | 65536 | Socket-level `503` | `maxConnections(connections)`; must be at least `maxWorkers + maxSseStreams`, otherwise `listen()` throws `IllegalStateException` |
 | Waiting queue | 320 | Derived | Socket-level `503` | `maxConnections - maxWorkers - maxSseStreams` |
 | Upgraded connections | 128 | 65536 | `503` | `maxUpgradedConnections(connections)` for WebSocket |
-| Connections per address | 256 | 65536 | Socket-level `503` | `maxConnectionsPerAddress(connections)` |
+| Connections per address | 64 | 65536 | Socket-level `503` | `maxConnectionsPerAddress(connections)` |
+
+The default `maxConnectionsPerAddress` of 64 is below the 192 default workers, so one address that holds its full allowance still leaves workers for requests from other addresses. The limit counts socket peer addresses, not users. Clients behind one reverse proxy or NAT all appear as one address, and the `trustProxy` settings do not change this count, so such an app must raise the value, for example `app.server(options -> options.maxConnectionsPerAddress(512))`, and limit individual clients at the proxy. The same value limits the WebSocket connections of one address. Connections spread over many addresses are not covered by this limit; only `maxConnections` bounds them.
 
 Socket timeout values must be at least 1 ms; the other numeric values above must be at least one.
 
@@ -80,7 +87,7 @@ The default bounds allow these thread counts per application:
 
 The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE streams together). Device-specific tuning of `maxSseStreams`, `maxUpgradedConnections` and WebSocket/SSE `sendQueueSize` is a post-v1 task. Device verification is outside v1 scope, so it is not a pending manual v1 release gate. Lower these values explicitly for devices with limited memory; do not treat JVM test results as device tuning evidence.
 
-## Common HTTP defaults (0.13.0)
+## Common HTTP defaults (0.13.1)
 
 - String routes match case-insensitively and accept one trailing slash; repeated separators stay significant. Java `Pattern` keeps Java regex semantics. See [routing](routing.md).
 - Routes, middleware, static services and error layers run at their registration positions. An unmatched method/path ends in `404`, rather than a global `405`. A real static resource and the separate WS namespace retain their own method responses.
@@ -99,7 +106,7 @@ The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE str
 | Symbolic links | Blocked | `options.allowSymlinks(true)`; targets outside the mount root still return `404` |
 | `Cache-Control` | Absent | `app.defaultCache(policy)` fills responses without it; values from `res.cache`, `res.header` or `options.cache` stay intact; a response written by `res.relay` never receives the `defaultCache` policy |
 | `X-Content-Type-Options` | `nosniff` on file responses, common finalhandler HTML and automatic common OPTIONS | Ordinary `send`/JSON responses do not add it automatically |
-| Default common HTTP errors | Escaped HTML containing the Java `Throwable` class, message and stack | Register an error handler that writes your chosen response; details are exposed by default |
+| Default common HTTP errors | HTML with only the reason phrase of the status, such as `Internal Server Error` | `app.errorDetails(true)` shows the exception class, message and stack, for development only. For another body, send it from an error handler |
 | Sensitive access-log values | Omitted | Keep this policy |
 | Proxy headers (`X-Forwarded-*`) | Untrusted | `app.trustProxy(true)` uses the leftmost value of the first `X-Forwarded-For` and the first `X-Forwarded-Proto` for `req.remoteAddress()` and `req.isSecure()`. Values are not validated. Enable only behind a reverse proxy that overwrites them. The `Forwarded` header is not read |
 | `Host` | Bind address, `localhost` and IP literals accepted | `app.server(options -> options.allowedHosts("myphone.local"))`; other hosts receive `421` with the standard error body (DNS rebinding defense) |
@@ -116,13 +123,31 @@ The defaults were checked with JVM load tests (T26: 60 WebSockets and 60 SSE str
 
 TinyHttpd may reject a request before an application `Request` exists. These responses are short plain text and bypass `onError`, standard JSON errors and access logging: malformed request `400`, header receive timeout `408`, long request line `414`, unsupported `Expect` `417`, large headers `431`, unsupported `Transfer-Encoding` `501`, unsupported HTTP version `505`, and socket-level capacity `503`. On a TLS port a connection over the connection limits is closed without this plain-text `503`.
 
-The 0.13.0 TinyHttpd adapter uses the RAW request-target policy from TinyHttpd 3.1.1. Common HTTP matches the original pathname before decoding participating captures exactly once with strict UTF-8. The core does not globally reject encoded slash/NUL/dot segments before matching. Malformed captures enter error handling with `400`; strict static/WS path checks and transport syntax/Host/framing checks remain. See the [Servlet path matrix](servlet.md#path-handling) for container restrictions.
+The 0.13.1 TinyHttpd adapter uses the RAW request-target policy from TinyHttpd 3.2.0. Common HTTP matches the original pathname before decoding participating captures exactly once with strict UTF-8. The core does not globally reject encoded slash/NUL/dot segments before matching. Malformed captures enter error handling with `400`; strict static/WS path checks and transport syntax/Host/framing checks remain. See the [Servlet path matrix](servlet.md#path-handling) for container restrictions.
 
 Recoverable body-read `400`, `408` and `413` can still produce their declared HTTP response while output is writable. Unhandled common HTTP errors use the HTML below; mapping a recoverable error does not itself eagerly abort the transport. Actual terminal I/O/reset, async lifetime timeout or failure writing the error response notifies abort. Adapter-generated errors such as Host allowlist `421` retain the configured standard JSON renderer.
 
 ### Default error body and exposed details
 
-Common HTTP final handling sends `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the exact byte `Content-Length`. A route miss uses `Cannot METHOD /path` with the original pathname and no query. An exception HTML-escapes the class, message and stack from Java `Throwable.printStackTrace`. The one exception is the proxy's `ProxyException`: its causes (`Caused by`) and suppressed exceptions appear by class name only, without their messages, because a cause message can name the target address; the cause stays whole in `getCause()` and in logs (`printStackTrace`). Stacks are exposed; frames vary with Java version and adapter. No JavaScript stack is invented. To hide details, register a later error handler that writes a safe response.
+Common HTTP final handling sends `text/html; charset=utf-8`, `Content-Security-Policy: default-src 'none'`, `X-Content-Type-Options: nosniff` and the exact byte `Content-Length`. A route miss uses `Cannot METHOD /path` with the original pathname and no query. An unhandled exception gives the reason phrase of its status (`Internal Server Error`, `Not Found`; `Error` for a status without one). Its class, message, stack and file paths are not sent to the client.
+
+An exception answered `500`, and a `java.lang.Error` that left a handler and closed the connection, are written to the app logger at `ERROR` with the stack. An `HttpException` with another status is not logged; to tell the client its message or to record it, handle it in `app.onError`.
+
+During development `app.errorDetails(true)` shows the exception on the page.
+
+```java
+app.errorDetails(true);   // development only: every client sees stack traces
+```
+
+Kotlin:
+
+```kotlin
+app.errorDetails(true)   // development only: every client sees stack traces
+```
+
+The body is then the HTML-escaped class, message and stack of Java `Throwable.printStackTrace`, and `listen` writes one warning. After `listen` the call throws `IllegalStateException`. The one exception is the proxy's `ProxyException`: its causes (`Caused by`) and suppressed exceptions appear by class name only, without their messages, because a cause message can name the target address; the cause stays whole in `getCause()` and in logs (`printStackTrace`). Frames vary with Java version and adapter.
+
+Express shows the stack unless `NODE_ENV` is `production`. NaruServe has no such environment value and always starts as in production, so that a forgotten setting exposes nothing. Up to 0.13.0 the stack was shown by default.
 
 Standard JSON remains available through explicit error renderers/`StandardErrors`, pre-request adapter rejection and retained WS/static extension boundaries. Do not assume every common HTTP default error is JSON. An error after response commit does not produce a second HTTP response.
 

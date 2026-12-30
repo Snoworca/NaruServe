@@ -288,6 +288,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     /** The {@code countKeysWithAdminScopes()} the last doctor read: -1 unknown (request-time WARN, once a minute), -2 not read. */
     private volatile int adminScopeKeys = -2;
     private final AtomicLong ignoredScopeWarnedAt = new AtomicLong(Long.MIN_VALUE);
+    private final KeyScopeWarnings keyScopeWarnings = new KeyScopeWarnings();
     /** The built-in account endpoints, mounted after {@link #routes()} so an app route on the same path wins. */
     private final Router accountRoutes = Router.create();
     private final Router routes = Router.create();
@@ -1038,7 +1039,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
                     + "getId() there, or add a guard");
         }
         webSocketItems(app, d);
-        apiKeyItems(d);
+        PublicPaths.reportUnopened(app, permitWebSockets, d);
+        apiKeyItems(app, d);
         startupItems(d);
         fileStateItems(d);
         plainSecretItems(d);
@@ -1180,7 +1182,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
      * store cannot count them (-1), each ignored scope WARNs at request time with the key id, once a minute.
      */
     // @req OPS-APIKEY-001
-    private void apiKeyItems(Doctor d) {
+    private void apiKeyItems(RestApp app, Doctor d) {
         ApiKeyStore keys = apiKeys;
         if (keys == null) {
             return;
@@ -1189,6 +1191,12 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             d.fail("atomic limit insert", "deployment(MULTI_INSTANCE) needs an ApiKeyStore whose "
                     + "supportsAtomicLimitInsert() returns true: " + keys.getClass().getSimpleName() + " does not, so "
                     + "two nodes could each insert past maxKeysPerUser");
+        }
+        for (Registration r : app.registrations()) {
+            if (r.getKind() == RegistrationKind.ROUTE && !underAuthMount(r) && !namesPublicPath(r.getPath())) {
+                keyScopeWarnings.start(d);
+                break;
+            }
         }
         if (allowAdminScopesOnApiKeys) {
             d.warn("admin scopes on keys", ADMIN_SCOPES_WARNING);
@@ -1263,7 +1271,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
     /** OPS-AUTH-010 AC-2, OPS-AUTH-012 AC-1: the doctor's errors-placement text; start appends the layer itself. */
     private static final String START_LAYER_ADVICE = "a route is registered after the last auth error layer, so Core "
-            + "would answer an auth exception thrown by an app handler with its HTML error page and a Java stack trace; "
+            + "would answer an auth exception from an app handler with HTML (a stack trace under errorDetails(true)); "
             + "auth therefore appends auth.errorMiddleware() after the routes at start, where your own error handlers "
             + "run before it. To place it yourself, add app.onError(auth.errors()) after the routes";
 
@@ -2118,6 +2126,10 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         req.attribute(PRINCIPAL, p);
         req.attribute(TOKEN_EXPIRES, c.getExpiresAt());
         next.run();
+        String keyId = c.getApiKeyId();
+        if (keyId != null && !underPrefix(canonical(req.path()), mountPath)) {
+            keyScopeWarnings.answered(req, res, keyId, time.nowMillis(), logger);
+        }
     }
 
     /** True when credentials may travel on the connection of {@code req}; elsewhere none is read. */
@@ -2354,14 +2366,13 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     }
 
     private boolean isPublic(Request req) {
-        if (isUpgrade(req)) {
-            return isWebSocket(req) && permitWebSockets.contains(req.path());
-        }
-        String canonical = canonical(req.path());
-        if (underPrefix(canonical, adminPath)) {
-            return false;
+        if (PublicPaths.isUpgrade(req)) {
+            return PublicPaths.opensWebSocket(req, permitWebSockets, app);
         }
         String path = req.path();
+        if (underPrefix(canonical(path), adminPath) || PublicPaths.widePath(path) == null) {
+            return false;
+        }
         for (PathRule p : permits) {
             if (p.matches(req.methodToken(), path)) {
                 return true;
@@ -2378,19 +2389,39 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         return false;
     }
 
+    /** True when a public rule opens the route path {@code path}, for one method or for all. */
+    // @req OPS-APIKEY-002 AC-1
+    private boolean namesPublicPath(@Nullable String path) {
+        if (path == null) {
+            return false;
+        }
+        for (PathRule p : permits) {
+            if (p.path.equals(path)) {
+                return true;
+            }
+        }
+        for (String prefix : permitPrefixes) {
+            if (underPrefix(path, prefix)) {
+                return true;
+            }
+        }
+        return !protectOnly.isEmpty() && !inProtectedRange(path);
+    }
+
     /**
-     * True when {@code path} lies in the protectOnly range: judged on a path normalized wider than the router
-     * (percent-decoded, lower case, repeated slashes merged), where a dot segment or an undecodable escape counts as
-     * protected (a wider range closes more).
+     * True when {@code path} lies in the protectOnly range: judged on a path normalized wider than the router and than
+     * a file system may fold a name ({@link PublicPaths#foldedPath}), where a dot segment or an undecodable escape
+     * counts as protected (a wider range closes more).
      */
     // @req SEC-AUTH-006
+    // @req SEC-AUTH-022
     private boolean inProtectedRange(String path) {
-        String wide = widePath(path);
+        String wide = PublicPaths.foldedPath(path);
         if (wide == null) {
             return true;
         }
         for (String prefix : protectedPrefixes()) {
-            String p = widePath(prefix);
+            String p = PublicPaths.foldedPath(prefix);
             if (p == null || underPrefix(wide, p)) {
                 return true; // a prefix the builder could not normalize closes everything (never reached: refused)
             }
@@ -2398,85 +2429,11 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         return false;
     }
 
-    /** The path percent-decoded (as UTF-8), lower-cased and slash-merged; null for a dot segment or a bad escape. */
-    // @req SEC-AUTH-006
-    static @Nullable String widePath(String path) {
-        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-        for (int i = 0; i < path.length(); i++) {
-            char c = path.charAt(i);
-            if (c == '%') {
-                if (i + 2 >= path.length()) {
-                    return null;
-                }
-                int hi = Character.digit(path.charAt(i + 1), 16);
-                int lo = Character.digit(path.charAt(i + 2), 16);
-                if (hi < 0 || lo < 0) {
-                    return null;
-                }
-                bytes.write(hi << 4 | lo);
-                i += 2;
-            } else if (c < 0x80) {
-                bytes.write(c);
-            } else {
-                byte[] utf8 = String.valueOf(c).getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                bytes.write(utf8, 0, utf8.length);
-            }
-        }
-        String decoded;
-        try {
-            decoded = java.nio.charset.StandardCharsets.UTF_8.newDecoder()
-                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
-                    .decode(java.nio.ByteBuffer.wrap(bytes.toByteArray())).toString();
-        } catch (java.nio.charset.CharacterCodingException e) {
-            return null;
-        }
-        String lower = canonical(decoded.toLowerCase(Locale.ROOT));
-        for (String segment : lower.split("/", -1)) {
-            if (segment.equals(".") || segment.equals("..")) {
-                return null;
-            }
-        }
-        return lower;
-    }
-
     static boolean underPrefix(String path, String prefix) {
         if (prefix.equals("/")) {
             return true;
         }
         return path.equals(prefix) || path.startsWith(prefix + "/");
-    }
-
-    /**
-     * A protocol upgrade on any header line: an {@code Upgrade} header, or an {@code upgrade} token in any
-     * {@code Connection} line (a WebSocket or an h2c upgrade alike); every line is read, not only the first.
-     */
-    // @req SEC-AUTH-006
-    static boolean isUpgrade(Request req) {
-        for (String up : req.headers("Upgrade")) {
-            if (!up.trim().isEmpty()) {
-                return true;
-            }
-        }
-        for (String line : req.headers("Connection")) {
-            for (String token : line.split(",")) {
-                if (token.trim().equalsIgnoreCase("upgrade")) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static boolean isWebSocket(Request req) {
-        for (String up : req.headers("Upgrade")) {
-            for (String token : up.split(",")) {
-                if (!token.trim().equalsIgnoreCase("websocket")) {
-                    return false;
-                }
-            }
-        }
-        return !req.headers("Upgrade").isEmpty();
     }
 
     /** Compares the wire token, because {@code Request.method()} throws for a method outside {@link Method}. */
@@ -2871,9 +2828,9 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
     /**
      * OPS-AUTH-033 AC-1: in PROD the auth error layer is the last word, so an app exception never reaches Core's HTML
-     * page and its stack trace; a Core HttpException keeps its status, its headers and, below 500, its message. Core has
+     * page; a Core HttpException keeps its status, its headers and, below 500, its message. Core has
      * already logged a 500. An unwrapped BodyTooLargeException is 413 as in Core's status classification (FR-APP-027). DEV
-     * leaves it to the next layer, where the stack trace helps.
+     * leaves it to the next layer, where app.errorDetails(true) shows the stack trace.
      */
     // @req FR-APP-027
     // @req IR-AUTH-006 AC-1
@@ -3074,7 +3031,9 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             required.add(Scopes.validateRequired(Objects.requireNonNull(s, "scope")));
         }
         guardScopes.addAll(required); // the doctor warns about a scope no RolePolicy role grants (OPS-AUTH-008 AC-1)
+        keyScopeWarnings.guardMade();
         return guard((p, req) -> {
+            KeyScopeWarnings.judged(req);
             for (String s : required) {
                 if (!p.hasScope(s)) {
                     return false;
@@ -3134,7 +3093,11 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
     // @req IR-AUTH-004
     public Middleware check(final AccessRule rule) {
         Objects.requireNonNull(rule, "rule");
-        return guard(rule::allows, "its auth.check rule to allow the principal"); // OPS-AUTH-029 AC-7
+        keyScopeWarnings.guardMade();
+        return guard((p, req) -> {
+            KeyScopeWarnings.judged(req);
+            return rule.allows(p, req);
+        }, "its auth.check rule to allow the principal"); // OPS-AUTH-029 AC-7
     }
 
     /** {@link #check(AccessRule)} whose 403 names {@code need} (the admin endpoints, OPS-AUTH-018 AC-4). */
@@ -4050,7 +4013,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
         private Builder permit(Set<Method> methods, String path) {
             Objects.requireNonNull(path, "path");
-            String bad = pathProblem(".permit", path, false);
+            String bad = literalPathProblem(".permit paths", ".permit", path, false);
             if (bad != null) {
                 pathViolations.add(bad);
             } else {
@@ -4059,11 +4022,14 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
             return this;
         }
 
-        /** Makes every method of {@code prefix} and everything below {@code prefix + "/"} public. */
+        /**
+         * Makes every method of {@code prefix} and everything below {@code prefix + "/"} public, except a path that
+         * holds a {@code .} or {@code ..} segment (also after decoding) or an undecodable escape: that is never public.
+         */
         // @req FR-AUTH-001
         public Builder permitPrefix(String prefix) {
             Objects.requireNonNull(prefix, "prefix");
-            String bad = pathProblem(".permitPrefix", prefix, true);
+            String bad = literalPathProblem(".permitPrefix paths", ".permitPrefix", prefix, true);
             if (bad != null) {
                 pathViolations.add(bad);
             } else {
@@ -4080,10 +4046,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         public Builder protectOnly(String... prefixes) {
             for (String p : prefixes) {
                 Objects.requireNonNull(p, "prefix");
-                String bad = pathProblem(".protectOnly", p, false);
-                if (bad == null && widePath(p) == null) {
-                    bad = ".protectOnly paths must not hold a . or .. segment or an invalid %XX escape: " + quote(p);
-                }
+                String bad = literalPathProblem(".protectOnly paths", ".protectOnly", p, false);
                 if (bad != null) {
                     pathViolations.add(bad);
                 } else {
@@ -4096,7 +4059,8 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         /**
          * Lets WebSocket upgrades to exactly {@code path} (compared with the decoded WebSocket {@code req.path()})
          * open without a token; every other upgrade is protected, whatever {@code .permit} and {@code .protectOnly}
-         * say. A token on such an upgrade is still read (optional authentication).
+         * say. It opens the WebSocket route only: a request the app does not dispatch as a WebSocket upgrade stays
+         * protected. A token on such an upgrade is still read (optional authentication).
          */
         // @req SEC-AUTH-006
         public Builder permitWebSocket(String path) {
@@ -4128,10 +4092,7 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
         // @req FR-AUTH-005
         public Builder mountPath(String path) {
             Objects.requireNonNull(path, "path");
-            String bad = pathProblem(".mountPath", path, false);
-            if (bad == null && widePath(path) == null) {
-                bad = ".mountPath must not hold a . or .. segment or an invalid %XX escape: " + quote(path);
-            }
+            String bad = literalPathProblem(".mountPath", ".mountPath", path, false);
             if (bad != null) {
                 pathViolations.add(bad);
             } else {
@@ -4587,6 +4548,15 @@ public final class Auth implements Middleware, com.snoworca.naruserve.Installabl
 
         static String trimSlash(String p) {
             return p.length() > 1 && p.endsWith("/") ? p.substring(0, p.length() - 1) : p;
+        }
+
+        /** {@link #pathProblem}, or a path no rule can match: one with a dot segment or an undecodable escape. */
+        // @req SEC-AUTH-020 AC-5
+        private static @Nullable String literalPathProblem(String subject, String setter, String path,
+                boolean prefix) {
+            String bad = pathProblem(setter, path, prefix);
+            return bad != null || PublicPaths.widePath(path) != null ? bad
+                    : subject + " must not hold a . or .. segment or an invalid %XX escape: " + quote(path);
         }
 
         /** The violation of a configured path, or null. */

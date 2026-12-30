@@ -269,10 +269,10 @@ app.put("/backup") { req, res ->
 }
 
 @ OPS-DX-012 AC-1 express-migration.md
-- `express.json()`/`urlencoded()` 미들웨어 설치 대신 `body(...)`/`form(...)`이 필요할 때 읽습니다. `jsonLimit`, `formLimit`, `multipart`로 제한합니다. `express.raw()`/`text()`에 해당하는 별도 공개 raw/text 본문 파서는 없습니다. 받은 본문 그대로는 [`req.bodyStream()`](request.md#원시-본문-스트림)이 `InputStream`으로 줍니다. JSON 문자열은 `body(String.class)`로 읽을 수 있습니다.
+- `express.json()`/`urlencoded()` 미들웨어 설치 대신 `body(...)`/`form(...)`이 필요할 때 읽습니다. `jsonLimit`, `formLimit`, `parameterLimit`, `multipart`로 제한합니다. `express.raw()`/`text()`에 해당하는 별도 공개 raw/text 본문 파서는 없습니다. 받은 본문 그대로는 [`req.bodyStream()`](request.md#원시-본문-스트림)이 `InputStream`으로 줍니다. JSON 문자열은 `body(String.class)`로 읽을 수 있습니다.
 
 @ OPS-DX-012 AC-1 en/express-migration.md
-- Instead of installing `express.json()`/`urlencoded()`, `body(...)`/`form(...)` reads when needed. Configure `jsonLimit`, `formLimit` and `multipart`. There is no separate public raw/text body parser corresponding to `express.raw()`/`text()`. [`req.bodyStream()`](request.md#raw-body-stream) gives the body as received as an `InputStream`. A JSON string is available through `body(String.class)`.
+- Instead of installing `express.json()`/`urlencoded()`, `body(...)`/`form(...)` reads when needed. Configure `jsonLimit`, `formLimit`, `parameterLimit` and `multipart`. There is no separate public raw/text body parser corresponding to `express.raw()`/`text()`. [`req.bodyStream()`](request.md#raw-body-stream) gives the body as received as an `InputStream`. A JSON string is available through `body(String.class)`.
 
 @ OPS-DX-012 AC-2 app.md
 ## 원시 본문 한도
@@ -424,6 +424,7 @@ After a `413` the TinyHttpd adapter closes the connection when more than 65536 b
 | 범위 여러 개 (`bytes=0-1,5-9`) | `Range`를 무시하고 `200` 전체 응답 |
 | `If-Range`가 현재 값과 다름 | `200` 전체 응답 |
 응답에는 `Accept-Ranges: bytes`, `ETag`, `Last-Modified`가 붙습니다. 약한 ETag(`W/"..."`)는 `If-Range` 비교에 쓰지 않습니다.
+파일의 `ETag`는 길이와 수정 시각(밀리초)으로 만든 강한 태그입니다. 수정 시각의 눈금 안에서 같은 길이로 다시 쓴 파일은 태그가 같으므로, `ETag`·`Last-Modified` 조건과 이어받기가 그 변경을 알아채지 못합니다. 눈금은 보통 1밀리초이지만 일부 Java 8 JVM과 Android 버전에서는 1초, FAT 계열 저장소에서는 2초입니다. 방금 바뀐 파일에 약한 태그를 보내지 않는 이유는, 저장한 직후에 받은 태그로 다음 저장의 `If-Match`를 확인하는 흐름이 항상 `412`가 되기 때문입니다. 이 눈금보다 정확해야 하면 내용의 해시나 버전 번호를 `etag()`로 돌려주는 [`ContentSource`](response.md#파일이-아닌-콘텐츠-보내기)와 `req.checkPreconditions(etag, lastModified)`를 쓰세요.
 파일은 메모리에 올리지 않고 스트리밍합니다.
 
 @ OPS-DX-014 AC-1 en/static.md
@@ -442,6 +443,7 @@ Conditional headers are evaluated in the order of the table: `If-Match`, else `I
 | Multiple ranges, bytes=0-1,5-9 | Ignore Range and send full 200 |
 | If-Range differs | Full 200 |
 Responses include Accept-Ranges: bytes, ETag and Last-Modified. Weak ETags (W/...) do not satisfy If-Range.
+The `ETag` of a file is a strong tag made of its length and its modification time in milliseconds. A file rewritten with the same length within one step of that time keeps its tag, so conditions on `ETag` or `Last-Modified` and a resumed download do not notice the change. The step is usually 1 millisecond, but 1 second on some Java 8 JVMs and Android versions and 2 seconds on FAT storage. A file that has just changed does not get a weak tag, because a client that reads its tag right after saving and sends it as `If-Match` of the next save would always get `412`. Where this is not exact enough, use a [`ContentSource`](response.md#sending-content-that-is-not-a-file) whose `etag()` returns a hash of the content or a version number, and `req.checkPreconditions(etag, lastModified)`.
 Files stream without loading the complete contents into memory.
 
 @ OPS-DX-014 AC-2 response.md

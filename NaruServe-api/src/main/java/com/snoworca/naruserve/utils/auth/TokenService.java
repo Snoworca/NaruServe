@@ -217,7 +217,8 @@ public final class TokenService {
         Logger log = logger;
         if (store instanceof InMemoryRefreshTokenStore && log != null && unknownFamilyWarned.compareAndSet(false, true)) {
             log.warn("auth: a refresh token whose record this node's in-memory refresh store does not hold was "
-                    + "refused; it was issued before a restart or by another node: if several nodes serve this app, "
+                    + "refused; it was issued before a restart or by another node, or its user signed in more often "
+                    + "than the store keeps sessions: if several nodes serve this app, "
                     + "declare .deployment(MULTI_INSTANCE) with shared stores (logged once)");
         }
     }

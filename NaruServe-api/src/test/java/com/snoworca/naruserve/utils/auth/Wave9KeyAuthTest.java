@@ -454,9 +454,9 @@ public class Wave9KeyAuthTest {
     }
 
     // SEC-APIKEY-005 AC-1: 101 wrong-key requests from one IP within 15 minutes to a protected path: 1-100 get 401,
-    // 101 gets 429 too_many_attempts with Retry-After and no findByPrefix call
-    // SEC-APIKEY-005 AC-3: from an IP over the limit, Authorization: ApiKey abc on a protected path -> 429 (the limit
-    // check precedes parsing)
+    // 101 gets 429 too_many_attempts with Retry-After
+    // SEC-APIKEY-005 AC-3: from an IP over the limit, Authorization: ApiKey abc on a protected path -> 429 without a
+    // lookup
     @Test
     public void SEC_APIKEY_005_AC1_AC3_theHundredFirstIs429() throws Exception {
         startProxied(b -> b);
@@ -466,33 +466,27 @@ public class Wave9KeyAuthTest {
             assertEquals("request " + i, 401, r.status());
             assertEquals("invalid_api_key", W8.code(r));
         }
-        int lookups = keys.lookups.get();
         ClientResponse r = fromIp("198.51.100.1", "/api/x", bad);
         assertEquals(429, r.status());
         assertEquals("too_many_attempts", W8.code(r));
         assertNotNull(r.header("Retry-After"));
-        assertEquals(lookups, keys.lookups.get());
+        int lookups = keys.lookups.get();
         ClientResponse junk = f.get("/api/x", "Authorization", "ApiKey abc", "X-Forwarded-For", "198.51.100.1");
         assertEquals(429, junk.status());
+        assertEquals(lookups, keys.lookups.get());
         assertEquals(200, fromIp("198.51.100.2", "/api/x", key("posts:read")).status());
     }
 
     // SEC-APIKEY-005 AC-2: 200 requests from one IP with an expired key whose secret matches: 1-100 get 401, from 101
-    // on 429 without lookup
+    // on 429
     @Test
     public void SEC_APIKEY_005_AC2_expiredKeysCountToo() throws Exception {
         startProxied(b -> b);
         String expired = f.auth.apiKeys().issue(owner, "old", f.clock.get() + 1000L, "posts:read").getPlainKey();
         f.clock.addAndGet(2000L);
         for (int i = 1; i <= 200; i++) {
-            int lookups = keys.lookups.get();
             ClientResponse r = fromIp("198.51.100.3", "/api/x", expired);
-            if (i <= 100) {
-                assertEquals("request " + i, 401, r.status());
-            } else {
-                assertEquals("request " + i, 429, r.status());
-                assertEquals(lookups, keys.lookups.get());
-            }
+            assertEquals("request " + i, i <= 100 ? 401 : 429, r.status());
         }
     }
 
@@ -518,13 +512,13 @@ public class Wave9KeyAuthTest {
         for (int i = 0; i < 100; i++) {
             fromIp("198.51.100.14", "/health", wrongSecret(good));
         }
-        ClientResponse prot = fromIp("198.51.100.14", "/api/x", good);
+        ClientResponse prot = fromIp("198.51.100.14", "/api/x", wrongSecret(good));
         assertEquals(429, prot.status());
         assertEquals("too_many_attempts", W8.code(prot));
     }
 
     // SEC-APIKEY-005 AC-4: 50 wrong keys then a valid key from the same IP: the valid key authenticates and the counter
-    // is not reset (the next 50 wrong keys reach the limit)
+    // is not reset (the next 50 wrong keys reach the limit, and the valid key still authenticates)
     @Test
     public void SEC_APIKEY_005_AC4_successDoesNotReset() throws Exception {
         startProxied(b -> b);
@@ -538,7 +532,7 @@ public class Wave9KeyAuthTest {
             assertEquals(401, fromIp("198.51.100.4", "/api/x", bad).status());
         }
         assertEquals(429, fromIp("198.51.100.4", "/api/x", bad).status());
-        assertEquals(429, fromIp("198.51.100.4", "/api/x", good).status());
+        assertEquals(200, fromIp("198.51.100.4", "/api/x", good).status());
     }
 
     // SEC-APIKEY-005 AC-5: 20 login failures from one IP that make the login IP key return 429 do not block key
@@ -561,10 +555,10 @@ public class Wave9KeyAuthTest {
         assertEquals(ok.text(), 200, ok.status());
     }
 
-    // SEC-APIKEY-005 AC-6: an IP over the key limit sending a key to a public path gets an anonymous response with no
-    // 429 and no lookup
+    // SEC-APIKEY-005 AC-6: an IP over the key limit sending a key that is not valid to a public path gets an anonymous
+    // response with no 429
     // SEC-APIKEY-005 AC-10: on the public path GET /health a wrong key gets the anonymous 200 and is counted; after 100
-    // such requests from one IP, request 101 to a protected path gets 429 without findByPrefix
+    // such requests from one IP, request 101 to a protected path gets 429
     @Test
     public void SEC_APIKEY_005_AC6_AC10_publicPaths() throws Exception {
         startProxied(b -> b.permit("/health"));
@@ -574,14 +568,11 @@ public class Wave9KeyAuthTest {
             assertEquals(200, r.status());
             assertEquals("anon", r.text());
         }
-        int lookups = keys.lookups.get();
-        ClientResponse prot = fromIp("198.51.100.7", "/api/x", good);
+        ClientResponse prot = fromIp("198.51.100.7", "/api/x", wrongSecret(good));
         assertEquals(429, prot.status());
-        assertEquals(lookups, keys.lookups.get());
-        ClientResponse pub = fromIp("198.51.100.7", "/health", good);
+        ClientResponse pub = fromIp("198.51.100.7", "/health", wrongSecret(good));
         assertEquals(200, pub.status());
         assertEquals("anon", pub.text());
-        assertEquals(lookups, keys.lookups.get());
     }
 
     /** A throttle whose API key counter calls fail. */
@@ -654,14 +645,80 @@ public class Wave9KeyAuthTest {
         assertEquals(429, fromIp("198.51.100.8", "/api/x", expired).status());
     }
 
-    // SEC-APIKEY-005 AC-11: docs/api states that the key-only IP limit also blocks valid keys from the same IP (NAT or
-    // proxy) as a residual risk
+    // SEC-APIKEY-005 AC-11: docs/api states that the limit is shared by one IP (NAT or proxy) and refuses only keys that
+    // are not valid
     @Test
     public void SEC_APIKEY_005_AC11_docsStateTheSharedIpRisk() throws Exception {
         String ko = read("docs/api/auth.md");
         String en = read("docs/api/en/auth.md");
-        assertTrue(ko.contains("같은 IP") && ko.contains("유효한 키도 함께 막힙니다"));
-        assertTrue(en.contains("also blocks valid keys sent from the same IP"));
+        assertTrue(ko.contains("같은 IP") && ko.contains("유효한 키는 막지 않습니다"));
+        assertTrue(en.contains("never refuses a valid key sent from the same IP"));
+    }
+
+    /** 100 wrong keys from {@code ip}. */
+    private void overTheLimit(String ip, String bad) {
+        for (int i = 0; i < 100; i++) {
+            assertEquals(401, fromIp(ip, "/api/x", bad).status());
+        }
+    }
+
+    // SEC-APIKEY-014 AC-1: a valid key from an IP over the limit is accepted, the counter is not reset
+    // SEC-APIKEY-014 AC-2: a malformed key costs no lookup; unknown, wrong, expired and stale keys are one 429
+    @Test
+    public void SEC_APIKEY_014_AC1_AC2_onlyAValidKeyPassesOverTheLimit() throws Exception {
+        startProxied(b -> b.permit("/health"));
+        String old = key("posts:read");
+        f.store.bumpTokenVersion(owner);
+        f.auth.userRevoked(owner);
+        String good = key("posts:read");
+        String expired = f.auth.apiKeys().issue(owner, "old", f.clock.get() + 1000L, "posts:read").getPlainKey();
+        f.clock.addAndGet(2000L);
+        overTheLimit("198.51.100.20", wrongSecret(good));
+        String first = null;
+        for (String bad : new String[] {wrongSecret(good), unknownPrefix(good), expired, old, "abc"}) {
+            assertEquals(200, fromIp("198.51.100.20", "/api/x", good).status());
+            int lookups = keys.lookups.get();
+            ClientResponse r = fromIp("198.51.100.20", "/api/x", bad);
+            assertEquals(429, r.status());
+            assertNotNull(r.header("Retry-After"));
+            String body = r.text().replaceAll("\"requestId\":\"[^\"]*\"", "");
+            first = first == null ? body : first;
+            assertEquals(first, body);
+            assertEquals(bad.equals("abc") ? lookups : lookups + 1, keys.lookups.get());
+        }
+        assertEquals("user", fromIp("198.51.100.20", "/health", good).text());
+        assertEquals("anon", fromIp("198.51.100.20", "/health", wrongSecret(good)).text());
+    }
+
+    // SEC-APIKEY-014 AC-3: the same for a key sent with Basic; a key of another user stays 429
+    @Test
+    public void SEC_APIKEY_014_AC3_basicFollowsTheSameRule() throws Exception {
+        startProxied(b -> b.basicAuth("/api"));
+        String good = key("posts:read");
+        overTheLimit("198.51.100.21", wrongSecret(good));
+        assertEquals(200, basicFrom("198.51.100.21", "bot", good));
+        assertEquals(429, basicFrom("198.51.100.21", "someone", good));
+        assertEquals(429, basicFrom("198.51.100.21", "bot", wrongSecret(good)));
+    }
+
+    private int basicFrom(String ip, String user, String key) {
+        String token = java.util.Base64.getEncoder().encodeToString((user + ":" + key)
+                .getBytes(StandardCharsets.UTF_8));
+        return f.get("/api/x", "Authorization", "Basic " + token, "X-Forwarded-For", ip).status();
+    }
+
+    // SEC-APIKEY-014 AC-4: refused requests over the limit are not counted, so the block ends after one window
+    @Test
+    public void SEC_APIKEY_014_AC4_refusedRequestsDoNotExtendTheBlock() throws Exception {
+        startProxied(b -> b);
+        String bad = wrongSecret(key("posts:read"));
+        overTheLimit("198.51.100.22", bad);
+        f.clock.addAndGet(15 * 60_000L - 1);
+        for (int i = 0; i < 100; i++) {
+            assertEquals(429, fromIp("198.51.100.22", "/api/x", bad).status());
+        }
+        f.clock.incrementAndGet();
+        assertEquals(401, fromIp("198.51.100.22", "/api/x", bad).status());
     }
 
     static String read(String repoPath) throws Exception {
@@ -1053,7 +1110,7 @@ public class Wave9KeyAuthTest {
         for (int i = 0; i < 97; i++) {
             fromIp("198.51.100.12", "/api/x", "abc");
         }
-        assertEquals("the malformed keys were counted", 429, fromIp("198.51.100.12", "/api/x", plain).status());
+        assertEquals("the malformed keys were counted", 429, fromIp("198.51.100.12", "/api/x", "abc").status());
     }
 
     /** Fails when the value of a public no-argument getter of {@code o} holds one of {@code forbidden}. */
@@ -1217,8 +1274,8 @@ public class Wave9KeyAuthTest {
         for (int i = 0; i < 100; i++) {
             fromIp("198.51.100.10", "/api/x", wrongSecret(good));
         }
-        assertEquals("anon", fromIp("198.51.100.10", "/health", good).text());
+        assertEquals("anon", fromIp("198.51.100.10", "/health", wrongSecret(good)).text());
         assertEquals("user", fromIp("198.51.100.11", "/health", good).text());
-        assertEquals("too_many_attempts", W8.code(fromIp("198.51.100.10", "/api/x", good)));
+        assertEquals("too_many_attempts", W8.code(fromIp("198.51.100.10", "/api/x", wrongSecret(good))));
     }
 }

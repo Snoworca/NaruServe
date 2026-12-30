@@ -7,17 +7,18 @@ import java.nio.charset.StandardCharsets;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Common HTTP finalhandler. Error details use Java Throwable.printStackTrace, normalized to LF,
- * escaped into the same HTML scaffold; no JavaScript stack frames are invented. Successful stack
+ * Common HTTP finalhandler. The page of an error holds the reason phrase of its status; app.errorDetails(true) shows
+ * Java Throwable.printStackTrace instead, normalized to LF and escaped into the same HTML scaffold. Successful stack
  * fallthrough uses the original raw pathname, excludes query, and preserves valid percent escapes.
  * Behavior reference: finalhandler/encodeurl (MIT), see HTTP-FINALHANDLER-LICENSE.txt.
  */
 // @req FR-APP-024 AC-3 AC-4 AC-5; FR-HTTP-028 AC-3 AC-5; FR-PROXY-015 AC-4
+// @req SEC-APP-031
 final class FinalHandler {
     private FinalHandler() { }
-    static void finish(DefaultRequest request,DefaultResponse response,@Nullable Throwable error,SafeLogger logger) {
+    static void finish(DefaultRequest request,DefaultResponse response,@Nullable Throwable error,ErrorPath errors) {
         if(error==null && response.state()!=ResponseState.NEW)return;
-        if(error!=null)request.logFailure(error,logger);
+        if(error!=null)request.logFailure(error,errors.logger);
         if(response.state()!=ResponseState.NEW) {
             if(response.state()!=ResponseState.COMPLETED && response.state()!=ResponseState.ABORTED)response.abort(error);
             return;
@@ -30,13 +31,7 @@ final class FinalHandler {
             // otherwise the status the response already carries.
             status=StandardErrors.statusOr(error,response.statusCode());
             if(status<400 || status>599)status=500;
-            if(ConcealedCauses.covers(error)) {
-                // FR-PROXY-015 AC-4: a ProxyException's causes may name the target, so they appear by class only.
-                message=ConcealedCauses.trace(error);
-            }else{
-                StringWriter stack=new StringWriter();error.printStackTrace(new PrintWriter(stack));
-                message=stack.toString().replace("\r\n","\n");
-            }
+            message=errors.details?details(error):StandardErrors.reason(status);
         }
         response.prepareFinalErrorHeaders(error);
         String escaped=HtmlEscaping.escape(message).replace("\n","<br>").replace("  "," &nbsp;");
@@ -45,6 +40,12 @@ final class FinalHandler {
         response.status(status).header("Content-Security-Policy","default-src 'none'")
                 .header("X-Content-Type-Options","nosniff").header("Content-Type","text/html; charset=utf-8");
         response.send(document.getBytes(StandardCharsets.UTF_8));
+    }
+    private static String details(Throwable error) {
+        // FR-PROXY-015 AC-4: a ProxyException's causes may name the target, so they appear by class only.
+        if(ConcealedCauses.covers(error))return ConcealedCauses.trace(error);
+        StringWriter stack=new StringWriter();error.printStackTrace(new PrintWriter(stack));
+        return stack.toString().replace("\r\n","\n");
     }
     /** Encode only unsafe URL code points; valid escapes are already wire syntax. */
     private static String encodeUrl(String raw) {

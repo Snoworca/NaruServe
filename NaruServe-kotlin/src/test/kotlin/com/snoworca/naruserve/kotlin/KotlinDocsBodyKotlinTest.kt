@@ -38,7 +38,7 @@ class KotlinDocsBodyKotlinTest {
     fun `SDS-AC-5 FR-KT-004 AC-5 kotlin md reified extension block runs against the module extension`() {
         val adapter = InMemoryHttpAdapter()
         val t = TestApp.create(adapter)
-        t.app().jsonCodec(UserCodec())
+        t.app().jsonCodec(UserCodec()).errorDetails(true) // SEC-APP-031: the page tells which 400 it was
         t.app().post("/r") { req, res ->
             val user = req.body<User>()
             res.status(201).json(user.name)

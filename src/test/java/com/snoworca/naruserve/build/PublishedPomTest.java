@@ -23,14 +23,14 @@ import org.w3c.dom.NodeList;
  * naruserve.pomFiles without a nested build, and the publishing text of build.gradle and release.gradle.
  * Every artifactId is the project name in lower case (central-0.9.0).
  */
-// @req CON-BUILD-018 AC-1 AC-2 AC-3
+// @req CON-BUILD-024 AC-1 AC-2 AC-3
 public class PublishedPomTest {
 
     // OPS-REL-013 AC-1 (was OPS-REL-010 AC-1 for 0.11.0, OPS-REL-009 AC-1 for 0.10.0): assert the new publication,
     // including every generated internal edge.
-    private static final String VERSION = "0.13.0";
+    private static final String VERSION = "0.13.1";
     /** The version of the included TinyHttpd build (group com.snoworca since TinyHttpd 3.0.0). */
-    private static final String TINYHTTPD_VERSION = "3.1.1";
+    private static final String TINYHTTPD_VERSION = "3.2.0";
 
     /** One parsed dependency: version and scope. */
     static final class Dep {
@@ -114,7 +114,7 @@ public class PublishedPomTest {
         }
     }
 
-    // CON-BUILD-018 AC-1 AC-2; SDS-AC-6; FR-REL-005 AC-2; CON-BUILD-022 AC-2, CON-BUILD-022 AC-3
+    // CON-BUILD-024 AC-1 AC-2; SDS-AC-6; FR-REL-005 AC-2; CON-BUILD-022 AC-2, CON-BUILD-022 AC-3
     @Test
     public void fr_REL_005_AC2_dependenciesCarryResolvedVersionsAndScopes() throws Exception {
         Map<String, Element> poms = poms();
@@ -219,8 +219,8 @@ public class PublishedPomTest {
         assertTrue(publishing, Pattern.compile("from\\s+(p\\.)?components\\.java").matcher(publishing).find());
         assertTrue(publishing, Pattern.compile("versionMapping\\s*\\{\\s*allVariants\\s*\\{\\s*fromResolutionResult\\(\\)")
                 .matcher(publishing).find());
-        assertTrue(build.contains("'com.snoworca:tinyhttpd-core:3.1.1'"));
-        assertTrue(build.contains("'com.snoworca:tinyhttpd-websocket:3.1.1'"));
+        assertTrue(build.contains("'com.snoworca:tinyhttpd-core:3.2.0'"));
+        assertTrue(build.contains("'com.snoworca:tinyhttpd-websocket:3.2.0'"));
     }
 
     private static int count(String text, String part) {

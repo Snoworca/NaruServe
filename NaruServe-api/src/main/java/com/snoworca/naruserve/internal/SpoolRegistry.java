@@ -25,10 +25,13 @@ public final class SpoolRegistry {
         OutputStream open(File f) throws IOException;
     }
 
+    private static final String PREFIX = "naru-upload-";
+
     private final Set<File> open = new LinkedHashSet<>();
     private boolean closed;
     private volatile Deleter deleter = f -> f.delete() || !f.exists();
     private volatile Opener opener = FileOutputStream::new;
+    private volatile OwnerOnlyFiles.Creator creator = dir -> File.createTempFile(PREFIX, ".tmp", dir);
 
     void deleter(Deleter d) {
         deleter = d;
@@ -36,6 +39,11 @@ public final class SpoolRegistry {
 
     void opener(Opener o) {
         opener = o;
+    }
+
+    /** A test hook that looks at the directory a file is created in. */
+    void creator(OwnerOnlyFiles.Creator c) {
+        creator = c;
     }
 
     /** A stream that writes {@code f}, a temp file or the destination of a save. */
@@ -52,12 +60,7 @@ public final class SpoolRegistry {
                 throw new HttpException(500, "upload spool is closed");
             }
         }
-        File f = File.createTempFile("naru-upload-", ".tmp", dir);
-        // owner only: createTempFile honours the umask (0644), and the file is still empty here
-        f.setReadable(false, false);
-        f.setReadable(true, true);
-        f.setWritable(false, false);
-        f.setWritable(true, true);
+        File f = OwnerOnlyFiles.create(dir, PREFIX, creator);
         synchronized (this) {
             if (!closed) {
                 open.add(f);

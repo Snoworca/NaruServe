@@ -18,12 +18,24 @@ final class ErrorPath {
 
     private final List<ErrorHandler> handlers;
     final SafeLogger logger;
+    /** Whether the default error page shows the exception. */
+    final boolean details;
 
     /** {@code handlers} are the onError registrations in order; {@code logger} wraps the app logger. */
     // @req FR-APP-005
     ErrorPath(List<ErrorHandler> handlers, SafeLogger logger) {
+        this(handlers, logger, false);
+    }
+
+    /** As above, with {@code app.errorDetails}, whose use this reports once. */
+    // @req SEC-APP-031
+    ErrorPath(List<ErrorHandler> handlers, SafeLogger logger, boolean details) {
         this.handlers = Collections.unmodifiableList(new ArrayList<>(handlers));
         this.logger = logger;
+        this.details = details;
+        if (details) {
+            logger.warn("errorDetails(true): default error pages show exception messages and stack traces to clients");
+        }
     }
 
     /**

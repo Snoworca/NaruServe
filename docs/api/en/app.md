@@ -4,7 +4,7 @@
 
 `RestApp` corresponds to Express's `app`. Use it to register routes, middleware and configuration, then start and stop a server. Examples below are API fragments; use the [quick start](README.md#quick-start) for imports and an executable entry point. Application-specific types such as `Database` and `UserService` stand for your own implementations.
 
-This page describes common HTTP in **NaruServe 0.13.0**. Follow the [installation guide](README.md) to add the dependency. TinyHttpd is pinned to 3.1.1 with raw request-target delivery; default Gson remains 2.14.0. Core APIs target Java 8/API 21; this is not a device performance claim.
+This page describes common HTTP in **NaruServe 0.13.1**. Follow the [installation guide](README.md) to add the dependency. TinyHttpd is pinned to 3.2.0 with raw request-target delivery; default Gson remains 2.14.0. Core APIs target Java 8/API 21; this is not a device performance claim.
 
 ## Create an app
 
@@ -15,7 +15,7 @@ RestApp app = RestApp.create();
 `create()` assembles TinyHttpd, Gson 2.14.0 and a console logger through the bootstrap module `NaruServe`. Add that module, or use `NaruServe-kotlin` or `NaruServe-android`, which include it. On Android, `NaruServe-android` selects the Logcat logger.
 
 ```groovy
-implementation 'com.snoworca.naruserve:naruserve:0.13.0'
+implementation 'com.snoworca.naruserve:naruserve:0.13.1'
 ```
 
 Use the builder to select implementations yourself, including when depending only on `NaruServe-api`. Supply `new GsonJsonCodec()` as the codec to use Gson. `NaruServe` includes this type; when assembling without that module, add `com.snoworca.naruserve:naruserve-gson` yourself. See [Gson configuration](json.md#default-gson-configuration).
@@ -99,6 +99,7 @@ See [middleware and errors](middleware.md).
 | `jsonLimit(bytes)` | JSON body limit; default 1 MiB, maximum 1 GiB | [Limits](json.md#limits) |
 | `formLimit(bytes)` | Urlencoded body and aggregate multipart text limit; default 1 MiB, maximum 1 GiB | [Forms](request.md#forms-and-files) |
 | `rawBodyLimit(bytes)` | Default raw body limit of `req.bodyStream()`; default 1 MiB, maximum 1 TiB | [Raw body limit](#raw-body-limit) |
+| `parameterLimit(count)` | Name-value pairs of the query string and of an urlencoded body; default 1000, maximum 1000000 | [Forms](request.md#forms-and-files) |
 | `cors(options -> ...)` | HTTP allowed origins and preflight | [CORS](middleware.md#http-cors) |
 | `group(prefix, configurer)` | Routes sharing a prefix and middleware | [Groups](middleware.md#route-groups) |
 | `server(options -> ...)` | Bind address, allowed hosts, size, time and connection limits | [Server options](#server-options) |
@@ -112,6 +113,7 @@ See [middleware and errors](middleware.md).
 | `sse(options -> ...)` | Heartbeat and send queue options; send reconnect delays per event with `SseEvent.retry(millis)` | [SSE](sse.md) |
 | `staticFiles(prefix, dir[, options])` | Mount a static directory | [Static files](static.md) |
 | `mimeTypes()` | App-wide MIME registry | [MIME](static.md#mime) |
+| `errorDetails(boolean)` | Whether the default page of an unhandled error shows the exception class, message and stack; default `false`, the status text only. For development | [Default error body](defaults.md#default-error-body-and-exposed-details) |
 | `defaultCache(policy)` | Policy for responses without Cache-Control; null omits it. A response written by `res.relay` never receives defaultCache | [Default policy](static.md#default-server-policy) |
 | `accessLog(options -> ...)` | Access logging | [Logging](logging.md) |
 | `logger(logger)` / `logger()` | Replace / retrieve the app logger | [Logging](logging.md) |
@@ -132,13 +134,15 @@ See [middleware and errors](middleware.md).
 | `maxRequestLineLength(bytes)` | 8190 | 1..65534 |
 | `headerTimeout(timeout, unit)` | 10 s | 1 ms..1 h |
 | `bodyReadTimeout(timeout, unit)` | 30 s | 1 ms..1 h |
+| `responseTimeout(timeout, unit)` | 5 min | 1 ms..24 h |
 | `writeTimeout(timeout, unit)` | 30 s | 1 ms..1 h |
 | `minBodyRate(bytesPerSecond)` | 240 | 1..104857600 |
+| `minResponseRate(bytesPerSecond)` | 240 | 1..104857600 |
 | `maxWorkers(workers)` | 64 | 1..1024 |
 | `maxSseStreams(streams)` | 128 | 1..1024 |
 | `maxConnections(connections)` | 512 | 1..65536 |
 | `maxUpgradedConnections(connections)` | 128 | 1..65536 |
-| `maxConnectionsPerAddress(connections)` | 256 | 1..65536 |
+| `maxConnectionsPerAddress(connections)` | 64 | 1..65536 |
 
 `maxWorkers` reserves capacity for ordinary HTTP. The engine pool has `maxWorkers + maxSseStreams` threads, and SSE uses at most `maxSseStreams`. With no SSE streams, ordinary requests can therefore use up to 192 threads by default. Reduce both settings to reduce the pool.
 
