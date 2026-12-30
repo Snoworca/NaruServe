@@ -217,7 +217,7 @@ final class CoveringPath {
     }
 
     /** Whether browsers send the character as it is although RFC 3986 wants it escaped. */
-    static boolean isSentBare(int c) {
+    private static boolean isSentBare(int c) {
         return "|[]^".indexOf(c) >= 0;
     }
 
@@ -293,7 +293,7 @@ final class CoveringPath {
                         sent(decoded.codePointAt(j), out);
                     }
                 } else if (form == Form.SENT) {
-                    out.append(end == i + 1 ? "%25" : source.substring(i, end).toUpperCase(Locale.ROOT));
+                    out.append(end == i + 1 ? "%25" : source.substring(i, end));
                 } else {
                     literal(form.of(compose(decoded)), afterName, out);
                 }

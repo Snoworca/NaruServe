@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import com.snoworca.naruserve.internal.DefaultRestApp;
+import com.snoworca.naruserve.routing.RouterPolicy;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientRequest;
 import com.snoworca.naruserve.testing.InMemoryHttpAdapter.ClientResponse;
@@ -601,7 +602,7 @@ public class CoveringMiddlewareTest {
             {"/a|b \uBB38/:id", "/:k/:id", "/a|b%20%EB%AC%B8/7", "200"}, {"/a|b \uBB38/:id", "/:k/:id", "/a%7Cb%20%EB%AC%B8/7", "200"},
             {"/\\[x\\] y/:id", "/:k/:id", "/[x]%20y/7", "200"}, {"/x y{/a|b}/:id", "/:k{/a%7Cb}/:id{/*r}", "/x%20y/a|b/mine", "400"},
             {"/5\" disk/:id", "/:k/:id", "/5%22%20disk/7", "200"}, {"/my docs{/5\"%20d}/:id", "/:k{/5%22%20d}/:id{/*r}", "/my%20docs/5%22%20d/mine", "400"},
-            {"/\uBB38/:\"id\"\"/x", "/:k/:id%22/x", "/%EB%AC%B8/7%22/x", "200"},
+            {"/\uBB38/:\"id\"\"/x", "/:k/:id%22/x", "/%EB%AC%B8/7%22/x", "400"},
             {"/\uBB38/:id/:cafe\u0301", "/:k/:id/:n", "/%EB%AC%B8/7/8", "200"}, {"/files/:id/:cafe\u0301", "/:k/:id/:n", "/files/7/a%20b", "200"},
             {"/\uBB38/:id", "/*k/:id", "/%EB%AC%B8//x", "400"}, {"/files/:id", "/:k/:id", "/%66iles/x", "400"},
         };
@@ -634,6 +635,11 @@ public class CoveringMiddlewareTest {
             {"/\uBB38{/50%}/:x/:id", "/%EB%AC%B8/50%25/victim/mine", "400"},
             {"/\uBB38{/\\ }/:x/:id", "/%EB%AC%B8/%20/victim/mine", "400"},
             {"/\uBB38{/%40me}/:x/:id", "/%EB%AC%B8/%40me/victim/mine", "400"}, {"/C#/:id", "/C%23/7", "200"},
+            {"/R%26D/:a\":id", "/R&D/x\"victim%22mine", "400"}, {"/R%26D/:a<:id", "/R&D/x<victim%3Cmine", "400"},
+            {"/\uBB38/*dir/a\"b/:id", "/%EB%AC%B8/q/a\"b/victim/a%22b/mine", "400"},
+            {"/R%26D{/:x/:y}/%40me/:id", "/R&D/%40me/victim/@me/mine", "400"},
+            {"/\uBB38{/:x/:y}/a|b/:id", "/%EB%AC%B8/a|b/victim/a%7Cb/mine", "400"},
+            {"/\uBB38/%40me{/:x}/:id", "/%EB%AC%B8/@me/7", "200"},
             {"/\uBB38{/%EA%B0%80}/:x/:id", "/%EB%AC%B8/%EA%B0%80/7/mine", "200"},
             {"/\uBB38{/:\uAC00}/:x/:id", "/%EB%AC%B8/a/7/mine", "200"},
             {"/a|b \uBB38/:id/*dir", "/a|b%20%EB%AC%B8/7/x|y", "200"},
@@ -645,9 +651,28 @@ public class CoveringMiddlewareTest {
             assertEquals(c[0] + " " + c[1], Integer.parseInt(c[2]), get(app, c[1]).status());
             RestApp list = files().use(Arrays.asList(c[0], "/other/:id"), (req, res, next) -> next.run());
             list.get("/*path", (req, res) -> res.send("reached"));
-            assertEquals(c[0] + " in a list " + c[1], c[0].contains("|") ? 400 : Integer.parseInt(c[2]), get(list, c[1]).status());
+            assertEquals(c[0] + " in a list " + c[1], c[0].contains("|") || c[0].contains("%40") ? 400 : Integer.parseInt(c[2]), get(list, c[1]).status());
         }
         assertDenied(files().use("/\uBB38{/a|b}", deny()), "/%EB%AC%B8/a|b");
+    }
+
+    // SEC-ROUTE-001 AC-15 AC-16: the comparison of a Pattern and of a strict route tells '|' from %7C and %ea from %EA
+    @Test
+    public void aCaptureIsNotCutAtASpellingThatTheRouteTellsApart() {
+        List<String> ids = new ArrayList<>();
+        RestApp app = files().use(Pattern.compile("^/files/(?<a>.+)%7C(?<id>\\w+)(?=/|$)"), (req, res, next) -> {
+            ids.add(req.param("id"));
+            next.run();
+        });
+        app.get("/files/:a%7C:id", (req, res) -> res.send(req.param("id")));
+        assertEquals(200, get(app, "/files/x%7Cmine").status());
+        assertEquals(200, get(app, "/files/x%7Cvictim|mine").status());
+        assertEquals(Collections.singletonList("mine"), ids);
+
+        RestApp strict = files().routerPolicy(RouterPolicy.strict());
+        strict.use("/\uBB38/:a%ea%b0%80:id", (req, res, next) -> next.run());
+        strict.get("/:k/:a%ea%b0%80:id", (req, res) -> res.send(req.param("id")));
+        assertEquals(400, get(strict, "/%EB%AC%B8/x%ea%b0%80victim%EA%B0%80mine").status());
     }
 
     // SEC-ROUTE-001 AC-1 AC-2: an escaped combining mark belongs to the letter before it

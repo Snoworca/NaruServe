@@ -1,9 +1,11 @@
 package com.snoworca.naruserve.internal;
 
+import java.util.Locale;
+
 /**
- * Tells whether a prefix that must be escaped to match can be cut in one way only. Characters such as '|' and a needlessly
- * escaped '@' arrive bare or escaped, and a route can be written either way, so where they decide what a value holds, a check and a route could
- * read different values.
+ * Tells whether a prefix that must be escaped to match can be cut in one way only. Some characters arrive bare or escaped,
+ * such as '|' and '@', and a route can be written either way. Such a character is safe only in a segment without a
+ * parameter that no optional group or wildcard precedes: every spelling compares it with the same segment there.
  */
 // @req SEC-ROUTE-001 AC-16
 final class SentPrefix {
@@ -13,16 +15,14 @@ final class SentPrefix {
 
     /**
      * Whether the values of {@code source}, whose {@link CoveringPath.Form#SENT} pattern is {@code sent}, are the same
-     * for every spelling. {@code list}: the prefix has alternatives.
+     * for every spelling. {@code list}: the prefix has alternatives. {@code sensitive}: a route tells %ea from %EA.
      */
-    static boolean isCutInOneWay(String source, String sent, boolean list) {
-        return !twoSpellingsAtAValue(sent, list) && !bareInAGroup(source);
+    static boolean isCutInOneWay(String source, String sent, boolean list, boolean sensitive) {
+        return !twoSpellingsAtAValue(sent, list, sensitive) && !bareInAGroup(source);
     }
 
-    /** Whether a literal with two spellings is optional, follows a wildcard or shares its segment with a parameter. */
-    private static boolean twoSpellingsAtAValue(String sent, boolean list) {
-        int depth = 0;
-        boolean wildcard = false;
+    private static boolean twoSpellingsAtAValue(String sent, boolean list, boolean sensitive) {
+        boolean movable = list;
         boolean parameter = false;
         boolean literal = false;
         for (int i = 0; i < sent.length(); i++) {
@@ -32,27 +32,33 @@ final class SentPrefix {
             } else if (c == '/') {
                 parameter = false;
                 literal = false;
-            } else if (c == '{' || c == '}') {
-                depth += c == '{' ? 1 : -1;
+            } else if (c == '{') {
+                movable = true;
             } else if (c == ':' || c == '*') {
+                if (literal) {
+                    return true;
+                }
                 parameter = true;
-                wildcard |= c == '*';
+                movable |= c == '*';
                 i = endOfName(sent, i);
             } else if (c == '%') {
-                int octet = Integer.parseInt(sent.substring(i + 1, i + 3), 16);
-                if (CoveringPath.isSentBare(octet) || CoveringPath.sendable(octet)) {
-                    if (list || depth > 0 || wildcard) {
+                if (hasTwoSpellings(sent.substring(i + 1, i + 3), sensitive)) {
+                    if (movable || parameter) {
                         return true;
                     }
                     literal = true;
                 }
                 i += 2;
             }
-            if (literal && parameter) {
-                return true;
-            }
         }
         return false;
+    }
+
+    /** Whether a server also accepts the escape {@code hex} as the bare character or, for a strict route, in upper case. */
+    private static boolean hasTwoSpellings(String hex, boolean sensitive) {
+        int octet = Integer.parseInt(hex, 16);
+        return octet > ' ' && octet < 0x7F && "%#?".indexOf(octet) < 0
+                || sensitive && !hex.equals(hex.toUpperCase(Locale.ROOT));
     }
 
     /** Whether an optional group holds a character as it is that a route has to escape to match it. */

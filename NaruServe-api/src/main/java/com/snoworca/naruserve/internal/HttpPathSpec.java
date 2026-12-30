@@ -41,7 +41,7 @@ final class HttpPathSpec {
                     escapes|=path.indexOf('%')>=0 && !literal.equals(path) || !sensitive && CoveringPath.foldsToAscii(literal);
                     decoded.add(compile(mergePatternSlashes(literal),sensitive,strict,true));
                     String wire=CoveringPath.pattern(path,CoveringPath.Form.SENT),plain=CoveringPath.pattern(path,CoveringPath.Form.PLAIN);
-                    oneWay&=SentPrefix.isCutInOneWay(path,wire,originals.size()!=1);
+                    oneWay&=SentPrefix.isCutInOneWay(path,wire,originals.size()!=1,sensitive);
                     asSent.add(compile(mergePatternSlashes(wire),sensitive,strict,true));
                     if(!plain.equals(wire))asSent.add(compile(mergePatternSlashes(plain),sensitive,strict,true));
                     folds.add(compile(mergePatternSlashes(fold),sensitive,strict,true));
@@ -132,7 +132,9 @@ final class HttpPathSpec {
         if(rootPrefix)return null;
         try {
             Match match=matchCovering(path,path.sent,sent,true);
-            return match!=null || path.escaped().equals(path.sent)?match:matchCovering(path,path.escaped(),sent,true);
+            // a Pattern takes the path as sent, and in a list SentPrefix allows no literal that needs the other spelling
+            boolean single=sources.size()==1 && sources.get(0) instanceof String;
+            return match!=null || !single || path.escaped().equals(path.sent)?match:matchCovering(path,path.escaped(),sent,true);
         }
         catch(PathDecodeException malformed) { return null; } // a value that cannot be decoded names nothing
     }
