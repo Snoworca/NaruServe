@@ -5,9 +5,11 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -105,7 +107,7 @@ final class CoveringPath {
     static boolean differs(String path) {
         for (int i = 0; i < path.length(); i++) {
             char c = path.charAt(i);
-            if (c == '%' || c == '\\' || c > 0x7E
+            if (!sendable(c) // also a bare '|', which a route can write as %7C
                     || c == '/' && i + 1 < path.length() && (path.charAt(i + 1) == '/' || path.charAt(i + 1) == '.')) {
                 return true;
             }
@@ -207,6 +209,20 @@ final class CoveringPath {
         return escaped;
     }
 
+    /** The escapes of the characters that some clients send as they are. */
+    // @req SEC-ROUTE-002 AC-11
+    static Set<String> sentBare() {
+        Set<String> escapes = new HashSet<>();
+        for (int c = 0; c < 0x7F; c++) {
+            if (isSentBare(c)) {
+                StringBuilder escape = new StringBuilder();
+                escape(c, escape);
+                escapes.add(escape.toString());
+            }
+        }
+        return escapes;
+    }
+
     private static void escape(int octet, StringBuilder out) {
         out.append('%').append(HEX.charAt(octet >> 4 & 0xF)).append(HEX.charAt(octet & 0xF));
     }
@@ -216,9 +232,9 @@ final class CoveringPath {
         return c > ' ' && c < 0x7F && "\"<>[]^`{|}?#%\\".indexOf(c) < 0;
     }
 
-    /** Whether browsers send the character as it is although RFC 3986 wants it escaped. */
+    /** Whether some clients send the character as it is, and servers accept it, although RFC 3986 wants it escaped. */
     private static boolean isSentBare(int c) {
-        return "|[]^".indexOf(c) >= 0;
+        return c > ' ' && c < 0x7F && !sendable(c) && "%#?\\".indexOf(c) < 0;
     }
 
     static boolean isEscape(String s, int i) {

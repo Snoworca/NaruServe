@@ -1,6 +1,7 @@
 package com.snoworca.naruserve.internal;
 
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Tells whether a prefix that must be escaped to match can be cut in one way only. Some characters arrive bare or escaped,
@@ -67,6 +68,51 @@ final class SentPrefix {
                     literal = true;
                 }
                 i += 2;
+            }
+        }
+        return false;
+    }
+
+    /** Adds the escapes of {@code sent} that a route can also write in another way, in upper-case hex. */
+    // @req SEC-ROUTE-002 AC-11
+    static void addTwoSpellings(String sent, boolean sensitive, Set<String> escapes) {
+        for (int i = 0; i < sent.length(); i++) {
+            char c = sent.charAt(i);
+            if (c == '\\') {
+                i++;
+            } else if (c == ':' || c == '*') {
+                i = endOfName(sent, i);
+            } else if (c == '%') {
+                if (hasTwoSpellings(sent.substring(i + 1, i + 3), sensitive)) {
+                    escapes.add(sent.substring(i, i + 3).toUpperCase(Locale.ROOT));
+                }
+                i += 2;
+            }
+        }
+    }
+
+    /** Whether {@code path} holds the character of one of {@code escapes} as it is. */
+    // @req SEC-ROUTE-002 AC-10
+    static boolean holdsBare(String path, Set<String> escapes) {
+        for (String escape : escapes) {
+            int octet = Integer.parseInt(escape.substring(1), 16);
+            if (octet < 0x7F && path.indexOf(octet) >= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code path} holds one of {@code escapes} in more than one spelling. */
+    // @req SEC-ROUTE-002 AC-11
+    static boolean holdsBothSpellings(String path, Set<String> escapes) {
+        for (String escape : escapes) {
+            String lower = escape.toLowerCase(Locale.ROOT);
+            char bare = (char) Integer.parseInt(escape.substring(1), 16);
+            int spellings = (path.contains(escape) ? 1 : 0) + (bare < 0x7F && path.indexOf(bare) >= 0 ? 1 : 0)
+                    + (!lower.equals(escape) && path.contains(lower) ? 1 : 0);
+            if (spellings > 1) {
+                return true;
             }
         }
         return false;

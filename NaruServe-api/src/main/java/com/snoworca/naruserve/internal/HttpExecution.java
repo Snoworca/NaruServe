@@ -324,7 +324,7 @@ final class HttpExecution {
                     CoveringPath form=rawOnly?null:covering(layer);
                     HttpPathSpec.Match other=form==null?null:layer.path.matchCovering(form);
                     HttpPathSpec.Match sent=matched!=null || form==null || rawValuesOnly?matched:layer.path.matchSent(form,movable);
-                    if(pending==null && refuses(layer,sent,other)) {
+                    if(pending==null && refuses(layer,form,sent,other)) {
                         refusal=new HttpException(400);
                         if(upgrade!=null) { exit(refusal);return; }
                         pending=refusal;request.logFailure(refusal,errors.logger);continue;
@@ -354,13 +354,14 @@ final class HttpExecution {
          * Running the layer for one reading skips a check of the other one, and running it for both lets one grant what
          * only the other may use, so neither runs.
          */
-        // @req SEC-ROUTE-001 AC-3 AC-6 AC-9 AC-10 AC-13 AC-14 AC-15; SEC-ROUTE-002 AC-3 AC-4
-        private boolean refuses(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match sent,HttpPathSpec.@Nullable Match other) {
+        // @req SEC-ROUTE-001 AC-3 AC-6 AC-9 AC-10 AC-13 AC-14 AC-15; SEC-ROUTE-002 AC-3 AC-4 AC-10
+        private boolean refuses(HttpRouter.Layer layer,@Nullable CoveringPath form,HttpPathSpec.@Nullable Match sent,HttpPathSpec.@Nullable Match other) {
             if(layer.path.rootPrefix || layer.middleware instanceof ExactPathMiddleware)return false;
             if(covered.parentSegment())return true;
             HttpPathSpec.Match used=sent==null?other:sent;
             if(used!=null && used.rest!=null && covered.redivided())return true; // not the raw path itself
             if(used!=null && (!used.params.isEmpty() || readsBelowMovable(layer)) && isReadApart(layer,used))return true;
+            if(form!=null && layer.path.isRoutedApart(form,request.view().raw,used,layer.child!=null))return true;
             if(other==null)return false;
             if(sent==null)return !other.params.isEmpty() || other.folded && upgrade==null || readsBelowMovable(layer);
             String path=request.view().raw;
@@ -371,10 +372,11 @@ final class HttpExecution {
          * Whether a route can cut the values of {@code used} in another way although it matched: below a mount that
          * matched in another spelling not even a raw match says how a route reads merged slashes or two spellings.
          */
-        // @req SEC-ROUTE-002 AC-7 AC-8
+        // @req SEC-ROUTE-002 AC-7 AC-8 AC-11
         private boolean isReadApart(HttpRouter.Layer layer,HttpPathSpec.Match used) {
             return slashesMerged || guardsOnly && layer.path.isCutInTwoWays(movable)
-                    || movable && used.rest!=null && request.rawPath().contains("//");
+                    || movable && used.rest!=null && request.rawPath().contains("//")
+                    || layer.path.isSpelledInTwoWays(request.rawPath(),movable);
         }
         /** Whether a check of this layer can read a value that depends on where a movable mount ended. */
         // @req SEC-ROUTE-002 AC-3 AC-4

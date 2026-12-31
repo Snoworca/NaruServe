@@ -166,7 +166,8 @@ public class NestedCoveringTest {
         assertEquals(400, status(app().use("/\uBB38", router(false, "/", inner)), route, "/%EB%AC%B8/a|b/mine"));
         assertEquals(400, status(app().use("/\uBB38", router(false, "{/a|b/%40me}", router(false, "/:id", CHECK))),
                 "/%EB%AC%B8{/a%7Cb/%40me}/:id{/*r}", "/%EB%AC%B8/a|b/%40me/mine"));
-        assertEquals(200, status(app().use("/files", inner), "/files{/a|b}/:id", "/files/a|b/mine"));
+        assertEquals(400, status(app().use("/files", inner), "/files{/a%7Cb}/:id{/*r}", "/files/a|b/mine")); // AC-10
+        assertEquals(200, status(app().use("/files", inner), "/files{/a|b}/:id", "/files/mine"));
         assertEquals(200, status(app().use("/\uBB38", router(false, "/a|b/:id", CHECK)), "/%EB%AC%B8/a%7Cb/:id",
                 "/%EB%AC%B8/a%7Cb/mine"));
     }
@@ -178,13 +179,116 @@ public class NestedCoveringTest {
         String route = "{/:p/a%7Cb}/%EB%AC%B8/:id{/*r}";
         assertEquals(400, status(app().use("{/:p/a|b}", inner), route, "/%EB%AC%B8/a|b/%EB%AC%B8/mine"));
         assertEquals(400, status(app().use("{/:p/a|b}", router(false, "/", inner)), route, "/%EB%AC%B8/a|b/%EB%AC%B8/mine"));
-        assertEquals(200, status(app().use("{/:p/a|b}", router(false, "/files/:id", CHECK)), "{/:p/a|b}/files/:id", "/x/a|b/files/mine"));
+        assertEquals(400, status(app().use("{/:p/a|b}", router(false, "/files/:id", CHECK)), "{/:p/a%7Cb}/:k/:id{/*r}",
+                "/files/a|b/files/mine")); // AC-10
+        assertEquals(200, status(app().use("{/:p/a|b}", router(false, "/files/:id", CHECK)), "{/:p/a|b}/files/:id", "/files/mine"));
         assertEquals(200, status(app().use("/a|b", inner), "/a|b/%EB%AC%B8/:id", "/a|b/%EB%AC%B8/mine"));
         Router inheriting = router(true, "/\uBB38", CHECK);
         String cut = "/:p%7C:id/%EB%AC%B8{/*r}";
         assertEquals(400, status(app().use("/:p\\|:id", inheriting), cut, "/x%7Cvictim|mine/%EB%AC%B8"));
         assertEquals(400, status(app().use("/:p\\|:id", router(true, "/", inheriting)), cut, "/x%7Cvictim|mine/%EB%AC%B8"));
         assertEquals(200, status(app().use("/:p\\|:id", router(true, "/files", CHECK)), "/:p\\|:id/files", "/x|mine/files"));
+    }
+
+    // SEC-ROUTE-002 AC-10: no form but the escaped one matches a value that ends in an escaped delimiter
+    @Test
+    public void aCheckIsNotSkippedWhereOnlyTheEscapedPrefixMatches() {
+        Middleware deny = (req, res, next) -> res.status(401).end();
+        String docs = "/%EB%AC%B8%EC%84%9C";
+        String bare = "/\uBB38\uC11C/:p-:id";
+        Object[][] cases = {
+            {"/files{/\uAD00\uB9AC}", bare, "/files{/%EA%B4%80%EB%A6%AC}" + docs + "/:p-:id", "/files" + docs + "/x-7%2D"},
+            {"/api{/a\\|b}", bare, "/api{/a%7Cb}" + docs + "/:p-:id", "/api" + docs + "/x-7%2D"},
+            {"/api{/%40me}", bare, "/api{/%40me}" + docs + "/:p-:id", "/api" + docs + "/x-7%2D"},
+            {"/:o\\|:w", bare, "/:o\\|:w" + docs + "/:p-:id", "/x|y" + docs + "/x-7%2D"},
+            {"{/:lang}", "/%40me/:p-:id", "{/:lang}/@me/:p-:id", "/ko/@me/x-7%2D"},
+            {"{/:lang}", "/a\\|b/:p-:id", "{/:lang}/a%7Cb/:p-:id", "/ko/a%7Cb/x-7%2D"},
+            {Arrays.asList("/v1", "/v2"), "/%40me/:p-:id", "/:v/@me/:p-:id", "/v1/@me/x-7%2D"},
+            {Arrays.asList("/v1", "/v2"), "/\uBB38\uC11C/a\\|b/:p-:id", "/:v" + docs + "/a\\|b/:p-:id", "/v1" + docs + "/a|b/x-7%2D"},
+        };
+        for (Object[] c : cases) {
+            assertEquals(Arrays.toString(c), 400, status(app().use(c[0], router(false, c[1], deny)), (String) c[2], (String) c[3]));
+        }
+        assertEquals(400, status(app().use("{/\uAD00\uB9AC}" + bare, deny), "{/%EA%B4%80%EB%A6%AC}" + docs + "/:p-:id", docs + "/x-7%2D"));
+        assertEquals(401, status(app().use(bare, deny), docs + "/:p-:id", docs + "/x-7%2D"));
+    }
+
+    // SEC-ROUTE-002 AC-10: the raw prefix skips the group that a route written with escapes takes
+    @Test
+    public void aRawMatchAgreesWithTheEscapedPrefix() {
+        String route = "/files/:d@:x{/:p/%EB%AC%B8}/:id{/*r}";
+        for (String first : new String[] {"a@b%40", "a@b"}) {
+            assertEquals(400, status(app().use("/files/:d@:x{/:p/\uBB38}/:id", CHECK), route,
+                    "/files/" + first + "/mine/%EB%AC%B8/victim"));
+        }
+        for (char c : "|[]^\"<>`{}".toCharArray()) {
+            String escape = "%" + Integer.toHexString(c).toUpperCase(java.util.Locale.ROOT);
+            assertEquals(400, status(app().use("{/:p/a\\" + c + "b/:q}/:id", CHECK), "{/:p/a" + escape + "b/:q}/:id{/*r}",
+                    "/victim/a" + c + "b/x/mine"));
+            assertEquals(400, status(app().use("{/a\\" + c + "b}", router(false, "/:id", CHECK)), "{/a" + escape + "b}/:id{/*r}",
+                    "/a" + c + "b/mine"));
+            assertEquals(200, status(app().use("/a\\" + c + "b/:id", CHECK), "/a" + escape + "b/:id", "/a" + escape + "b/mine"));
+        }
+        assertEquals(200, status(app().use("/files/:d@:x{/:p/%EB%AC%B8}/:id", CHECK), route, "/files/a@b%40/v/%EB%AC%B8/mine"));
+    }
+
+    // SEC-ROUTE-002 AC-10: a route has no list, only the paths written out
+    @Test
+    public void aRawMatchOfAListIsOneThatARouteCanHave() {
+        List<String> list = Arrays.asList("/:p/a\\|b", "/none");
+        assertEquals(400, status(app().use(list, router(false, "/:id", CHECK)), "{/:p/a%7Cb}/:id{/*r}", "/victim/a|b/mine"));
+        assertEquals(400, status(app().use(Arrays.asList("/:p/a\\|b/:id", "/none"), CHECK), "{/:p/a%7Cb}/:id{/*r}", "/victim/a|b/mine"));
+        Middleware grant = (req, res, next) -> {
+            req.attribute(GRANTED, true);
+            next.run();
+        };
+        assertEquals(200, status(app().use(Arrays.asList("/a\\|b", "/none"), grant), "/a\\|b/:id", "/a|b/mine"));
+        assertEquals(200, status(app().use(Arrays.asList("/files", "/a\\|b"), router(false, "/:id", CHECK)), "/files/:id", "/files/mine"));
+    }
+
+    // SEC-ROUTE-002 AC-10: the policy of the app does not reach a Router created without one
+    @Test
+    public void aRouterWithoutThePolicyOfTheAppComparesMergedSlashesToo() {
+        String route = "/files/:x{/:a}@:id";
+        for (String path : new String[] {"/files/x@mine//v@victim%40", "/files/x@mine//v@victim"}) {
+            assertEquals(400, status(merging().use("/files", router(false, "/:x{/:a}@:id", CHECK)), route, path));
+            assertEquals(400, status(merging().use(router(false, "/files/:x{/:a}@:id", CHECK)), route, path));
+        }
+        assertEquals(200, status(merging().use("/files", router(false, "/:x{/:a}@:id", CHECK)), route, "/files/x/v@mine"));
+        assertEquals(200, status(merging().use("/files", router(false, "/:id", CHECK)), "/files/:id/:tab", "/files/mine//b"));
+    }
+
+    // SEC-ROUTE-002 AC-10 AC-11
+    @Test
+    public void aPatternWithABareCharacterReadsTheValuesOfTheRoute() {
+        Pattern pairs = Pattern.compile("^/files(/[^/]+/[^/]+)?/a\\|b/(?<id>[^/]+)(?=/|$)");
+        assertEquals(400, status(app().use(pairs, CHECK), "/files{/:x/:y}/a%7Cb/:id{/*r}", "/files/a%7Cb/victim/a|b/mine"));
+        assertEquals(400, status(app().use("/files", router(false, Pattern.compile("^(/[^/]+)?/a\\|b/(?<id>[^/]+)(?=/|$)"), CHECK)),
+                "/files{/:x}/a%7Cb/:id{/*r}", "/files/a%7Cb/a|b/mine"));
+        Pattern group = Pattern.compile("^(?:/a\\|b)?/(?<id>[^/]+)(?=/|$)");
+        assertEquals(400, status(app().use(group, CHECK), "{/a%7Cb}/:id{/*r}", "/a|b/mine"));
+        assertEquals(200, status(app().use(group, CHECK), "/:id{/*r}", "/mine/x|y"));
+        assertEquals(200, status(app().use(Pattern.compile("^/a\\|b/(?<id>[^/]+)(?=/|$)"), CHECK), "/a\\|b/:id", "/a|b/mine"));
+    }
+
+    // SEC-ROUTE-002 AC-11
+    @Test
+    public void aRequestWithBothSpellingsOfThePrefixIsRefused() {
+        String cut = "/files{/:x/:y}/a%7Cb/:id{/*r}";
+        String mixed = "/files/a%7Cb/victim/a|b/mine";
+        assertEquals(400, status(app().use("/files{/:x/:y}/a\\|b/:id", CHECK), cut, mixed));
+        assertEquals(400, status(app().use(Arrays.asList("/files{/:x/:y}/a\\|b/:id", "/none"), CHECK), cut, mixed));
+        assertEquals(400, status(app().use("/files{/:x/:y}", router(false, "/a\\|b/:id", CHECK)), cut, mixed));
+        assertEquals(400, status(app().use("/files{/:x/:y}", router(false, "/a\\|b", router(false, "/:id", CHECK))), cut, mixed));
+        assertEquals(400, status(app().use("/files{/:x/:y}/a\\|b", router(false, "/:id", CHECK)), cut, mixed));
+        assertEquals(400, status(app().use("/files{/:x/:id}", router(true, "/a\\|b", CHECK)),
+                "/files{/:x/:id}/a%7Cb/:y{/*r}", "/files/v/mine/a|b/x/a%7Cb"));
+        assertEquals(400, status(app().use("/files/*dir/a\\|b/:id", CHECK), "/files/*dir/a%7Cb/:id{/*r}",
+                "/files/x/a%7Cb/victim/a|b/mine"));
+        assertEquals(400, status(app().use("/:p\\|:id", CHECK), "/:p%7C:id", "/x%7Cvictim|mine"));
+        assertEquals(200, status(app().use("/files{/:x/:y}/a\\|b/:id", CHECK), "/files{/:x/:y}/a\\|b/:id", "/files/u/v/a|b/mine"));
+        assertEquals(200, status(app().use("/files{/:x/:y}/a\\|b/:id", CHECK), "/files{/:x/:y}/a\\|b/:id", "/files/u%20w/v%5E/a|b/mine"));
+        assertEquals(200, status(app().use("/files/a\\|b/:id", CHECK), "/files/a\\|b/:id/:y", "/files/a|b/mine/a%7Cb"));
     }
 
     // SEC-ROUTE-002 AC-6: the documented example, and the check on the route itself
