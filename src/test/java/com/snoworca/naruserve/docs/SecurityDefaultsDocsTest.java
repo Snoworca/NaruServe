@@ -2,10 +2,11 @@ package com.snoworca.naruserve.docs;
 
 import org.junit.Test;
 
-/** The security rules of 0.13.1 stand in the pages of both languages. */
+/** The security rules of 0.13.1 and 0.13.2 stand in the pages of both languages. */
 // @req SEC-ENGINE-004
 // @req SEC-ENGINE-013
 // @req SEC-ROUTE-001
+// @req SEC-ROUTE-002
 // @req SEC-WS-001
 public final class SecurityDefaultsDocsTest {
 
@@ -27,6 +28,12 @@ public final class SecurityDefaultsDocsTest {
     @Test
     public void whatPathMountedMiddlewareCoversIsStated() throws Exception {
         STATEMENTS.assertStated("SEC-ROUTE-001 AC-8", "middleware.md", "en/middleware.md", "routing.md", "en/routing.md", "static.md", "en/static.md", "express-migration.md", "en/express-migration.md", "proxy.md", "en/proxy.md");
+    }
+
+    // SEC-ROUTE-002 AC-6; SEC-ROUTE-002 AC-12
+    @Test
+    public void whatMiddlewareInANestedRouterReadsIsStated() throws Exception {
+        new DocsStatements("security-0.13.2.txt").assertStated("SEC-ROUTE-002 AC-6", "middleware.md", "en/middleware.md");
     }
 
     // SEC-WS-001 AC-7

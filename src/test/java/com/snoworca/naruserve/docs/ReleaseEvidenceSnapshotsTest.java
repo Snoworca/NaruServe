@@ -214,16 +214,35 @@ public class ReleaseEvidenceSnapshotsTest {
     @Test public void version0131IsCheckedAgainstItsOwnRecords()throws Exception {
         assertNeedsItsOwnRecords("0.13.1","0.13.0");
     }
-    // OPS-REL-025 AC-1, AC-2, AC-3, AC-4: the gate passes on this repository's own 0.13.1 records against the current
-    // runtime graph, and the references hold tests of the 0.13.1 changes
-    @Test public void realRecords0131PassTheGateAndHoldEveryTestRun()throws Exception {
+    // OPS-REL-028 AC-3 (replaces the pending interval of OPS-REL-027): 0.13.2 needs both of its own records, and those of
+    // 0.13.1 do not stand in for them
+    @Test public void version0132IsCheckedAgainstItsOwnRecords()throws Exception {
+        assertNeedsItsOwnRecords("0.13.2","0.13.1");
+    }
+    // OPS-REL-028 AC-1; OPS-REL-028 AC-2; OPS-REL-028 AC-3; OPS-REL-028 AC-4: the gate passes on this repository's own
+    // 0.13.2 records against the current runtime graph, and the references hold tests of the 0.13.2 changes
+    @Test public void realRecords0132PassTheGateAndHoldEveryTestRun()throws Exception {
         List<String> graph=com.snoworca.naruserve.release.ReleaseMain.graphLines(new File(System.getProperty("naruserve.depReport")));
         List<String> runtime=new ArrayList<>(com.snoworca.naruserve.release.DependencyList.runtime(graph));
         assertEquals(true,call("current",new Class<?>[]{File.class,List.class},root(),runtime));
-        String results=ReadmeDocsTest.read("docs/release/0.13.1-test-results.md");
+        String results=ReadmeDocsTest.read("docs/release/0.13.2-test-results.md");
+        assertHoldsTheTestRuns(results);
+        String references="";
+        for(String[] row:ReleaseResultsDocsTest.rows(results))references+=row[3]+"\n";
+        assertTrue("a reference to NestedCoveringTest",references.contains("NestedCoveringTest"));
+        assertStagingAndSbomRuns(results,"0.13.2");
+    }
+    private static void assertHoldsTheTestRuns(String results) {
         for(String run:new String[]{"full-suite","java8-full","long-running"})assertSuccessfulTests(results,run);
         assertTrue(runLine(results,"java8-full").group(1).contains("-I gradle/java8-tests.gradle"));
         assertTrue(runLine(results,"long-running").group(1).contains(" longRunningTest"));
+    }
+    // OPS-REL-025 AC-1, AC-2: the 0.13.1 records hold every test run, a completed scan and references to tests of the
+    // 0.13.1 changes. Since 0.13.2 they are historical files
+    @Test public void realRecords0131PassTheGateAndHoldEveryTestRun()throws Exception {
+        String results=ReadmeDocsTest.read("docs/release/0.13.1-test-results.md");
+        assertTrue(ReadmeDocsTest.read("docs/release/0.13.1-vulnerability-scan.md").contains("\nStatus: completed\n"));
+        assertHoldsTheTestRuns(results);
         String references="";
         for(String[] row:ReleaseResultsDocsTest.rows(results))references+=row[3]+"\n";
         for(String feature:new String[]{"CoveringMiddlewareSocketTest","LoginAttemptsInFlightTest","RefreshSessionLimitTest",
@@ -239,9 +258,7 @@ public class ReleaseEvidenceSnapshotsTest {
     @Test public void realRecords013PassTheGateAndHoldEveryTestRun()throws Exception {
         String results=ReadmeDocsTest.read("docs/release/0.13.0-test-results.md");
         assertTrue(ReadmeDocsTest.read("docs/release/0.13.0-vulnerability-scan.md").contains("\nStatus: completed\n"));
-        for(String run:new String[]{"full-suite","java8-full","long-running"})assertSuccessfulTests(results,run);
-        assertTrue(runLine(results,"java8-full").group(1).contains("-I gradle/java8-tests.gradle"));
-        assertTrue(runLine(results,"long-running").group(1).contains(" longRunningTest"));
+        assertHoldsTheTestRuns(results);
         String references="";
         for(String[] row:ReleaseResultsDocsTest.rows(results))references+=row[3]+"\n";
         for(String feature:new String[]{"TlsSocketTest","ContentSource","MultipartLongRunningTest","ThrottleSocketTest","BasicPathsTest"})

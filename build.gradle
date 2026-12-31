@@ -23,7 +23,7 @@ def androidModules = naruModules - [':NaruServe-servlet', ':NaruServe-slf4j']
 
 allprojects {
     group = 'com.snoworca.naruserve'
-    version = '0.13.1'
+    version = '0.13.2'
 
     repositories {
         mavenCentral()

@@ -513,7 +513,7 @@ public final class ReleaseNotesDocsTest {
     }
 
     // OPS-REL-018 AC-6: the head of both notes. 0.13.0 is published (OPS-REL-023), so that the notes may name the places
-    // where it can be downloaded; ReleaseNotes0131DocsTest checks the notes of the version in preparation
+    // where it can be downloaded; ReleaseNotes0132DocsTest checks the notes of the version in preparation
     @Test
     public void OPS_REL_018_AC6_noNoteClaimsThatTheVersionIsPublished() throws IOException {
         for (String page : new String[] {NOTES_013, NOTES_013_KO}) {
