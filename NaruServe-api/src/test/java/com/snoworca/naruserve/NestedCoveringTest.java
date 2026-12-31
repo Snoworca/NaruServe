@@ -136,8 +136,25 @@ public class NestedCoveringTest {
         assertEquals(400, status(app().use("/\uBB38", router(false, "/", inner)), "/%EB%AC%B8{/:p}/:id{/*r}",
                 "/%EB%AC%B8/victim//mine"));
         assertEquals(200, status(app().use("/\uBB38", inner), "/%EB%AC%B8{/:p}/:id", "/%EB%AC%B8/a/mine"));
+        String route = "/%EB%AC%B8{/:a/:b}/:id/edit{/*r}";
+        for (Object edit : Arrays.asList(router(true, "/edit", CHECK), router(true, "/edit", router(true, "/", CHECK)))) {
+            assertEquals(400, status(app().use("/\uBB38{/:a/:b}/:id", (Router) edit), route, "/%EB%AC%B8/victim/edit/mine//edit"));
+            assertEquals(200, status(app().use("/\uBB38{/:a/:b}/:id", (Router) edit), route, "/%EB%AC%B8/mine/edit"));
+        }
         Middleware deny = (req, res, next) -> res.status(401).end();
         assertEquals(401, status(app().use("/\uBB38", router(false, "/private", deny)), "/*id", "/%EB%AC%B8//private//x"));
+    }
+
+    // SEC-ROUTE-002 AC-7
+    @Test
+    public void aPatternMountAndAMergedRouteDoNotReadRepeatedSlashesApart() {
+        for (String[] c : new String[][] {{"files", "/me", "me"}, {"%EB%AC%B8", "/\uBB38", "%EB%AC%B8"}}) {
+            Pattern mount = Pattern.compile("^/" + c[0] + "(?:/(?<a>[^/]+)/(?<b>[^/]+))?/(?<id>[^/]+)(?=/|$)");
+            String route = "/" + c[0] + "{/:a/:b}/:id/" + c[2] + "{/*r}";
+            assertEquals(400, status(merging().use(mount, router(true, c[1], CHECK)), route,
+                    "/" + c[0] + "/mine/" + c[2] + "//" + c[2] + "/" + c[2]));
+            assertEquals(200, status(merging().use(mount, router(true, c[1], CHECK)), route, "/" + c[0] + "/mine/" + c[2]));
+        }
     }
 
     // SEC-ROUTE-002 AC-8
@@ -163,5 +180,18 @@ public class NestedCoveringTest {
         assertEquals(400, status(app().use("{/:p/a|b}", router(false, "/", inner)), route, "/%EB%AC%B8/a|b/%EB%AC%B8/mine"));
         assertEquals(200, status(app().use("{/:p/a|b}", router(false, "/files/:id", CHECK)), "{/:p/a|b}/files/:id", "/x/a|b/files/mine"));
         assertEquals(200, status(app().use("/a|b", inner), "/a|b/%EB%AC%B8/:id", "/a|b/%EB%AC%B8/mine"));
+        Router inheriting = router(true, "/\uBB38", CHECK);
+        String cut = "/:p%7C:id/%EB%AC%B8{/*r}";
+        assertEquals(400, status(app().use("/:p\\|:id", inheriting), cut, "/x%7Cvictim|mine/%EB%AC%B8"));
+        assertEquals(400, status(app().use("/:p\\|:id", router(true, "/", inheriting)), cut, "/x%7Cvictim|mine/%EB%AC%B8"));
+        assertEquals(200, status(app().use("/:p\\|:id", router(true, "/files", CHECK)), "/:p\\|:id/files", "/x|mine/files"));
+    }
+
+    // SEC-ROUTE-002 AC-6: the documented example, and the check on the route itself
+    @Test
+    public void aCheckOnTheRouteReadsTheValueOfTheHandler() {
+        String route = "/w/*dir/:id{/:tab}";
+        assertEquals(200, status(app().use("/w/*dir/:id", CHECK), route, "/w/a/b/mine"));
+        assertEquals(403, status(app().get(route, CHECK, (req, res, next) -> next.run()), route, "/w/a/b/mine"));
     }
 }

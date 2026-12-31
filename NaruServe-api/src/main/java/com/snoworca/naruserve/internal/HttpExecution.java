@@ -253,10 +253,10 @@ final class HttpExecution {
         final Set<String> options=new TreeSet<>();
         /** Only the middleware of this Router runs: its mount matched the covering form and not the raw path. */
         final boolean guardsOnly;
-        /** Whether the mount of this Router or of an enclosing one is {@link HttpPathSpec#movable}. */
+        /** Whether the mount of this Router or of an enclosing one is {@link HttpPathSpec#movable} or cut in two ways. */
         // @req SEC-ROUTE-002 AC-2 AC-3 AC-4
         final boolean movable;
-        /** Whether such a mount can also be cut in two ways, so that only a raw match in this Router reads a route's values. */
+        /** Whether such a mount is cut in two ways, so that only a raw match in this Router reads a route's values. */
         // @req SEC-ROUTE-002 AC-9
         final boolean rawValuesOnly;
         /** Whether the mount matched in another spelling and left a view in which repeated slashes are merged. */
@@ -360,17 +360,21 @@ final class HttpExecution {
             if(covered.parentSegment())return true;
             HttpPathSpec.Match used=sent==null?other:sent;
             if(used!=null && used.rest!=null && covered.redivided())return true; // not the raw path itself
-            // Below a mount that matched in another spelling, not even a raw match says how a route cuts the values.
-            // @req SEC-ROUTE-002 AC-7 AC-8
-            if(guardsOnly && used!=null) {
-                boolean captures=!used.params.isEmpty();
-                if(captures && slashesMerged || (captures || readsBelowMovable(layer)) && layer.path.isCutInTwoWays(movable))return true;
-            }
+            if(used!=null && (!used.params.isEmpty() || readsBelowMovable(layer)) && isReadApart(layer,used))return true;
             if(other==null)return false;
             if(sent==null)return !other.params.isEmpty() || other.folded && upgrade==null || readsBelowMovable(layer);
             String path=request.view().raw;
             return !(CoveringPath.sameCaptures(sent.params,other.params)
                     && (layer.child==null || CoveringPath.sameRest(other.rest(path),sent.rest(path))));
+        }
+        /**
+         * Whether a route can cut the values of {@code used} in another way although it matched: below a mount that
+         * matched in another spelling not even a raw match says how a route reads merged slashes or two spellings.
+         */
+        // @req SEC-ROUTE-002 AC-7 AC-8
+        private boolean isReadApart(HttpRouter.Layer layer,HttpPathSpec.Match used) {
+            return slashesMerged || guardsOnly && layer.path.isCutInTwoWays(movable)
+                    || movable && used.rest!=null && request.rawPath().contains("//");
         }
         /** Whether a check of this layer can read a value that depends on where a movable mount ended. */
         // @req SEC-ROUTE-002 AC-3 AC-4
@@ -393,8 +397,9 @@ final class HttpExecution {
                 request.applyView(new RequestView(upgrade==null?rest:DefaultRequest.decodePath(rest),rest,base,saved.params));prefix=saved;
             }
             if(layer.child!=null) {
-                new RouterCursor(layer.child,this,saved,guardsOnly || matched.rest!=null,movable || layer.path.movable,
-                        rawValuesOnly || layer.path.movable && layer.path.isCutInTwoWays(movable)).advance(null);return;
+                boolean twoWays=layer.path.isCutInTwoWays(movable);
+                new RouterCursor(layer.child,this,saved,guardsOnly || matched.rest!=null,movable || layer.path.movable || twoWays,
+                        rawValuesOnly || twoWays).advance(null);return;
             }
             Next next=new Continue(this,null,prefix);
             if(layer.error!=null)errorCallback(layer.error,Objects.requireNonNull(layerError),next);
