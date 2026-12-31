@@ -11,8 +11,9 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * The READMEs after the 0.13.0 publication (OPS-REL-023). OPS-REL-017 was the same step for 0.12.0 and OPS-REL-012 for
- * 0.11.0; their checks moved to 0.13.0 here, with 0.12.0 kept as the previous release before 0.11.0.
+ * The READMEs after the 0.13.1 publication (OPS-REL-026). OPS-REL-023 was the same step for 0.13.0, OPS-REL-017 for
+ * 0.12.0 and OPS-REL-012 for 0.11.0; their checks moved to 0.13.1 here, with 0.13.0 kept as the previous release before
+ * 0.12.0.
  */
 public class ReleasedReadmeDocsTest {
 
@@ -23,7 +24,7 @@ public class ReleasedReadmeDocsTest {
     static final String PREVIOUS = ReadmeDocsTest.PREVIOUS_VERSION;
 
     /** The release before {@link #PREVIOUS}. */
-    static final String OLDER = "0.11.0";
+    static final String OLDER = "0.12.0";
 
     static final String GITHUB_RELEASE = "https://github.com/Snoworca/NaruServe/releases/tag/v" + VERSION;
 
@@ -72,7 +73,7 @@ public class ReleasedReadmeDocsTest {
             "docs/release/" + version + "-test-results.md", "docs/release/verification/central-" + version + ".md"};
     }
 
-    /** Wording that treats 0.13.0 as unpublished or 0.12.0 as the latest release (OPS-REL-023 AC-2). */
+    /** Wording that treats 0.13.1 as unpublished or 0.13.0 as the latest release (OPS-REL-026 AC-6). */
     static final String[] STALE = {"has not been released yet", "is not released yet", "not yet on Maven Central",
         "Until " + VERSION + " is published", "until it reaches Maven Central", "once " + VERSION + " reaches Maven Central",
         VERSION + " among them", "release is not available", "Check release availability", "If " + VERSION + " is unavailable",
@@ -93,9 +94,9 @@ public class ReleasedReadmeDocsTest {
                 || line.contains(PREVIOUS + "(현재)"));
     }
 
-    // OPS-REL-017 AC-1; OPS-REL-023 AC-1: the Install section links the GitHub release v0.13.0 and its publication record and says that
-    // 0.13.0 is on Maven Central; the release documents list the 0.13.0 notes, test results, GitHub release and record,
-    // then 0.12.0 as the previous release before 0.11.0
+    // OPS-REL-017 AC-1; OPS-REL-023 AC-1; OPS-REL-026 AC-6: the Install section links the GitHub release v0.13.1 and its
+    // publication record and says that 0.13.1 is on Maven Central; the release documents list the 0.13.1 notes, test
+    // results, GitHub release and record, then 0.13.0 as the previous release before 0.12.0
     @Test
     public void OPS_REL_017_AC1_readmesLinkTheReleaseAndItsRecords() throws IOException {
         for (String f : READMES) {
@@ -122,8 +123,9 @@ public class ReleasedReadmeDocsTest {
         }
     }
 
-    // OPS-REL-017 AC-2; OPS-REL-023 AC-2: no sentence treats 0.13.0 as unpublished or names 0.12.0 as the latest release; the source build
-    // is for changes that are not released yet and warns that a local 0.13.0 shadows the Maven Central 0.13.0
+    // OPS-REL-017 AC-2; OPS-REL-023 AC-2; OPS-REL-026 AC-6: no sentence treats 0.13.1 as unpublished or names 0.13.0 as
+    // the latest release; the source build is for changes that are not released yet and warns that a local 0.13.1
+    // shadows the Maven Central 0.13.1
     @Test
     public void OPS_REL_017_AC2_noStaleAvailabilityAndTheSourceBuildIsForUnreleasedChanges() throws IOException {
         for (String f : READMES) {
@@ -142,7 +144,7 @@ public class ReleasedReadmeDocsTest {
         }
     }
 
-    // OPS-REL-023 AC-2: the release notes say in one sentence that the release is on Maven Central and GitHub, link its
+    // OPS-REL-023 AC-2; OPS-REL-026 AC-6: the release notes say in one sentence that the release is on Maven Central and GitHub, link its
     // record, and hold no wording of an unpublished release
     @Test
     public void OPS_REL_023_AC2_releaseNotesSayTheReleaseIsPublished() throws IOException {
@@ -168,7 +170,7 @@ public class ReleasedReadmeDocsTest {
         }
     }
 
-    // OPS-REL-017 AC-3; OPS-REL-023 AC-2: the unresolved-coordinate row of 0.13.0 points to mavenCentral(), not to a local publication
+    // OPS-REL-017 AC-3; OPS-REL-026 AC-6: the unresolved-coordinate row of 0.13.1 points to mavenCentral(), not to a local publication
     @Test
     public void OPS_REL_017_AC3_couldNotFindRowPointsToMavenCentral() throws IOException {
         for (String f : READMES) {
@@ -187,8 +189,8 @@ public class ReleasedReadmeDocsTest {
         }
     }
 
-    // OPS-REL-017 AC-4; OPS-REL-023 AC-3: the API indexes send a consumer to the Maven Central coordinates and keep the source build for
-    // unreleased changes only; no version banner of docs/api or docs/api/en says that 0.13.0 is unreleased
+    // OPS-REL-017 AC-4; OPS-REL-026 AC-6: the API indexes send a consumer to the Maven Central coordinates and keep the source build for
+    // unreleased changes only; no version banner of docs/api or docs/api/en says that 0.13.1 is unreleased
     @Test
     public void OPS_REL_017_AC4_apiIndexesPointToMavenCentralAndNoBannerCallsTheReleaseUnreleased() throws IOException {
         String[][] cases = {
@@ -232,7 +234,7 @@ public class ReleasedReadmeDocsTest {
         assertTrue("version banners found: " + banners, banners >= 10);
     }
 
-    // OPS-REL-017 AC-5: both READMEs share one heading outline, and the 0.13.0 version note is a blockquote of its own
+    // OPS-REL-017 AC-5: both READMEs share one heading outline, and the 0.13.1 version note is a blockquote of its own
     @Test
     public void OPS_REL_017_AC5_readmesShareOneOutline() throws IOException {
         assertEquals(headingLevels(read("README.md")), headingLevels(read("README.ko.md")));

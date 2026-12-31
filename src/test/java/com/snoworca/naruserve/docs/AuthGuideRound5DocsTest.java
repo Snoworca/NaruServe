@@ -118,7 +118,7 @@ public class AuthGuideRound5DocsTest {
     }
 
     // OPS-AUTH-015 AC-6: the availability is one sentence of the Install section (after the 2026-11-09 publication
-    // that sentence said 0.11.0 is on Maven Central; since the 0.13.0 publication, OPS-REL-023, it names 0.13.0)
+    // that sentence said 0.11.0 is on Maven Central; since the 0.13.1 publication, OPS-REL-026, it names 0.13.1)
     @Test
     public void OPS_AUTH_015_AC6_availabilityIsOneSentence() throws IOException {
         String v = ReadmeDocsTest.PUBLISHED_VERSION;

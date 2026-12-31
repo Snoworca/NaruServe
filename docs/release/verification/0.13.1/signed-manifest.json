@@ -1,0 +1,277 @@
+{
+ "com/snoworca/naruserve/naruserve-android/0.13.1/naruserve-android-0.13.1-javadoc.jar": {
+  "sha256": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3",
+  "signatureSha256": "b57d6f2e90aaa986b22bf74d9e08fa5669e23fb870e6984bcba2f151427dfaa1",
+  "size": 261
+ },
+ "com/snoworca/naruserve/naruserve-android/0.13.1/naruserve-android-0.13.1-sources.jar": {
+  "sha256": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3",
+  "signatureSha256": "b57d6f2e90aaa986b22bf74d9e08fa5669e23fb870e6984bcba2f151427dfaa1",
+  "size": 261
+ },
+ "com/snoworca/naruserve/naruserve-android/0.13.1/naruserve-android-0.13.1.aar": {
+  "sha256": "cba0f5b3e0b5e82cf365237918e160eaf2d514a92c160aad970682c317a4a490",
+  "signatureSha256": "7ae0df0ebb544850a3e4269c3fd5d874b0ca88501cdd28c73fc589ebebda749a",
+  "size": 884
+ },
+ "com/snoworca/naruserve/naruserve-android/0.13.1/naruserve-android-0.13.1.module": {
+  "sha256": "09ee942fc40b15dfc6c6edacac68a5aff5b6d31753e7067eb71290b815a9d75d",
+  "signatureSha256": "83eb6ea95a5b962cb4157bb1749fc44f735d7ace220a532c58474a73a71a6d64",
+  "size": 4302
+ },
+ "com/snoworca/naruserve/naruserve-android/0.13.1/naruserve-android-0.13.1.pom": {
+  "sha256": "2eea8c7eb5275022745f067806e5733cb7b2aae940a744e9a86794c1c1000564",
+  "signatureSha256": "29a48314821693b8f2bbc54fbfe3bbec17beb73896d24e6b86570c5e2f44b907",
+  "size": 2032
+ },
+ "com/snoworca/naruserve/naruserve-api/0.13.1/naruserve-api-0.13.1-javadoc.jar": {
+  "sha256": "12526efefd923b5bbb38130226c46d5664600e4713409735656390146b8467cc",
+  "signatureSha256": "3753d2959770ebe246e4c5c180f5e6e8ce66bfdf884be676db8932ded1cc157f",
+  "size": 1358306
+ },
+ "com/snoworca/naruserve/naruserve-api/0.13.1/naruserve-api-0.13.1-sources.jar": {
+  "sha256": "f47f59da68fc0c2e84aba160cc79c90545df52f2193def648a65a804cf5dc045",
+  "signatureSha256": "e167382fa22d98e14ab1ddb3320d3e662af0f36476a5c0876efdba0a7488d550",
+  "size": 688682
+ },
+ "com/snoworca/naruserve/naruserve-api/0.13.1/naruserve-api-0.13.1.jar": {
+  "sha256": "159d7dae7914a1ca05a1557e71b09cd2e423bf84e785edb71723dd378f32661c",
+  "signatureSha256": "f28bfcaa67eef884b83e8a731b1a2223578199a15876386873e6ce2dd4a97352",
+  "size": 1128330
+ },
+ "com/snoworca/naruserve/naruserve-api/0.13.1/naruserve-api-0.13.1.module": {
+  "sha256": "40cafa90df835c6c9036d50bf3e805b513bc85b59b0bddd7e75f0d4b6ce2d5f9",
+  "signatureSha256": "57637cb98b44a239b3837254487f0d1ed0add1e36be98edd5f4ff2214d3eda31",
+  "size": 3728
+ },
+ "com/snoworca/naruserve/naruserve-api/0.13.1/naruserve-api-0.13.1.pom": {
+  "sha256": "2a587ffdb064613dbed1219689e10b2d85b948c4a1dc9ac8e7665f8692826b2d",
+  "signatureSha256": "1c4f2798da84f8d950884d218b22a05828cdb328044ac27759ee9a62dd3dbf76",
+  "size": 1574
+ },
+ "com/snoworca/naruserve/naruserve-filelog/0.13.1/naruserve-filelog-0.13.1-javadoc.jar": {
+  "sha256": "fddc05b0dc3c58d8cfe2a87334496d7ad3cf5047dcf52d6284d5e9b9628cfb16",
+  "signatureSha256": "80ad71c2ec5e20ebb4b3c0c8d2fa077db620aadf2a61bbc3dc7d65d4383108f4",
+  "size": 86169
+ },
+ "com/snoworca/naruserve/naruserve-filelog/0.13.1/naruserve-filelog-0.13.1-sources.jar": {
+  "sha256": "13165c7123687b5e11fa572d44d5922a83e2bb1a14720f83c8dd3f4a2551ad98",
+  "signatureSha256": "d4089dcd9df121a7104a2e92562d7a16bcfa6a54633db61de10a61c2f29a5048",
+  "size": 5601
+ },
+ "com/snoworca/naruserve/naruserve-filelog/0.13.1/naruserve-filelog-0.13.1.jar": {
+  "sha256": "fa2525d9d187266f0fcfc5aab579a0d83d6c56e350e25702b4a8fabd12b7a956",
+  "signatureSha256": "884cfdae3c133455171e2be49a7a2eb986b054032660fce7b3014c9592518741",
+  "size": 9415
+ },
+ "com/snoworca/naruserve/naruserve-filelog/0.13.1/naruserve-filelog-0.13.1.module": {
+  "sha256": "d9c014de502c222b570f132ef9ab0cf4e53b39964df41e75c5438fd0ca5c0fa9",
+  "signatureSha256": "1009a86b16eda431ed9fe14d01021e1a11d746b202b91debf5a897444da33986",
+  "size": 4160
+ },
+ "com/snoworca/naruserve/naruserve-filelog/0.13.1/naruserve-filelog-0.13.1.pom": {
+  "sha256": "049dec4e4cd26106e2d63c56002258cbf5e101b6e67ce87a6724b70ca2fc55d6",
+  "signatureSha256": "c63e5088fc17ee7f7b8b6a0aee9dc5e2c8163b2a8b9445deeb1f7c1db26ea2bd",
+  "size": 1770
+ },
+ "com/snoworca/naruserve/naruserve-gson/0.13.1/naruserve-gson-0.13.1-javadoc.jar": {
+  "sha256": "09df727620055273b14a5ffc436a5c1d9e34a15257d95559976077d3ecfbbb56",
+  "signatureSha256": "c8f04d38370a24d9aa292b8b692b2e2e1bfbe02feacf15004752711c8c73b188",
+  "size": 81607
+ },
+ "com/snoworca/naruserve/naruserve-gson/0.13.1/naruserve-gson-0.13.1-sources.jar": {
+  "sha256": "ce4d7756759a01c1272a3ddc6cf7c87152bca3fb6bbb369aeaab870f0b4c9c51",
+  "signatureSha256": "8ed3d1660c98c2fe00f0d462fbf406be5dd0d919d63972e2eefcf8bdbf12934c",
+  "size": 2668
+ },
+ "com/snoworca/naruserve/naruserve-gson/0.13.1/naruserve-gson-0.13.1.jar": {
+  "sha256": "34925f1faed7875deb2686c0872f76c1530b89cf16c8a659bc945e11fbee5572",
+  "signatureSha256": "5a8257e8bced5841de85d8eae40f88cfeaecd7570058ca498cd24c3021b8886e",
+  "size": 3262
+ },
+ "com/snoworca/naruserve/naruserve-gson/0.13.1/naruserve-gson-0.13.1.module": {
+  "sha256": "62c4383518f834906ab23fadedbec39c53ea008c7a34d40cfd3014c00e3dca07",
+  "signatureSha256": "524b282becb03d8a2b9bc3a481815a2245df6947af26927cb1dcad67cb335512",
+  "size": 4453
+ },
+ "com/snoworca/naruserve/naruserve-gson/0.13.1/naruserve-gson-0.13.1.pom": {
+  "sha256": "d7c14df26c7836b25f209f3046d241a6a719923a001337cdc6465cfcc1e57261",
+  "signatureSha256": "8041482aa270c1913128565786072ef5422136fa8436222f7ae10b207ba2d309",
+  "size": 1931
+ },
+ "com/snoworca/naruserve/naruserve-kotlin/0.13.1/naruserve-kotlin-0.13.1-javadoc.jar": {
+  "sha256": "9663af0fec198a9852438770a5ec5a08337d2fed09c9e386f1a5d6b5e5a49417",
+  "signatureSha256": "843d1dce18e1a2f5e720fb910c3c1846f5ddac50fe1c0a1cf76e7b2ebc67bc45",
+  "size": 261
+ },
+ "com/snoworca/naruserve/naruserve-kotlin/0.13.1/naruserve-kotlin-0.13.1-sources.jar": {
+  "sha256": "9f1dd1b345de851de88fa4e57b320c1654f7d5d4bd8ea967ee07a62860290d38",
+  "signatureSha256": "586d98a13ea9e7d5813f6c3ad0dedd13cf873916d69553b81b6971b95fd48153",
+  "size": 1553
+ },
+ "com/snoworca/naruserve/naruserve-kotlin/0.13.1/naruserve-kotlin-0.13.1.jar": {
+  "sha256": "fd893e4f11de85fdae448a6180e3ef330a3adb2c24711a3a31eed42a3fe67a79",
+  "signatureSha256": "714807ee5b24369ba1286d52a17e644b70349d853190364bbf08331203a77352",
+  "size": 3393
+ },
+ "com/snoworca/naruserve/naruserve-kotlin/0.13.1/naruserve-kotlin-0.13.1.module": {
+  "sha256": "7f167042898fcce8d22cc1095f2ede9eabbb4b758adab89c319733f8bc5049c0",
+  "signatureSha256": "3c06bbecf61ce1eefa428b0533da859dce3fd80816ad77b21ee236ced2805c97",
+  "size": 4477
+ },
+ "com/snoworca/naruserve/naruserve-kotlin/0.13.1/naruserve-kotlin-0.13.1.pom": {
+  "sha256": "7b098f14fa30a176d875405dfb8734d6043074f171fd8ccee2b47824e67d3727",
+  "signatureSha256": "16adf3e2124deb3e1229975f5dacd164a01671355b91a99712c51c4fe3c66a55",
+  "size": 1971
+ },
+ "com/snoworca/naruserve/naruserve-logcat/0.13.1/naruserve-logcat-0.13.1-javadoc.jar": {
+  "sha256": "fe182194b8db38cb2037b54b335c19d3362d00e42a972a985fac699f31df164a",
+  "signatureSha256": "f5f34656a7518586c5d714b0bc1ddab2e3298eb1a20d372849ecaa3818577049",
+  "size": 81606
+ },
+ "com/snoworca/naruserve/naruserve-logcat/0.13.1/naruserve-logcat-0.13.1-sources.jar": {
+  "sha256": "75665a521fd145b25dead32898770dcba6b4d0265719e5a7dcea17fb8444c2b6",
+  "signatureSha256": "11e8427154854e200eb9a3a3828f114bd34e02dc9fa87ea001c3867ebebdb1d4",
+  "size": 2107
+ },
+ "com/snoworca/naruserve/naruserve-logcat/0.13.1/naruserve-logcat-0.13.1.jar": {
+  "sha256": "93f7c1405d7eb4b0590e50f2c821ab628fead67903fd6c9142b5b19f17e71c9a",
+  "signatureSha256": "d1b0ecce21a7a5c138c04b0447415fde29c32166f869d830f0a65cf7f3429a06",
+  "size": 2251
+ },
+ "com/snoworca/naruserve/naruserve-logcat/0.13.1/naruserve-logcat-0.13.1.module": {
+  "sha256": "bbb0411ba3bdbaabd2d2a162be40481e4e50d5914d418b66558a79318e64de06",
+  "signatureSha256": "7c46ec749dfe582da2fc74a8a7b12cbf66c52126bb7990d3e6e82d18aa56a6e3",
+  "size": 4151
+ },
+ "com/snoworca/naruserve/naruserve-logcat/0.13.1/naruserve-logcat-0.13.1.pom": {
+  "sha256": "dd7eedc8b93e137027bf601e2f65b5f36b2d0699299abcb1d249efa01cf4c244",
+  "signatureSha256": "c81a69b11ec0ba4279f4d48a7c73dc1838a15d0455e940607fff58873377f288",
+  "size": 1767
+ },
+ "com/snoworca/naruserve/naruserve-proxy/0.13.1/naruserve-proxy-0.13.1-javadoc.jar": {
+  "sha256": "03de1988ca25205ec3a367ec9f6773c31731e1907e81ac1e4f8f5459214b3a54",
+  "signatureSha256": "fc2f082d3c1f97a2ce0feee184221396eb7753efb098ac9903eeabfac95e4d0a",
+  "size": 97205
+ },
+ "com/snoworca/naruserve/naruserve-proxy/0.13.1/naruserve-proxy-0.13.1-sources.jar": {
+  "sha256": "68ce9908741ba4976f80fa41997f336df5a874af4bb6998c4217f52b31597a32",
+  "signatureSha256": "5ca3f8a74a510f0b6fc764cf0c9d3e48bf732cda71cc69d07b7a9a926444023a",
+  "size": 66513
+ },
+ "com/snoworca/naruserve/naruserve-proxy/0.13.1/naruserve-proxy-0.13.1.jar": {
+  "sha256": "f63c18903d7d4e91bfe67538327958ef07539dfdae91bc22e0d4910212da9635",
+  "signatureSha256": "f4ec38c04f0a0e5d20c7fd07f90a511002a734eeb7cbb2117d57a7ba70fa63ae",
+  "size": 90772
+ },
+ "com/snoworca/naruserve/naruserve-proxy/0.13.1/naruserve-proxy-0.13.1.module": {
+  "sha256": "f3809fea2b115e1ec45166fc40fbc1af732dcb183cbfe797a12cc000115dab28",
+  "signatureSha256": "71fae010cabbcccd531ffffd7618775a03ae493668b4c6de4f577184f525a801",
+  "size": 4145
+ },
+ "com/snoworca/naruserve/naruserve-proxy/0.13.1/naruserve-proxy-0.13.1.pom": {
+  "sha256": "600533a1c02167713803fc5205a66e4472c20a2929f9005eb4c7d13e377f5ed1",
+  "signatureSha256": "0509a67d9b4abc1df0463fb4bb9d3c233e2bff949f2f1588f755237f60cc5653",
+  "size": 1801
+ },
+ "com/snoworca/naruserve/naruserve-servlet/0.13.1/naruserve-servlet-0.13.1-javadoc.jar": {
+  "sha256": "7431e40e3dece3ce949a9709a121859b524e788c446bd073233198f876284889",
+  "signatureSha256": "f005eaca8374d0c60b2be7c7cddc64568c62b6b6429dc95e876cc14f1eaf4503",
+  "size": 88655
+ },
+ "com/snoworca/naruserve/naruserve-servlet/0.13.1/naruserve-servlet-0.13.1-sources.jar": {
+  "sha256": "410a6eb63cb2812a58f85347571a876d502cdfde850c6abfc6bfe409b00c57d1",
+  "signatureSha256": "6884fca7cecace90dd8199788cede1ad5266463134c2a7c319c3c4561e94981c",
+  "size": 25851
+ },
+ "com/snoworca/naruserve/naruserve-servlet/0.13.1/naruserve-servlet-0.13.1.jar": {
+  "sha256": "085609d576d6e0900f19d316763a455e943e53ebde391e6a6e1141dd4eb9e198",
+  "signatureSha256": "209833ab3862a9f3ce5b4461c3c8771b12926eda2f022ecbb3413f82cb940d1a",
+  "size": 44151
+ },
+ "com/snoworca/naruserve/naruserve-servlet/0.13.1/naruserve-servlet-0.13.1.module": {
+  "sha256": "51618d4f166b88e523a10f37b85bb33de98f65c04b7edb182afacd022efa5a6b",
+  "signatureSha256": "f4773ebdd219c066c54ee61b17882d7b50fa4d562b424293aa282b87e4370e61",
+  "size": 4163
+ },
+ "com/snoworca/naruserve/naruserve-servlet/0.13.1/naruserve-servlet-0.13.1.pom": {
+  "sha256": "47588f8fa06e956647d47507fab83ddf6293ba7f9a7c82c69586d7f10d4378ca",
+  "signatureSha256": "9e12a1239e93f8521e7f513418d3868d4893b66e7e474498645c9abb9d16b794",
+  "size": 1782
+ },
+ "com/snoworca/naruserve/naruserve-slf4j/0.13.1/naruserve-slf4j-0.13.1-javadoc.jar": {
+  "sha256": "d9fbec9b0aa6f18ad1777cc1f4ac565b48bf3a749277cc88772d6f597868558f",
+  "signatureSha256": "b73acec9092fc618db6baec1f9ca9c742139de8f6abe1e137bbc369231a71708",
+  "size": 81189
+ },
+ "com/snoworca/naruserve/naruserve-slf4j/0.13.1/naruserve-slf4j-0.13.1-sources.jar": {
+  "sha256": "2272396db4af26db62525fb807a78f4a148f0513f0a443f0086bb5c9598b9c4b",
+  "signatureSha256": "a37b954c9ab9eed1dca041622b02de922b09bdf7db1d51121b67ff97525f60a7",
+  "size": 1580
+ },
+ "com/snoworca/naruserve/naruserve-slf4j/0.13.1/naruserve-slf4j-0.13.1.jar": {
+  "sha256": "1048d9ee5ea392e0b794b98b7e628eb82b2acb0206d27090d60094fe14a3b97a",
+  "signatureSha256": "5626f39ef0d1fec2fc6239b3934d6b14ea46389103f556092d78c6a7fbd79dc9",
+  "size": 1603
+ },
+ "com/snoworca/naruserve/naruserve-slf4j/0.13.1/naruserve-slf4j-0.13.1.module": {
+  "sha256": "fca12ce47e7ff23283edfd609a7ccff07e5eba97cb6d88773ddd437f7ade7455",
+  "signatureSha256": "f21d9d797b50f2b35fb50f19672a7ba318db36007d23ac18454e2ae54741ac27",
+  "size": 4450
+ },
+ "com/snoworca/naruserve/naruserve-slf4j/0.13.1/naruserve-slf4j-0.13.1.pom": {
+  "sha256": "b01ba0d9c0d27260b241194e25d65366a2eef26ec591de50609e22311a17bc59",
+  "signatureSha256": "a7751b68275a7bbfd92385ef7d3f440a325cd215c64a8aa3e03f3b1da8616157",
+  "size": 1936
+ },
+ "com/snoworca/naruserve/naruserve-tinyhttpd/0.13.1/naruserve-tinyhttpd-0.13.1-javadoc.jar": {
+  "sha256": "80f267806af1997fb296d46c9bb1d02332538e7256c35fa3b961fc07b1f592ac",
+  "signatureSha256": "880f4b6cc85d06275361b554c0290b4ae1dc34e7ae6384e1e0a3c4b4f26c67eb",
+  "size": 82749
+ },
+ "com/snoworca/naruserve/naruserve-tinyhttpd/0.13.1/naruserve-tinyhttpd-0.13.1-sources.jar": {
+  "sha256": "111b598380a7638f0f222688a625b0b026e544de1c3ab4047ecf066822781118",
+  "signatureSha256": "e4b6f62023a20c8e25425e22dc2d66abae380d1806fd67afe895d952f0501d3e",
+  "size": 19624
+ },
+ "com/snoworca/naruserve/naruserve-tinyhttpd/0.13.1/naruserve-tinyhttpd-0.13.1.jar": {
+  "sha256": "b024ff5ba8e4a59d361a7ab9d6f3f5cc9978d07bd490bf65268c5f0f3c0db405",
+  "signatureSha256": "7f18fd3cba3737407b9a97a29e78eb35ce9c1ac25914fd9d043588f0ac3bf525",
+  "size": 36161
+ },
+ "com/snoworca/naruserve/naruserve-tinyhttpd/0.13.1/naruserve-tinyhttpd-0.13.1.module": {
+  "sha256": "6bf4431f08379864112f66c337eeb98093b15bf34ba994c1f5cef8a7c2e02990",
+  "signatureSha256": "859a0330a93a96af46b81fb0dc721e50e659629ea9d7250ee1e24f7c9371cc0c",
+  "size": 4669
+ },
+ "com/snoworca/naruserve/naruserve-tinyhttpd/0.13.1/naruserve-tinyhttpd-0.13.1.pom": {
+  "sha256": "213aff59b1c261bb7402f8d3656c6cfe4557330ddc7c2f221b66fb3a742eaf78",
+  "signatureSha256": "b58d3da16648efd5b5fd6870ecb6423f291c5c212eacf4e915bd72820b5967db",
+  "size": 2133
+ },
+ "com/snoworca/naruserve/naruserve/0.13.1/naruserve-0.13.1-javadoc.jar": {
+  "sha256": "aa2fa37694c62675ee5bf7c439ed6138b51c69970851cbff56189db154e4b6aa",
+  "signatureSha256": "c299a25301d97fc172324e630852ade91d57b5dfbc003ed965162a398083af2d",
+  "size": 81459
+ },
+ "com/snoworca/naruserve/naruserve/0.13.1/naruserve-0.13.1-sources.jar": {
+  "sha256": "d8755a7fa0ebbe7b7edde147bfc0c767f18be1875a53ef112ff310e98b99b0b8",
+  "signatureSha256": "29043e7f778731f44f88dd6fff12844d3826e27747982706cf0466ab648ca985",
+  "size": 3180
+ },
+ "com/snoworca/naruserve/naruserve/0.13.1/naruserve-0.13.1.jar": {
+  "sha256": "bf114708d3931c2bd443b2d336294f714f4d179a1f6ed3233ba2ab82aeca1bc9",
+  "signatureSha256": "5a6dbbc0fb7fcdae07d0fbba7f04d6062a47211beb8eecb62a186a91199585c5",
+  "size": 3486
+ },
+ "com/snoworca/naruserve/naruserve/0.13.1/naruserve-0.13.1.module": {
+  "sha256": "daef4c8aee12230306f5eba53de18a33cd3b71a759efe24a9d7534e200c364f0",
+  "signatureSha256": "04a6e4c05750c54cb79968f7f9e68548ec19efd68120ca2d3058f6d6905271d4",
+  "size": 4609
+ },
+ "com/snoworca/naruserve/naruserve/0.13.1/naruserve-0.13.1.pom": {
+  "sha256": "ca85872535431c130eae013c9c5b1427865275822cca267e2281038dae7295ff",
+  "signatureSha256": "eda207cc2f323ba9f7b3a09dd4b68a590cf01ae906c5268f0fa4942e7bccf115",
+  "size": 2194
+ }
+}

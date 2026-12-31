@@ -1,0 +1,68 @@
+[
+    {
+        "coordinate": "com.google.code.gson:gson:2.14.0",
+        "artifact": "gson-2.14.0.jar",
+        "file": "<run>/gh-android/caches/modules-2/files-2.1/com.google.code.gson/gson/2.14.0/efc0e34ede4e3204eaefb84a00e55e8c86634382/gson-2.14.0.jar",
+        "sha256": "2cbd119bf1961c28788310963dc80ba65f58cdeec1dd139c8bdb1240faa2c36f"
+    },
+    {
+        "coordinate": "com.google.errorprone:error_prone_annotations:2.48.0",
+        "artifact": "error_prone_annotations-2.48.0.jar",
+        "file": "<run>/gh-android/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.48.0/bbe30942a31d1778c74cb272321267eca82dc708/error_prone_annotations-2.48.0.jar",
+        "sha256": "b49c5c958316ed67a09c699dda9aa749caf434d51d863dea599ef36a49b9c855"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-android:0.13.1",
+        "artifact": "naruserve-android-0.13.1.aar",
+        "file": "<run>/gh-android/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-android/0.13.1/98d80afdcd35c002fb564eabdd3586ded098d507/naruserve-android-0.13.1.aar",
+        "sha256": "cba0f5b3e0b5e82cf365237918e160eaf2d514a92c160aad970682c317a4a490"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-api:0.13.1",
+        "artifact": "naruserve-api-0.13.1.jar",
+        "file": "<run>/gh-android/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-api/0.13.1/f90e9ebdb0fe1abc3e9588c83d9acfa5f5e3dd85/naruserve-api-0.13.1.jar",
+        "sha256": "159d7dae7914a1ca05a1557e71b09cd2e423bf84e785edb71723dd378f32661c"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-gson:0.13.1",
+        "artifact": "naruserve-gson-0.13.1.jar",
+        "file": "<run>/gh-android/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-gson/0.13.1/3ea6ebff83f5f9befe5b7f1b6b6d4c72b3b38049/naruserve-gson-0.13.1.jar",
+        "sha256": "34925f1faed7875deb2686c0872f76c1530b89cf16c8a659bc945e11fbee5572"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-logcat:0.13.1",
+        "artifact": "naruserve-logcat-0.13.1.jar",
+        "file": "<run>/gh-android/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-logcat/0.13.1/b3020237053a040b344c7235402b5d67496a9c09/naruserve-logcat-0.13.1.jar",
+        "sha256": "93f7c1405d7eb4b0590e50f2c821ab628fead67903fd6c9142b5b19f17e71c9a"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-proxy:0.13.1",
+        "artifact": "naruserve-proxy-0.13.1.jar",
+        "file": "<run>/gh-android/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-proxy/0.13.1/a0dfae5aa695d17dd84799b987701e449e02dbdb/naruserve-proxy-0.13.1.jar",
+        "sha256": "f63c18903d7d4e91bfe67538327958ef07539dfdae91bc22e0d4910212da9635"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-tinyhttpd:0.13.1",
+        "artifact": "naruserve-tinyhttpd-0.13.1.jar",
+        "file": "<run>/gh-android/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-tinyhttpd/0.13.1/d155a2f9fa4f930b714624f19fe3292186b225a5/naruserve-tinyhttpd-0.13.1.jar",
+        "sha256": "b024ff5ba8e4a59d361a7ab9d6f3f5cc9978d07bd490bf65268c5f0f3c0db405"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve:0.13.1",
+        "artifact": "naruserve-0.13.1.jar",
+        "file": "<run>/gh-android/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve/0.13.1/720dfa2d1eebb21168af5e2399277673efade69/naruserve-0.13.1.jar",
+        "sha256": "bf114708d3931c2bd443b2d336294f714f4d179a1f6ed3233ba2ab82aeca1bc9"
+    },
+    {
+        "coordinate": "com.snoworca:tinyhttpd-core:3.2.0",
+        "artifact": "tinyhttpd-core-3.2.0.jar",
+        "file": "<run>/gh-android/caches/modules-2/files-2.1/com.snoworca/tinyhttpd-core/3.2.0/33902e91e823d7256b97269c41fbed4e9c4f9112/tinyhttpd-core-3.2.0.jar",
+        "sha256": "86b030782f18c9c5864e31bbc1b25579026df791dc39833ab40dec1f274facdf"
+    },
+    {
+        "coordinate": "com.snoworca:tinyhttpd-websocket:3.2.0",
+        "artifact": "tinyhttpd-websocket-3.2.0.jar",
+        "file": "<run>/gh-android/caches/modules-2/files-2.1/com.snoworca/tinyhttpd-websocket/3.2.0/b03799f5c3ae2f6c1c3005109bafbbb691812b88/tinyhttpd-websocket-3.2.0.jar",
+        "sha256": "9ef357c11e1e5e98c3198c60875328452cff898e5d685604f679d7e09cc1834a"
+    }
+]

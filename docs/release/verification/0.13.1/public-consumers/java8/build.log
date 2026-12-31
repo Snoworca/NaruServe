@@ -1,0 +1,40 @@
+
+Welcome to Gradle 8.14.3!
+
+Here are the highlights of this release:
+ - Java 24 support
+ - GraalVM Native Image toolchain selection
+ - Enhancements to test reporting
+ - Build Authoring improvements
+
+For more details see https://docs.gradle.org/8.14.3/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :compileJava
+> Task :processResources NO-SOURCE
+> Task :classes
+
+> Task :run
+2026-12-31T08:56:45.310+0900 INFO GET /hello 200 21ms in=0 out=5 rid=44c91c8ce2d80d63
+2026-12-31T08:56:45.319+0900 INFO GET /API/files/a%2Fb/c 200 8ms in=0 out=21 rid=c8a18bf938cc6a53
+2026-12-31T08:56:45.320+0900 INFO GET /later 200 1ms in=0 out=5 rid=96a03c9e9f84315b
+2026-12-31T08:56:45.321+0900 INFO POST /retained 200 0ms in=0 out=3 rid=067f6b92158af248
+2026-12-31T08:56:45.325+0900 INFO DELETE /hello 404 0ms in=0 out=147 rid=1260b6d220a0694d
+2026-12-31T08:56:45.328+0900 INFO GET /keep/items 200 0ms in=0 out=86 rid=8389047f3ef401ed
+2026-12-31T08:56:45.329+0900 INFO GET /keep/items 200 3ms in=0 out=86 rid=d562b51415371201
+2026-12-31T08:56:45.330+0900 INFO GET /items 200 0ms in=0 out=81 rid=3bbd308f735826a2
+2026-12-31T08:56:45.330+0900 INFO GET /strip/items 200 0ms in=0 out=81 rid=8aaf00058397f2e6
+2026-12-31T08:56:45.331+0900 INFO POST /keep/echo 200 0ms in=26 out=115 rid=d16572a72e1529cc
+2026-12-31T08:56:45.331+0900 INFO POST /keep/echo 200 0ms in=26 out=115 rid=74ebbcbd61fec711
+2026-12-31T08:56:45.332+0900 INFO GET /keep/items 502 0ms in=0 out=138 rid=c0cd894dfeb45173
+2026-12-31T08:56:46.014+0900 INFO GET /secure 200 0ms in=0 out=4 rid=e6285a5b7f5f6437
+2026-12-31T08:56:46.028+0900 INFO GET /file 206 4ms in=0 out=4 rid=d21e903cdc024ad5
+2026-12-31T08:56:46.035+0900 INFO GET /file 200 0ms in=0 out=10 rid=73b0f962177946c0
+2026-12-31T08:56:46.042+0900 INFO GET /file 412 0ms in=0 out=146 rid=4fddd58344901c48
+{"javaVersion":"1.8.0_504","javaHome":"<home>/Library/Java/JavaVirtualMachines/zulu8.96.0.205-ca-jdk8.0.504-macosx_aarch64/Contents/Home/jre","serviceFactories":["com.snoworca.naruserve.bootstrap.DefaultAppFactory"],"logger":"com.snoworca.naruserve.ConsoleLogger","checks":["RestApp.create actual HTTP","mounted Router named wildcard and encoded slash","getAsync returned Deferred and later response","first JSON body read after completed wire ack with pending Deferred","same-Type JSON cache","common wrong-method HTML404","naruserve-proxy Proxy.to relays GET to a second NaruServe backend with mount prefix and query kept","Proxy stripPrefix(true) forwards only the path after the mount","client X-Forwarded-For dropped without proxy trust, socket address 127.0.0.1 sent, Host replaced by target, X-Forwarded-Host from client Host","POST JSON body relayed through the proxy","backend raw access req.bodyStream() and res.relay(in, contentLength)","stopped backend gives 502 without revealing the backend address","TinyHttpdAdapter(TlsConfig) answers a verified HTTPS request and req.isSecure() is true","ContentSource answers Range with 206 over TLS","a stale If-Match gives 412"],"passed":true}
+
+> Task :consumerArtifactReport
+
+BUILD SUCCESSFUL in 13s
+3 actionable tasks: 3 executed
