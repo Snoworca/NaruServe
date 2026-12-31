@@ -291,6 +291,33 @@ public class NestedCoveringTest {
         assertEquals(200, status(app().use("/files/a\\|b/:id", CHECK), "/files/a\\|b/:id/:y", "/files/a|b/mine/a%7Cb"));
     }
 
+    // SEC-ROUTE-002 AC-5: the answers of 0.13.1
+    @Test
+    public void belowFixedMountsRequestsAreAnsweredAsBefore() {
+        Object[][] cases = {
+            {"/api/v1", "/:id", "/api/v1/:id/:tab", "/api/v1/mine/b", 200},
+            {"/api/:v", "/users/:id", "/api/:v/users/:id", "/api/1/users/mine", 200},
+            {"/api/:v", "/users/:id", "/api/:v/users/:id", "/api/1/users/%6Dine", 200},
+            {"/api/:v", "/users/:id", "/api/:v/users/:id", "/api/1/users/a%2Fb", 400},
+            {"/\uBB38", "/:id", "/%EB%AC%B8/:id", "/%EB%AC%B8/mine", 200},
+            {"/\uBB38", "/@me/:id", "/%EB%AC%B8/@me/:id", "/%EB%AC%B8/@me/mine", 200},
+            {"/a\\|b", "/:id", "/a\\|b/:id", "/a|b/mine", 200},
+            {"/my docs", "/:id", "/my%20docs/:id", "/my%20docs/x", 403},
+        };
+        for (Object[] c : cases) {
+            assertEquals(Arrays.toString(c), c[4],
+                    status(app().use(c[0], router(false, c[1], CHECK)), (String) c[2], (String) c[3]));
+        }
+    }
+
+    // SEC-ROUTE-002 AC-12
+    @Test
+    public void aCaseSensitivePolicyServesEscapesInUpperCase() {
+        String route = "/files{/:x/%EB%AC%B8}/:id";
+        assertEquals(200, status(app().routerPolicy(RouterPolicy.strict()).use(route, CHECK), route, "/files/x/%EB%AC%B8/mine"));
+        assertEquals(403, status(app().routerPolicy(RouterPolicy.strict()).use(route, CHECK), route, "/files/x/%EB%AC%B8/victim"));
+    }
+
     // SEC-ROUTE-002 AC-6: the documented example, and the check on the route itself
     @Test
     public void aCheckOnTheRouteReadsTheValueOfTheHandler() {

@@ -522,7 +522,7 @@ public final class ReadmeDocsTest {
         }
     }
 
-    // OPS-REL-020 AC-2 (OPS-REL-010 AC-2, OPS-REL-013 AC-2): every installation coordinate of the READMEs and both guide
+    // OPS-REL-027 AC-2, OPS-REL-020 AC-2 (OPS-REL-010 AC-2, OPS-REL-013 AC-2): every installation coordinate of the READMEs and both guide
     // directories is the version of this checkout; the earlier releases are never a coordinate
     @Test
     public void OPS_REL_010_AC2_everyCurrentCoordinateIsTheReleaseVersion() throws IOException {
@@ -550,7 +550,7 @@ public final class ReadmeDocsTest {
         assertTrue("coordinates found: " + found, found > 0);
     }
 
-    // OPS-REL-020 AC-2, OPS-REL-013 AC-2: the version banner of both READMEs and every version-scope banner of both guide
+    // OPS-REL-027 AC-2, OPS-REL-020 AC-2, OPS-REL-013 AC-2: the version banner of both READMEs and every version-scope banner of both guide
     // directories names the version of this checkout (auth.md keeps its status line, the auth/RBAC v1 contract introduced in 0.11.0)
     @Test
     public void OPS_REL_013_AC2_versionBannersNameTheReleaseVersion() throws IOException {

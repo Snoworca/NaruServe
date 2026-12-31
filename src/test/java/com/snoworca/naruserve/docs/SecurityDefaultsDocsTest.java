@@ -30,7 +30,7 @@ public final class SecurityDefaultsDocsTest {
         STATEMENTS.assertStated("SEC-ROUTE-001 AC-8", "middleware.md", "en/middleware.md", "routing.md", "en/routing.md", "static.md", "en/static.md", "express-migration.md", "en/express-migration.md", "proxy.md", "en/proxy.md");
     }
 
-    // SEC-ROUTE-002 AC-6
+    // SEC-ROUTE-002 AC-6; SEC-ROUTE-002 AC-12
     @Test
     public void whatMiddlewareInANestedRouterReadsIsStated() throws Exception {
         new DocsStatements("security-0.13.2.txt").assertStated("SEC-ROUTE-002 AC-6", "middleware.md", "en/middleware.md");
