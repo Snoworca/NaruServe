@@ -15,14 +15,32 @@ final class SentPrefix {
 
     /**
      * Whether the values of {@code source}, whose {@link CoveringPath.Form#SENT} pattern is {@code sent}, are the same
-     * for every spelling. {@code list}: the prefix has alternatives. {@code sensitive}: a route tells %ea from %EA.
+     * for every spelling. {@code movable}: the prefix has alternatives or no fixed start. {@code sensitive}: a route tells %ea
+     * from %EA.
      */
-    static boolean isCutInOneWay(String source, String sent, boolean list, boolean sensitive) {
-        return !twoSpellingsAtAValue(sent, list, sensitive) && !bareInAGroup(source);
+    static boolean isCutInOneWay(String source, String sent, boolean movable, boolean sensitive) {
+        return !twoSpellingsAtAValue(sent, movable, sensitive) && !bareInAGroup(source);
     }
 
-    private static boolean twoSpellingsAtAValue(String sent, boolean list, boolean sensitive) {
-        boolean movable = list;
+    /** Whether {@code sent} can end at more than one place of a path: it holds an optional group or a wildcard. */
+    // @req SEC-ROUTE-002 AC-2
+    static boolean hasMovableEnd(String sent) {
+        for (int i = 0; i < sent.length(); i++) {
+            char c = sent.charAt(i);
+            if (c == '{' || c == '*') {
+                return true;
+            }
+            if (c == '\\') {
+                i++;
+            } else if (c == ':') {
+                i = endOfName(sent, i);
+            }
+        }
+        return false;
+    }
+
+    private static boolean twoSpellingsAtAValue(String sent, boolean startMovable, boolean sensitive) {
+        boolean movable = startMovable;
         boolean parameter = false;
         boolean literal = false;
         for (int i = 0; i < sent.length(); i++) {

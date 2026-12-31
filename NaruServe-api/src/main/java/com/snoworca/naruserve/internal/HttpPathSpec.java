@@ -17,6 +17,11 @@ final class HttpPathSpec {
     private final List<Object> covering;
     /** {@link #covering} for {@link CoveringPath#sent}; empty where {@link SentPrefix} finds two ways to cut the values. */
     private final List<Object> sent;
+    /** {@link #sent} below a mount with a {@link #movable} end. */
+    private final List<Object> sentBelowMovable;
+    /** Of a prefix: whether it can end at more than one place of a path, so that a route can read on from another one. */
+    // @req SEC-ROUTE-002 AC-2
+    final boolean movable;
     /** {@link #covering} for {@link CoveringPath#folded()}; null when the letter case counts. */
     private final @Nullable List<Object> folded;
     /** Whether a literal of this prefix is written with escapes, so that even an ordinary path can need them decoded. */
@@ -31,7 +36,7 @@ final class HttpPathSpec {
         collect(Objects.requireNonNull(source,"path"),originals,Collections.newSetFromMap(new IdentityHashMap<Object,Boolean>()));
         this.sources=Collections.unmodifiableList(originals);
         rootPrefix=!end && originals.size()==1 && ("".equals(originals.get(0)) || "/".equals(originals.get(0)));
-        List<Object> compiled=new ArrayList<>(),decoded=new ArrayList<>(),asSent=new ArrayList<>(),folds=new ArrayList<>();boolean escapes=false,oneWay=true;
+        List<Object> compiled=new ArrayList<>(),decoded=new ArrayList<>(),asSent=new ArrayList<>(),folds=new ArrayList<>();boolean escapes=false,oneWay=true,oneWayBelow=true,ends=originals.size()!=1;
         for(Object item:originals) {
             if(item instanceof String) {
                 String path=(String)item;
@@ -42,16 +47,18 @@ final class HttpPathSpec {
                     decoded.add(compile(mergePatternSlashes(literal),sensitive,strict,true));
                     String wire=CoveringPath.pattern(path,CoveringPath.Form.SENT),plain=CoveringPath.pattern(path,CoveringPath.Form.PLAIN);
                     oneWay&=SentPrefix.isCutInOneWay(path,wire,originals.size()!=1,sensitive);
+                    oneWayBelow&=SentPrefix.isCutInOneWay(path,wire,true,sensitive);
+                    ends|=SentPrefix.hasMovableEnd(wire);
                     asSent.add(compile(mergePatternSlashes(wire),sensitive,strict,true));
                     if(!plain.equals(wire))asSent.add(compile(mergePatternSlashes(plain),sensitive,strict,true));
                     folds.add(compile(mergePatternSlashes(fold),sensitive,strict,true));
                 }
             } else {
                 Object pattern=item instanceof Pattern?RegexPathPattern.compile((Pattern)item):item;
-                compiled.add(pattern);decoded.add(pattern);asSent.add(pattern); // a Pattern has its own rule for the letter case
+                compiled.add(pattern);decoded.add(pattern);asSent.add(pattern);ends=true; // a Pattern has its own rule for the letter case
             }
         }
-        patterns=Collections.unmodifiableList(compiled);covering=decoded;sent=oneWay?asSent:Collections.emptyList();folded=sensitive?null:folds;encoded=escapes;
+        patterns=Collections.unmodifiableList(compiled);covering=decoded;sent=oneWay?asSent:Collections.emptyList();sentBelowMovable=oneWayBelow?asSent:Collections.emptyList();movable=ends;folded=sensitive?null:folds;encoded=escapes;
     }
     private HttpPathPattern compile(String path,boolean sensitive,boolean strict,boolean everyTrailingSlash) {
         if(!strict && !path.equals("/")) {
@@ -125,11 +132,13 @@ final class HttpPathSpec {
     }
     /**
      * The comparison of a use or mount with the path as sent, the prefix escaped as a client must send it and a route must
-     * be written. The values are cut and decoded as a route does it.
+     * be written. The values are cut and decoded as a route does it. {@code belowMovable}: an enclosing mount is
+     * {@link #movable}.
      */
-    // @req SEC-ROUTE-001 AC-1 AC-2 AC-14 AC-15
-    @Nullable Match matchSent(CoveringPath path) {
+    // @req SEC-ROUTE-001 AC-1 AC-2 AC-14 AC-15; SEC-ROUTE-002 AC-2
+    @Nullable Match matchSent(CoveringPath path,boolean belowMovable) {
         if(rootPrefix)return null;
+        List<Object> sent=belowMovable?sentBelowMovable:this.sent;
         try {
             Match match=matchCovering(path,path.sent,sent,true);
             // a Pattern takes the path as sent, and in a list SentPrefix allows no literal that needs the other spelling
@@ -138,6 +147,9 @@ final class HttpPathSpec {
         }
         catch(PathDecodeException malformed) { return null; } // a value that cannot be decoded names nothing
     }
+    /** Whether a character with two spellings lets a route cut the values of this prefix in another way. */
+    // @req SEC-ROUTE-002 AC-8
+    boolean isCutInTwoWays(boolean belowMovable) { return (belowMovable?sentBelowMovable:sent).isEmpty(); }
     /** The comparison of a use or mount with the covering form; captures come out of it decoded already. */
     // @req SEC-ROUTE-001 AC-1 AC-2 AC-5 AC-13
     @Nullable Match matchCovering(CoveringPath path) {
@@ -146,10 +158,11 @@ final class HttpPathSpec {
         return exact!=null || folded==null || path.ascii && !encoded?exact:matchCovering(path,path.folded(),folded,false);
     }
     private @Nullable Match matchCovering(CoveringPath path,String text,List<Object> patterns,boolean decode) {
+        String merged=mergeSlashes?new RawPath(text).value:text; // SEC-ROUTE-002 AC-1: as the routes read it
         for(Object compiled:patterns) {
             String matched;Map<String,List<String>> captures;Set<String> wildcards=Collections.emptySet();
             if(compiled instanceof HttpPathPattern) {
-                HttpPathPattern.Match match=((HttpPathPattern)compiled).match(text);
+                HttpPathPattern.Match match=((HttpPathPattern)compiled).match(merged);
                 if(match==null)continue;
                 matched=match.matchedPath();captures=match.captures();wildcards=match.wildcards();
             }else{

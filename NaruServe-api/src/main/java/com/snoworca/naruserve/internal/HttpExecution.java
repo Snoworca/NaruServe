@@ -34,7 +34,7 @@ final class HttpExecution {
                   ErrorPath errors,Runnable finalHandler,Runnable terminalLog,@Nullable UpgradeChain upgrade) {
         this.upgrade=upgrade;
         this.request=request; this.covered=new CoveringPaths(request.rawPath()); this.response=response; this.lifecycle=lifecycle; this.errors=errors;
-        this.finalHandler=finalHandler; this.terminalLog=terminalLog; this.root=new RouterCursor(router,null,null,false);
+        this.finalHandler=finalHandler; this.terminalLog=terminalLog; this.root=new RouterCursor(router,null,null,false,false,false);
         response.listenerLogger(errors.logger); // FR-HTTP-035 AC-4: a failing onAbort listener logs to the app
         request.listenerLogger(errors.logger);
         response.onDone(this::responseDone);
@@ -253,9 +253,19 @@ final class HttpExecution {
         final Set<String> options=new TreeSet<>();
         /** Only the middleware of this Router runs: its mount matched the covering form and not the raw path. */
         final boolean guardsOnly;
+        /** Whether the mount of this Router or of an enclosing one is {@link HttpPathSpec#movable}. */
+        // @req SEC-ROUTE-002 AC-2 AC-3 AC-4
+        final boolean movable;
+        /** Whether such a mount can also be cut in two ways, so that only a raw match in this Router reads a route's values. */
+        // @req SEC-ROUTE-002 AC-9
+        final boolean rawValuesOnly;
+        /** Whether the mount matched in another spelling and left a view in which repeated slashes are merged. */
+        // @req SEC-ROUTE-002 AC-7
+        final boolean slashesMerged;
         int index,sync;
-        RouterCursor(HttpRouter router,@Nullable RouterCursor parent,@Nullable RequestView savedMount,boolean guardsOnly) {
-            this.router=router;this.parent=parent;this.savedMount=savedMount;this.guardsOnly=guardsOnly;
+        RouterCursor(HttpRouter router,@Nullable RouterCursor parent,@Nullable RequestView savedMount,boolean guardsOnly,boolean movable,boolean rawValuesOnly) {
+            this.router=router;this.parent=parent;this.savedMount=savedMount;this.guardsOnly=guardsOnly;this.movable=movable;this.rawValuesOnly=rawValuesOnly;
+            slashesMerged=parent!=null && parent.slashesMerged || guardsOnly && savedMount!=null && savedMount.raw.contains("//");
             inherited=savedMount==null?Collections.emptyMap():savedMount.params;
         }
         void exit(@Nullable Throwable error) {
@@ -313,7 +323,7 @@ final class HttpExecution {
                     boolean rawOnly=layer.error!=null || layer.child!=null && !layer.child.guards();
                     CoveringPath form=rawOnly?null:covering(layer);
                     HttpPathSpec.Match other=form==null?null:layer.path.matchCovering(form);
-                    HttpPathSpec.Match sent=matched!=null || form==null?matched:layer.path.matchSent(form);
+                    HttpPathSpec.Match sent=matched!=null || form==null || rawValuesOnly?matched:layer.path.matchSent(form,movable);
                     if(pending==null && refuses(layer,sent,other)) {
                         refusal=new HttpException(400);
                         if(upgrade!=null) { exit(refusal);return; }
@@ -344,17 +354,28 @@ final class HttpExecution {
          * Running the layer for one reading skips a check of the other one, and running it for both lets one grant what
          * only the other may use, so neither runs.
          */
-        // @req SEC-ROUTE-001 AC-3 AC-6 AC-9 AC-10 AC-13 AC-14 AC-15
+        // @req SEC-ROUTE-001 AC-3 AC-6 AC-9 AC-10 AC-13 AC-14 AC-15; SEC-ROUTE-002 AC-3 AC-4
         private boolean refuses(HttpRouter.Layer layer,HttpPathSpec.@Nullable Match sent,HttpPathSpec.@Nullable Match other) {
             if(layer.path.rootPrefix || layer.middleware instanceof ExactPathMiddleware)return false;
             if(covered.parentSegment())return true;
             HttpPathSpec.Match used=sent==null?other:sent;
             if(used!=null && used.rest!=null && covered.redivided())return true; // not the raw path itself
+            // Below a mount that matched in another spelling, not even a raw match says how a route cuts the values.
+            // @req SEC-ROUTE-002 AC-7 AC-8
+            if(guardsOnly && used!=null) {
+                boolean captures=!used.params.isEmpty();
+                if(captures && slashesMerged || (captures || readsBelowMovable(layer)) && layer.path.isCutInTwoWays(movable))return true;
+            }
             if(other==null)return false;
-            if(sent==null)return !other.params.isEmpty() || other.folded && upgrade==null;
+            if(sent==null)return !other.params.isEmpty() || other.folded && upgrade==null || readsBelowMovable(layer);
             String path=request.view().raw;
             return !(CoveringPath.sameCaptures(sent.params,other.params)
                     && (layer.child==null || CoveringPath.sameRest(other.rest(path),sent.rest(path))));
+        }
+        /** Whether a check of this layer can read a value that depends on where a movable mount ended. */
+        // @req SEC-ROUTE-002 AC-3 AC-4
+        private boolean readsBelowMovable(HttpRouter.Layer layer) {
+            return layer.child!=null?movable || layer.path.movable:movable && router.mergeParams && !inherited.isEmpty();
         }
         /** The covering form of the path for this use or mount; null where that form cannot differ. */
         // @req SEC-ROUTE-001 AC-4 AC-6 AC-7
@@ -372,7 +393,8 @@ final class HttpExecution {
                 request.applyView(new RequestView(upgrade==null?rest:DefaultRequest.decodePath(rest),rest,base,saved.params));prefix=saved;
             }
             if(layer.child!=null) {
-                new RouterCursor(layer.child,this,saved,guardsOnly || matched.rest!=null).advance(null);return;
+                new RouterCursor(layer.child,this,saved,guardsOnly || matched.rest!=null,movable || layer.path.movable,
+                        rawValuesOnly || layer.path.movable && layer.path.isCutInTwoWays(movable)).advance(null);return;
             }
             Next next=new Continue(this,null,prefix);
             if(layer.error!=null)errorCallback(layer.error,Objects.requireNonNull(layerError),next);
