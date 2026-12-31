@@ -12,7 +12,7 @@ final class ReleaseEvidenceSnapshots {
     static final String PIN="2498edaa643593474f830259b8cf3c31a9590702";
     static final String HISTORICAL="docs/release/test-results.md", HISTORICAL_SCAN="docs/release/vulnerability-scan.md";
     /** The releases with records of their own, oldest first; the version of the checkout is one of them. */
-    static final List<String> RELEASES=Arrays.asList("0.10.0","0.11.0","0.12.0","0.13.0","0.13.1");
+    static final List<String> RELEASES=Arrays.asList("0.10.0","0.11.0","0.12.0","0.13.0","0.13.1","0.13.2");
     static String results(String version) { return "docs/release/"+version+"-test-results.md"; }
     static String scan(String version) { return "docs/release/"+version+"-vulnerability-scan.md"; }
     private ReleaseEvidenceSnapshots() {}
@@ -99,9 +99,11 @@ final class ReleaseEvidenceSnapshots {
         // OPS-REL-025 AC-3, OPS-REL-021 AC-3 (replace the pending intervals of OPS-REL-024 and OPS-REL-020),
         // OPS-REL-015 AC-4, OPS-REL-011 AC-4: every version is checked against its own records only; those of the earlier releases stay as historical files
         String checked=actualVersion.equals("0.9.0")?"0.10.0":actualVersion;
+        // OPS-REL-027: 0.13.2 is prepared ahead of its release run and answers pending (false) while neither of its records
+        // exists; once one exists it needs both. The records of 0.13.1 do not stand in for them
         String resultsPath=results(checked), scanPath=scan(checked);
         boolean results=new File(root,resultsPath).isFile(),report=new File(root,scanPath).isFile();
-        if(!results&&!report&&actualVersion.equals("0.9.0"))return false;
+        if(!results&&!report&&(actualVersion.equals("0.9.0")||actualVersion.equals("0.13.2")))return false;
         assertTrue("current evidence requires result record and scan: "+resultsPath+", "+scanPath,results&&report);
         String body=record(root,resultsPath,null,false);int references=0;
         for(String[] row:ReleaseResultsDocsTest.rows(body))if("automated".equals(row[2]))

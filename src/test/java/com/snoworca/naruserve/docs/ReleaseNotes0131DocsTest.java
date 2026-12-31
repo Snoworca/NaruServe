@@ -1,7 +1,6 @@
 package com.snoworca.naruserve.docs;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.snoworca.naruserve.ConsoleLogger;
@@ -63,15 +62,6 @@ public class ReleaseNotes0131DocsTest {
                 "3.1.1", "3.2.0"}) {
                 assertTrue(page[0] + " lacks " + text, part.contains(text));
             }
-        }
-    }
-
-    // OPS-REL-024 AC-3: OPS_REL_023_AC2 checks the notes once the version is published
-    @Test
-    public void OPS_REL_024_AC3_noNoteClaimsThatTheVersionIsPublished() throws IOException {
-        for (String page : new String[] {NOTES, NOTES_KO}) {
-            assertFalse(page, !ReadmeDocsTest.released()
-                    && Pattern.compile("(?i)maven|github|sonatype").matcher(ReadmeDocsTest.read(page)).find());
         }
     }
 

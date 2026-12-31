@@ -78,7 +78,7 @@ public class ReleasedReadmeDocsTest {
         "Until " + VERSION + " is published", "until it reaches Maven Central", "once " + VERSION + " reaches Maven Central",
         VERSION + " among them", "release is not available", "Check release availability", "If " + VERSION + " is unavailable",
         "latest release on Maven Central is " + PREVIOUS, PREVIOUS + ", the release on Maven Central",
-        "the released " + PREVIOUS, "아직 릴리스되지 않았습니다", VERSION + "은 아직 릴리스되지 않았", "아직 Maven Central에 없습니다",
+        "the released " + PREVIOUS, "아직 릴리스되지 않았습니다", ReadmeDocsTest.topic(VERSION) + " 아직 릴리스되지 않았", "아직 Maven Central에 없습니다",
         "올라가기 전", "올라간 뒤", "배포되기 전", "릴리스 가용성", "받을 수 없다면", "릴리스를 찾지 못하면",
         VERSION + "처럼 아직 릴리스되지 않은", "최신 릴리스는 " + PREVIOUS, "Maven Central의 릴리스인 " + PREVIOUS,
         "릴리스된 " + PREVIOUS};
@@ -105,7 +105,7 @@ public class ReleasedReadmeDocsTest {
             has(f + " Install", install, "](" + GITHUB_RELEASE + ")");
             has(f + " Install", install, "](" + CENTRAL_RECORD + ")");
             has(f + " Install", install,
-                    ko(f) ? "NaruServe " + VERSION + "은 Maven Central에 게시되어 있" : "NaruServe " + VERSION + " is on Maven Central");
+                    ko(f) ? "NaruServe " + ReadmeDocsTest.topic(VERSION) + " Maven Central에 게시되어 있" : "NaruServe " + VERSION + " is on Maven Central");
             String releases = section(f, doc, ko(f) ? "## 릴리스" : "## Releases");
             int last = -1;
             for (String version : new String[] {VERSION, PREVIOUS, OLDER}) {
@@ -139,7 +139,7 @@ public class ReleasedReadmeDocsTest {
             String source = section(f, doc, ko(f) ? "### 소스 체크아웃 빌드" : "### Build from a source checkout");
             has(f + " source section", source, ko(f) ? "아직 릴리스되지 않은 변경" : "changes that are not released yet");
             has(f + " source section", source,
-                    ko(f) ? "Maven Central의 " + VERSION + "을 가립니다" : "shadows the Maven Central " + VERSION);
+                    ko(f) ? "Maven Central의 " + ReadmeDocsTest.topic(VERSION).replace('은', '을').replace('는', '를') + " 가립니다" : "shadows the Maven Central " + VERSION);
             has(f + " source section", source, "mavenLocal()");
         }
     }

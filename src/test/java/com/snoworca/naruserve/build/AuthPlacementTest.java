@@ -45,7 +45,7 @@ public class AuthPlacementTest {
     }
 
     private static File jar(String module, String suffix) {
-        File f = new File(ROOT, module + "/build/libs/" + module + "-0.13.1" + suffix + ".jar");
+        File f = new File(ROOT, module + "/build/libs/" + module + "-0.13.2" + suffix + ".jar");
         assertTrue(f.getPath(), f.isFile());
         return f;
     }

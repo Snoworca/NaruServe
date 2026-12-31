@@ -214,13 +214,24 @@ public class ReleaseEvidenceSnapshotsTest {
     @Test public void version0131IsCheckedAgainstItsOwnRecords()throws Exception {
         assertNeedsItsOwnRecords("0.13.1","0.13.0");
     }
-    // OPS-REL-025 AC-1, AC-2, AC-3, AC-4: the gate passes on this repository's own 0.13.1 records against the current
-    // runtime graph, and the references hold tests of the 0.13.1 changes
+    // OPS-REL-027 (the 0.13.2 checkout ahead of its release run): 0.13.2 is pending only while neither of its records exists,
+    // and the records of 0.13.1 do not stand in for them
+    @Test public void version0132IsPendingOnlyWithoutItsRecords()throws Exception {
+        Class<?>[] types=new Class<?>[]{File.class,List.class};
+        for(String record:new String[]{"test-results","vulnerability-scan"}) {
+            File local=fixture("0.13.2");write(local,PATH,"class Example { void currentOnly() {} }\n");
+            write(local,"docs/release/0.13.1-test-results.md",currentResults());
+            write(local,"docs/release/0.13.1-vulnerability-scan.md",report("g:a:1"));
+            assertEquals(false,call("current",types,local,Arrays.asList("g:a:1")));
+            write(local,"docs/release/0.13.2-"+record+".md",record.equals("test-results")?currentResults():report("g:a:1"));
+            rejected("current evidence",()->call("current",types,local,Arrays.asList("g:a:1")));
+        }
+    }
+    // OPS-REL-025 AC-1, AC-2: the 0.13.1 records hold every test run, a completed scan and references to tests of the
+    // 0.13.1 changes. Since 0.13.2 they are historical files
     @Test public void realRecords0131PassTheGateAndHoldEveryTestRun()throws Exception {
-        List<String> graph=com.snoworca.naruserve.release.ReleaseMain.graphLines(new File(System.getProperty("naruserve.depReport")));
-        List<String> runtime=new ArrayList<>(com.snoworca.naruserve.release.DependencyList.runtime(graph));
-        assertEquals(true,call("current",new Class<?>[]{File.class,List.class},root(),runtime));
         String results=ReadmeDocsTest.read("docs/release/0.13.1-test-results.md");
+        assertTrue(ReadmeDocsTest.read("docs/release/0.13.1-vulnerability-scan.md").contains("\nStatus: completed\n"));
         for(String run:new String[]{"full-suite","java8-full","long-running"})assertSuccessfulTests(results,run);
         assertTrue(runLine(results,"java8-full").group(1).contains("-I gradle/java8-tests.gradle"));
         assertTrue(runLine(results,"long-running").group(1).contains(" longRunningTest"));
