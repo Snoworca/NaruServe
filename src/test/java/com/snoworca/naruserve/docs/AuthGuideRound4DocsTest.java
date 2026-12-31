@@ -101,7 +101,7 @@ public class AuthGuideRound4DocsTest {
     }
 
     // OPS-AUTH-013 AC-4: the READMEs say plainly that the published release is on Maven Central (amended 2026-11-09
-    // after the 0.11.0 publication; since the 0.13.1 publication, OPS-REL-026, the sentence names 0.13.1), keep the
+    // after the 0.11.0 publication; since the 0.13.2 publication, OPS-REL-029, the sentence names 0.13.2), keep the
     // local publication for unreleased changes only, and name the module that holds auth
     @Test
     public void OPS_AUTH_013_AC4_readmeStatesAvailability() throws IOException {
@@ -109,7 +109,7 @@ public class AuthGuideRound4DocsTest {
         for (String f : new String[] {"README.md", "README.ko.md"}) {
             String doc = read(f);
             boolean ko = f.endsWith(".ko.md");
-            has(f, doc, ko ? "NaruServe " + v + "은 Maven Central에 게시되어 있" : "NaruServe " + v + " is on Maven Central");
+            has(f, doc, ko ? "NaruServe " + ReadmeDocsTest.topic(v) + " Maven Central에 게시되어 있" : "NaruServe " + v + " is on Maven Central");
             assertFalse(f + " still says the release is not on Maven Central",
                     doc.contains(ko ? "아직 Maven Central에 없습니다" : "not yet on Maven Central"));
             String source = sourceSection(f, doc);

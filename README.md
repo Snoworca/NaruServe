@@ -10,13 +10,13 @@ The same API runs on Android 5.0 (API 21) and later and on any Java 8+ JVM.
 Read the [English API guide](docs/api/en/README.md) or the [한국어 API 문서](docs/api/README.md).
 Start with installation and the runnable example below; use the API guides for signatures, defaults and error contracts.
 
-> This guide describes the NaruServe 0.13.2 common HTTP profile and retained extensions; the latest release on Maven Central is 0.13.1.
+> This guide describes the NaruServe 0.13.2 common HTTP profile and retained extensions.
 
 ## Install
 
-NaruServe 0.13.1 is on Maven Central, so its Maven Central coordinates resolve with `mavenCentral()` as the repository.
-The [v0.13.1 GitHub release](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.1) carries the same eleven main artifacts as Maven Central (ten JARs and the AAR) with their signatures, `SHA256SUMS` and `LICENSE`, and the [publication record](docs/release/verification/central-0.13.1.md) shows how the published files were checked.
-The coordinates below are those of 0.13.2, the version of this repository, a release that closes gaps in the checks of mounted Routers; its [release notes](docs/release/0.13.2-release-notes.md) list what changes. 0.13.2 has not been released yet: until it reaches Maven Central, publish it locally as described in [Build from a source checkout](#build-from-a-source-checkout), or write 0.13.1 in place of 0.13.2 to use the release on Maven Central.
+NaruServe 0.13.2 is on Maven Central, so the Maven Central coordinates below resolve with `mavenCentral()` as the repository.
+The [v0.13.2 GitHub release](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.2) carries the same eleven main artifacts as Maven Central (ten JARs and the AAR) with their signatures, `SHA256SUMS` and `LICENSE`, and the [publication record](docs/release/verification/central-0.13.2.md) shows how the published files were checked.
+0.13.2 is a security release that closes gaps in the checks of mounted Routers: upgrade from every earlier version, and read what changes in its [release notes](docs/release/0.13.2-release-notes.md) first. To try changes that are not released yet, see [Build from a source checkout](#build-from-a-source-checkout).
 
 - Central page: [central.sonatype.com/artifact/com.snoworca.naruserve/naruserve](https://central.sonatype.com/artifact/com.snoworca.naruserve/naruserve)
   (all modules: [namespace com.snoworca.naruserve](https://central.sonatype.com/namespace/com.snoworca.naruserve))
@@ -94,7 +94,7 @@ An app that serves HTTPS itself declares `com.snoworca.naruserve:naruserve-tinyh
 
 ### Build from a source checkout
 
-Build from source only to work on NaruServe itself or to try changes that are not released yet, 0.13.2 among them; the released 0.13.1 comes from Maven Central.
+Build from source only to work on NaruServe itself or to try changes that are not released yet; the released 0.13.2 comes from Maven Central as shown above.
 Build with **JDK 17** and the supplied **Gradle 8.14.3** wrapper. Library bytecode targets Java 8; the build JDK and runtime minimum differ. Check `java -version` and `./gradlew --version`.
 
 The following commands use released TinyHttpd JARs, so no TinyHttpd checkout is needed:
@@ -104,7 +104,7 @@ The following commands use released TinyHttpd JARs, so no TinyHttpd checkout is 
 ./gradlew -PtinyHttpdFromMaven=true publishToMavenLocal
 ```
 
-`publishToMavenLocal` publishes this checkout under the coordinates above, version 0.13.2. For a separate consumer of this local build, add `mavenLocal()` before `mavenCentral()`:
+`publishToMavenLocal` publishes this checkout under the coordinates above, with the same version 0.13.2 as the release. For a separate consumer of this local build, add `mavenLocal()` before `mavenCentral()`:
 
 ```groovy
 repositories {
@@ -113,7 +113,7 @@ repositories {
 }
 ```
 
-While `mavenLocal()` comes first, a locally published version hides the Maven Central artifacts of the same version for that consumer: a local 0.13.1 (a build of the `v0.13.1` tag) shadows the Maven Central 0.13.1, and a local 0.13.2 does the same once 0.13.2 reaches Maven Central. To return to the released artifacts, remove `mavenLocal()` or delete `~/.m2/repository/com/snoworca/naruserve`.
+While `mavenLocal()` comes first, this local build shadows the Maven Central 0.13.2 for that consumer. To return to the released artifacts, remove `mavenLocal()` or delete `~/.m2/repository/com/snoworca/naruserve`.
 
 The Android AAR is included only when an SDK directory is found in `local.properties` (`sdk.dir`), `ANDROID_HOME`, or `ANDROID_SDK_ROOT`, in that order. It uses Android Gradle Plugin 8.13.2, `compileSdk 36` and `minSdk 21`. Without an SDK, the ten JAR modules still build.
 
@@ -276,8 +276,7 @@ settings.gradle        Module inclusion and optional TinyHttpd composite
 | Symptom | Cause and action |
 |---|---|
 | `tinyHttpdDir: TinyHttpd checkout not found` | Select published engine JARs with `-PtinyHttpdFromMaven=true`, or pass a valid `-PtinyHttpdDir` path. |
-| `Could not find com.snoworca.naruserve:...:0.13.1` | Add `mavenCentral()` to the consumer's `repositories` (an Android project lists it in `dependencyResolutionManagement` of `settings.gradle`) and compare the coordinates with [Install](#install). A company mirror or proxy must also serve Maven Central. |
-| `Could not find com.snoworca.naruserve:...:0.13.2` | 0.13.2 has not been released yet. Publish this repository locally as described in [Build from a source checkout](#build-from-a-source-checkout) and put `mavenLocal()` before `mavenCentral()` in the consumer, or use 0.13.1, the release on Maven Central. |
+| `Could not find com.snoworca.naruserve:...:0.13.2` | Add `mavenCentral()` to the consumer's `repositories` (an Android project lists it in `dependencyResolutionManagement` of `settings.gradle`) and compare the coordinates with [Install](#install). A company mirror or proxy must also serve Maven Central. |
 | `No com.snoworca.naruserve.spi.AppFactory provider found` | Add `naruserve` (or `naruserve-kotlin` / `naruserve-android`), or use `RestApp.builder()` with explicit `httpAdapter` and `jsonCodec`. `naruserve-api` alone supplies interfaces and implementation primitives. |
 | Other devices cannot connect | The default bind is `127.0.0.1`. Set `bindAddress("0.0.0.0")` inside the configuration lambda and check device network/firewall settings. |
 | Android resource merge reports duplicate TinyHttpd notices | Apply the `packaging.resources.pickFirsts` configuration from Install. |
@@ -286,8 +285,9 @@ settings.gradle        Module inclusion and optional TinyHttpd composite
 
 | Release | Documents |
 |---|---|
-| 0.13.1 (latest release) | [GitHub release v0.13.1](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.1), [release notes](docs/release/0.13.1-release-notes.md), [test results](docs/release/0.13.1-test-results.md), [Maven Central verification](docs/release/verification/central-0.13.1.md) |
-| 0.13.0 (previous) | [GitHub release v0.13.0](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.0), [release notes](docs/release/0.13.0-release-notes.md), [test results](docs/release/0.13.0-test-results.md), [Maven Central verification](docs/release/verification/central-0.13.0.md) |
+| 0.13.2 (latest release) | [GitHub release v0.13.2](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.2), [release notes](docs/release/0.13.2-release-notes.md), [test results](docs/release/0.13.2-test-results.md), [Maven Central verification](docs/release/verification/central-0.13.2.md) |
+| 0.13.1 (previous) | [GitHub release v0.13.1](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.1), [release notes](docs/release/0.13.1-release-notes.md), [test results](docs/release/0.13.1-test-results.md), [Maven Central verification](docs/release/verification/central-0.13.1.md) |
+| 0.13.0 (earlier) | [GitHub release v0.13.0](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.0), [release notes](docs/release/0.13.0-release-notes.md), [test results](docs/release/0.13.0-test-results.md), [Maven Central verification](docs/release/verification/central-0.13.0.md) |
 | 0.12.0 (earlier) | [GitHub release v0.12.0](https://github.com/Snoworca/NaruServe/releases/tag/v0.12.0), [release notes](docs/release/0.12.0-release-notes.md), [test results](docs/release/0.12.0-test-results.md), [Maven Central verification](docs/release/verification/central-0.12.0.md) |
 | 0.11.0 (earlier) | [GitHub release v0.11.0](https://github.com/Snoworca/NaruServe/releases/tag/v0.11.0), [release notes](docs/release/0.11.0-release-notes.md), [test results](docs/release/0.11.0-test-results.md), [Maven Central verification](docs/release/verification/central-0.11.0.md) |
 | 0.10.0 (earlier) | [release notes](docs/release/0.10.0-release-notes.md), [test results](docs/release/0.10.0-test-results.md), [Maven Central verification](docs/release/verification/central-0.10.0.md) |

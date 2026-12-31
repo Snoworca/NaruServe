@@ -1,0 +1,74 @@
+[
+    {
+        "coordinate": "com.google.code.gson:gson:2.14.0",
+        "artifact": "gson-2.14.0.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/com.google.code.gson/gson/2.14.0/efc0e34ede4e3204eaefb84a00e55e8c86634382/gson-2.14.0.jar",
+        "sha256": "2cbd119bf1961c28788310963dc80ba65f58cdeec1dd139c8bdb1240faa2c36f"
+    },
+    {
+        "coordinate": "com.google.errorprone:error_prone_annotations:2.48.0",
+        "artifact": "error_prone_annotations-2.48.0.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.48.0/bbe30942a31d1778c74cb272321267eca82dc708/error_prone_annotations-2.48.0.jar",
+        "sha256": "b49c5c958316ed67a09c699dda9aa749caf434d51d863dea599ef36a49b9c855"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-api:0.13.2",
+        "artifact": "naruserve-api-0.13.2.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-api/0.13.2/47567e86173c746cbd7c0d805e0675ca11714479/naruserve-api-0.13.2.jar",
+        "sha256": "aad106594f1a590809fd629a005c17fd3af91b8a2c2f7d316433dda677857d94"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-gson:0.13.2",
+        "artifact": "naruserve-gson-0.13.2.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-gson/0.13.2/31db303052a36ea7dec340069e155ba4f6ce41be/naruserve-gson-0.13.2.jar",
+        "sha256": "7408968c304cffc154473f5c64fa998f2699846c819388649adf2c5b79ee1bc2"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-kotlin:0.13.2",
+        "artifact": "naruserve-kotlin-0.13.2.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-kotlin/0.13.2/8ce7c43a1fbe3aa965230ed89b9fe970155bfd29/naruserve-kotlin-0.13.2.jar",
+        "sha256": "17fcce6dc8f4828f0ea567c4f16f98a2be8d1f38e891ed8d69196bfd48358874"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-proxy:0.13.2",
+        "artifact": "naruserve-proxy-0.13.2.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-proxy/0.13.2/621ee5ba2d695e124858cbab1e3af151bc15cad6/naruserve-proxy-0.13.2.jar",
+        "sha256": "65f2a60a639224cf705ef1424289f57033fb66466135828037719820665c05df"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-tinyhttpd:0.13.2",
+        "artifact": "naruserve-tinyhttpd-0.13.2.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-tinyhttpd/0.13.2/72d8fbdc039a90613904f9772c4369d8cbae9026/naruserve-tinyhttpd-0.13.2.jar",
+        "sha256": "8fc35e86a77af7fdda59abceb6779ed73f5c8ae4489920190eee7a12adae5583"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve:0.13.2",
+        "artifact": "naruserve-0.13.2.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve/0.13.2/a1306780bfbfe9e6f8ebb9dd25625bda4a6a3e76/naruserve-0.13.2.jar",
+        "sha256": "0a08bf031cd4f17929dac9713e72ebc3af1527199a0abb096571fb3915175592"
+    },
+    {
+        "coordinate": "com.snoworca:tinyhttpd-core:3.2.0",
+        "artifact": "tinyhttpd-core-3.2.0.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/com.snoworca/tinyhttpd-core/3.2.0/33902e91e823d7256b97269c41fbed4e9c4f9112/tinyhttpd-core-3.2.0.jar",
+        "sha256": "86b030782f18c9c5864e31bbc1b25579026df791dc39833ab40dec1f274facdf"
+    },
+    {
+        "coordinate": "com.snoworca:tinyhttpd-websocket:3.2.0",
+        "artifact": "tinyhttpd-websocket-3.2.0.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/com.snoworca/tinyhttpd-websocket/3.2.0/b03799f5c3ae2f6c1c3005109bafbbb691812b88/tinyhttpd-websocket-3.2.0.jar",
+        "sha256": "9ef357c11e1e5e98c3198c60875328452cff898e5d685604f679d7e09cc1834a"
+    },
+    {
+        "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.2.0",
+        "artifact": "kotlin-stdlib-2.2.0.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.2.0/fdfc65fbc42fda253a26f61dac3c0aca335fae96/kotlin-stdlib-2.2.0.jar",
+        "sha256": "65d12d85a3b865c160db9147851712a64b10dadd68b22eea22a95bf8a8670dca"
+    },
+    {
+        "coordinate": "org.jetbrains:annotations:13.0",
+        "artifact": "annotations-13.0.jar",
+        "file": "<run>/gh-kotlin/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar",
+        "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+    }
+]
