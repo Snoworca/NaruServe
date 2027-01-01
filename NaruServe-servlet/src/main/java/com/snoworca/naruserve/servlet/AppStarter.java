@@ -74,12 +74,12 @@ final class AppStarter {
 
     static final String GSON_CODEC = "com.snoworca.naruserve.gson.GsonJsonCodec";
 
-    private static final String NO_CODEC = "; no JSON codec: put " + GSON_CODEC
-            + " (NaruServe-gson) on the web application's class path or call Builder.jsonCodec(...)";
+    private static final String NO_CODEC = "; no JSON codec: " + GSON_CODEC + " needs com.google.code.gson:gson"
+            + " on the web application's class path, or call Builder.jsonCodec(...)";
 
     /**
      * Sets {@code GsonJsonCodec} on {@code b} when the web application's class loader finds it, through its public
-     * no-argument constructor; found by reflection so this module's runtime class path stays NaruServe-api only.
+     * no-argument constructor; found by reflection so an app that excludes Gson still starts.
      * False when it is absent or unusable, and the configurer may still set a codec.
      */
     // @req FR-SVL-001

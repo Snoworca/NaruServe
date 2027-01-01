@@ -84,7 +84,7 @@ Ordered error handlers do not suppress the original failure record. An error who
 
 Access logging and request cleanup are separate. A returned pending `Deferred` can keep input/uploads alive after the response's one access line has been written; settlement does not add another line. Existing access-log privacy exclusions remain unchanged. Exception messages and Java stack details in application logs, and on the error page with `app.errorDetails(true)`, are not an automatic scrubber for application-supplied secrets.
 
-The module coordinates and common HTTP behavior below target NaruServe 0.13.2. See [installation](README.md) to add a module.
+The module coordinates and common HTTP behavior below target NaruServe 0.14.0. See [installation](README.md) to add a module.
 
 ## Application logger
 
@@ -132,18 +132,18 @@ Implement `Logger` and pass it to `app.logger(customLogger)`.
 
 | Environment/module | Default | Other choices |
 |---|---|---|
-| Android (`NaruServe-android`) | Logcat | File logger or custom `Logger` |
-| JVM (`NaruServe`) | Console | SLF4J adapter, rotating file logger |
+| Android | Logcat | File logger or custom `Logger` |
+| JVM | Console | SLF4J adapter, rotating file logger |
 
-`NaruServe-api` has no SLF4J or `android.*` dependency. Logger implementations live in separate modules:
+The public API has no SLF4J or `android.*` dependency. The console, Logcat and file loggers are part of `naruserve`; only the SLF4J adapter is added separately:
 
 | Logger | Module | Coordinates | Android |
 |---|---|---|---|
-| Logcat | `NaruServe-logcat` | `com.snoworca.naruserve:naruserve-logcat:0.13.2` | API 21+. Builds without the Android SDK and calls `android.util.Log` by reflection |
-| Rotating file | `NaruServe-filelog` | `com.snoworca.naruserve:naruserve-filelog:0.13.2` | API 21+ |
-| SLF4J adapter | `NaruServe-slf4j` | `com.snoworca.naruserve:naruserve-slf4j:0.13.2` (`org.slf4j:slf4j-api:1.7.36`) | JVM only |
+| Logcat | `NaruServe` | `com.snoworca.naruserve:naruserve:0.14.0` | API 21+. Builds without the Android SDK and calls `android.util.Log` by reflection |
+| Rotating file | `NaruServe` | `com.snoworca.naruserve:naruserve:0.14.0` | API 21+ |
+| SLF4J adapter | `NaruServe-slf4j` | `com.snoworca.naruserve:naruserve-slf4j:0.14.0` (`org.slf4j:slf4j-api:1.7.36`) | JVM only |
 
-The general `NaruServe` bootstrap uses the console and does not include `NaruServe-logcat`. Android applications use `NaruServe-android`, which brings in Logcat and makes `RestApp.create()` choose it. Add the corresponding module when referencing a logger class directly. Logging failures do not stop HTTP service.
+`RestApp.create()` uses the Logcat logger where `android.util.Log` is visible and the console logger elsewhere. That holds for an app with `NaruServe-android` and for an Android app with `NaruServe` alone. Logging failures do not stop HTTP service.
 
 ### Logcat
 

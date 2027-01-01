@@ -119,10 +119,10 @@ public final class ReadmeDocsTest {
     static final String PUBLISHED_VERSION = "0.13.2";
 
     /**
-     * The release version of this checkout (OPS-REL-027): every current installation coordinate of the READMEs, the
+     * The release version of this checkout (OPS-REL-030): every current installation coordinate of the READMEs, the
      * guides and the examples uses it. Until its publication it differs from {@link #PUBLISHED_VERSION}.
      */
-    static final String RELEASE_VERSION = "0.13.2";
+    static final String RELEASE_VERSION = "0.14.0";
 
     /** Whether the version of this checkout is published. */
     static boolean released() {
@@ -139,34 +139,6 @@ public final class ReadmeDocsTest {
 
     /** The release before {@link #PUBLISHED_VERSION}, the previous release of the READMEs. */
     static final String PREVIOUS_VERSION = "0.13.1";
-
-    /** The last release without NaruServe-proxy, a historical fact. */
-    static final String VERSION_BEFORE_PROXY = "0.11.0";
-
-    /** The publication record of {@link #VERSION_BEFORE_PROXY}. */
-    static final String RECORD_BEFORE_PROXY = "docs/release/verification/central-0.11.0.md";
-
-    /** The artifactIds the published release staged, read from the Staging row of its publication record. */
-    static Set<String> publishedArtifacts() throws IOException {
-        return stagedArtifacts(PUBLISHED_RECORD);
-    }
-
-    /** The artifactIds of the Staging row of the publication record {@code record}. */
-    static Set<String> stagedArtifacts(String record) throws IOException {
-        String staging = null;
-        for (String l : read(record).split("\n")) {
-            if (l.startsWith("| Staging |")) {
-                staging = l;
-            }
-        }
-        assertNotNull(record + " has a Staging row", staging);
-        Set<String> out = new TreeSet<>();
-        Matcher m = Pattern.compile("`(naruserve[\\w-]*)`").matcher(staging);
-        while (m.find()) {
-            out.add(m.group(1));
-        }
-        return out;
-    }
 
     /** The head line of the module table of {@code docs/api/README.md}. */
     static final String API_MODULE_TABLE_HEAD = "| 모듈 | 좌표 | 내용 | Android |";
@@ -251,93 +223,105 @@ public final class ReadmeDocsTest {
         return rows;
     }
 
-    // SDS-AC-9; OPS-REL-001 AC-1; OPS-DX-011 AC-5; OPS-REL-013 AC-2; OPS-REL-017: README.md lists the coordinate of
-    // every row of the docs/api/README.md module table at the release version of this checkout and of
-    // no other row, plus the install lines; the published 0.13.2 staged every row (its publication record), and 0.11.0,
-    // the last release before NaruServe-proxy, staged every row but naruserve-proxy (its publication
-    // record), a historical fact this test keeps
+    // OPS-REL-030 AC-2; SDS-AC-9; OPS-REL-001 AC-1: the module table of docs/api/README.md holds the published artifacts
+    // and nothing else, and README.md lists each of their coordinates, and no other one, at the release version of this
+    // checkout, plus the install lines
     @Test
-    public void ops_REL_001_AC1_readmeListsTheTenCoordinatesOfTheApiModuleTableAndTheInstallLines()
+    public void OPS_REL_030_AC2_readmeListsTheFiveCoordinatesOfTheApiModuleTableAndTheInstallLines()
             throws IOException {
-        Set<String> published = publishedArtifacts();
-        Set<String> previous = stagedArtifacts(RECORD_BEFORE_PROXY);
-        // OPS-DX-011 AC-5: every line of the table block is a row (a row in another form fails in apiModuleRows), so a
-        // row that invents a module name fails here: eleven rows, no coordinate twice, each artifactId its module name
-        List<String[]> rows = apiModuleRows("docs/api/README.md");
-        assertEquals("rows (not distinct coordinates) of the module table of docs/api/README.md", 11, rows.size());
-        Set<String> coordinates = new TreeSet<>();
+        // Every line of the table block is a row: a row in another form fails in apiModuleRows.
+        List<String> modules = new ArrayList<>();
         Set<String> table = new TreeSet<>();
-        Set<String> inPublished = new TreeSet<>();
-        Set<String> unpublished = new TreeSet<>();
-        for (String[] r : rows) {
-            assertTrue("module table coordinate " + r[1] + " appears once", coordinates.add(r[1]));
+        for (String[] r : apiModuleRows("docs/api/README.md")) {
+            modules.add(r[0]);
             table.add(r[1] + ":" + RELEASE_VERSION);
-            String artifactId = r[1].substring(r[1].indexOf(':') + 1);
-            assertTrue(PUBLISHED_RECORD + " stages the module table row " + r[1], published.contains(artifactId));
-            if (previous.contains(artifactId)) {
-                inPublished.add(r[1]);
-            } else {
-                unpublished.add(r[1]);
+        }
+        assertEquals(Arrays.asList("NaruServe", "NaruServe-kotlin", "NaruServe-android", "NaruServe-slf4j",
+                "NaruServe-servlet"), modules);
+        for (String f : new String[] {"README.md", "README.ko.md"}) {
+            String readme = read(f);
+            Set<String> listed = new TreeSet<>();
+            Matcher any = Pattern.compile("com\\.snoworca\\.naruserve:[\\w-]+:[0-9]+\\.[0-9]+\\.[0-9]+").matcher(readme);
+            while (any.find()) {
+                listed.add(any.group());
             }
-        }
-        assertEquals("every module the published " + PUBLISHED_VERSION + " staged has a row: " + published, 11,
-                published.size());
-        assertEquals("module table rows of docs/api/README.md that " + VERSION_BEFORE_PROXY + " contains", 10,
-                inPublished.size());
-        assertEquals("every module " + VERSION_BEFORE_PROXY + " staged has a row: " + previous, previous.size(),
-                inPublished.size());
-        assertEquals("module table rows of docs/api/README.md that " + VERSION_BEFORE_PROXY + " does not contain",
-                new TreeSet<>(Arrays.asList("com.snoworca.naruserve:naruserve-proxy")), unpublished);
-        assertTrue(table.toString(), table.contains("com.snoworca.naruserve:naruserve-android:" + RELEASE_VERSION));
-        assertTrue(table.toString(), table.contains("com.snoworca.naruserve:naruserve-proxy:" + RELEASE_VERSION));
-        String readme = read("README.md");
-        Set<String> listed = new TreeSet<>();
-        Matcher coordinate = Pattern.compile("com\\.snoworca\\.naruserve:[\\w-]+:" + Pattern.quote(RELEASE_VERSION)
-                + "(?![\\w.-])").matcher(readme);
-        while (coordinate.find()) {
-            listed.add(coordinate.group());
-        }
-        assertEquals(table, listed);
-        Matcher any = Pattern.compile("com\\.snoworca\\.naruserve:[\\w-]+:([0-9]+\\.[0-9]+\\.[0-9]+)").matcher(readme);
-        while (any.find()) {
-            assertEquals("README.md coordinate " + any.group(), RELEASE_VERSION, any.group(1));
-        }
-        for (String part : new String[] {"publishToMavenLocal", "mavenLocal()",
-                "implementation 'com.snoworca.naruserve:naruserve:" + RELEASE_VERSION + "'"}) {
-            assertTrue("README.md holds " + part, readme.contains(part));
+            assertEquals(f, table, listed);
+            for (String part : new String[] {"publishToMavenLocal", "mavenLocal()",
+                    "implementation 'com.snoworca.naruserve:naruserve:" + RELEASE_VERSION + "'"}) {
+                assertTrue(f + " holds " + part, readme.contains(part));
+            }
         }
     }
 
-    // OPS-DX-011 AC-5; OPS-REL-013 AC-2; OPS-REL-017: the module table holds NaruServe-proxy, a module 0.11.0
-    // does not contain and the published 0.13.2 does; the READMEs give naruserve-proxy only at the release version of
-    // this checkout
+    /** The source modules that became part of the naruserve artifact in 0.14.0. */
+    static final List<String> MERGED_MODULES = Arrays.asList("NaruServe-api", "NaruServe-gson", "NaruServe-tinyhttpd",
+            "NaruServe-logcat", "NaruServe-filelog", "NaruServe-proxy");
+
+    /** Their former coordinates. */
+    private static final Pattern FORMER_COORDINATE =
+            Pattern.compile("com\\.snoworca\\.naruserve:naruserve-(api|gson|tinyhttpd|logcat|filelog|proxy)\\b");
+
+    // OPS-REL-030 AC-2: outside the upgrade sections no current guide, README or example names a former coordinate
     @Test
-    public void OPS_DX_011_AC5_proxyRowIsInTheTableButNotAmongThePublishedCoordinates() throws IOException {
-        Set<String> coordinates = new TreeSet<>();
-        for (String[] r : apiModuleRows("docs/api/README.md")) {
-            coordinates.add(r[1]);
-        }
-        assertTrue("docs/api/README.md has the naruserve-proxy row: " + coordinates,
-                coordinates.contains("com.snoworca.naruserve:naruserve-proxy"));
-        assertFalse(RECORD_BEFORE_PROXY + " does not stage naruserve-proxy",
-                stagedArtifacts(RECORD_BEFORE_PROXY).contains("naruserve-proxy"));
-        assertTrue(PUBLISHED_RECORD + " stages naruserve-proxy", publishedArtifacts().contains("naruserve-proxy"));
-        for (String f : new String[] {"README.md", "README.ko.md"}) {
-            String doc = read(f);
-            assertTrue(f + " gives the naruserve-proxy coordinate at " + RELEASE_VERSION,
-                    doc.contains("com.snoworca.naruserve:naruserve-proxy:" + RELEASE_VERSION));
-            // any form of a naruserve-proxy dependency (colon coordinate, Gradle map notation, a version variable)
-            // names the artifactId; each occurrence is the release-version coordinate
-            Matcher m = Pattern.compile("naruserve-proxy").matcher(doc);
-            int count = 0;
-            while (m.find()) {
-                assertTrue(f + " names naruserve-proxy other than at " + RELEASE_VERSION + ": "
-                        + doc.substring(Math.max(0, m.start() - 40), Math.min(doc.length(), m.end() + 20)),
-                        doc.startsWith("naruserve-proxy:" + RELEASE_VERSION, m.start())
-                                && doc.startsWith("com.snoworca.naruserve:", m.start() - "com.snoworca.naruserve:".length()));
-                count++;
+    public void OPS_REL_030_AC2_noGuideTellsAReaderToAddAFormerCoordinate() throws IOException {
+        List<String> files = new ArrayList<>(Arrays.asList("README.md", "README.ko.md", "examples/README.md",
+                "examples/README.ko.md", "examples/java/build.gradle", "examples/kotlin/build.gradle"));
+        for (String dir : new String[] {"docs/api", "docs/api/en"}) {
+            for (String name : new File(root(), dir).list()) {
+                if (name.endsWith(".md")) {
+                    files.add(dir + "/" + name);
+                }
             }
-            assertEquals(f + " names naruserve-proxy once (its module row)", 1, count);
+        }
+        assertTrue(files.toString(), files.size() > 30);
+        for (String f : files) {
+            String text = read(f);
+            for (String heading : new String[] {UPGRADE_KO, UPGRADE_EN}) {
+                if (text.contains("\n" + heading + "\n")) {
+                    text = text.replace(ReleaseNotesDocsTest.section(text, heading), "");
+                }
+            }
+            Matcher m = FORMER_COORDINATE.matcher(text);
+            assertFalse(f + " names a former coordinate", m.find());
+        }
+    }
+
+    static final String UPGRADE_KO = "## 0.13.2 이하에서 올리기";
+    static final String UPGRADE_EN = "## Upgrading from 0.13.2 or earlier";
+
+    /** The table rows that lead each former coordinate to naruserve. */
+    static void assertUpgradeTable(String where, String text) {
+        for (String former : new String[] {"api", "gson", "tinyhttpd", "logcat", "filelog", "proxy"}) {
+            String line = "| `com.snoworca.naruserve:naruserve-" + former + "` | `com.snoworca.naruserve:naruserve` |";
+            assertTrue(where + " lacks " + line, text.contains("\n" + line + "\n"));
+        }
+    }
+
+    // OPS-REL-030 AC-7: both site navigations link the Javadoc of naruserve, the address check_site.py asks for
+    @Test
+    public void OPS_REL_030_AC7_bothSiteNavigationsLinkTheJavadocThatTheSiteCheckRequires() throws IOException {
+        Pattern link = Pattern.compile("https://javadoc\\.io/doc/[\\w./-]+");
+        for (String f : new String[] {"mkdocs.yml", "mkdocs.en.yml", "tools/docs-site/check_site.py"}) {
+            Set<String> links = new TreeSet<>();
+            Matcher m = link.matcher(read(f));
+            while (m.find()) {
+                links.add(m.group());
+            }
+            assertEquals(f, new TreeSet<>(Arrays.asList("https://javadoc.io/doc/com.snoworca.naruserve/naruserve")), links);
+        }
+    }
+
+    // OPS-REL-030 AC-3, MIG-REL-001 AC-5
+    @Test
+    public void OPS_REL_030_AC3_theApiIndexesHaveTheUpgradeTableAndTheMavenAdvice() throws IOException {
+        String[][] cases = {
+            {"docs/api/README.md", UPGRADE_KO, "패키지와 클래스 이름은 그대로", "`pom.xml`에서 옛 여섯 의존성을 지우고"},
+            {"docs/api/en/README.md", UPGRADE_EN, "Packages and class names are unchanged",
+                "Remove the six former dependencies from `pom.xml`"}};
+        for (String[] c : cases) {
+            String section = ReleaseNotesDocsTest.section(read(c[0]), c[1]);
+            assertUpgradeTable(c[0], section);
+            assertTrue(c[0], section.contains(c[2]) && section.contains(c[3]));
         }
     }
 
@@ -364,55 +348,28 @@ public final class ReadmeDocsTest {
         return found;
     }
 
-    // OPS-DX-011 AC-3: both API indexes have a NaruServe-proxy module row (coordinate, NaruServe-api only, API 21,
-    // proxy.md link) and count ten modules built without an Android SDK
+    // OPS-REL-030 AC-2: both API indexes and both READMEs name the six source modules that naruserve holds, and count ten
+    // JAR source modules built without an Android SDK
     @Test
-    public void OPS_DX_011_AC3_apiIndexesHaveTheProxyRowAndCountTenModulesWithoutAnSdk() throws IOException {
+    public void OPS_REL_030_AC2_theIndexesSayWhatNaruserveHoldsAndCountTheSourceModules() throws IOException {
         String[][] cases = {
-            {"docs/api/README.md", "`NaruServe-api`에만 의존", "지원(API 21+)", "SDK가 없으면 경고만 내고 나머지 열 모듈을 빌드합니다",
-                "아홉 모듈"},
-            {"docs/api/en/README.md", "depends only on `NaruServe-api`", "Supported (API 21+)",
-                "Without an SDK, it warns and builds the other ten modules", "nine modules"}};
+            {"docs/api/README.md", "나머지 소스 모듈 열 개를 빌드합니다"},
+            {"docs/api/en/README.md", "builds the other ten source modules"},
+            {"README.md", "the ten JAR source modules still build"},
+            {"README.ko.md", "JAR 소스 모듈 열 개를 빌드합니다"}};
         for (String[] c : cases) {
             String doc = read(c[0]);
-            String line = row(c[0], doc, "| `NaruServe-proxy` | `com.snoworca.naruserve:naruserve-proxy` |");
-            for (String part : new String[] {c[1], "](proxy.md)"}) {
-                assertTrue(c[0] + " proxy row lacks " + part + ": " + line, line.contains(part));
-            }
-            assertTrue(c[0] + " proxy row ends with " + c[2] + ": " + line, line.endsWith("| " + c[2] + " |"));
-            assertEquals(c[0] + " proxy row names no module besides NaruServe-api: " + line,
-                    new TreeSet<>(Arrays.asList("NaruServe-api", "NaruServe-proxy")), moduleNames(line));
-            assertTrue(c[0] + " counts ten modules built without an Android SDK", doc.contains(c[3]));
-            assertFalse(c[0] + " still counts nine modules", doc.contains(c[4]));
-        }
-    }
-
-    // OPS-DX-011 AC-4; OPS-REL-013 AC-2: both READMEs name NaruServe-proxy in their module tables with its contents and
-    // a link to docs/api/proxy.md, state that 0.11.0 does not contain it, and give its coordinate only at the release
-    // version of this checkout
-    @Test
-    public void OPS_DX_011_AC4_readmesNameTheProxyModuleWithoutAPublishedCoordinate() throws IOException {
-        String[][] cases = {
-            {"README.md", "reverse proxy middleware", "depends only on `NaruServe-api`", "not in 0.11.0",
-                "Without an SDK, the ten JAR modules still build.", "nine JAR modules"},
-            {"README.ko.md", "리버스 프록시 미들웨어", "`NaruServe-api`에만 의존", "0.11.0에는 없",
-                "SDK가 없어도 열 JAR 모듈을 빌드합니다.", "아홉 JAR 모듈"}};
-        for (String[] c : cases) {
-            String doc = read(c[0]);
-            // the source build counts NaruServe-proxy among the JAR modules built without an Android SDK
-            assertTrue(c[0] + " counts ten JAR modules built without an Android SDK", doc.contains(c[4]));
-            assertFalse(c[0] + " still counts nine JAR modules", doc.contains(c[5]));
-            String line = row(c[0], doc, "| `NaruServe-proxy` |");
-            for (String part : new String[] {c[1], c[2], c[3], "](docs/api/proxy.md)"}) {
-                assertTrue(c[0] + " proxy row lacks " + part + ": " + line, line.contains(part));
-            }
-            assertTrue(c[0] + " proxy row shows the release-version coordinate: " + line,
-                    line.startsWith("| `NaruServe-proxy` | `com.snoworca.naruserve:naruserve-proxy:" + RELEASE_VERSION + "` |"));
-            assertEquals(c[0] + " proxy row names no module besides NaruServe-api: " + line,
-                    new TreeSet<>(Arrays.asList("NaruServe-api", "NaruServe-proxy")), moduleNames(line));
-            Matcher version = Pattern.compile("naruserve-proxy:([0-9]+\\.[0-9]+\\.[0-9]+)").matcher(line);
-            while (version.find()) {
-                assertEquals(c[0] + " proxy row version: " + line, RELEASE_VERSION, version.group(1));
+            assertTrue(c[0] + " counts the source modules", doc.contains(c[1]));
+            if (c[0].startsWith("README")) {
+                String line = row(c[0], doc, c[0].equals("README.md") ? "`naruserve` holds the source modules"
+                        : "`naruserve`에는 소스 모듈");
+                assertEquals(c[0], new TreeSet<>(MERGED_MODULES), moduleNames(line));
+            } else {
+                for (String module : MERGED_MODULES) {
+                    row(c[0], doc, "| `" + module + "` | `com.snoworca.naruserve");
+                }
+                String proxy = row(c[0], doc, "| `NaruServe-proxy` |");
+                assertTrue(proxy, proxy.contains("](proxy.md)"));
             }
         }
     }

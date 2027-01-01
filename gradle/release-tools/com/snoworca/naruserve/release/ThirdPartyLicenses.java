@@ -25,7 +25,7 @@ public final class ThirdPartyLicenses {
     // @req FR-REL-004
     public static String render(SortedMap<String, License> shipped, List<String> provided) {
         StringBuilder b = new StringBuilder("# Third-party licenses\n\n"
-                + "Written by `./gradlew -Prelease releaseLicenses` from the `runtimeClasspath` of the nine published "
+                + "Written by `./gradlew -Prelease releaseLicenses` from the `runtimeClasspath` of the published "
                 + "modules; do not edit by hand. The default build fails when the rows differ from the resolved "
                 + "dependencies.\n\n");
         b.append(TABLE_HEAD);

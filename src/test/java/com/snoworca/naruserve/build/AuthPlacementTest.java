@@ -45,7 +45,7 @@ public class AuthPlacementTest {
     }
 
     private static File jar(String module, String suffix) {
-        File f = new File(ROOT, module + "/build/libs/" + module + "-0.13.2" + suffix + ".jar");
+        File f = new File(ROOT, module + "/build/libs/" + module + "-0.14.0" + suffix + ".jar");
         assertTrue(f.getPath(), f.isFile());
         return f;
     }
@@ -90,8 +90,8 @@ public class AuthPlacementTest {
         }
     }
 
-    // CON-AUTH-001 AC-3: the auth packages are in the NaruServe-api main jar and in no other jar, and no utils/auth/jdbc
-    // subpackage exists
+    // CON-AUTH-001 AC-3: the auth packages come from the NaruServe-api main classes and are in the jar of no other module;
+    // CON-BUILD-025 AC-1: the naruserve jar ships them. No utils/auth/jdbc subpackage exists
     @Test
     public void CON_AUTH_001_AC3_authClassesOnlyInTheApiMainJar() throws IOException {
         List<String> api = entries(jar("NaruServe-api", ""));
@@ -111,9 +111,13 @@ public class AuthPlacementTest {
         }
         List<File> others = new ArrayList<>();
         others.add(jar("NaruServe-api", "-test-fixtures"));
-        for (String module : new String[] {"NaruServe", "NaruServe-servlet", "NaruServe-tinyhttpd", "NaruServe-gson",
+        for (String module : new String[] {"NaruServe-servlet", "NaruServe-tinyhttpd", "NaruServe-gson",
                 "NaruServe-kotlin", "NaruServe-slf4j", "NaruServe-filelog", "NaruServe-logcat", "NaruServe-proxy"}) {
             others.add(jar(module, ""));
+        }
+        List<String> shipped = entries(jar("NaruServe", ""));
+        for (String e : api) {
+            assertTrue("the naruserve jar holds " + e, shipped.contains(e));
         }
         for (File other : others) {
             for (String e : entries(other)) {
@@ -196,8 +200,9 @@ public class AuthPlacementTest {
             assertFalse(pom, text.contains("jdbc"));
             checked++;
         }
-        assertTrue(checked >= 9);
-        File apiModule = new File(ROOT, "NaruServe-api/build/publications/maven/module.json");
+        assertTrue(checked >= 4);
+        // CON-BUILD-025 AC-1: the api ships in the naruserve artifact.
+        File apiModule = new File(ROOT, "NaruServe/build/publications/maven/module.json");
         assertTrue(apiModule.getPath(), apiModule.isFile());
         String module = BuildLayoutTest.read(apiModule);
         assertFalse(module.contains("sqlite"));

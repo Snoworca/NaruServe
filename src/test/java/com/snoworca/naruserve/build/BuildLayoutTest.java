@@ -36,7 +36,7 @@ public class BuildLayoutTest {
     public static final List<String> MODULES = Arrays.asList("NaruServe-api", "NaruServe-servlet", "NaruServe-tinyhttpd",
             "NaruServe-gson", "NaruServe", "NaruServe-kotlin", "NaruServe-slf4j", "NaruServe-filelog",
             "NaruServe-logcat", "NaruServe-proxy");
-    /** The reverse proxy module: it depends on NaruServe-api only and no other module includes it (CON-BUILD-019). */
+    /** The reverse proxy module: it depends on NaruServe-api only and ships in the naruserve jar (CON-BUILD-025). */
     public static final String PROXY_MODULE = "NaruServe-proxy";
     /** The Android library (AAR) module, included only when an Android SDK resolves (FR-BUILD-001). */
     public static final String ANDROID_MODULE = "NaruServe-android";
@@ -237,54 +237,51 @@ public class BuildLayoutTest {
         return new TreeSet<>(Arrays.asList(items));
     }
 
-    // CON-BUILD-006 AC-1, CON-BUILD-006 AC-4, CON-BUILD-006 AC-6, CON-BUILD-006 AC-7, CON-BUILD-009 AC-1
-    @Test
-    public void con_BUILD_006_AC1_AC4_AC6_AC7_runtimeClasspathsHoldExactlyTheDeclaredMainDependencies()
-            throws IOException {
-        String api = "com.snoworca.naruserve:NaruServe-api";
-        String core = "com.snoworca:tinyhttpd-core:3.2.0";
-        String websocket = "com.snoworca:tinyhttpd-websocket:3.2.0";
-        String gson = "com.google.code.gson:gson:2.14.0";
-        // Gson 2.14.0 itself brings error_prone_annotations; AC-4 limits declarations, not transitive edges.
-        String gsonTransitive = "com.google.errorprone:error_prone_annotations:2.48.0";
-        assertEquals(set(), components("NaruServe-api", "runtimeClasspath"));
-        assertEquals(set(api), components("NaruServe-servlet", "runtimeClasspath"));
-        assertEquals(set(api, core, websocket), components("NaruServe-tinyhttpd", "runtimeClasspath"));
-        assertEquals(set(api, gson, gsonTransitive), components("NaruServe-gson", "runtimeClasspath"));
-        String tinyhttpd = "com.snoworca.naruserve:NaruServe-tinyhttpd";
-        String gsonModule = "com.snoworca.naruserve:NaruServe-gson";
-        // AC-7: the bootstrap stays general for any JDK, so no NaruServe-logcat.
-        assertEquals(set(api, tinyhttpd, gsonModule, core, websocket, gson, gsonTransitive),
-                components("NaruServe", "runtimeClasspath"));
-        assertEquals(set(api, "com.snoworca.naruserve:NaruServe", tinyhttpd, gsonModule, core, websocket, gson,
-                gsonTransitive, "org.jetbrains.kotlin:kotlin-stdlib:2.2.0", "org.jetbrains:annotations:13.0"),
-                components("NaruServe-kotlin", "runtimeClasspath"));
-        assertEquals(set(api, "org.slf4j:slf4j-api:1.7.36"), components("NaruServe-slf4j", "runtimeClasspath"));
-        assertEquals(set(api), components("NaruServe-filelog", "runtimeClasspath"));
-        assertEquals(set(api), components("NaruServe-logcat", "runtimeClasspath"));
+    private static final String BOOTSTRAP = "com.snoworca.naruserve:NaruServe";
+    private static final String GSON = "com.google.code.gson:gson:2.14.0";
+    /** Gson 2.14.0 itself brings error_prone_annotations; the criteria limit declarations, not transitive edges. */
+    private static final String GSON_TRANSITIVE = "com.google.errorprone:error_prone_annotations:2.48.0";
+    private static final String TINY_CORE = "com.snoworca:tinyhttpd-core:3.2.0";
+    private static final String TINY_WEBSOCKET = "com.snoworca:tinyhttpd-websocket:3.2.0";
+
+    /** What the naruserve artifact brings to a runtime classpath, itself included, and {@code more}. */
+    private static Set<String> bootstrapRuntime(String... more) {
+        Set<String> expected = set(BOOTSTRAP, GSON, GSON_TRANSITIVE, TINY_CORE, TINY_WEBSOCKET);
+        expected.addAll(Arrays.asList(more));
+        return expected;
     }
 
-    // CON-BUILD-006 AC-5, CON-BUILD-006 AC-9, CON-BUILD-022 AC-3, CON-BUILD-022 AC-4 (supersedes CON-BUILD-016 AC-1)
+    // CON-BUILD-025 AC-3, CON-BUILD-025 AC-4, CON-BUILD-006 AC-6, CON-BUILD-009 AC-1
     @Test
-    public void con_BUILD_006_AC5_AC9_compileOnlyServletApisAndGsonExposedToBootstrap() throws IOException {
+    public void con_BUILD_025_AC3_AC4_runtimeClasspathsHoldExactlyTheDeclaredMainDependencies() throws IOException {
+        String api = "com.snoworca.naruserve:NaruServe-api";
+        assertEquals(set(), components("NaruServe-api", "runtimeClasspath"));
+        assertEquals(set(api, TINY_CORE, TINY_WEBSOCKET), components("NaruServe-tinyhttpd", "runtimeClasspath"));
+        assertEquals(set(api, GSON, GSON_TRANSITIVE), components("NaruServe-gson", "runtimeClasspath"));
+        assertEquals(set(api), components("NaruServe-filelog", "runtimeClasspath"));
+        assertEquals(set(api), components("NaruServe-logcat", "runtimeClasspath"));
+        // The naruserve jar holds the classes of the modules above, so no dependent names one of them.
+        assertEquals(set(GSON, GSON_TRANSITIVE, TINY_CORE, TINY_WEBSOCKET), components("NaruServe", "runtimeClasspath"));
+        assertEquals(bootstrapRuntime(), components("NaruServe-servlet", "runtimeClasspath"));
+        assertEquals(bootstrapRuntime("org.jetbrains.kotlin:kotlin-stdlib:2.2.0", "org.jetbrains:annotations:13.0"),
+                components("NaruServe-kotlin", "runtimeClasspath"));
+        assertEquals(bootstrapRuntime("org.slf4j:slf4j-api:1.7.36"), components("NaruServe-slf4j", "runtimeClasspath"));
+    }
+
+    // CON-BUILD-006 AC-5, CON-BUILD-025 AC-3, CON-BUILD-022 AC-4
+    @Test
+    public void con_BUILD_025_AC3_compileOnlyServletApisAndGsonAndTheEngineCoreExposedByTheBootstrap() throws IOException {
         Set<String> servletCompile = components("NaruServe-servlet", "compileClasspath");
         assertTrue(servletCompile.toString(), servletCompile.containsAll(set(
                 "javax.servlet:javax.servlet-api:3.1.0", "javax.websocket:javax.websocket-api:1.1")));
-        // AC-9: NaruServe exposes NaruServe-gson as api, so a caller of NaruServe (here NaruServe-kotlin) compiles
-        // against GsonJsonCodec and Gson. tinyhttpd-core reaches NaruServe through its adapter dependency only, and
-        // stops there: a caller of NaruServe compiles without any TinyHttpd artifact.
-        for (String module : new String[] {"NaruServe", "NaruServe-kotlin"}) {
+        // A caller of NaruServe compiles against GsonJsonCodec and Gson, and against TinyHttpdAdapter and the engine's
+        // TlsConfig; the WebSocket part of the engine stays a runtime dependency.
+        for (String module : new String[] {"NaruServe", "NaruServe-kotlin", "NaruServe-servlet", "NaruServe-slf4j"}) {
             Set<String> compile = components(module, "compileClasspath");
-            assertTrue(module + " " + compile, compile.contains("com.google.code.gson:gson:2.14.0"));
-            assertTrue(module + " " + compile, compile.contains("com.snoworca.naruserve:NaruServe-gson"));
-            assertFalse(module + " " + compile, compile.contains("com.snoworca.naruserve:NaruServe-logcat"));
-            assertEquals(module, module.equals("NaruServe") ? set("com.snoworca:tinyhttpd-core:3.2.0") : set(),
-                    tinyHttpdArtifacts(compile));
+            assertTrue(module + " " + compile, compile.contains(GSON));
+            assertEquals(module, set(TINY_CORE), tinyHttpdArtifacts(compile));
+            assertEquals(module, !module.equals("NaruServe"), compile.contains(BOOTSTRAP));
         }
-        // The bootstrap compiles against its adapter module; a caller of NaruServe does not.
-        Set<String> kotlinCompile = components("NaruServe-kotlin", "compileClasspath");
-        assertTrue(kotlinCompile.toString(), kotlinCompile.contains("com.snoworca.naruserve:NaruServe"));
-        assertFalse(kotlinCompile.toString(), kotlinCompile.contains("com.snoworca.naruserve:NaruServe-tinyhttpd"));
     }
 
     private static Set<String> tinyHttpdArtifacts(Set<String> components) {
@@ -297,39 +294,13 @@ public class BuildLayoutTest {
         return found;
     }
 
-    // CON-BUILD-022 AC-3: NaruServe-android's callers compile without any TinyHttpd artifact or the adapter module
+    // FR-REL-008 AC-2, CON-BUILD-006 AC-1: NaruServe-android adds its manifest to NaruServe and nothing else
     @Test
-    public void con_BUILD_022_AC3_androidReleaseCompileClasspathHoldsNoTinyHttpd() throws IOException {
+    public void fr_REL_008_AC2_androidReleaseClasspathsHoldNaruServeAndItsDependencies() throws IOException {
         org.junit.Assume.assumeTrue("no Android SDK resolved, NaruServe-android is not built", androidIncluded());
+        assertEquals(bootstrapRuntime(), components(ANDROID_MODULE, "releaseRuntimeClasspath"));
         Set<String> compile = components(ANDROID_MODULE, "releaseCompileClasspath");
-        assertTrue(compile.toString(), compile.contains("com.snoworca.naruserve:NaruServe"));
-        assertEquals(set(), tinyHttpdArtifacts(compile));
-        assertFalse(compile.toString(), compile.contains("com.snoworca.naruserve:NaruServe-tinyhttpd"));
-    }
-
-    // FR-BUILD-001 AC-4, CON-BUILD-006 AC-1, CON-BUILD-006 AC-7: NaruServe-android adds the Logcat logger to NaruServe
-    @Test
-    public void fr_BUILD_001_AC4_androidReleaseClasspathsHoldNaruServeAndTheLogcatLogger() throws IOException {
-        org.junit.Assume.assumeTrue("no Android SDK resolved, NaruServe-android is not built", androidIncluded());
-        String api = "com.snoworca.naruserve:NaruServe-api";
-        Set<String> runtime = components(ANDROID_MODULE, "releaseRuntimeClasspath");
-        assertEquals(set(api, "com.snoworca.naruserve:NaruServe", "com.snoworca.naruserve:NaruServe-tinyhttpd",
-                "com.snoworca.naruserve:NaruServe-gson", "com.snoworca.naruserve:NaruServe-logcat",
-                "com.snoworca:tinyhttpd-core:3.2.0", "com.snoworca:tinyhttpd-websocket:3.2.0",
-                "com.google.code.gson:gson:2.14.0", "com.google.errorprone:error_prone_annotations:2.48.0"), runtime);
-        Set<String> compile = components(ANDROID_MODULE, "releaseCompileClasspath");
-        assertTrue(compile.toString(), compile.contains("com.snoworca.naruserve:NaruServe-logcat"));
-        assertTrue(compile.toString(), compile.contains("com.google.code.gson:gson:2.14.0"));
-        String build = read(new File(ROOT, "build.gradle"));
-        assertTrue("NaruServe-android declares only api NaruServe and NaruServe-logcat",
-                build.contains("':NaruServe-android'  : [api: [':NaruServe', ':NaruServe-logcat']]"));
-        // AC-7: among the published modules only NaruServe-android declares the Logcat logger module.
-        for (String module : MODULES) {
-            if (!module.equals("NaruServe-logcat")) {
-                assertFalse(module + " runtime holds NaruServe-logcat", components(module, "runtimeClasspath")
-                        .contains("com.snoworca.naruserve:NaruServe-logcat"));
-            }
-        }
+        assertEquals(set(BOOTSTRAP, GSON, GSON_TRANSITIVE, TINY_CORE, JSPECIFY), compile);
     }
 
     // FR-BUILD-001 AC-1: settings.gradle includes NaruServe-android only when an Android SDK directory resolves
@@ -397,7 +368,7 @@ public class BuildLayoutTest {
     // CON-BUILD-006 AC-8; OPS-REL-013 AC-1: the jar carries the release version
     @Test
     public void con_BUILD_006_AC8_apiHasTestFixtures() {
-        assertTrue(new File(ROOT, "NaruServe-api/build/libs/NaruServe-api-0.13.2-test-fixtures.jar").isFile());
+        assertTrue(new File(ROOT, "NaruServe-api/build/libs/NaruServe-api-0.14.0-test-fixtures.jar").isFile());
     }
 
     // CON-BUILD-007 AC-1, CON-BUILD-007 AC-2
@@ -588,10 +559,10 @@ public class BuildLayoutTest {
         readme.add(ANDROID_MODULE);
         required.put("README.md", readme);
         required.put("app.md", Arrays.asList("com.snoworca.naruserve:naruserve:"));
-        required.put("json.md", Arrays.asList("NaruServe-gson", "com.snoworca.naruserve:naruserve-gson:",
+        required.put("json.md", Arrays.asList("GsonJsonCodec", "com.snoworca.naruserve:naruserve:",
                 "com.google.code.gson:gson:2.14.0"));
         required.put("kotlin.md", Arrays.asList("NaruServe-kotlin", "com.snoworca.naruserve:naruserve-kotlin:"));
-        required.put("logging.md", Arrays.asList("NaruServe-slf4j", "NaruServe-filelog", "NaruServe-logcat"));
+        required.put("logging.md", Arrays.asList("NaruServe-slf4j", "RotatingFileLogger", "LogcatLogger"));
         for (Map.Entry<String, List<String>> e : required.entrySet()) {
             String doc = read(new File(ROOT, "docs/api/" + e.getKey()));
             for (String name : e.getValue()) {
@@ -609,7 +580,8 @@ public class BuildLayoutTest {
     public void ops_BUILD_003_AC6_apiDocsStateTheDefaultKotlinAndAndroidModuleSets() throws IOException {
         String readme = read(new File(ROOT, "docs/api/README.md"));
         assertTrue(readme, readme.contains("| `NaruServe-android` | `com.snoworca.naruserve:naruserve-android` |"));
-        assertTrue(readme, readme.contains("`NaruServe` 하나로 `GsonJsonCodec`과 Gson도 컴파일 시점에 함께 들어옵니다"));
+        assertTrue(readme, readme.contains("`NaruServe` 하나로 `GsonJsonCodec`과 Gson, `TinyHttpdAdapter`와 엔진의 "
+                + "`TlsConfig`도 컴파일 시점에 함께 들어옵니다"));
         assertTrue(readme, readme.contains("`NaruServe-kotlin`은 `NaruServe`를 포함합니다"));
         assertTrue(readme, readme.contains("Android 앱은 `NaruServe-android`를 넣습니다"));
         assertTrue(readme, readme.contains("`android.permission.INTERNET`"));
@@ -662,7 +634,7 @@ public class BuildLayoutTest {
 
     // OPS-BUILD-004 AC-1: the CLAUDE.md module line lists the eleven modules, marks the eight API 21 check targets,
     // NaruServe-servlet JVM-only and NaruServe-android as the AAR built with an SDK, and describes NaruServe-proxy as
-    // the reverse proxy module on NaruServe-api only that no other module includes
+    // the reverse proxy module on NaruServe-api only
     @Test
     public void ops_BUILD_004_AC1_claudeMdModuleLineNamesTheProxy() throws IOException {
         String moduleLine = null;
@@ -704,7 +676,11 @@ public class BuildLayoutTest {
         String proxyNote = moduleLine.substring(proxy, moduleLine.indexOf(')', proxy) + 1);
         assertTrue(proxyNote, proxyNote.contains("리버스 프록시"));
         assertTrue(proxyNote, proxyNote.contains("`NaruServe-api`에만 의존"));
-        assertTrue(proxyNote, proxyNote.contains("다른 모듈은 이 모듈을 포함하지 않는다"));
+        // OPS-REL-030 AC-6: the five published artifacts, and the seven source modules the naruserve jar holds.
+        assertTrue(moduleLine, moduleLine.contains("배포하는 아티팩트는 `naruserve`, `naruserve-servlet`, `naruserve-kotlin`, "
+                + "`naruserve-slf4j`, `naruserve-android` 다섯이다"));
+        assertTrue(moduleLine, moduleLine.contains("`naruserve` JAR은 `NaruServe`와 `NaruServe-api`·`-gson`·`-tinyhttpd`·"
+                + "`-logcat`·`-filelog`·`-proxy` 일곱 소스 모듈의 클래스를 담고"));
     }
 
     // CON-HTTP-001 AC-2, CON-HTTP-001 AC-3
@@ -813,7 +789,8 @@ public class BuildLayoutTest {
                 Pattern.compile("rootProject\\.name\\s*=\\s*['\"]NaruServe-build['\"]").matcher(settings).find());
     }
 
-    // CON-BUILD-019 AC-2: the root build configures NaruServe-proxy through naruModules; the module has no build file
+    // CON-BUILD-019 AC-2, CON-BUILD-025 AC-1: the root build configures NaruServe-proxy through naruModules; the module has
+    // no build file, and its classes are published in the naruserve jar
     @Test
     public void con_BUILD_019_AC2_rootBuildConfiguresTheProxyModuleLikeTheOtherLibraryModules() throws Exception {
         String build = read(new File(ROOT, "build.gradle"));
@@ -835,37 +812,36 @@ public class BuildLayoutTest {
                 "testRuntimeClasspath")), configurations);
         assertTrue(components(PROXY_MODULE, "compileClasspath").contains("org.jspecify:jspecify:1.0.0"));
         assertTrue(components(PROXY_MODULE, "testCompileClasspath").contains("junit:junit:4.13.2"));
-        // Publishing: the generated POM, and the jar, sources and javadoc jars the outer build staged.
-        assertTrue(PublishedPomTest.poms().keySet().toString(), PublishedPomTest.poms().containsKey("naruserve-proxy"));
-        String version = buildVersion(build);
-        File staged = new File(property("naruserve.centralStaging"), "com/snoworca/naruserve/naruserve-proxy/" + version);
-        for (String suffix : new String[] {".jar", "-sources.jar", "-javadoc.jar", ".pom", ".module"}) {
-            File f = new File(staged, "naruserve-proxy-" + version + suffix);
-            assertTrue("staged " + f, f.isFile());
+        File staged = new File(property("naruserve.centralStaging"), "com/snoworca/naruserve/naruserve/"
+                + buildVersion(build) + "/naruserve-" + buildVersion(build) + ".jar");
+        try (java.util.zip.ZipFile jar = new java.util.zip.ZipFile(staged)) {
+            assertNotNull("the naruserve jar holds the proxy", jar.getEntry("com/snoworca/naruserve/proxy/Proxy.class"));
         }
     }
 
-    // CON-BUILD-019 AC-3, CON-BUILD-019 AC-5, CON-BUILD-022 AC-1, CON-BUILD-022 AC-3: the main dependencies of every module, NaruServe-proxy on NaruServe-api only
+    // CON-BUILD-025 AC-3: the dependencies of every module, NaruServe-proxy on NaruServe-api only
     @Test
-    public void con_BUILD_019_AC3_AC5_mainDependenciesOfEveryModuleWithTheProxyOnTheApiOnly() throws IOException {
+    public void con_BUILD_025_AC3_dependenciesOfEveryModuleWithTheProxyOnTheApiOnly() throws IOException {
         Map<String, String> expected = new LinkedHashMap<>();
         expected.put(":NaruServe-api", "[:]");
-        expected.put(":NaruServe-servlet", "[api:[':NaruServe-api']]");
+        expected.put(":NaruServe-servlet", "[api:[':NaruServe']]");
         expected.put(":NaruServe-tinyhttpd", "[api:[':NaruServe-api','com.snoworca:tinyhttpd-core:3.2.0'],"
                 + "implementation:['com.snoworca:tinyhttpd-websocket:3.2.0']]");
         expected.put(":NaruServe-gson", "[api:[':NaruServe-api','com.google.code.gson:gson:2.14.0']]");
-        expected.put(":NaruServe", "[api:[':NaruServe-api',':NaruServe-gson'],implementation:[':NaruServe-tinyhttpd']]");
+        expected.put(":NaruServe", "[compileOnly:[':NaruServe-api',':NaruServe-gson',':NaruServe-tinyhttpd'],"
+                + "api:['com.google.code.gson:gson:2.14.0','com.snoworca:tinyhttpd-core:3.2.0'],"
+                + "runtimeOnly:['com.snoworca:tinyhttpd-websocket:3.2.0']]");
         expected.put(":NaruServe-kotlin", "[api:[':NaruServe',\"org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}\"]]");
-        expected.put(":NaruServe-slf4j", "[api:[':NaruServe-api','org.slf4j:slf4j-api:1.7.36']]");
+        expected.put(":NaruServe-slf4j", "[api:[':NaruServe','org.slf4j:slf4j-api:1.7.36']]");
         expected.put(":NaruServe-filelog", "[api:[':NaruServe-api']]");
         expected.put(":NaruServe-logcat", "[api:[':NaruServe-api']]");
         expected.put(":NaruServe-proxy", "[api:[':NaruServe-api']]");
-        expected.put(":NaruServe-android", "[api:[':NaruServe',':NaruServe-logcat']]");
+        expected.put(":NaruServe-android", "[api:[':NaruServe']]");
         String build = read(new File(ROOT, "build.gradle"));
         Map<String, String> entries = mainDependencyEntries(build);
         assertEquals(expected, entries);
         assertTrue("the Kotlin stdlib version is the build's", build.contains("def kotlinVersion = '2.2.0'"));
-        // AC-5: no other entry, and no runtimeOnly declaration anywhere, names the proxy module.
+        // No other entry, and no main declaration anywhere, names the proxy module: the jar takes its classes.
         for (Map.Entry<String, String> e : entries.entrySet()) {
             if (!e.getKey().equals(":" + PROXY_MODULE)) {
                 assertFalse(e.getKey() + " declares NaruServe-proxy: " + e.getValue(), e.getValue().contains("NaruServe-proxy"));
@@ -886,28 +862,6 @@ public class BuildLayoutTest {
                     "org.slf4j:", "javax.servlet:", "jakarta.servlet:"}) {
                 assertFalse(c + " on the proxy runtime classpath", c.startsWith(banned));
             }
-        }
-    }
-
-    // CON-BUILD-019 AC-5: NaruServe, NaruServe-kotlin and NaruServe-android never resolve NaruServe-proxy
-    @Test
-    public void con_BUILD_019_AC5_defaultBundlesNeitherDeclareNorResolveTheProxy() throws IOException {
-        assertTrue("the dependency report lists " + PROXY_MODULE, reportedModules().contains(PROXY_MODULE));
-        String proxy = "com.snoworca.naruserve:" + PROXY_MODULE;
-        for (String module : new String[] {"NaruServe", "NaruServe-kotlin"}) {
-            Set<String> runtime = components(module, "runtimeClasspath");
-            assertFalse(runtime.isEmpty());
-            assertFalse(module + " runtime holds the proxy: " + runtime, runtime.contains(proxy));
-        }
-        if (androidIncluded()) {
-            Set<String> runtime = components(ANDROID_MODULE, "releaseRuntimeClasspath");
-            assertFalse(runtime.isEmpty());
-            assertFalse(ANDROID_MODULE + " runtime holds the proxy: " + runtime, runtime.contains(proxy));
-        }
-        Map<String, String> entries = mainDependencyEntries(read(new File(ROOT, "build.gradle")));
-        for (String module : new String[] {":NaruServe", ":NaruServe-kotlin", ":NaruServe-android"}) {
-            assertNotNull(module + " has a mainDependencies entry", entries.get(module));
-            assertFalse(module + " " + entries.get(module), entries.get(module).contains("NaruServe-proxy"));
         }
     }
 
@@ -957,16 +911,22 @@ public class BuildLayoutTest {
         return lines;
     }
 
-    // CON-BUILD-021 AC-1: jspecify compileOnly in every module, NaruServe-proxy included, the Servlet APIs in NaruServe-servlet only
+    // CON-BUILD-025 AC-3: jspecify compileOnly in every module, NaruServe-proxy included, the Servlet APIs in
+    // NaruServe-servlet only, and the modules whose classes its jar holds in NaruServe
     @Test
-    public void con_BUILD_021_AC1_compileOnlyIsTheNullabilityLibraryEverywhereAndTheServletApisInTheServletModule()
+    public void con_BUILD_025_AC3_compileOnlyIsTheNullabilityLibraryTheServletApisAndTheBundledModules()
             throws IOException {
         assertTrue("the dependency report lists every module: " + reportedModules(),
                 reportedModules().containsAll(MODULES));
         assertTrue(MODULES.contains(PROXY_MODULE));
         for (String module : MODULES) {
-            Set<String> expected = module.equals("NaruServe-servlet") ? set(JSPECIFY, SERVLET_API, WEBSOCKET_API)
-                    : set(JSPECIFY);
+            Set<String> expected = set(JSPECIFY);
+            if (module.equals("NaruServe-servlet")) {
+                expected.addAll(set(SERVLET_API, WEBSOCKET_API));
+            } else if (module.equals("NaruServe")) {
+                expected.addAll(set(NARU_API, "com.snoworca.naruserve:NaruServe-gson",
+                        "com.snoworca.naruserve:NaruServe-tinyhttpd"));
+            }
             assertEquals(module, expected, compileOnlyComponents(module, "compileClasspath", "runtimeClasspath"));
         }
         if (androidIncluded()) {
@@ -975,7 +935,9 @@ public class BuildLayoutTest {
         }
         // The declarations: the nullability library for every module and the extra map holding the Servlet APIs only.
         String build = read(new File(ROOT, "build.gradle"));
-        assertEquals(Arrays.asList("p.dependencies.add('compileOnly', 'org.jspecify:jspecify:1.0.0')",
+        assertEquals(Arrays.asList("':NaruServe'          : [compileOnly: [':NaruServe-api', ':NaruServe-gson', "
+                        + "':NaruServe-tinyhttpd'],",
+                "p.dependencies.add('compileOnly', 'org.jspecify:jspecify:1.0.0')",
                 "extraCompileOnly.getOrDefault(p.path, []).each { p.dependencies.add('compileOnly', it) }",
                 "p.dependencies.add('compileOnly', 'org.jspecify:jspecify:1.0.0')"), compileOnlyLines(build));
         assertEquals("':NaruServe-servlet':['" + SERVLET_API + "','" + WEBSOCKET_API + "'],",
@@ -1015,49 +977,27 @@ public class BuildLayoutTest {
     // CON-BUILD-021 AC-4: the two Servlet APIs are compileOnly in NaruServe-servlet and absent from its runtimeClasspath
     @Test
     public void con_BUILD_021_AC4_servletApisAreCompileOnlyAndNeverAtRuntime() throws IOException {
-        assertEquals("[api:[':NaruServe-api']]",
-                mainDependencyEntries(read(new File(ROOT, "build.gradle"))).get(":NaruServe-servlet"));
         assertTrue(components("NaruServe-servlet", "compileClasspath").containsAll(set(SERVLET_API, WEBSOCKET_API)));
         Set<String> runtime = components("NaruServe-servlet", "runtimeClasspath");
-        assertEquals(set(NARU_API), runtime);
+        assertFalse(runtime.isEmpty());
         for (String c : runtime) {
             assertFalse(c, c.startsWith("javax.servlet:") || c.startsWith("javax.websocket:"));
         }
     }
 
-    // CON-BUILD-021 AC-5: NaruServe-slf4j declares slf4j-api 1.7.36 as its only main dependency besides the api
+    // CON-BUILD-025 AC-6: no module declares the Logcat module; the bootstrap finds its class, which the naruserve jar holds,
+    // by name, so that no main class refers to it
     @Test
-    public void con_BUILD_021_AC5_slf4jModuleDeclaresOnlySlf4jApiBesidesTheApi() throws IOException {
-        String slf4j = "org.slf4j:slf4j-api:1.7.36";
-        assertEquals("[api:[':NaruServe-api','" + slf4j + "']]",
-                mainDependencyEntries(read(new File(ROOT, "build.gradle"))).get(":NaruServe-slf4j"));
-        assertEquals(set(NARU_API, slf4j), components("NaruServe-slf4j", "runtimeClasspath"));
-    }
-
-    // CON-BUILD-021 AC-6: NaruServe has no Logcat module; of the published modules, NaruServe-proxy included, only NaruServe-android declares it
-    @Test
-    public void con_BUILD_021_AC6_onlyTheAndroidModuleDeclaresTheLogcatLogger() throws IOException {
+    public void con_BUILD_025_AC6_noModuleDeclaresTheLogcatLogger() throws IOException {
         String build = read(new File(ROOT, "build.gradle"));
-        Map<String, String> entries = mainDependencyEntries(build);
-        assertTrue(entries.containsKey(":" + PROXY_MODULE));
-        Set<String> declaring = new TreeSet<>();
-        for (Map.Entry<String, String> e : entries.entrySet()) {
-            if (e.getValue().contains("':NaruServe-logcat'")) {
-                declaring.add(e.getKey());
-            }
+        for (Map.Entry<String, String> e : mainDependencyEntries(build).entrySet()) {
+            assertFalse(e.toString(), e.getValue().contains("':NaruServe-logcat'"));
         }
-        assertEquals(set(":" + ANDROID_MODULE), declaring);
-        Matcher declared = Pattern.compile("(?m)^\\s*(api|implementation|runtimeOnly)\\b.*NaruServe-logcat").matcher(build);
+        Matcher declared = Pattern.compile("(?m)^\\s*(api|implementation|runtimeOnly|compileOnly)\\b.*NaruServe-logcat")
+                .matcher(build);
         assertFalse("no main declaration on NaruServe-logcat outside mainDependencies", declared.find());
-        assertTrue(reportedModules().contains(PROXY_MODULE));
         for (String module : MODULES) {
-            if (!module.equals("NaruServe-logcat")) {
-                Set<String> runtime = components(module, "runtimeClasspath");
-                assertFalse(module + " runtime holds NaruServe-logcat: " + runtime, runtime.contains(LOGCAT));
-            }
-        }
-        if (androidIncluded()) {
-            assertTrue(components(ANDROID_MODULE, "releaseRuntimeClasspath").contains(LOGCAT));
+            assertFalse(module, components(module, "runtimeClasspath").contains(LOGCAT));
         }
     }
 
@@ -1077,33 +1017,5 @@ public class BuildLayoutTest {
         String version = buildVersion(build);
         File jar = new File(ROOT, "NaruServe-api/build/libs/NaruServe-api-" + version + "-test-fixtures.jar");
         assertTrue(jar + " is built", jar.isFile());
-    }
-
-    // CON-BUILD-021 AC-8: Gson and GsonJsonCodec reach the compile classpath of NaruServe, NaruServe-kotlin and a NaruServe-only caller
-    @Test
-    public void con_BUILD_021_AC8_gsonIsApiThroughTheBootstrapAndTinyHttpdStaysOffTheKotlinCompileClasspath()
-            throws Exception {
-        String gson = "com.google.code.gson:gson:2.14.0";
-        String gsonModule = "com.snoworca.naruserve:NaruServe-gson";
-        Map<String, String> entries = mainDependencyEntries(read(new File(ROOT, "build.gradle")));
-        assertTrue(entries.get(":NaruServe-gson"), entries.get(":NaruServe-gson").startsWith("[api:[")
-                && entries.get(":NaruServe-gson").contains("'" + gson + "'"));
-        assertTrue(entries.get(":NaruServe"), entries.get(":NaruServe").matches("\\[api:\\[[^\\]]*':NaruServe-gson'.*"));
-        assertTrue(new File(ROOT, "NaruServe-gson/src/main/java/com/snoworca/naruserve/gson/GsonJsonCodec.java").isFile());
-        for (String module : new String[] {"NaruServe", "NaruServe-kotlin"}) {
-            Set<String> compile = components(module, "compileClasspath");
-            assertTrue(module + " " + compile, compile.contains(gson) && compile.contains(gsonModule));
-        }
-        for (String c : components("NaruServe-kotlin", "compileClasspath")) {
-            assertFalse("TinyHttpd on the NaruServe-kotlin compileClasspath: " + c,
-                    c.startsWith("com.snoworca:tinyhttpd-") || c.equals("com.snoworca.naruserve:NaruServe-tinyhttpd"));
-        }
-        // A Maven caller of NaruServe alone: the bootstrap POM carries NaruServe-gson in compile scope, and its POM Gson.
-        Map<String, org.w3c.dom.Element> poms = PublishedPomTest.poms();
-        Map<String, PublishedPomTest.Dep> bootstrap = PublishedPomTest.deps(poms.get("naruserve"));
-        assertEquals(bootstrap.toString(), "compile", bootstrap.get("com.snoworca.naruserve:naruserve-gson").scope);
-        assertEquals(bootstrap.toString(), "runtime", bootstrap.get("com.snoworca.naruserve:naruserve-tinyhttpd").scope);
-        Map<String, PublishedPomTest.Dep> gsonPom = PublishedPomTest.deps(poms.get("naruserve-gson"));
-        assertEquals(gsonPom.toString(), "compile", gsonPom.get("com.google.code.gson:gson").scope);
     }
 }

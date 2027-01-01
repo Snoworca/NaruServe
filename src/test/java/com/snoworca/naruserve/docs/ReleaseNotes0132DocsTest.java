@@ -1,10 +1,8 @@
 package com.snoworca.naruserve.docs;
 
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
-import java.util.regex.Pattern;
 import org.junit.Test;
 
 /** The release notes of 0.13.2 in English and Korean (OPS-REL-027). */
@@ -35,15 +33,6 @@ public class ReleaseNotes0132DocsTest {
             String notes = ReadmeDocsTest.read(page[0]);
             assertTrue(page[0], notes.contains(page[1]) && notes.contains(page[3]) && notes.contains("3.2.0"));
             assertTrue(page[0], ReleaseNotesDocsTest.code(ReleaseNotesDocsTest.part(notes, page[2])).contains("400"));
-        }
-    }
-
-    // OPS-REL-027 AC-3: OPS_REL_023_AC2 checks the notes once the version is published
-    @Test
-    public void OPS_REL_027_AC3_noNoteClaimsThatTheVersionIsPublished() throws IOException {
-        for (String page : new String[] {NOTES, NOTES_KO}) {
-            assertFalse(page, !ReadmeDocsTest.released()
-                    && Pattern.compile("(?i)maven|github|sonatype").matcher(ReadmeDocsTest.read(page)).find());
         }
     }
 }

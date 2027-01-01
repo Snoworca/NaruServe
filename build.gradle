@@ -16,6 +16,18 @@ def naruModules = [':NaruServe-api', ':NaruServe-servlet', ':NaruServe-tinyhttpd
                    ':NaruServe-kotlin', ':NaruServe-slf4j', ':NaruServe-filelog', ':NaruServe-logcat', ':NaruServe-proxy']
 def naruProjects = naruModules.collect { project(it) }
 
+// @req CON-BUILD-025 AC-1
+// The modules whose classes ship inside the naruserve jar, beside those of :NaruServe itself. They stay Gradle projects
+// of their own, so each still compiles against its own dependencies only; they have no artifact of their own.
+def bundledModules = [':NaruServe-api', ':NaruServe-gson', ':NaruServe-tinyhttpd', ':NaruServe-logcat',
+                      ':NaruServe-filelog', ':NaruServe-proxy']
+// @req FR-REL-008
+def publishedModules = naruModules - bundledModules
+ext.bundledModules = bundledModules // read by gradle/release.gradle
+// @req CON-BUILD-025 AC-5
+// The only modules that may declare a TinyHttpd artifact: the adapter, and the artifact that ships it.
+def tinyHttpdOwners = [':NaruServe-tinyhttpd', ':NaruServe']
+
 // @req CON-BUILD-012
 // @req CON-BUILD-013
 // D-027: the modules that ship to Android; servlet and SLF4J are JVM-only.
@@ -23,7 +35,7 @@ def androidModules = naruModules - [':NaruServe-servlet', ':NaruServe-slf4j']
 
 allprojects {
     group = 'com.snoworca.naruserve'
-    version = '0.13.2'
+    version = '0.14.0'
 
     repositories {
         mavenCentral()
@@ -57,10 +69,10 @@ def configureCompile = { Project p ->
     }
 }
 
-// Main (api/implementation) dependencies of CON-BUILD-019 AC-3, the list CON-BUILD-021 points to; ':' entries are projects.
+// Dependencies of every module (CON-BUILD-025 AC-3); ':' entries are projects.
 def mainDependencies = [
     ':NaruServe-api'      : [:],
-    ':NaruServe-servlet'  : [api: [':NaruServe-api']],
+    ':NaruServe-servlet'  : [api: [':NaruServe']],
     // Pin the released API; the optional developer composite substitutes these exact coordinates locally.
     // @req CON-BUILD-022 AC-1
     // api tinyhttpd-core: a TLS app that declares this module compiles against the engine's TlsConfig.
@@ -68,19 +80,22 @@ def mainDependencies = [
                              implementation: ['com.snoworca:tinyhttpd-websocket:3.2.0']],
     // api scope: GsonJsonCodec takes a caller-built Gson (CON-BUILD-021 AC-8).
     ':NaruServe-gson'     : [api: [':NaruServe-api', 'com.google.code.gson:gson:2.14.0']],
-    // api NaruServe-gson: a NaruServe caller compiles against GsonJsonCodec and Gson; no Logcat, any JDK (CON-BUILD-021 AC-8).
-    ':NaruServe'          : [api: [':NaruServe-api', ':NaruServe-gson'],
-                             implementation: [':NaruServe-tinyhttpd']],
+    // @req CON-BUILD-025 AC-3
+    // The jar holds the bundled modules, so they are compileOnly here and their external dependencies are declared instead.
+    // api: a caller compiles against Gson (GsonJsonCodec) and the engine's TlsConfig (TinyHttpdAdapter).
+    ':NaruServe'          : [compileOnly: [':NaruServe-api', ':NaruServe-gson', ':NaruServe-tinyhttpd'],
+                             api: ['com.google.code.gson:gson:2.14.0', 'com.snoworca:tinyhttpd-core:3.2.0'],
+                             runtimeOnly: ['com.snoworca:tinyhttpd-websocket:3.2.0']],
     ':NaruServe-kotlin'   : [api: [':NaruServe', "org.jetbrains.kotlin:kotlin-stdlib:${kotlinVersion}"]],
     // api scope: the public Slf4jLogger(org.slf4j.Logger) constructor exposes the SLF4J type.
-    ':NaruServe-slf4j'    : [api: [':NaruServe-api', 'org.slf4j:slf4j-api:1.7.36']],
+    ':NaruServe-slf4j'    : [api: [':NaruServe', 'org.slf4j:slf4j-api:1.7.36']],
     ':NaruServe-filelog'  : [api: [':NaruServe-api']],
     ':NaruServe-logcat'   : [api: [':NaruServe-api']],
     // @req CON-BUILD-019
-    // The proxy uses only the public API; NaruServe, NaruServe-kotlin and NaruServe-android never declare it.
+    // The proxy uses only the public API.
     ':NaruServe-proxy'    : [api: [':NaruServe-api']],
     // @req FR-BUILD-001
-    ':NaruServe-android'  : [api: [':NaruServe', ':NaruServe-logcat']],
+    ':NaruServe-android'  : [api: [':NaruServe']],
 ]
 
 // compileOnly dependencies of CON-BUILD-021 AC-1 besides the nullability library every module gets.
@@ -159,7 +174,7 @@ def classRefPrefixes = { String path ->
         prefixes += ['android/']
     }
     // @req CON-BUILD-022 AC-6
-    // tinyhttpd-core reaches other modules' compile classpaths through the adapter, but its types stay in the adapter.
+    // tinyhttpd-core reaches other modules' compile classpaths, but its types stay in the adapter.
     if (path != ':NaruServe-tinyhttpd') {
         prefixes += ['com/snoworca/tinyhttpd/']
     }
@@ -213,17 +228,11 @@ def registerClassReferenceCheck = { Project p, FileCollection classesDirs ->
 // Maven Central coordinates and POM metadata: the artifactId is the project name in lower case, and the developer entry
 // is the one of the published TinyHttpd POM.
 def moduleDescriptions = [
-    'NaruServe-api'      : 'NaruServe core: the Express-style REST API and its SPI, with no external dependency.',
-    'NaruServe'          : 'NaruServe default bundle: RestApp.create() with the TinyHttpd engine, Gson JSON and the console logger.',
-    'NaruServe-tinyhttpd': 'NaruServe HTTP engine adapter for TinyHttpd.',
-    'NaruServe-gson'     : 'NaruServe JSON codec for Gson 2.14.0.',
-    'NaruServe-kotlin'   : 'NaruServe for Kotlin: the default bundle plus Kotlin-only extensions.',
-    'NaruServe-logcat'   : 'NaruServe Logger that writes to Android Logcat.',
-    'NaruServe-filelog'  : 'NaruServe Logger that writes rotating log files.',
-    'NaruServe-slf4j'    : 'NaruServe Logger adapter for SLF4J (JVM only).',
-    'NaruServe-servlet'  : 'Runs a NaruServe app on a Servlet 3.1+ container (JVM only).',
-    'NaruServe-proxy'    : 'NaruServe reverse proxy middleware that forwards requests to a backend HTTP server.',
-    'NaruServe-android'  : 'NaruServe for Android: the default bundle, the Logcat logger and the INTERNET permission.',
+    'NaruServe'        : 'NaruServe: an Express-style REST framework for Android and Java 8 with the TinyHttpd engine, Gson JSON, loggers and a reverse proxy.',
+    'NaruServe-kotlin' : 'NaruServe for Kotlin: naruserve plus Kotlin-only extensions.',
+    'NaruServe-slf4j'  : 'NaruServe Logger adapter for SLF4J (JVM only).',
+    'NaruServe-servlet': 'Runs a NaruServe app on a Servlet 3.1+ container (JVM only).',
+    'NaruServe-android': 'NaruServe for Android: naruserve plus the INTERNET permission.',
 ]
 def configurePom = { Project p, MavenPublication publication ->
     // Not named id: developer { id = ... } below would assign that local variable instead of the POM field.
@@ -231,7 +240,7 @@ def configurePom = { Project p, MavenPublication publication ->
     publication.artifactId = artifact
     publication.pom {
         name = artifact
-        description = moduleDescriptions[p.name]
+        description = moduleDescriptions[p.name] ?: 'Moved to com.snoworca.naruserve:naruserve, which holds the same classes.'
         url = 'https://github.com/Snoworca/NaruServe'
         licenses {
             license {
@@ -281,12 +290,31 @@ def configurePublishing = { Project p ->
         }
     }
     centralStagingRepository(p)
-    // The in-memory adapter test fixtures of NaruServe-api are for this build's tests, not for consumers.
-    p.plugins.withId('java-test-fixtures') {
-        ['testFixturesApiElements', 'testFixturesRuntimeElements'].each { cn ->
-            p.components.java.withVariantsFromConfiguration(p.configurations.getByName(cn)) { skip() }
+}
+
+// @req MIG-REL-001 AC-1
+// Up to 0.13.2 each bundled module was an artifact. A POM without a jar leads its coordinate to naruserve, so a build or
+// an update tool that still names it finds the new version. One release with these POMs is enough: after 0.14.0 is
+// published, drop this publication and keep relocatedSince, which the constraints below point to.
+def relocatedSince = '0.14.0'
+def configureRelocation = { Project p ->
+    p.apply plugin: 'maven-publish'
+    p.publishing {
+        publications {
+            maven(MavenPublication) {
+                configurePom(p, delegate)
+                pom.distributionManagement {
+                    relocation {
+                        groupId = 'com.snoworca.naruserve'
+                        artifactId = 'naruserve'
+                        version = p.version
+                        message = 'naruserve holds the classes of this artifact since 0.14.0; packages are unchanged.'
+                    }
+                }
+            }
         }
     }
+    centralStagingRepository(p)
 }
 
 // @req CON-BUILD-023 AC-1 AC-2
@@ -299,7 +327,7 @@ configure(naruProjects) { p ->
     apply plugin: 'org.jetbrains.kotlin.jvm'
     configureCompile(p)
     configureDependencies(p)
-    configurePublishing(p)
+    p.path in bundledModules ? configureRelocation(p) : configurePublishing(p)
 
     test {
         useJUnit()
@@ -419,6 +447,36 @@ project(':NaruServe-tinyhttpd') {
     tasks.named('check') { dependsOn isolatedTest }
 }
 
+// @req CON-BUILD-025 AC-1 AC-2 AC-4
+// The naruserve artifact: the jar, sources and Javadoc of this module and of the bundled ones.
+project(':NaruServe') { p ->
+    def bundled = bundledModules.collect { project(it) }
+    tasks.named('jar') {
+        bundled.each { from it.sourceSets.main.output }
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+    }
+    tasks.named('sourcesJar') {
+        bundled.each { from it.sourceSets.main.allSource }
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+    }
+    tasks.named('javadoc') {
+        bundled.each {
+            source it.sourceSets.main.allJava
+            classpath += it.sourceSets.main.compileClasspath
+        }
+    }
+    // Without these variants a dependent project gets the jar; with them it would get this module's own classes only.
+    ['apiElements', 'runtimeElements'].each { p.configurations.getByName(it).outgoing.variants.clear() }
+    // @req MIG-REL-001 AC-2
+    // A build that still asks for an old version of a bundled module, directly or through another library, is moved to
+    // its relocation POM, so the old jar never stands beside this one with the same classes.
+    dependencies {
+        constraints {
+            bundledModules.each { api "com.snoworca.naruserve:${it.substring(1).toLowerCase(Locale.ROOT)}:${relocatedSince}" }
+        }
+    }
+}
+
 // DefaultAppFactoryTest reads the services file and naruserve-bootstrap.pro from the built jar (FR-ENGINE-009 AC-4).
 project(':NaruServe') {
     // @req FR-ENGINE-009
@@ -427,6 +485,8 @@ project(':NaruServe') {
     // @req FR-DX-016
     dependencies {
         testImplementation testFixtures(project(':NaruServe-api'))
+        testImplementation project(':NaruServe-gson')
+        testImplementation project(':NaruServe-tinyhttpd')
         testImplementation project(':NaruServe-logcat')
     }
     def bootstrapJar = tasks.named('jar').flatMap { it.archiveFile }
@@ -461,7 +521,7 @@ project(':NaruServe-servlet') {
 }
 
 // @req FR-BUILD-001
-// The Android library (AAR): NaruServe plus the Logcat logger and the INTERNET permission of its manifest. No main
+// The Android library (AAR): NaruServe plus the INTERNET permission of its manifest. No main
 // sources, so no Kotlin plugin and no API 21 sniffing of its own; included only when settings.gradle found an SDK.
 def androidProject = findProject(':NaruServe-android')
 if (androidProject != null) {
@@ -568,8 +628,8 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
             // Declarations as written: a configuration that feeds none of the classpaths below counts too.
             p.configurations.each { c ->
                 c.dependencies.findAll { isTinyHttpd(it) }.each { d ->
-                    if (path != ':NaruServe-tinyhttpd') {
-                        violations << "${d.group}:${d.name} declared by ${path} (only :NaruServe-tinyhttpd may)"
+                    if (!(path in tinyHttpdOwners)) {
+                        violations << "${d.group}:${d.name} declared by ${path} (only ${tinyHttpdOwners.join(' and ')} may)"
                     } else if (d.name in unusedTinyHttpd) {
                         violations << "${d.group}:${d.name} declared by ${path} (router and session are not used)"
                     }
@@ -584,15 +644,15 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
                         violations << "unresolved ${dep.attempted.displayName} on ${cn} of ${path}"
                     } else {
                         def mv = dep.selected.moduleVersion
-                        if (isTinyHttpd(mv) && path != ':NaruServe-tinyhttpd') {
-                            violations << "${mv.group}:${mv.name} declared by ${path} (only :NaruServe-tinyhttpd may)"
+                        if (isTinyHttpd(mv) && !(path in tinyHttpdOwners)) {
+                            violations << "${mv.group}:${mv.name} declared by ${path} (only ${tinyHttpdOwners.join(' and ')} may)"
                         }
                     }
                 }
-                boolean usesAdapter = ownDependencies.any { dep ->
+                boolean mayCompileCore = path in tinyHttpdOwners || ownDependencies.any { dep ->
                     dep instanceof org.gradle.api.artifacts.result.ResolvedDependencyResult
                             && dep.selected.id instanceof org.gradle.api.artifacts.component.ProjectComponentIdentifier
-                            && dep.selected.id.projectPath == ':NaruServe-tinyhttpd'
+                            && dep.selected.id.projectPath in tinyHttpdOwners
                 }
                 result.allComponents.each { c ->
                     def mv = c.moduleVersion
@@ -607,8 +667,8 @@ def checkDependencyRules = tasks.register('checkDependencyRules') {
                     }
                     refuseUnusedTinyHttpd(mv, cn, path)
                     if (isTinyHttpd(mv) && path != ':NaruServe-tinyhttpd' && isCompileClasspath(cn)
-                            && !(mv.name == 'tinyhttpd-core' && usesAdapter)) {
-                        violations << "${mv.group}:${mv.name} on ${cn} of ${path} (only core, through :NaruServe-tinyhttpd)"
+                            && !(mv.name == 'tinyhttpd-core' && mayCompileCore)) {
+                        violations << "${mv.group}:${mv.name} on ${cn} of ${path} (only core, through ${tinyHttpdOwners.join(' or ')})"
                     }
                     // @req CON-SVL-001
                     boolean jetty = mv.group.startsWith('org.eclipse.jetty')
@@ -740,7 +800,11 @@ tasks.register('checkCentralStaging') {
     group = 'publishing'
     description = 'Publishes every module to build/central-staging and checks the files Maven Central needs.'
     dependsOn cleanCentralStaging, publishToCentralStaging
-    def ids = (naruModules + [':NaruServe-android']).collect { it.substring(1).toLowerCase(Locale.ROOT) }.toSorted()
+    // @req FR-REL-008 AC-3
+    def artifactIds = { List<String> modules -> modules.collect { it.substring(1).toLowerCase(Locale.ROOT) }.toSorted() }
+    def libraries = artifactIds(publishedModules + [':NaruServe-android'])
+    def relocations = artifactIds(bundledModules)
+    def ids = (libraries + relocations).toSorted()
     def stagedVersion = version
     doLast {
         def group = centralStagingDir.get().dir('com/snoworca/naruserve').asFile
@@ -748,15 +812,23 @@ tasks.register('checkCentralStaging') {
         if (found != ids) {
             throw new GradleException("central-staging holds ${found}, expected ${ids}")
         }
-        ids.each { id ->
-            [id == 'naruserve-android' ? '.aar' : '.jar', '-sources.jar', '-javadoc.jar', '.pom', '.module'].each { suffix ->
-                def f = new File(group, "${id}/${stagedVersion}/${id}-${stagedVersion}${suffix}")
-                if (!f.isFile()) {
-                    throw new GradleException("central-staging misses ${f}")
-                }
+        def fileOf = { String id, String suffix -> new File(group, "${id}/${stagedVersion}/${id}-${stagedVersion}${suffix}") }
+        def libraryFiles = ['-sources.jar', '-javadoc.jar', '.pom', '.module']
+        def required = libraries.collectMany { id ->
+            ([id == 'naruserve-android' ? '.aar' : '.jar'] + libraryFiles).collect { fileOf(id, it) }
+        } + relocations.collect { fileOf(it, '.pom') }
+        required.each { f ->
+            if (!f.isFile()) {
+                throw new GradleException("central-staging misses ${f}")
             }
         }
-        logger.lifecycle("central-staging: ${ids.size()} artifactIds at ${stagedVersion}: ${ids.join(', ')}")
+        relocations.each { id ->
+            (['.jar'] + libraryFiles - ['.pom']).collect { fileOf(id, it) }.findAll { it.exists() }.each { f ->
+                throw new GradleException("central-staging holds ${f}: ${id} is a relocation POM only")
+            }
+        }
+        logger.lifecycle("central-staging: ${libraries.size()} artifactIds at ${stagedVersion}: ${libraries.join(', ')}; "
+                + "${relocations.size()} relocation POMs: ${relocations.join(', ')}")
     }
 }
 gradle.taskGraph.whenReady { graph ->
@@ -785,9 +857,9 @@ test {
     systemProperty 'naruserve.testKitWorkDir', layout.buildDirectory.dir('testkit-work').get().asFile.absolutePath
     // @req FR-REL-005
     // PublishedPomTest reads the generated POMs; no nested Gradle build runs inside the test.
-    def pomFilesProperty = naruProjects.collect { it.layout.buildDirectory
+    def pomFilesProperty = publishedModules.collect { project(it).layout.buildDirectory
             .file('publications/maven/pom-default.xml').get().asFile.absolutePath }.join(',')
-    dependsOn naruModules.collect { "${it}:generatePomFileForMavenPublication" }
+    dependsOn publishedModules.collect { "${it}:generatePomFileForMavenPublication" }
     systemProperty 'naruserve.pomFiles', pomFilesProperty
     // CentralStagingTest reads a freshly published staging directory.
     dependsOn cleanCentralStaging, publishToCentralStaging

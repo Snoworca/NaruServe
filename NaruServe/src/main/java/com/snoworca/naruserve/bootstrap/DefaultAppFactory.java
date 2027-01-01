@@ -11,8 +11,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The {@link AppFactory} behind {@code RestApp.create()}: a new {@link TinyHttpdAdapter} or the given
- * adapter, a {@link GsonJsonCodec} with {@link GsonJsonCodec#defaultGson()} and the Logcat logger when NaruServe-logcat
- * runs on Android (as NaruServe-android brings it) or the console logger elsewhere.
+ * adapter, a {@link GsonJsonCodec} with {@link GsonJsonCodec#defaultGson()} and the Logcat logger on Android or
+ * the console logger elsewhere.
  */
 // @req FR-ENGINE-009
 // @req FR-DX-016
@@ -40,11 +40,11 @@ public final class DefaultAppFactory implements AppFactory {
                 .logger(defaultLogger(DefaultAppFactory.class.getClassLoader())).build();
     }
 
-    /** The Logcat logger, created by name: this module does not depend on NaruServe-logcat (FR-ENGINE-009 AC-6). */
+    /** The Logcat logger, created by name, so a class path without it still starts (FR-ENGINE-009 AC-6). */
     private static final String LOGCAT_LOGGER = "com.snoworca.naruserve.logcat.LogcatLogger";
 
     /**
-     * The Logcat logger when both {@code android.util.Log} and NaruServe-logcat are visible to {@code loader}, else
+     * The Logcat logger when both {@code android.util.Log} and its class are visible to {@code loader}, else
      * {@link ConsoleLogger}.
      */
     // @req FR-ENGINE-009

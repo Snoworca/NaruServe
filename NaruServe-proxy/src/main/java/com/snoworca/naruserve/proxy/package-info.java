@@ -1,6 +1,6 @@
 /**
- * Reverse proxy middleware that forwards requests to a backend HTTP server. The module uses only the public API of
- * {@code NaruServe-api}, and no other NaruServe module depends on it.
+ * Reverse proxy middleware that forwards requests to a backend HTTP server. It uses only the public API of
+ * NaruServe and works on any HTTP adapter.
  */
 // @req CON-BUILD-019
 @org.jspecify.annotations.NullMarked

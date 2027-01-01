@@ -1,6 +1,6 @@
 # Third-party licenses
 
-Written by `./gradlew -Prelease releaseLicenses` from the `runtimeClasspath` of the nine published modules; do not edit by hand. The default build fails when the rows differ from the resolved dependencies.
+Written by `./gradlew -Prelease releaseLicenses` from the `runtimeClasspath` of the published modules; do not edit by hand. The default build fails when the rows differ from the resolved dependencies.
 
 | dependency | license | url |
 |---|---|---|

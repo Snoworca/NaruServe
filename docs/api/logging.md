@@ -79,7 +79,7 @@ SSE는 스트림이 끝날 때 요청 줄 뒤에 ` sse start=<epochMillis> cause
 
 접근 로그와 요청 정리는 별개입니다. 반환한 미완료 `Deferred`가 응답의 접근 로그 한 줄이 기록된 뒤에도 입력·업로드를 보유할 수 있으며, 결과를 확정해도 로그를 추가하지 않습니다. 기존 접근 로그의 개인정보 제외 규칙은 유지됩니다. 앱 로그와 `app.errorDetails(true)`를 켠 오류 페이지의 Java 스택과 예외 메시지가 앱이 넣은 비밀 값을 자동으로 제거하지는 않습니다.
 
-아래 모듈 좌표와 공통 HTTP 동작은 NaruServe 0.13.2 기준입니다. 설치는 [설치 안내](README.md)를 참고하세요.
+아래 모듈 좌표와 공통 HTTP 동작은 NaruServe 0.14.0 기준입니다. 설치는 [설치 안내](README.md)를 참고하세요.
 
 ## 앱 로거
 
@@ -127,18 +127,18 @@ val line = ConsoleLogger.format(LogLevel.WARN, "disk almost full")
 
 | 환경 | 기본 로거 | 선택 |
 |---|---|---|
-| Android (`NaruServe-android`) | Logcat | 파일 로거 또는 사용자 `Logger` |
-| JVM (`NaruServe`) | 콘솔 | SLF4J 어댑터, 파일 로테이션 로거 |
+| Android | Logcat | 파일 로거 또는 사용자 `Logger` |
+| JVM | 콘솔 | SLF4J 어댑터, 파일 로테이션 로거 |
 
-`NaruServe-api`는 SLF4J와 `android.*`에 의존하지 않습니다. 로거 구현은 각자 모듈에 있습니다.
+공개 API는 SLF4J와 `android.*`에 의존하지 않습니다. 콘솔·Logcat·파일 로거는 `naruserve`에 들어 있고, SLF4J 어댑터만 따로 넣습니다.
 
 | 로거 | 모듈 | 좌표 | Android |
 |---|---|---|---|
-| Logcat | `NaruServe-logcat` | `com.snoworca.naruserve:naruserve-logcat:0.13.2` | 지원(API 21+). Android SDK 없이 빌드하고 `android.util.Log`는 리플렉션으로 부릅니다 |
-| 파일 로테이션 | `NaruServe-filelog` | `com.snoworca.naruserve:naruserve-filelog:0.13.2` | 지원(API 21+) |
-| SLF4J 어댑터 | `NaruServe-slf4j` | `com.snoworca.naruserve:naruserve-slf4j:0.13.2` (`org.slf4j:slf4j-api:1.7.36`) | 미지원(JVM 전용) |
+| Logcat | `NaruServe` | `com.snoworca.naruserve:naruserve:0.14.0` | 지원(API 21+). Android SDK 없이 빌드하고 `android.util.Log`는 리플렉션으로 부릅니다 |
+| 파일 로테이션 | `NaruServe` | `com.snoworca.naruserve:naruserve:0.14.0` | 지원(API 21+) |
+| SLF4J 어댑터 | `NaruServe-slf4j` | `com.snoworca.naruserve:naruserve-slf4j:0.14.0` (`org.slf4j:slf4j-api:1.7.36`) | 미지원(JVM 전용) |
 
-`RestApp.create()`용 `NaruServe` 모듈은 일반 JDK에서 쓰도록 `NaruServe-logcat`을 포함하지 않고 콘솔 로거를 씁니다. Android 앱은 `NaruServe-android`를 넣으세요. 이 모듈이 `NaruServe-logcat`을 함께 가져오고, 그때 `RestApp.create()`는 Logcat 로거를 씁니다. 로거 클래스를 코드에서 직접 쓰려면 해당 모듈을 의존성에 넣으세요.
+`RestApp.create()`는 `android.util.Log`가 보이면 Logcat 로거를, 보이지 않으면 콘솔 로거를 씁니다. `NaruServe-android`를 넣은 앱과 `NaruServe`만 넣은 Android 앱이 같습니다.
 로그 쓰기가 실패해도 HTTP 서비스는 멈추지 않습니다.
 
 ### Logcat 로거
@@ -153,7 +153,7 @@ val line = ConsoleLogger.format(LogLevel.WARN, "disk almost full")
 
 로거가 새로 만드는 로그 폴더와 파일은 소유자만 읽고 쓸 수 있습니다(POSIX에서 폴더 `rwx------`, 파일 `rw-------`). 이미 있는 폴더와 파일의 권한은 바꾸지 않습니다. 로그 수집기처럼 다른 계정이 읽어야 하면 폴더와 `naruserve.log`를 원하는 권한으로 미리 만들고, 회전으로 새로 생기는 파일은 소유자 전용이 된다는 점을 고려해 같은 계정으로 읽거나 SLF4J 로거를 쓰세요.
 
-Android에서는 작업 폴더 `./logs`에 쓸 수 없으므로 `context.getFilesDir()` 같은 쓰기 가능한 폴더를 넘기세요. 기본 폴더를 Android용으로 바꾸지 않은 이유는 `NaruServe-filelog`가 `android.*`에 의존하지 않기 때문입니다.
+Android에서는 작업 폴더 `./logs`에 쓸 수 없으므로 `context.getFilesDir()` 같은 쓰기 가능한 폴더를 넘기세요. 기본 폴더를 Android용으로 바꾸지 않은 이유는 이 로거가 `android.*`에 의존하지 않기 때문입니다.
 
 ```java
 RotatingFileLogger logger = RotatingFileLogger.builder()

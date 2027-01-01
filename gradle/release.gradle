@@ -10,9 +10,10 @@ buildscript {
     }
 }
 
-// The published modules are the subprojects of the root build: the JAR modules of naruModules and, when
-// settings.gradle found an Android SDK, the NaruServe-android AAR (FR-BUILD-001).
-def publishedModules = subprojects as List<Project>
+// The published modules are the subprojects of the root build without the ones that ship inside naruserve: the JAR
+// modules and, when settings.gradle found an Android SDK, the NaruServe-android AAR (FR-BUILD-001).
+// @req FR-REL-008 AC-4
+def publishedModules = subprojects.findAll { !(it.path in bundledModules) } as List<Project>
 def sbomDir = layout.buildDirectory.dir('reports/naruserve/sbom')
 
 // @req FR-REL-001

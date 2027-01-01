@@ -4,7 +4,7 @@
 
 `RestApp`은 Express의 `app`에 해당합니다. 라우트·미들웨어·설정을 등록하고 서버를 시작하고 끕니다. 아래 예제는 API 조각입니다. import와 실행할 수 있는 진입점은 [5분 시작](README.md#5분-시작)을 보세요. `Database`, `UserService` 같은 타입은 앱이 만드는 것입니다.
 
-이 페이지는 **NaruServe 0.13.2**의 일반 HTTP를 설명합니다. 설치는 [설치 안내](README.md)를 따르세요. TinyHttpd는 raw request-target을 그대로 넘기는 3.2.0이고, 기본 Gson은 2.14.0입니다. 코어 API는 Java 8/API 21을 대상으로 하며 기기 성능 검증을 뜻하지 않습니다.
+이 페이지는 **NaruServe 0.14.0**의 일반 HTTP를 설명합니다. 설치는 [설치 안내](README.md)를 따르세요. TinyHttpd는 raw request-target을 그대로 넘기는 3.2.0이고, 기본 Gson은 2.14.0입니다. 코어 API는 Java 8/API 21을 대상으로 하며 기기 성능 검증을 뜻하지 않습니다.
 
 ## 앱 만들기
 
@@ -13,13 +13,13 @@ RestApp app = RestApp.create();
 ```
 
 `create()`는 기본 HTTP 엔진(TinyHttpd)과 기본 JSON 엔진(Gson 2.14.0)을 조립하고 로그는 콘솔 로거로 남깁니다.
-이 조립은 기본 bootstrap 모듈 `NaruServe`가 맡습니다. `create()`를 쓰려면 이 모듈을 의존성에 넣습니다. Kotlin은 `NaruServe-kotlin`, Android 앱은 `NaruServe-android`를 넣어도 이 모듈이 함께 들어옵니다. `NaruServe-android`에서는 `create()`가 Logcat 로거를 씁니다.
+이 조립은 기본 bootstrap 모듈 `NaruServe`가 맡습니다. `create()`를 쓰려면 이 모듈을 의존성에 넣습니다. Kotlin은 `NaruServe-kotlin`, Android 앱은 `NaruServe-android`를 넣어도 이 모듈이 함께 들어옵니다. Android에서는 `create()`가 Logcat 로거를 씁니다.
 
 ```groovy
-implementation 'com.snoworca.naruserve:naruserve:0.13.2'
+implementation 'com.snoworca.naruserve:naruserve:0.14.0'
 ```
 
-엔진을 직접 고를 때는 builder를 씁니다. `NaruServe-api`만 의존하는 경우에도 이 방법을 씁니다. 기본 JSON 구현을 코드에서 직접 넘기려면 `new GsonJsonCodec()`을 `jsonCodec(...)`에 넘깁니다. `GsonJsonCodec`은 `NaruServe`에 함께 들어 있고, `NaruServe-api`만 쓸 때는 Gson 모듈 `com.snoworca.naruserve:naruserve-gson`을 넣습니다([JSON](json.md#기본-gson-설정)).
+엔진을 직접 고를 때는 builder를 씁니다. 기본 JSON 구현을 코드에서 직접 넘기려면 `new GsonJsonCodec()`을 `jsonCodec(...)`에 넘깁니다. `GsonJsonCodec`은 `NaruServe`에 함께 들어 있습니다([JSON](json.md#기본-gson-설정)).
 
 ```java
 RestApp app = RestApp.builder()
@@ -463,7 +463,7 @@ app.put("/archive") { req, res ->
 | `RestApp.start(port, adapter, routes)` | [start](#start)와 같은 순서로 일하되 `adapter`로 서비스합니다. TLS 어댑터이면 시작 로그와 `handle.url()`의 주소가 `https://`로 시작합니다. |
 | `RestApp.create(adapter)` | `create()`와 같은 JSON 코덱과 로거를 쓰되 `adapter`로 서비스하는 앱을 만듭니다. |
 
-- TLS 앱은 `com.snoworca.naruserve:naruserve`에 더해 `com.snoworca.naruserve:naruserve-tinyhttpd`도 직접 의존성에 넣어야 합니다. `naruserve`는 이 모듈을 runtime 범위로만 가져오므로, 넣지 않으면 `TinyHttpdAdapter`와 `TlsConfig`가 컴파일되지 않습니다.
+- TLS 앱도 `com.snoworca.naruserve:naruserve` 하나만 넣으면 됩니다. `TinyHttpdAdapter`가 이 아티팩트에 들어 있고, `TlsConfig`가 있는 TinyHttpd core는 compile 범위로 함께 들어옵니다.
 - 앱 하나는 리스너 하나로 서비스하고, 그 리스너는 평문 HTTP와 TLS 중 하나입니다. TLS 포트에 평문 HTTP로 보낸 요청은 어떤 라우트에도 닿지 않습니다.
 - HTTP를 HTTPS로 넘기는 redirect에는 다른 포트에서 평문 HTTP로 서비스하는 두 번째 앱이 필요합니다.
 - 인증서는 앱이 준비하고 갱신합니다. `TlsConfig`는 만들 때 인증서를 읽으므로, 갱신한 인증서를 쓰려면 새 `TlsConfig`와 새 어댑터로 만든 앱을 시작해야 합니다.

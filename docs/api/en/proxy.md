@@ -2,7 +2,7 @@
 
 [한국어](../proxy.md) | [API index](README.md)
 
-> **Version scope:** This page describes NaruServe 0.13.2. `NaruServe-proxy` is a module added in 0.12.0. It is not part of 0.11.0.
+> **Version scope:** This page describes NaruServe 0.14.0. `Proxy` was added in 0.12.0. It is not part of 0.11.0.
 
 `Proxy` is a reverse proxy middleware: it forwards the request it receives to one backend HTTP server and relays that server's response to the client unchanged. In Express this is the job of `http-proxy-middleware`.
 
@@ -10,12 +10,11 @@
 
 | Item | Value |
 |---|---|
-| Module | `NaruServe-proxy` |
-| Artifact | `com.snoworca.naruserve:naruserve-proxy` |
-| Dependencies | `NaruServe-api` only |
+| Source module | `NaruServe-proxy` |
+| Artifact | `com.snoworca.naruserve:naruserve` |
 | Package | `com.snoworca.naruserve.proxy` |
 
-`NaruServe-proxy` depends on `NaruServe-api` only and brings no HTTP engine. Add this artifact next to the `NaruServe` artifact (or another adapter) that runs the app. The class name `Proxy` is also used by `java.net.Proxy` and `java.lang.reflect.Proxy`, so import it with its package: `import com.snoworca.naruserve.proxy.Proxy;`.
+`Proxy` is part of `naruserve`, so there is no dependency to add. It uses the public API only and works on any HTTP adapter. The class name `Proxy` is also used by `java.net.Proxy` and `java.lang.reflect.Proxy`, so import it with its package: `import com.snoworca.naruserve.proxy.Proxy;`.
 
 | Express (`http-proxy-middleware`) | NaruServe |
 |---|---|

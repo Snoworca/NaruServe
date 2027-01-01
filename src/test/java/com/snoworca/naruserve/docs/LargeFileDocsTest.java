@@ -72,9 +72,9 @@ public final class LargeFileDocsTest {
         examples("OPS-ENGINE-003 AC-3", "app.md", "## TLS로 서비스하기", "## Serving over TLS");
     }
 
-    // OPS-ENGINE-003 AC-4
+    // OPS-REL-030 AC-2 (replaces OPS-ENGINE-003 AC-4): naruserve holds the adapter since 0.14.0
     @Test
-    public void OPS_ENGINE_003_AC4_aTlsAppDeclaresTheAdapterModule() throws IOException {
+    public void OPS_REL_030_AC2_aTlsAppNeedsNaruserveOnly() throws IOException {
         STATEMENTS.assertStated("OPS-ENGINE-003 AC-4", "app.md", "en/app.md", "README.md", "README.ko.md");
     }
 
