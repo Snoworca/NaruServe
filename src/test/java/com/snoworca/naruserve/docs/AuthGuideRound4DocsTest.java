@@ -101,7 +101,7 @@ public class AuthGuideRound4DocsTest {
     }
 
     // OPS-AUTH-013 AC-4: the READMEs say plainly that the published release is on Maven Central (amended 2026-11-09
-    // after the 0.11.0 publication; since the 0.13.2 publication, OPS-REL-029, the sentence names 0.13.2), keep the
+    // after the 0.11.0 publication; since the 0.14.0 publication, OPS-REL-032, the sentence names 0.14.0), keep the
     // local publication for unreleased changes only, and name the module that holds auth
     @Test
     public void OPS_AUTH_013_AC4_readmeStatesAvailability() throws IOException {

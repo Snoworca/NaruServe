@@ -10,15 +10,15 @@ Android 5.0(API 21) 이상과 Java 8 이상 JVM에서 같은 API를 사용합니
 [한국어 API 문서](docs/api/README.md)와 [English API guide](docs/api/en/README.md)를 제공합니다.
 아래 설치 방법과 실행 가능한 예제부터 시작하고, 메서드 시그니처·기본값·오류 계약은 API 가이드에서 확인하세요.
 
-> 이 안내는 NaruServe 0.14.0 공통 HTTP 프로파일과 기존 확장 API를 설명합니다. Maven Central에 있는 릴리스는 0.13.2입니다.
+> 이 안내는 NaruServe 0.14.0 공통 HTTP 프로파일과 기존 확장 API를 설명합니다.
 
 ## 설치
 
-NaruServe 0.13.2는 Maven Central에 게시되어 있으므로 그 좌표를 `mavenCentral()` 저장소로 바로 받을 수 있습니다.
-[v0.13.2 GitHub 릴리스](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.2)에는 Maven Central과 같은 열한 개의 주요 아티팩트(JAR 열 개와 AAR)와 서명, `SHA256SUMS`, `LICENSE`가 있고, [게시 검증 기록](docs/release/verification/central-0.13.2.md)에서 게시된 파일을 어떻게 확인했는지 볼 수 있습니다.
-0.13.2는 보안 릴리스입니다. 이전 버전을 쓰고 있다면 모두 올리되, [릴리스 노트](docs/release/0.13.2-release-notes.ko.md)를 먼저 확인하세요.
+NaruServe 0.14.0은 Maven Central에 게시되어 있으므로 그 좌표를 `mavenCentral()` 저장소로 바로 받을 수 있습니다.
+[v0.14.0 GitHub 릴리스](https://github.com/Snoworca/NaruServe/releases/tag/v0.14.0)에는 Maven Central과 같은 다섯 개의 주요 아티팩트(JAR 네 개와 AAR)와 서명, `SHA256SUMS`, `LICENSE`가 있고, [게시 검증 기록](docs/release/verification/central-0.14.0.md)에서 게시된 파일을 어떻게 확인했는지 볼 수 있습니다.
+0.14.0은 따로 배포하던 여섯 아티팩트를 `naruserve` 하나로 합친 버전입니다. **0.13.2 이하에서 올린다면** [0.13.2 이하에서 올리기](docs/api/README.md#0132-이하에서-올리기)대로 **의존성을 직접 바꿔야 합니다.** 옛 여섯 좌표로는 더 이상 아무것도 게시하지 않습니다. 그 밖에 달라지는 점은 [릴리스 노트](docs/release/0.14.0-release-notes.ko.md)에 있습니다.
 
-아래 좌표는 이 저장소의 버전인 0.14.0의 좌표입니다. 0.14.0은 따로 배포하던 여섯 아티팩트를 `naruserve` 하나로 합친 버전입니다([릴리스 노트](docs/release/0.14.0-release-notes.ko.md)). 0.14.0은 아직 릴리스되지 않았습니다. 그때까지는 [소스 체크아웃 빌드](#소스-체크아웃-빌드)대로 로컬에 게시해서 쓰거나, [0.13.2의 README](https://github.com/Snoworca/NaruServe/blob/v0.13.2/README.ko.md#설치)대로 Maven Central의 릴리스를 쓰세요. 0.13.2에서는 HTTPS, 리버스 프록시, 파일 로그, 서블릿 앱의 JSON 코덱에 아티팩트를 따로 넣어야 합니다.
+아직 릴리스되지 않은 변경을 써 보려면 [소스 체크아웃 빌드](#소스-체크아웃-빌드)를 참고하세요.
 
 - Central 페이지: [central.sonatype.com/artifact/com.snoworca.naruserve/naruserve](https://central.sonatype.com/artifact/com.snoworca.naruserve/naruserve)
   (전체 모듈: [namespace com.snoworca.naruserve](https://central.sonatype.com/namespace/com.snoworca.naruserve))
@@ -91,7 +91,7 @@ HTTPS로 직접 서비스하는 앱도 `com.snoworca.naruserve:naruserve` 하나
 
 ### 소스 체크아웃 빌드
 
-NaruServe 자체를 고치거나 아직 릴리스되지 않은 변경을 써 볼 때만 소스에서 빌드합니다. 0.13.2는 위처럼 Maven Central에서 받습니다.
+NaruServe 자체를 고치거나 아직 릴리스되지 않은 변경을 써 볼 때만 소스에서 빌드합니다. 0.14.0은 위처럼 Maven Central에서 받습니다.
 **JDK 17**과 저장소의 **Gradle 8.14.3** wrapper로 빌드합니다. 라이브러리 바이트코드 대상은 Java 8이며, 빌드 JDK와 실행 환경의 최소 버전은 다릅니다. `java -version`과 `./gradlew --version`으로 확인하세요.
 
 아래 명령은 배포된 TinyHttpd JAR를 사용하므로 TinyHttpd 체크아웃이 필요 없습니다.
@@ -110,7 +110,7 @@ repositories {
 }
 ```
 
-`mavenLocal()`이 앞에 있는 동안에는 로컬 빌드가 같은 버전의 릴리스보다 먼저 쓰입니다. 예를 들어 태그 v0.13.2를 빌드했다면 그 소비자에서 Maven Central의 0.13.2를 가립니다. 릴리스된 아티팩트로 돌아가려면 `mavenLocal()`을 빼거나 `~/.m2/repository/com/snoworca/naruserve`를 지우세요.
+`mavenLocal()`이 앞에 있는 동안에는 로컬 빌드가 같은 버전의 릴리스보다 먼저 쓰입니다. 예를 들어 태그 v0.14.0을 빌드했다면 그 소비자에서 Maven Central의 0.14.0을 가립니다. 릴리스된 아티팩트로 돌아가려면 `mavenLocal()`을 빼거나 `~/.m2/repository/com/snoworca/naruserve`를 지우세요.
 
 Android AAR는 `local.properties`의 `sdk.dir`, `ANDROID_HOME`, `ANDROID_SDK_ROOT` 순으로 SDK 디렉터리를 찾아 포함합니다. Android Gradle Plugin 8.13.2, `compileSdk 36`, `minSdk 21`을 사용합니다. SDK가 없어도 JAR 소스 모듈 열 개를 빌드합니다.
 
@@ -273,8 +273,8 @@ settings.gradle        모듈 포함과 선택적 TinyHttpd composite
 | 증상 | 원인과 조치 |
 |---|---|
 | `tinyHttpdDir: TinyHttpd checkout not found` | `-PtinyHttpdFromMaven=true`로 배포된 엔진 JAR를 선택하거나 유효한 `-PtinyHttpdDir` 경로를 넘기세요. |
-| `Could not find com.snoworca.naruserve:...:0.13.2` | 소비자의 `repositories`에 `mavenCentral()`을 추가하고(Android 프로젝트는 `settings.gradle`의 `dependencyResolutionManagement`에 있습니다) 좌표를 [설치](#설치)와 비교하세요. 사내 미러나 프록시를 쓴다면 그 저장소도 Maven Central을 제공해야 합니다. |
-| `Could not find com.snoworca.naruserve:...:0.14.0` | 0.14.0은 아직 릴리스되지 않았습니다. [소스 체크아웃 빌드](#소스-체크아웃-빌드)대로 로컬에 게시하거나 0.13.2를 쓰세요. |
+| `Could not find`가 옛 여섯 아티팩트(`-api`, `-gson`, `-tinyhttpd`, `-logcat`, `-filelog`, `-proxy`) 중 하나의 0.14.0을 댈 때 | 이 아티팩트는 0.13.2가 마지막이고 지금은 `naruserve`에 들어 있습니다. [0.13.2 이하에서 올리기](docs/api/README.md#0132-이하에서-올리기)대로 선언을 바꾸고, 다른 라이브러리가 가져오면 빼세요. |
+| `Could not find com.snoworca.naruserve:...:0.14.0` | 소비자의 `repositories`에 `mavenCentral()`을 추가하고(Android 프로젝트는 `settings.gradle`의 `dependencyResolutionManagement`에 있습니다) 좌표를 [설치](#설치)와 비교하세요. 사내 미러나 프록시를 쓴다면 그 저장소도 Maven Central을 제공해야 합니다. |
 | `No com.snoworca.naruserve.spi.AppFactory provider found` | JAR을 하나로 합치거나 줄이는 과정에서 `META-INF/services` 파일이 빠졌는지 확인하거나, `RestApp.builder()`에 `httpAdapter`와 `jsonCodec`을 명시하세요. |
 | 다른 기기에서 연결할 수 없음 | 기본 바인딩은 `127.0.0.1`입니다. 설정 람다에서 `bindAddress("0.0.0.0")`를 지정하고 기기 네트워크·방화벽을 확인하세요. |
 | Android 리소스 병합에서 TinyHttpd 고지가 중복됨 | 설치 절의 `packaging.resources.pickFirsts` 설정을 적용하세요. |
@@ -283,8 +283,9 @@ settings.gradle        모듈 포함과 선택적 TinyHttpd composite
 
 | 릴리스 | 문서 |
 |---|---|
-| 0.13.2(최신 릴리스) | [GitHub 릴리스 v0.13.2](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.2), [릴리스 노트](docs/release/0.13.2-release-notes.ko.md), [테스트 결과](docs/release/0.13.2-test-results.md), [Maven Central 검증](docs/release/verification/central-0.13.2.md) |
-| 0.13.1(이전) | [GitHub 릴리스 v0.13.1](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.1), [릴리스 노트](docs/release/0.13.1-release-notes.ko.md), [테스트 결과](docs/release/0.13.1-test-results.md), [Maven Central 검증](docs/release/verification/central-0.13.1.md) |
+| 0.14.0(최신 릴리스) | [GitHub 릴리스 v0.14.0](https://github.com/Snoworca/NaruServe/releases/tag/v0.14.0), [릴리스 노트](docs/release/0.14.0-release-notes.ko.md), [테스트 결과](docs/release/0.14.0-test-results.md), [Maven Central 검증](docs/release/verification/central-0.14.0.md) |
+| 0.13.2(이전) | [GitHub 릴리스 v0.13.2](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.2), [릴리스 노트](docs/release/0.13.2-release-notes.ko.md), [테스트 결과](docs/release/0.13.2-test-results.md), [Maven Central 검증](docs/release/verification/central-0.13.2.md) |
+| 0.13.1(그 이전) | [GitHub 릴리스 v0.13.1](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.1), [릴리스 노트](docs/release/0.13.1-release-notes.ko.md), [테스트 결과](docs/release/0.13.1-test-results.md), [Maven Central 검증](docs/release/verification/central-0.13.1.md) |
 | 0.13.0(그 이전) | [GitHub 릴리스 v0.13.0](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.0), [릴리스 노트](docs/release/0.13.0-release-notes.ko.md), [테스트 결과](docs/release/0.13.0-test-results.md), [Maven Central 검증](docs/release/verification/central-0.13.0.md) |
 | 0.12.0(그 이전) | [GitHub 릴리스 v0.12.0](https://github.com/Snoworca/NaruServe/releases/tag/v0.12.0), [릴리스 노트](docs/release/0.12.0-release-notes.ko.md), [테스트 결과](docs/release/0.12.0-test-results.md), [Maven Central 검증](docs/release/verification/central-0.12.0.md) |
 | 0.11.0(그 이전) | [GitHub 릴리스 v0.11.0](https://github.com/Snoworca/NaruServe/releases/tag/v0.11.0), [릴리스 노트](docs/release/0.11.0-release-notes.ko.md), [테스트 결과](docs/release/0.11.0-test-results.md), [Maven Central 검증](docs/release/verification/central-0.11.0.md) |

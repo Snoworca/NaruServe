@@ -1,0 +1,50 @@
+[
+    {
+        "coordinate": "com.google.code.gson:gson:2.14.0",
+        "artifact": "gson-2.14.0.jar",
+        "file": "<run>/gh-java8/caches/modules-2/files-2.1/com.google.code.gson/gson/2.14.0/efc0e34ede4e3204eaefb84a00e55e8c86634382/gson-2.14.0.jar",
+        "sha256": "2cbd119bf1961c28788310963dc80ba65f58cdeec1dd139c8bdb1240faa2c36f"
+    },
+    {
+        "coordinate": "com.google.errorprone:error_prone_annotations:2.48.0",
+        "artifact": "error_prone_annotations-2.48.0.jar",
+        "file": "<run>/gh-java8/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.48.0/bbe30942a31d1778c74cb272321267eca82dc708/error_prone_annotations-2.48.0.jar",
+        "sha256": "b49c5c958316ed67a09c699dda9aa749caf434d51d863dea599ef36a49b9c855"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-servlet:0.14.0",
+        "artifact": "naruserve-servlet-0.14.0.jar",
+        "file": "<run>/gh-java8/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-servlet/0.14.0/78f970a373c2957c90ed39731f81acd132c2cf/naruserve-servlet-0.14.0.jar",
+        "sha256": "fa47d86fce17f1f7ab7874b46d1843bf3a3d4ae005e105b33a90eca926cc38fc"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve-slf4j:0.14.0",
+        "artifact": "naruserve-slf4j-0.14.0.jar",
+        "file": "<run>/gh-java8/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve-slf4j/0.14.0/4464b60af220b409a6e4549ee56cacea7a9842e3/naruserve-slf4j-0.14.0.jar",
+        "sha256": "d0de013deee30f0f22a74762981133fddeebf4260ef8fec8d02ab3cb60d562b5"
+    },
+    {
+        "coordinate": "com.snoworca.naruserve:naruserve:0.14.0",
+        "artifact": "naruserve-0.14.0.jar",
+        "file": "<run>/gh-java8/caches/modules-2/files-2.1/com.snoworca.naruserve/naruserve/0.14.0/c7bbc246f75674ca995b134cd4e0600b6cafa974/naruserve-0.14.0.jar",
+        "sha256": "cc0fcb9e59e3ced09b666622273e7b4ab011fd06544113219b96a19fa284513f"
+    },
+    {
+        "coordinate": "com.snoworca:tinyhttpd-core:3.2.0",
+        "artifact": "tinyhttpd-core-3.2.0.jar",
+        "file": "<run>/gh-java8/caches/modules-2/files-2.1/com.snoworca/tinyhttpd-core/3.2.0/33902e91e823d7256b97269c41fbed4e9c4f9112/tinyhttpd-core-3.2.0.jar",
+        "sha256": "86b030782f18c9c5864e31bbc1b25579026df791dc39833ab40dec1f274facdf"
+    },
+    {
+        "coordinate": "com.snoworca:tinyhttpd-websocket:3.2.0",
+        "artifact": "tinyhttpd-websocket-3.2.0.jar",
+        "file": "<run>/gh-java8/caches/modules-2/files-2.1/com.snoworca/tinyhttpd-websocket/3.2.0/b03799f5c3ae2f6c1c3005109bafbbb691812b88/tinyhttpd-websocket-3.2.0.jar",
+        "sha256": "9ef357c11e1e5e98c3198c60875328452cff898e5d685604f679d7e09cc1834a"
+    },
+    {
+        "coordinate": "org.slf4j:slf4j-api:1.7.36",
+        "artifact": "slf4j-api-1.7.36.jar",
+        "file": "<run>/gh-java8/caches/modules-2/files-2.1/org.slf4j/slf4j-api/1.7.36/6c62681a2f655b49963a5983b8b0950a6120ae14/slf4j-api-1.7.36.jar",
+        "sha256": "d3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0"
+    }
+]

@@ -1,0 +1,43 @@
+Downloading https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%..............100%
+
+Welcome to Gradle 8.14.3!
+
+Here are the highlights of this release:
+ - Java 24 support
+ - GraalVM Native Image toolchain selection
+ - Enhancements to test reporting
+ - Build Authoring improvements
+
+For more details see https://docs.gradle.org/8.14.3/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :consumerArtifactReport
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :run
+2027-01-02T19:11:14.526+0900 INFO GET /API/files/a%2Fb/c 200 21ms in=0 out=11 rid=a2a32106014ad586
+2027-01-02T19:11:14.530+0900 INFO GET /api/files 200 0ms in=0 out=2 rid=c325459973d7a3c8
+2027-01-02T19:11:14.538+0900 INFO POST /typed 200 6ms in=26 out=14 rid=6d7d1da8c7770c2e
+2027-01-02T19:11:14.539+0900 INFO GET /later 200 0ms in=0 out=5 rid=9f0ffabfe09eb877
+2027-01-02T19:11:14.540+0900 INFO POST /retained 202 0ms in=0 out=3 rid=a20d9c1789688760
+2027-01-02T19:11:14.543+0900 INFO GET /keep/items 200 0ms in=0 out=86 rid=d5dc6e71a3cb0871
+2027-01-02T19:11:14.544+0900 INFO GET /keep/items 200 4ms in=0 out=86 rid=2e149677cb742542
+2027-01-02T19:11:14.545+0900 INFO GET /items 200 0ms in=0 out=81 rid=11b20781bec2a1f3
+2027-01-02T19:11:14.545+0900 INFO GET /strip/items 200 0ms in=0 out=81 rid=619084d2ea537c69
+2027-01-02T19:11:14.546+0900 INFO POST /keep/echo 200 0ms in=33 out=122 rid=9cbb80af5bedcda9
+2027-01-02T19:11:14.546+0900 INFO POST /keep/echo 200 0ms in=33 out=122 rid=95e2df8ed1688183
+2027-01-02T19:11:14.548+0900 INFO GET /keep/items 502 0ms in=0 out=138 rid=7ae9ea2471cfeff0
+2027-01-02T19:11:15.070+0900 INFO GET /secure 200 0ms in=0 out=4 rid=6eb417eb1a5b4a74
+2027-01-02T19:11:15.079+0900 INFO GET /file 206 2ms in=0 out=4 rid=8587be8ce8fa921a
+2027-01-02T19:11:15.084+0900 INFO GET /file 200 0ms in=0 out=10 rid=d51bbddbb43488fe
+2027-01-02T19:11:15.088+0900 INFO GET /file 412 0ms in=0 out=146 rid=e22ae7f98e535e4a
+{"javaVersion":"1.8.0_504","javaHome":"<home>/Library/Java/JavaVirtualMachines/zulu8.96.0.205-ca-jdk8.0.504-macosx_aarch64/Contents/Home/jre","kotlinVersion":"2.2.0","checks":["published Kotlin reified body metadata","mounted Router named wildcard and decoded segment list","typed List\u003cString\u003e and nullable String? absent capture","three-argument Middleware","getAsync returned Deferred and late HTTP response","typed generic Gson List\u003cPayload\u003e","first typed body read after wire202 with pending Deferred and cache identity","Proxy.to of the merged naruserve relays GET to a second NaruServe backend with mount prefix and query kept","Proxy stripPrefix(true) forwards only the path after the mount","client X-Forwarded-For dropped without proxy trust, socket address 127.0.0.1 sent, Host replaced by target, X-Forwarded-Host from client Host","POST JSON body relayed through the proxy","backend raw access req.bodyStream() and res.relay(in, contentLength)","stopped backend gives 502 without revealing the backend address","TinyHttpdAdapter(TlsConfig) answers a verified HTTPS request and req.isSecure() is true","ContentSource answers Range with 206 over TLS","a stale If-Match gives 412"],"passed":true}
+
+BUILD SUCCESSFUL in 1m 8s
+3 actionable tasks: 3 executed

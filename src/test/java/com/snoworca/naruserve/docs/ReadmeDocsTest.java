@@ -88,8 +88,8 @@ public final class ReadmeDocsTest {
         String block = before.substring(repos);
         assertTrue(block, block.contains("mavenCentral()"));
         assertFalse(block, block.contains("mavenLocal()"));
-        // OPS-REL-008 AC-2; OPS-REL-009 AC-1: coordinates assert only a verified publication; OPS-REL-029 AC-6
-        // (OPS-REL-026 for 0.13.1): 0.13.2 is published (docs/release/verification/central-0.13.2.md), so the README
+        // OPS-REL-008 AC-2; OPS-REL-009 AC-1: coordinates assert only a verified publication; OPS-REL-032 AC-6
+        // (OPS-REL-029 for 0.13.2): 0.14.0 is published (docs/release/verification/central-0.14.0.md), so the README
         // says so and links that record.
         assertTrue("README.md states the Maven Central coordinates", readme.contains("Maven Central coordinates"));
         String installSection = ReleaseNotesDocsTest.section(readme, "## Install");
@@ -114,9 +114,9 @@ public final class ReadmeDocsTest {
 
     /**
      * The version of the latest release on Maven Central, which the READMEs name with its publication record
-     * (OPS-REL-029; OPS-REL-026 for 0.13.1, OPS-REL-023 for 0.13.0, OPS-REL-017 for 0.12.0, OPS-REL-012 for 0.11.0).
+     * (OPS-REL-032; OPS-REL-029 for 0.13.2, OPS-REL-026 for 0.13.1, OPS-REL-023 for 0.13.0, OPS-REL-017 for 0.12.0, OPS-REL-012 for 0.11.0).
      */
-    static final String PUBLISHED_VERSION = "0.13.2";
+    static final String PUBLISHED_VERSION = "0.14.0";
 
     /**
      * The release version of this checkout (OPS-REL-030): every current installation coordinate of the READMEs, the
@@ -135,10 +135,10 @@ public final class ReadmeDocsTest {
     }
 
     /** The publication record of {@link #PUBLISHED_VERSION}. */
-    static final String PUBLISHED_RECORD = "docs/release/verification/central-0.13.2.md";
+    static final String PUBLISHED_RECORD = "docs/release/verification/central-0.14.0.md";
 
     /** The release before {@link #PUBLISHED_VERSION}, the previous release of the READMEs. */
-    static final String PREVIOUS_VERSION = "0.13.1";
+    static final String PREVIOUS_VERSION = "0.13.2";
 
     /** The head line of the module table of {@code docs/api/README.md}. */
     static final String API_MODULE_TABLE_HEAD = "| 모듈 | 좌표 | 내용 | Android |";

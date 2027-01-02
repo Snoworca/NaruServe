@@ -1,0 +1,15 @@
+{
+ "deploymentId": "edd04ea6-3ce3-4e1e-8e65-9c9be11a8cfc",
+ "deploymentName": "NaruServe 0.14.0",
+ "deploymentState": "PUBLISHED",
+ "errors": {},
+ "purls": [
+  "pkg:maven/com.snoworca.naruserve/naruserve-servlet@0.14.0",
+  "pkg:maven/com.snoworca.naruserve/naruserve@0.14.0",
+  "pkg:maven/com.snoworca.naruserve/naruserve-android@0.14.0?type=aar",
+  "pkg:maven/com.snoworca.naruserve/naruserve-android@0.14.0",
+  "pkg:maven/com.snoworca.naruserve/naruserve-slf4j@0.14.0",
+  "pkg:maven/com.snoworca.naruserve/naruserve-kotlin@0.14.0"
+ ],
+ "warnings": []
+}
