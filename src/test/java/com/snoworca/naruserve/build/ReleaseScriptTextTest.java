@@ -175,27 +175,26 @@ public class ReleaseScriptTextTest {
                 "includeConfigs = [p.path == ':NaruServe-android' ? 'releaseRuntimeClasspath' : 'runtimeClasspath']"));
     }
 
-    // FR-REL-006 AC-5 (default-build part): releaseSbom writes NaruServe-proxy.cdx.json from a runtimeClasspath that
-    // holds naruserve-api alone; the -Prelease run itself is not part of the default build (CON-BUILD-017).
+    /** The line of release.gradle that leaves the modules shipped inside naruserve out. */
+    private static final String PUBLISHED_MODULES =
+            "def publishedModules = subprojects.findAll { !(it.path in bundledModules) } as List<Project>";
+
+    // FR-REL-008 AC-4 (default-build part): releaseSbom writes one file for each published module, and that of naruserve
+    // lists the runtimeClasspath, which holds its external dependencies; the -Prelease run itself is not part of the
+    // default build (CON-BUILD-017).
     @Test
-    public void fr_REL_006_AC5_releaseSbomCoversTheProxyWhoseRuntimeClasspathHoldsOnlyTheApi() throws IOException {
+    public void fr_REL_008_AC4_releaseSbomCoversThePublishedModulesAndTheirExternalDependencies() throws IOException {
         String script = file("gradle/release.gradle");
-        assertTrue(script, script.contains("def publishedModules = subprojects as List<Project>"));
+        assertTrue(script, script.contains(PUBLISHED_MODULES));
         assertTrue(script, Pattern.compile("publishedModules\\.each\\s*\\{\\s*Project p ->").matcher(script).find());
         assertTrue(script, script.contains("jsonOutput = sbomDir.map { it.file(\"${p.name}.cdx.json\") }"));
         assertTrue(script, Pattern.compile(
                 "dependsOn publishedModules\\.collect\\s*\\{\\s*it\\.tasks\\.named\\('cyclonedxDirectBom'\\)").matcher(script).find());
         assertFalse("release.gradle counts no module set in words",
-                Pattern.compile("(?i)\\b(nine|ten|eleven)\\b").matcher(script).find());
-        // The proxy is a subproject of the root build, so the loop above gives it an SBOM.
-        assertTrue(file("settings.gradle").contains("include ':" + BuildLayoutTest.PROXY_MODULE + "'"));
-        java.util.Set<String> runtime = BuildLayoutTest.components(BuildLayoutTest.PROXY_MODULE, "runtimeClasspath");
-        assertEquals(java.util.Collections.singleton("com.snoworca.naruserve:NaruServe-api"), runtime);
-        for (String c : runtime) {
-            for (String banned : new String[] {"com.google.code.gson:", "com.snoworca:tinyhttpd-", "org.jetbrains.kotlin:"}) {
-                assertFalse(c + " in the proxy SBOM", c.startsWith(banned));
-            }
-        }
+                Pattern.compile("(?i)\\b(five|nine|ten|eleven)\\b").matcher(script).find());
+        assertEquals(new java.util.TreeSet<>(java.util.Arrays.asList("com.google.code.gson:gson:2.14.0",
+                "com.google.errorprone:error_prone_annotations:2.48.0", "com.snoworca:tinyhttpd-core:3.2.0",
+                "com.snoworca:tinyhttpd-websocket:3.2.0")), BuildLayoutTest.components("NaruServe", "runtimeClasspath"));
     }
 
     /** The raw text between the brackets of {@code def naruModules = [...]} in build.gradle. */
@@ -215,11 +214,11 @@ public class ReleaseScriptTextTest {
         return entries;
     }
 
-    // FR-REL-007 AC-1 (default-build part: the module files the releaseSbom run writes and its record lists) —
-    // the SBOM loop covers the subprojects, which are the entries of naruModules, NaruServe-proxy included, plus
+    // FR-REL-009 AC-2; FR-REL-008 AC-4 (default-build part: the module files the releaseSbom run writes and its record lists) —
+    // the SBOM loop covers the subprojects outside bundledModules, which are the published entries of naruModules plus
     // NaruServe-android when settings.gradle includes it; the -Prelease run and its record are the release step's
     @Test
-    public void fr_REL_007_AC1_sbomModulesAreTheNaruModulesEntriesWithTheProxyPlusTheOptionalAar() throws IOException {
+    public void fr_REL_008_AC4_sbomModulesAreThePublishedNaruModulesEntriesPlusTheOptionalAar() throws IOException {
         List<String> entries = naruModulesEntries(file("build.gradle"));
         assertEquals("naruModules lists the JAR modules of BuildLayoutTest", BuildLayoutTest.MODULES, entries);
         assertTrue("naruModules holds " + BuildLayoutTest.PROXY_MODULE, entries.contains(BuildLayoutTest.PROXY_MODULE));
@@ -232,7 +231,14 @@ public class ReleaseScriptTextTest {
         expected.add(BuildLayoutTest.ANDROID_MODULE);
         assertEquals("settings.gradle includes the naruModules entries and the optional AAR only", expected, included);
         String script = file("gradle/release.gradle");
-        assertTrue(script, script.contains("def publishedModules = subprojects as List<Project>"));
+        assertTrue(script, script.contains(PUBLISHED_MODULES));
+        Matcher bundled = Pattern.compile("def bundledModules = \\[([^\\]]*)]").matcher(file("build.gradle"));
+        assertTrue("build.gradle defines bundledModules", bundled.find());
+        List<String> bundledNames = new ArrayList<>();
+        for (String entry : bundled.group(1).split(",")) {
+            bundledNames.add(entry.trim().replace("'", "").substring(1));
+        }
+        assertEquals(MergedArtifactTest.BUNDLED, bundledNames);
         assertTrue(script, script.contains("jsonOutput = sbomDir.map { it.file(\"${p.name}.cdx.json\") }"));
     }
 }

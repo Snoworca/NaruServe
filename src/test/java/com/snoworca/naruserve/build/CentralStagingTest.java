@@ -24,7 +24,7 @@ public class CentralStagingTest {
 
     // OPS-REL-013 AC-1 (was OPS-REL-010 AC-1 for 0.11.0, OPS-REL-009 AC-1 for 0.10.0): assert the new publication,
     // including every generated internal edge.
-    private static final String VERSION = "0.13.2";
+    private static final String VERSION = "0.14.0";
 
     private static File moduleDir(String artifactId) {
         String root = System.getProperty("naruserve.centralStaging");
@@ -46,9 +46,9 @@ public class CentralStagingTest {
         return names;
     }
 
-    // FR-REL-005 AC-6, FR-BUILD-001 AC-4
+    // FR-REL-008 AC-1
     @Test
-    public void fr_REL_005_AC6_everyModuleHasTheFiveCentralFilesWithChecksums() {
+    public void fr_REL_008_AC1_everyLibraryHasTheFiveCentralFilesWithChecksums() {
         for (String id : PublishedPomTest.artifactIds()) {
             String main = id.equals("naruserve-android") ? ".aar" : ".jar";
             for (String suffix : new String[] {main, "-sources.jar", "-javadoc.jar", ".pom", ".module"}) {
@@ -63,8 +63,8 @@ public class CentralStagingTest {
         }
     }
 
-    // OPS-REL-020 AC-1, OPS-REL-013 AC-1: build.gradle declares the release version once, and the jar of every JAR module, the
-    // proxy included, is named with it under build/libs and in the staging repository
+    // OPS-REL-030 AC-1, OPS-REL-013 AC-1: build.gradle declares the release version once, and the jar of every JAR module, the
+    // proxy included, is named with it under build/libs
     @Test
     public void OPS_REL_013_AC1_buildGradleDeclaresTheReleaseVersionAndEveryJarCarriesIt() throws IOException {
         String root = System.getProperty("naruserve.rootDir");
@@ -80,8 +80,7 @@ public class CentralStagingTest {
             File jar = new File(root, module + "/build/libs/" + module + "-" + VERSION + ".jar");
             assertTrue("jar named with the release version: " + jar, jar.isFile());
         }
-        assertTrue(staged("naruserve-proxy", ".jar").isFile());
-        assertTrue(staged("naruserve-proxy", ".pom").isFile());
+        assertTrue(staged("naruserve", ".jar").isFile());
     }
 
     // OPS-REL-010 AC-1, OPS-REL-013 AC-1: the staged module metadata names the release version, and both examples
@@ -108,8 +107,8 @@ public class CentralStagingTest {
     // FR-REL-005 AC-6
     @Test
     public void fr_REL_005_AC6_sourcesAndJavadocJarsHoldTheirContent() throws IOException {
-        assertTrue(entries(staged("naruserve-api", "-sources.jar")).contains("com/snoworca/naruserve/RestApp.java"));
-        assertTrue(entries(staged("naruserve-api", "-javadoc.jar")).contains("index.html"));
+        assertTrue(entries(staged("naruserve", "-sources.jar")).contains("com/snoworca/naruserve/RestApp.java"));
+        assertTrue(entries(staged("naruserve", "-javadoc.jar")).contains("index.html"));
         boolean kotlinSource = false;
         for (String name : entries(staged("naruserve-kotlin", "-sources.jar"))) {
             kotlinSource |= name.endsWith(".kt");
@@ -117,32 +116,15 @@ public class CentralStagingTest {
         assertTrue("naruserve-kotlin sources hold a .kt file", kotlinSource);
     }
 
-    // FR-REL-006 AC-3: naruserve-proxy is staged with the jar, sources, javadoc, POM and module, each checksummed
+    // FR-REL-008 AC-1, MIG-REL-001 AC-1: only the libraries, no former coordinate and no stale upper-case or SNAPSHOT
+    // directory
     @Test
-    public void fr_REL_006_AC3_proxyIsStagedWithTheFiveFilesAndTheirChecksums() throws IOException {
-        File dir = moduleDir("naruserve-proxy");
-        assertTrue("staged " + dir, dir.isDirectory());
-        for (String suffix : new String[] {".jar", "-sources.jar", "-javadoc.jar", ".pom", ".module"}) {
-            File f = staged("naruserve-proxy", suffix);
-            assertTrue("staged " + f, f.isFile());
-            assertTrue("md5 of " + f, new File(f.getPath() + ".md5").isFile());
-            assertTrue("sha1 of " + f, new File(f.getPath() + ".sha1").isFile());
-        }
-        for (String name : dir.list()) {
-            assertFalse("no test-fixtures artifact: " + name, name.contains("test-fixtures"));
-        }
-        assertTrue(entries(staged("naruserve-proxy", "-sources.jar"))
-                .contains("com/snoworca/naruserve/proxy/package-info.java"));
-    }
-
-    // FR-REL-005 AC-6: only this build's artifactIds, no stale upper-case or SNAPSHOT directory
-    @Test
-    public void fr_REL_005_AC6_stagingHoldsOnlyThePublishedArtifactIds() {
+    public void fr_REL_008_AC1_stagingHoldsOnlyThePublishedArtifactIds() {
         File group = moduleDir("naruserve").getParentFile().getParentFile();
         Set<String> dirs = new TreeSet<>();
         for (File d : group.listFiles(File::isDirectory)) {
             dirs.add(d.getName());
         }
-        assertEquals(PublishedPomTest.artifactIds(), dirs);
+        assertEquals(new TreeSet<>(PublishedPomTest.artifactIds()), dirs);
     }
 }

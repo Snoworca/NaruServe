@@ -462,8 +462,7 @@ public final class WaveFiveDocsTest {
         for (String f : new String[] {"README.md", "app.md", "json.md"}) {
             String d = doc(f);
             assertTrue(f + " names com.snoworca.naruserve:naruserve", bootstrap.matcher(d).find());
-            assertTrue(f + " names com.snoworca.naruserve:naruserve-gson",
-                    d.contains("com.snoworca.naruserve:naruserve-gson"));
+            assertTrue(f + " names GsonJsonCodec", d.contains("GsonJsonCodec"));
         }
     }
 

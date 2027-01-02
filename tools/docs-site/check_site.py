@@ -37,7 +37,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 DOCS_DIR = os.path.join(REPO_ROOT, "docs", "api")
 WORKFLOW = os.path.join(REPO_ROOT, ".github", "workflows", "docs-pages.yml")
 REQUIREMENTS = os.path.join(REPO_ROOT, "tools", "docs-site", "requirements.txt")
-JAVADOC_URL = "https://javadoc.io/doc/com.snoworca.naruserve/naruserve-api"
+JAVADOC_URL = "https://javadoc.io/doc/com.snoworca.naruserve/naruserve"
 SITE_URL = "https://snoworca.github.io/NaruServe/"
 REDIRECT_SCRIPT = '<script id="naruserve-lang-redirect">'
 MEMORY_SCRIPT = '<script id="naruserve-lang-memory">'

@@ -28,15 +28,18 @@ public class ServletBuildTest {
                 || component.startsWith("jakarta.servlet:");
     }
 
-    // SDS-AC-8; CON-SVL-001 AC-1, CON-SVL-007 AC-1
+    // SDS-AC-8; CON-BUILD-025 AC-3: the merged artifact and its dependencies, the Servlet APIs compile-only
     @Test
     public void sdsAc8_CON_SVL_001_AC1_servletClasspaths() throws IOException {
-        Set<String> compile = BuildLayoutTest.components(SERVLET, "compileClasspath");
-        assertEquals(new TreeSet<>(Arrays.asList("com.snoworca.naruserve:NaruServe-api",
-                "javax.servlet:javax.servlet-api:3.1.0", "javax.websocket:javax.websocket-api:1.1",
-                "org.jspecify:jspecify:1.0.0")), compile);
-        assertEquals(new TreeSet<>(Arrays.asList("com.snoworca.naruserve:NaruServe-api")),
-                BuildLayoutTest.components(SERVLET, "runtimeClasspath"));
+        Set<String> expected = new TreeSet<>(Arrays.asList("com.snoworca.naruserve:NaruServe",
+                "com.google.code.gson:gson:2.14.0", "com.google.errorprone:error_prone_annotations:2.48.0",
+                "com.snoworca:tinyhttpd-core:3.2.0"));
+        Set<String> runtime = new TreeSet<>(expected);
+        runtime.add("com.snoworca:tinyhttpd-websocket:3.2.0");
+        assertEquals(runtime, BuildLayoutTest.components(SERVLET, "runtimeClasspath"));
+        expected.addAll(Arrays.asList("javax.servlet:javax.servlet-api:3.1.0",
+                "javax.websocket:javax.websocket-api:1.1", "org.jspecify:jspecify:1.0.0"));
+        assertEquals(expected, BuildLayoutTest.components(SERVLET, "compileClasspath"));
     }
 
     // SDS-AC-9; CON-SVL-001 AC-2, CON-SVL-003 AC-1

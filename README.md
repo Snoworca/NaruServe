@@ -10,13 +10,15 @@ The same API runs on Android 5.0 (API 21) and later and on any Java 8+ JVM.
 Read the [English API guide](docs/api/en/README.md) or the [한국어 API 문서](docs/api/README.md).
 Start with installation and the runnable example below; use the API guides for signatures, defaults and error contracts.
 
-> This guide describes the NaruServe 0.13.2 common HTTP profile and retained extensions.
+> This guide describes the NaruServe 0.14.0 common HTTP profile and retained extensions. The release on Maven Central is 0.13.2.
 
 ## Install
 
-NaruServe 0.13.2 is on Maven Central, so the Maven Central coordinates below resolve with `mavenCentral()` as the repository.
+NaruServe 0.13.2 is on Maven Central, so its coordinates resolve with `mavenCentral()` as the repository.
 The [v0.13.2 GitHub release](https://github.com/Snoworca/NaruServe/releases/tag/v0.13.2) carries the same eleven main artifacts as Maven Central (ten JARs and the AAR) with their signatures, `SHA256SUMS` and `LICENSE`, and the [publication record](docs/release/verification/central-0.13.2.md) shows how the published files were checked.
-0.13.2 is a security release that closes gaps in the checks of mounted Routers: upgrade from every earlier version, and read what changes in its [release notes](docs/release/0.13.2-release-notes.md) first. To try changes that are not released yet, see [Build from a source checkout](#build-from-a-source-checkout).
+0.13.2 is a security release: upgrade from every earlier version, and read its [release notes](docs/release/0.13.2-release-notes.md) first.
+
+The coordinates below are those of 0.14.0, the version of this repository, which merges six former artifacts into `naruserve` ([release notes](docs/release/0.14.0-release-notes.md)). 0.14.0 has not been released yet. Until then, publish it locally as in [Build from a source checkout](#build-from-a-source-checkout), or use the release on Maven Central as the [README of 0.13.2](https://github.com/Snoworca/NaruServe/blob/v0.13.2/README.md#install) shows: 0.13.2 still needs separate artifacts for HTTPS, the reverse proxy, file logging and the JSON codec of a servlet app.
 
 - Central page: [central.sonatype.com/artifact/com.snoworca.naruserve/naruserve](https://central.sonatype.com/artifact/com.snoworca.naruserve/naruserve)
   (all modules: [namespace com.snoworca.naruserve](https://central.sonatype.com/namespace/com.snoworca.naruserve))
@@ -30,7 +32,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.snoworca.naruserve:naruserve:0.13.2'
+    implementation 'com.snoworca.naruserve:naruserve:0.14.0'
 }
 ```
 
@@ -42,7 +44,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.snoworca.naruserve:naruserve:0.13.2")
+    implementation("com.snoworca.naruserve:naruserve:0.14.0")
 }
 ```
 
@@ -50,9 +52,9 @@ Pick the one line that matches the project; each brings the rest (TinyHttpd engi
 
 | Project | Gradle dependency |
 |---|---|
-| Java application on any JDK 8+ | `implementation 'com.snoworca.naruserve:naruserve:0.13.2'` |
-| Kotlin application | `implementation 'com.snoworca.naruserve:naruserve-kotlin:0.13.2'` |
-| Android app (API 21+) | `implementation 'com.snoworca.naruserve:naruserve-android:0.13.2'` plus the `pickFirsts` setting below |
+| Java application on any JDK 8+ | `implementation 'com.snoworca.naruserve:naruserve:0.14.0'` |
+| Kotlin application | `implementation 'com.snoworca.naruserve:naruserve-kotlin:0.14.0'` |
+| Android app (API 21+) | `implementation 'com.snoworca.naruserve:naruserve-android:0.14.0'` plus the `pickFirsts` setting below |
 
 An Android project that was created by Android Studio already lists `google()` and `mavenCentral()` in the
 `dependencyResolutionManagement` block of `settings.gradle`; nothing else is needed there.
@@ -74,27 +76,25 @@ android {
 }
 ```
 
-Each artifactId is the module name in lower case (`NaruServe-api` is published as `naruserve-api`).
+Each artifactId is the module name in lower case.
 
 | Module | Coordinates | Contents |
 |---|---|---|
-| `NaruServe-api` | `com.snoworca.naruserve:naruserve-api:0.13.2` | Public API and SPI, including the auth module `utils.auth`; no external runtime dependency (JSpecify annotations are compile-only) |
-| `NaruServe` | `com.snoworca.naruserve:naruserve:0.13.2` | `RestApp.create()` bootstrap: TinyHttpd, Gson (`GsonJsonCodec` at compile time) and the console logger, for any JDK |
-| `NaruServe-tinyhttpd` | `com.snoworca.naruserve:naruserve-tinyhttpd:0.13.2` | TinyHttpd `HttpAdapter` |
-| `NaruServe-gson` | `com.snoworca.naruserve:naruserve-gson:0.13.2` | `GsonJsonCodec` (Gson 2.14.0) |
-| `NaruServe-kotlin` | `com.snoworca.naruserve:naruserve-kotlin:0.13.2` | `NaruServe` plus Kotlin-only extensions; the only module that uses `kotlin-stdlib` |
-| `NaruServe-android` | `com.snoworca.naruserve:naruserve-android:0.13.2` | Android library (AAR): `NaruServe`, the Logcat logger and the `INTERNET` permission; built only when an Android SDK is found |
-| `NaruServe-logcat` | `com.snoworca.naruserve:naruserve-logcat:0.13.2` | Logcat `Logger` |
-| `NaruServe-filelog` | `com.snoworca.naruserve:naruserve-filelog:0.13.2` | Rotating file `Logger` |
-| `NaruServe-slf4j` | `com.snoworca.naruserve:naruserve-slf4j:0.13.2` | SLF4J `Logger` adapter (JVM only) |
-| `NaruServe-servlet` | `com.snoworca.naruserve:naruserve-servlet:0.13.2` | Runs a NaruServe app on a Servlet 3.1+ container (JVM only) |
-| `NaruServe-proxy` | `com.snoworca.naruserve:naruserve-proxy:0.13.2` | `Proxy.to(url)`, the reverse proxy middleware that depends only on `NaruServe-api`; new in 0.12.0, not in 0.11.0; guide: [Reverse proxy](docs/api/en/proxy.md), [리버스 프록시](docs/api/proxy.md) |
+| `NaruServe` | `com.snoworca.naruserve:naruserve:0.14.0` | The public API with the auth module `utils.auth`, the TinyHttpd engine, the Gson codec, the console, Logcat and file loggers, and the reverse proxy; start with `RestApp.create()` |
+| `NaruServe-kotlin` | `com.snoworca.naruserve:naruserve-kotlin:0.14.0` | `NaruServe` plus Kotlin-only extensions; the only module that uses `kotlin-stdlib` |
+| `NaruServe-android` | `com.snoworca.naruserve:naruserve-android:0.14.0` | Android library (AAR): `NaruServe` and the `INTERNET` permission; built only when an Android SDK is found |
+| `NaruServe-slf4j` | `com.snoworca.naruserve:naruserve-slf4j:0.14.0` | `NaruServe` plus the SLF4J `Logger` adapter (JVM only) |
+| `NaruServe-servlet` | `com.snoworca.naruserve:naruserve-servlet:0.14.0` | `NaruServe` plus the adapter that runs an app on a Servlet 3.1+ container (JVM only) |
 
-An app that serves HTTPS itself declares `com.snoworca.naruserve:naruserve-tinyhttpd` in addition to `com.snoworca.naruserve:naruserve`, because `naruserve` brings it at runtime scope only; guide: [Serving over TLS](docs/api/en/app.md#serving-over-tls).
+`naruserve` holds the source modules `NaruServe-api`, `NaruServe-gson`, `NaruServe-tinyhttpd`, `NaruServe-logcat`, `NaruServe-filelog` and `NaruServe-proxy`, which were artifacts of their own up to 0.13.2. Packages and classes are unchanged. When you come from 0.13.2 or earlier, change your dependencies as in [Upgrading from 0.13.2 or earlier](docs/api/en/README.md#upgrading-from-0132-or-earlier).
+
+An app that serves HTTPS itself needs `com.snoworca.naruserve:naruserve` only, which holds `TinyHttpdAdapter` and brings `TlsConfig`; guide: [Serving over TLS](docs/api/en/app.md#serving-over-tls).
+
+The reverse proxy is there too; guide: [Reverse proxy](docs/api/en/proxy.md).
 
 ### Build from a source checkout
 
-Build from source only to work on NaruServe itself or to try changes that are not released yet; the released 0.13.2 comes from Maven Central as shown above.
+Build from source only to work on NaruServe itself or to try changes that are not released yet; 0.13.2 comes from Maven Central as shown above.
 Build with **JDK 17** and the supplied **Gradle 8.14.3** wrapper. Library bytecode targets Java 8; the build JDK and runtime minimum differ. Check `java -version` and `./gradlew --version`.
 
 The following commands use released TinyHttpd JARs, so no TinyHttpd checkout is needed:
@@ -104,7 +104,7 @@ The following commands use released TinyHttpd JARs, so no TinyHttpd checkout is 
 ./gradlew -PtinyHttpdFromMaven=true publishToMavenLocal
 ```
 
-`publishToMavenLocal` publishes this checkout under the coordinates above, with the same version 0.13.2 as the release. For a separate consumer of this local build, add `mavenLocal()` before `mavenCentral()`:
+`publishToMavenLocal` publishes this checkout under the coordinates above, with the version 0.14.0. For a separate consumer of this local build, add `mavenLocal()` before `mavenCentral()`:
 
 ```groovy
 repositories {
@@ -113,9 +113,9 @@ repositories {
 }
 ```
 
-While `mavenLocal()` comes first, this local build shadows the Maven Central 0.13.2 for that consumer. To return to the released artifacts, remove `mavenLocal()` or delete `~/.m2/repository/com/snoworca/naruserve`.
+While `mavenLocal()` comes first, a local build wins over a release of the same version; a build of the tag v0.13.2, for example, shadows the Maven Central 0.13.2 for that consumer. To return to the released artifacts, remove `mavenLocal()` or delete `~/.m2/repository/com/snoworca/naruserve`.
 
-The Android AAR is included only when an SDK directory is found in `local.properties` (`sdk.dir`), `ANDROID_HOME`, or `ANDROID_SDK_ROOT`, in that order. It uses Android Gradle Plugin 8.13.2, `compileSdk 36` and `minSdk 21`. Without an SDK, the ten JAR modules still build.
+The Android AAR is included only when an SDK directory is found in `local.properties` (`sdk.dir`), `ANDROID_HOME`, or `ANDROID_SDK_ROOT`, in that order. It uses Android Gradle Plugin 8.13.2, `compileSdk 36` and `minSdk 21`. Without an SDK, the ten JAR source modules still build.
 
 To work on TinyHttpd source, replace `-PtinyHttpdFromMaven=true` with `-PtinyHttpdDir=/absolute/path/to/TinyHttpd`. The default source path is specific to the original development machine; set one of these properties explicitly on a new checkout.
 
@@ -227,7 +227,7 @@ Both return HTTP 200, the custom header and the JSON body above. The examples bi
 | Read a path parameter | `req.params.id` | `req.param("id")` |
 | Set status and send JSON | `res.status(200).json(value)` | `res.status(200).json(value)` |
 
-The 0.13.2 common HTTP profile follows Express 5 registration order, named wildcards and optional groups, mounted routers, parameter callbacks, route/router skips, HEAD/OPTIONS and HTML final handling. The committed differential corpus pins Express 5.1.0; see the [migration guide](docs/api/en/express-migration.md) for the tested boundary.
+The 0.14.0 common HTTP profile follows Express 5 registration order, named wildcards and optional groups, mounted routers, parameter callbacks, route/router skips, HEAD/OPTIONS and HTML final handling. The committed differential corpus pins Express 5.1.0; see the [migration guide](docs/api/en/express-migration.md) for the tested boundary.
 
 NaruServe uses Java `Pattern` for regular expressions. Typed body reads, plain-text `res.send("text")`, bounded inputs, static-file protections and existing WebSocket APIs remain NaruServe features. Callbacks may resume later through a saved `Next` or a returned `Deferred`; handlers can run concurrently, so protect shared mutable state. Resolving a `Deferred` neither calls `next.run()` nor ends the response.
 
@@ -262,7 +262,7 @@ NaruServe-kotlin/       Reified Kotlin extensions
 NaruServe-android/      Manifest-only Android AAR
 NaruServe-servlet/      Servlet 3.1 adapter
 NaruServe-proxy/        Reverse proxy middleware (new in 0.12.0)
-NaruServe-{filelog,slf4j,logcat}/  Optional logger adapters
+NaruServe-{filelog,slf4j,logcat}/  Logger implementations
 examples/{java,kotlin}/ Runnable applications
 src/test/              Build, publication and documentation checks
 docs/api/              Korean guides; en/ contains their English counterparts
@@ -277,7 +277,8 @@ settings.gradle        Module inclusion and optional TinyHttpd composite
 |---|---|
 | `tinyHttpdDir: TinyHttpd checkout not found` | Select published engine JARs with `-PtinyHttpdFromMaven=true`, or pass a valid `-PtinyHttpdDir` path. |
 | `Could not find com.snoworca.naruserve:...:0.13.2` | Add `mavenCentral()` to the consumer's `repositories` (an Android project lists it in `dependencyResolutionManagement` of `settings.gradle`) and compare the coordinates with [Install](#install). A company mirror or proxy must also serve Maven Central. |
-| `No com.snoworca.naruserve.spi.AppFactory provider found` | Add `naruserve` (or `naruserve-kotlin` / `naruserve-android`), or use `RestApp.builder()` with explicit `httpAdapter` and `jsonCodec`. `naruserve-api` alone supplies interfaces and implementation primitives. |
+| `Could not find com.snoworca.naruserve:...:0.14.0` | 0.14.0 has not been released yet. Publish it locally as in [Build from a source checkout](#build-from-a-source-checkout), or use 0.13.2. |
+| `No com.snoworca.naruserve.spi.AppFactory provider found` | Check whether the step that merges or shrinks your JARs dropped the `META-INF/services` files, or use `RestApp.builder()` with explicit `httpAdapter` and `jsonCodec`. |
 | Other devices cannot connect | The default bind is `127.0.0.1`. Set `bindAddress("0.0.0.0")` inside the configuration lambda and check device network/firewall settings. |
 | Android resource merge reports duplicate TinyHttpd notices | Apply the `packaging.resources.pickFirsts` configuration from Install. |
 

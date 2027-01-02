@@ -39,7 +39,7 @@ public class ServletCodecTest {
         }
     }
 
-    /** A loader that cannot see the NaruServe-gson package, as in a web application without that jar. */
+    /** A loader that cannot load the Gson codec, as in a web application that excludes Gson. */
     static final class WithoutGson extends ClassLoader {
         WithoutGson() {
             super(ServletCodecTest.class.getClassLoader());
@@ -70,7 +70,7 @@ public class ServletCodecTest {
         return (JsonCodec) app.getClass().getMethod("jsonCodec").invoke(app);
     }
 
-    // SDS-AC-5; FR-SVL-001 AC-5, CON-SVL-007 AC-1
+    // SDS-AC-5; CON-BUILD-025 AC-7
     @Test
     public void sdsAc5_FR_SVL_001_AC5_gsonOnTheClassPathIsPreset() throws Exception {
         RestApp.Builder b = RestApp.builder();
@@ -82,14 +82,14 @@ public class ServletCodecTest {
         assertEquals(GSON, used == null ? null : used.getClass().getName());
     }
 
-    // SDS-AC-5; FR-SVL-001 AC-5
+    // SDS-AC-5; CON-BUILD-025 AC-7
     @Test
     public void sdsAc5_FR_SVL_001_AC5_configurerMayReplaceThePresetCodec() throws Exception {
         RestApp app = AppStarter.create(context(null), Replacing.class.getName());
         assertSame(Replacing.CODEC, appCodec(app));
     }
 
-    // SDS-AC-5; FR-SVL-001 AC-5
+    // SDS-AC-5; CON-BUILD-025 AC-7
     @Test
     public void sdsAc5_FR_SVL_001_AC5_noCodecFailsStartupNamingGsonAndJsonCodec() throws Exception {
         ServletContext ctx = context(new WithoutGson());
@@ -101,6 +101,8 @@ public class ServletCodecTest {
             String message = String.valueOf(e.getMessage());
             assertTrue(message, message.contains(GSON));
             assertTrue(message, message.contains("jsonCodec"));
+            assertTrue(message, message.contains("com.google.code.gson:gson"));
+            assertFalse(message, message.contains("NaruServe-gson"));
         }
     }
 }

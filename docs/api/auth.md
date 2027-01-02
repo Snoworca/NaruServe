@@ -26,7 +26,7 @@
 | 예제 더 보기(각 절이 코드 없이 설명한 API) | [더 많은 예제](#더-많은-예제) |
 | 낯선 용어 찾기 | [용어](#용어) |
 
-Express에는 내장 인증이 없어서 보통 `passport`나 `express-jwt` 같은 미들웨어를 고릅니다. NaruServe는 같은 일을 하는 모듈을 `NaruServe-api` 안의 `com.snoworca.naruserve.utils.auth` 패키지로 줍니다. 새 Gradle 모듈도, 새 의존성도 없습니다. Core 공개 API만 쓰고, Java 8 바이트코드와 Android 5.0(API 21)에서 그대로 돕니다.
+Express에는 내장 인증이 없어서 보통 `passport`나 `express-jwt` 같은 미들웨어를 고릅니다. NaruServe는 같은 일을 하는 모듈을 `naruserve` 안의 `com.snoworca.naruserve.utils.auth` 패키지로 줍니다. 새 Gradle 모듈도, 새 의존성도 없습니다. Core 공개 API만 쓰고, Java 8 바이트코드와 Android 5.0(API 21)에서 그대로 돕니다.
 
 | 패키지 | 들어 있는 것 (지금) |
 |---|---|
@@ -1603,7 +1603,7 @@ Auth.builder(System.getenv("JWT_SECRET")).transport(TokenTransport.BOTH).build()
 
 ## 테스트 킷: AuthTesting
 
-`utils.auth.testing.AuthTesting`은 `NaruServe-api` 주 jar에 들어 있고 테스트 프레임워크가 필요 없습니다. 토큰과 키는 정상 발급 경로(`auth.tokens()`, API 키 저장소)로 만들며 서명 키를 복사하거나 꺼내지 않습니다.
+`utils.auth.testing.AuthTesting`은 `naruserve` JAR에 들어 있고 테스트 프레임워크가 필요 없습니다. 토큰과 키는 정상 발급 경로(`auth.tokens()`, API 키 저장소)로 만들며 서명 키를 복사하거나 꺼내지 않습니다.
 
 | API | 설명 |
 |---|---|

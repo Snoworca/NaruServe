@@ -19,7 +19,7 @@ include ':NaruServe-slf4j'
 include ':NaruServe-filelog'
 include ':NaruServe-logcat'
 // @req CON-BUILD-019
-// The reverse proxy module: NaruServe-api only, and no other module depends on it.
+// The reverse proxy module: it depends on NaruServe-api only, and NaruServe publishes its classes.
 include ':NaruServe-proxy'
 
 // @req FR-BUILD-001

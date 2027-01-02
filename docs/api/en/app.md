@@ -4,7 +4,7 @@
 
 `RestApp` corresponds to Express's `app`. Use it to register routes, middleware and configuration, then start and stop a server. Examples below are API fragments; use the [quick start](README.md#quick-start) for imports and an executable entry point. Application-specific types such as `Database` and `UserService` stand for your own implementations.
 
-This page describes common HTTP in **NaruServe 0.13.2**. Follow the [installation guide](README.md) to add the dependency. TinyHttpd is pinned to 3.2.0 with raw request-target delivery; default Gson remains 2.14.0. Core APIs target Java 8/API 21; this is not a device performance claim.
+This page describes common HTTP in **NaruServe 0.14.0**. Follow the [installation guide](README.md) to add the dependency. TinyHttpd is pinned to 3.2.0 with raw request-target delivery; default Gson remains 2.14.0. Core APIs target Java 8/API 21; this is not a device performance claim.
 
 ## Create an app
 
@@ -12,13 +12,13 @@ This page describes common HTTP in **NaruServe 0.13.2**. Follow the [installatio
 RestApp app = RestApp.create();
 ```
 
-`create()` assembles TinyHttpd, Gson 2.14.0 and a console logger through the bootstrap module `NaruServe`. Add that module, or use `NaruServe-kotlin` or `NaruServe-android`, which include it. On Android, `NaruServe-android` selects the Logcat logger.
+`create()` assembles TinyHttpd, Gson 2.14.0 and a console logger through the bootstrap module `NaruServe`. Add that module, or use `NaruServe-kotlin` or `NaruServe-android`, which include it. On Android, `create()` selects the Logcat logger.
 
 ```groovy
-implementation 'com.snoworca.naruserve:naruserve:0.13.2'
+implementation 'com.snoworca.naruserve:naruserve:0.14.0'
 ```
 
-Use the builder to select implementations yourself, including when depending only on `NaruServe-api`. Supply `new GsonJsonCodec()` as the codec to use Gson. `NaruServe` includes this type; when assembling without that module, add `com.snoworca.naruserve:naruserve-gson` yourself. See [Gson configuration](json.md#default-gson-configuration).
+Use the builder to select implementations yourself. Supply `new GsonJsonCodec()` as the codec to use Gson; `NaruServe` includes this type. See [Gson configuration](json.md#default-gson-configuration).
 
 ```java
 RestApp app = RestApp.builder()
@@ -448,7 +448,7 @@ An app on a TinyHttpd adapter that got a `TlsConfig` serves HTTPS, WSS and SSE o
 | `RestApp.start(port, adapter, routes)` | Works in the same order as [start](#start) but serves on `adapter`. With a TLS adapter the address in the start log and in `handle.url()` begins with `https://`. |
 | `RestApp.create(adapter)` | Creates an app with the same JSON codec and logger as `create()` that serves on `adapter`. |
 
-- A TLS app must declare `com.snoworca.naruserve:naruserve-tinyhttpd` itself in addition to `com.snoworca.naruserve:naruserve`. `naruserve` brings that module at runtime scope only, so without the declaration `TinyHttpdAdapter` and `TlsConfig` do not compile.
+- A TLS app needs `com.snoworca.naruserve:naruserve` only. This artifact holds `TinyHttpdAdapter` and brings TinyHttpd core, which holds `TlsConfig`, in compile scope.
 - One app serves one listener, and that listener is either plain HTTP or TLS. A plain HTTP request sent to the TLS port reaches no route.
 - A redirect from HTTP to HTTPS needs a second app that serves plain HTTP on another port.
 - The app supplies and renews its certificate. `TlsConfig` reads the certificate when it is built, so a renewed certificate takes effect when you start an app built with a new `TlsConfig` and a new adapter.

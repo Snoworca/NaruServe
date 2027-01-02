@@ -28,7 +28,7 @@ public class PublishedPomTest {
 
     // OPS-REL-013 AC-1 (was OPS-REL-010 AC-1 for 0.11.0, OPS-REL-009 AC-1 for 0.10.0): assert the new publication,
     // including every generated internal edge.
-    private static final String VERSION = "0.13.2";
+    private static final String VERSION = "0.14.0";
     /** The version of the included TinyHttpd build (group com.snoworca since TinyHttpd 3.0.0). */
     private static final String TINYHTTPD_VERSION = "3.2.0";
 
@@ -48,7 +48,7 @@ public class PublishedPomTest {
         }
     }
 
-    private static String text(Element parent, String child) {
+    static String text(Element parent, String child) {
         for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
             if (n instanceof Element && child.equals(n.getLocalName() != null ? n.getLocalName() : n.getNodeName())) {
                 return n.getTextContent().trim();
@@ -57,29 +57,37 @@ public class PublishedPomTest {
         return "";
     }
 
+    /** The root element of one POM. */
+    static Element parse(File pom) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        Document doc = factory.newDocumentBuilder().parse(pom);
+        return doc.getDocumentElement();
+    }
+
     /** artifactId → root element of each POM named by naruserve.pomFiles. */
     static Map<String, Element> poms() throws Exception {
         String files = System.getProperty("naruserve.pomFiles");
         assertNotNull("naruserve.pomFiles system property", files);
         Map<String, Element> poms = new TreeMap<>();
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setNamespaceAware(true);
         for (String path : files.split(",")) {
             File f = new File(path);
             assertTrue("generated POM " + f, f.isFile());
-            Document doc = factory.newDocumentBuilder().parse(f);
-            Element project = doc.getDocumentElement();
+            Element project = parse(f);
             poms.put(text(project, "artifactId"), project);
         }
         return poms;
     }
 
-    /** {@code group:artifact} → dependency of one POM. */
+    /** {@code group:artifact} → dependency of one POM; the version constraints of dependencyManagement are none. */
     static Map<String, Dep> deps(Element project) {
         Map<String, Dep> deps = new LinkedHashMap<>();
         NodeList list = project.getElementsByTagNameNS("*", "dependency");
         for (int i = 0; i < list.getLength(); i++) {
             Element d = (Element) list.item(i);
+            if ("dependencyManagement".equals(d.getParentNode().getParentNode().getLocalName())) {
+                continue;
+            }
             String scope = text(d, "scope");
             deps.put(text(d, "groupId") + ":" + text(d, "artifactId"),
                     new Dep(text(d, "version"), scope.isEmpty() ? "compile" : scope));
@@ -91,11 +99,13 @@ public class PublishedPomTest {
         return BuildLayoutTest.read(new File(BuildLayoutTest.property("naruserve.rootDir"), path));
     }
 
-    /** The published artifactIds: each included project name in lower case. */
+    /** The published libraries: each included project name in lower case, without the modules naruserve ships. */
     static java.util.Set<String> artifactIds() {
         java.util.Set<String> ids = new java.util.TreeSet<>();
         for (String module : BuildLayoutTest.MODULES) {
-            ids.add(module.toLowerCase(java.util.Locale.ROOT));
+            if (!MergedArtifactTest.BUNDLED.contains(module)) {
+                ids.add(module.toLowerCase(java.util.Locale.ROOT));
+            }
         }
         if (BuildLayoutTest.androidIncluded()) {
             ids.add(BuildLayoutTest.ANDROID_MODULE.toLowerCase(java.util.Locale.ROOT));
@@ -103,9 +113,9 @@ public class PublishedPomTest {
         return ids;
     }
 
-    // SDS-AC-5; FR-REL-005 AC-1, FR-BUILD-001 AC-4
+    // SDS-AC-5; FR-REL-008 AC-1
     @Test
-    public void fr_REL_005_AC1_generatedPomsOfTheNineJarModulesAndTheAndroidAar() throws Exception {
+    public void fr_REL_008_AC1_generatedPomsOfTheFourJarLibrariesAndTheAndroidAar() throws Exception {
         Map<String, Element> poms = poms();
         assertEquals(artifactIds(), poms.keySet());
         for (Element project : poms.values()) {
@@ -114,69 +124,41 @@ public class PublishedPomTest {
         }
     }
 
-    // CON-BUILD-024 AC-1 AC-2; SDS-AC-6; FR-REL-005 AC-2; CON-BUILD-022 AC-2, CON-BUILD-022 AC-3
-    @Test
-    public void fr_REL_005_AC2_dependenciesCarryResolvedVersionsAndScopes() throws Exception {
-        Map<String, Element> poms = poms();
-        Map<String, Dep> tiny = deps(poms.get("naruserve-tinyhttpd"));
-        for (String t : new String[] {"tinyhttpd-core", "tinyhttpd-websocket"}) {
-            Dep d = tiny.get("com.snoworca:" + t);
-            assertNotNull(t + " in " + tiny, d);
-            assertEquals(t, TINYHTTPD_VERSION, d.version);
+    /** {@code group:artifact:version/scope} of each dependency in {@code deps}. */
+    private static java.util.Set<String> lines(Map<String, Dep> deps) {
+        java.util.Set<String> lines = new java.util.TreeSet<>();
+        for (Map.Entry<String, Dep> e : deps.entrySet()) {
+            lines.add(e.getKey() + ":" + e.getValue());
         }
-        assertEquals("tinyhttpd-core is api", "compile", tiny.get("com.snoworca:tinyhttpd-core").scope);
-        assertEquals("tinyhttpd-websocket is implementation", "runtime", tiny.get("com.snoworca:tinyhttpd-websocket").scope);
-        Dep gson = deps(poms.get("naruserve-gson")).get("com.google.code.gson:gson");
-        assertNotNull(gson);
-        assertEquals("2.14.0", gson.version);
-        assertEquals("compile", gson.scope);
-        Map<String, Dep> kotlin = deps(poms.get("naruserve-kotlin"));
-        Dep stdlib = kotlin.get("org.jetbrains.kotlin:kotlin-stdlib");
-        assertNotNull(stdlib);
-        assertEquals("2.2.0", stdlib.version);
-        assertScope(kotlin, "naruserve", "compile");
-        Dep slf4j = deps(poms.get("naruserve-slf4j")).get("org.slf4j:slf4j-api");
-        assertNotNull(slf4j);
-        assertEquals("1.7.36", slf4j.version);
-        Map<String, Dep> servlet = deps(poms.get("naruserve-servlet"));
-        assertTrue(servlet.toString(), servlet.containsKey("com.snoworca.naruserve:naruserve-api"));
-        for (String key : servlet.keySet()) {
-            assertFalse("no Servlet API in the servlet POM: " + key,
-                    key.startsWith("javax.servlet:") || key.startsWith("jakarta.servlet:")
-                            || key.startsWith("javax.websocket:"));
-        }
-        // FR-REL-006 AC-2: the reverse proxy depends on the API alone (fr_REL_006_AC2 checks there is nothing else).
-        assertScope(deps(poms.get("naruserve-proxy")), "naruserve-api", "compile");
-        Map<String, Dep> bootstrap = deps(poms.get("naruserve"));
-        assertScope(bootstrap, "naruserve-api", "compile");
-        assertScope(bootstrap, "naruserve-gson", "compile");
-        assertScope(bootstrap, "naruserve-tinyhttpd", "runtime");
-        assertFalse("NaruServe stays free of the Logcat logger: " + bootstrap,
-                bootstrap.containsKey("com.snoworca.naruserve:naruserve-logcat"));
-        if (BuildLayoutTest.androidIncluded()) {
-            Element android = poms.get("naruserve-android");
-            assertEquals("aar", text(android, "packaging"));
-            Map<String, Dep> androidDeps = deps(android);
-            assertEquals(androidDeps.toString(), 2, androidDeps.size());
-            assertScope(androidDeps, "naruserve", "compile");
-            assertScope(androidDeps, "naruserve-logcat", "compile");
-        }
-        for (Element project : poms.values()) {
-            for (Map.Entry<String, Dep> e : deps(project).entrySet()) {
-                assertFalse(text(project, "artifactId") + " " + e.getKey() + " has a version", e.getValue().version.isEmpty());
-                if (e.getKey().startsWith("com.snoworca.naruserve:")) {
-                    assertEquals(text(project, "artifactId") + " " + e.getKey(), VERSION, e.getValue().version);
-                }
-            }
-        }
+        return lines;
     }
 
-    /** The NaruServe module {@code artifact} is in {@code deps} with this build's version and {@code scope}. */
-    private static void assertScope(Map<String, Dep> deps, String artifact, String scope) {
-        Dep d = deps.get("com.snoworca.naruserve:" + artifact);
-        assertNotNull(artifact + " in " + deps, d);
-        assertEquals(artifact + " " + d, scope, d.scope);
-        assertEquals(artifact, VERSION, d.version);
+    private static java.util.Set<String> set(String... items) {
+        return new java.util.TreeSet<>(java.util.Arrays.asList(items));
+    }
+
+    // FR-REL-008 AC-2, CON-BUILD-025 AC-3, CON-BUILD-024 AC-1 AC-2; SDS-AC-6: every POM names exactly these dependencies
+    // with their resolved versions, so none names a former artifact, a Servlet API or an artifact without a version
+    @Test
+    public void fr_REL_008_AC2_dependenciesCarryResolvedVersionsAndScopes() throws Exception {
+        String naruserve = "com.snoworca.naruserve:naruserve:" + VERSION + "/compile";
+        Map<String, java.util.Set<String>> expected = new TreeMap<>();
+        expected.put("naruserve", set("com.google.code.gson:gson:2.14.0/compile",
+                "com.snoworca:tinyhttpd-core:" + TINYHTTPD_VERSION + "/compile",
+                "com.snoworca:tinyhttpd-websocket:" + TINYHTTPD_VERSION + "/runtime"));
+        expected.put("naruserve-servlet", set(naruserve));
+        expected.put("naruserve-kotlin", set(naruserve, "org.jetbrains.kotlin:kotlin-stdlib:2.2.0/compile"));
+        expected.put("naruserve-slf4j", set(naruserve, "org.slf4j:slf4j-api:1.7.36/compile"));
+        Map<String, Element> poms = poms();
+        if (BuildLayoutTest.androidIncluded()) {
+            expected.put("naruserve-android", set(naruserve));
+            assertEquals("aar", text(poms.get("naruserve-android"), "packaging"));
+        }
+        Map<String, java.util.Set<String>> found = new TreeMap<>();
+        for (Map.Entry<String, Element> pom : poms.entrySet()) {
+            found.put(pom.getKey(), lines(deps(pom.getValue())));
+        }
+        assertEquals(expected, found);
     }
 
     /** The {@code publishing { ... }} block of build.gradle at or after {@code from}, braces balanced. */
@@ -240,7 +222,7 @@ public class PublishedPomTest {
     }
 
     /** The POM {@code project} of {@code id} carries the coordinates and metadata FR-REL-005 AC-5 requires. */
-    private static void assertCentralMetadata(String id, Element project) {
+    static void assertCentralMetadata(String id, Element project) {
         assertEquals(id, "com.snoworca.naruserve", text(project, "groupId"));
         assertEquals(id, VERSION, text(project, "version"));
         assertEquals(id, id, text(project, "name"));
@@ -260,34 +242,6 @@ public class PublishedPomTest {
         assertEquals(id, "scm:git:ssh://git@github.com/Snoworca/NaruServe.git", text(scm, "developerConnection"));
         assertEquals(id, "https://github.com/Snoworca/NaruServe", text(scm, "url"));
         assertFalse(id + " names no NanoHttpd license", project.getTextContent().contains("NanoHttpd"));
-    }
-
-    // FR-REL-006 AC-1: the outer build generated the naruserve-proxy POM with its coordinates and the Central metadata
-    @Test
-    public void fr_REL_006_AC1_proxyPomCarriesItsCoordinatesNameDescriptionAndCentralMetadata() throws Exception {
-        boolean generated = false;
-        for (String path : System.getProperty("naruserve.pomFiles").split(",")) {
-            generated |= path.replace('\\', '/').endsWith("/NaruServe-proxy/build/publications/maven/pom-default.xml");
-        }
-        assertTrue("generatePomFileForMavenPublication of NaruServe-proxy: " + System.getProperty("naruserve.pomFiles"),
-                generated);
-        Element proxy = poms().get("naruserve-proxy");
-        assertNotNull("naruserve-proxy POM", proxy);
-        assertEquals("com.snoworca.naruserve", text(proxy, "groupId"));
-        assertEquals("naruserve-proxy", text(proxy, "artifactId"));
-        assertEquals(VERSION, text(proxy, "version"));
-        assertEquals("naruserve-proxy", text(proxy, "name"));
-        assertTrue(text(proxy, "description"), text(proxy, "description").contains("proxy"));
-        assertCentralMetadata("naruserve-proxy", proxy);
-    }
-
-    // FR-REL-006 AC-2: the naruserve-proxy POM names naruserve-api in compile scope and no other dependency
-    @Test
-    public void fr_REL_006_AC2_proxyPomDependsOnTheApiAloneInCompileScope() throws Exception {
-        Map<String, Dep> proxy = deps(poms().get("naruserve-proxy"));
-        assertEquals(proxy.toString(), java.util.Collections.singleton("com.snoworca.naruserve:naruserve-api"),
-                proxy.keySet());
-        assertScope(proxy, "naruserve-api", "compile");
     }
 
     // SDS-AC-8; FR-REL-005 AC-4

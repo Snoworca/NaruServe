@@ -6,7 +6,7 @@ import java.io.Writer;
 import java.lang.reflect.Type;
 import org.jspecify.annotations.Nullable;
 
-/** JSON binding SPI; the Gson implementation lives in NaruServe-gson. Uses java.* types only. */
+/** JSON binding SPI; {@code GsonJsonCodec} is the Gson implementation. Uses java.* types only. */
 // @req IR-APP-001
 // @req IR-JSON-002
 public interface JsonCodec {

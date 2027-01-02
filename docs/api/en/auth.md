@@ -26,7 +26,7 @@
 | See more examples (APIs the sections describe without code) | [More examples](#more-examples) |
 | Look up a term | [Glossary](#glossary) |
 
-Express has no built-in authentication, so apps usually pick middleware such as `passport` or `express-jwt`. NaruServe ships the same job as the package `com.snoworca.naruserve.utils.auth` inside `NaruServe-api`: no new Gradle module and no new dependency. It uses the Core public API only and runs as Java 8 bytecode on Android 5.0 (API 21).
+Express has no built-in authentication, so apps usually pick middleware such as `passport` or `express-jwt`. NaruServe ships the same job as the package `com.snoworca.naruserve.utils.auth` inside `naruserve`: no new Gradle module and no new dependency. It uses the Core public API only and runs as Java 8 bytecode on Android 5.0 (API 21).
 
 | Package | What it holds (now) |
 |---|---|
@@ -1603,7 +1603,7 @@ Auth.builder(System.getenv("JWT_SECRET")).transport(TokenTransport.BOTH).build()
 
 ## Test kit: AuthTesting
 
-`utils.auth.testing.AuthTesting` ships in the `NaruServe-api` main jar and needs no test framework. It issues tokens and keys through the normal issue paths (`auth.tokens()`, the API key store) and never copies or exposes the signing key.
+`utils.auth.testing.AuthTesting` ships in the `naruserve` JAR and needs no test framework. It issues tokens and keys through the normal issue paths (`auth.tokens()`, the API key store) and never copies or exposes the signing key.
 
 | API | Description |
 |---|---|

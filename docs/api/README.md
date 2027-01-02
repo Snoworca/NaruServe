@@ -5,7 +5,7 @@
 NaruServe는 Express.js처럼 쓰는 Java 8 / Kotlin용 경량 HTTP 서버 라이브러리입니다.
 Android 5.0(API 21)부터 최신 Android, 그리고 일반 JVM에서 같은 API로 동작합니다.
 
-> **문서 상태:** 0.13.2 공통 HTTP 프로파일과 기존 확장 API를 설명합니다. 0.13.2는 Maven Central에 있으며, 설치 좌표와 아직 릴리스되지 않은 변경을 쓰는 소스 빌드는 [설치 안내](../../README.ko.md#설치)를 따르세요. 라우팅·오류·비동기 계약과 Java Pattern 경계는 [Express에서 오신 분께](express-migration.md)를 참고하세요.
+> **문서 상태:** 0.14.0 공통 HTTP 프로파일과 기존 확장 API를 설명합니다. 설치 좌표, Maven Central의 최신 릴리스, 아직 릴리스되지 않은 변경을 쓰는 소스 빌드는 [설치 안내](../../README.ko.md#설치)를 따르세요. 라우팅·오류·비동기 계약과 Java Pattern 경계는 [Express에서 오신 분께](express-migration.md)를 참고하세요.
 
 Express를 써 봤다면 [Express에서 오신 분께](express-migration.md)부터 읽으세요.
 
@@ -74,43 +74,47 @@ DTO 검증, 스레드 안전한 사용자 서비스, 업로드, 스트림 응답
 
 ## 모듈
 
-모든 모듈의 Maven group은 `com.snoworca.naruserve`, 버전은 `0.13.2`입니다. artifactId는 모듈 이름을 소문자로 쓴 것입니다(`NaruServe-api` → `naruserve-api`). `NaruServe-proxy`는 0.12.0에서 새로 생긴 모듈로, 표에서 0.11.0에 없는 모듈은 이것 하나입니다.
+배포하는 아티팩트는 다섯 개이고 Maven group은 `com.snoworca.naruserve`, 버전은 `0.14.0`입니다. 프로젝트에 맞는 하나만 넣으면 됩니다. 0.13.2 이하에서 올린다면 [0.13.2 이하에서 올리기](#0132-이하에서-올리기)를 먼저 보세요.
 
 | 모듈 | 좌표 | 내용 | Android |
 |---|---|---|---|
-| `NaruServe-api` | `com.snoworca.naruserve:naruserve-api` | 공개 API(`RestApp`, `Request`, `Response`, `Logger` …), auth 모듈 `utils.auth`, SPI(`HttpAdapter`, `JsonCodec`). 외부 실행 의존성 없음(JSpecify는 compile-only) | 지원(API 21+) |
-| `NaruServe` | `com.snoworca.naruserve:naruserve` | `RestApp.create()` 기본 조립(TinyHttpd + Gson + 콘솔 로거). 일반 JDK와 Android 어디서나 씁니다 | 지원(API 21+) |
-| `NaruServe-tinyhttpd` | `com.snoworca.naruserve:naruserve-tinyhttpd` | TinyHttpd `HttpAdapter` | 지원(API 21+) |
-| `NaruServe-gson` | `com.snoworca.naruserve:naruserve-gson` | `GsonJsonCodec`(`com.google.code.gson:gson:2.14.0`) | 지원(API 21+) |
+| `NaruServe` | `com.snoworca.naruserve:naruserve` | 공개 API, TinyHttpd 엔진, Gson 코덱, 콘솔·Logcat·파일 로거, 리버스 프록시. `RestApp.create()`로 바로 시작합니다. 일반 JDK와 Android 어디서나 씁니다 | 지원(API 21+) |
 | `NaruServe-kotlin` | `com.snoworca.naruserve:naruserve-kotlin` | `NaruServe` + `reified` 등 Kotlin 전용 확장. `kotlin-stdlib`는 이 모듈만 씁니다 | 지원(API 21+) |
-| `NaruServe-android` | `com.snoworca.naruserve:naruserve-android` | `NaruServe` + Logcat 로거 + `android.permission.INTERNET` 권한을 담은 Android 라이브러리(AAR) | 전용(API 21+) |
-| `NaruServe-logcat` | `com.snoworca.naruserve:naruserve-logcat` | Logcat `Logger`(Android SDK 없이 빌드, 리플렉션으로 `android.util.Log` 호출) | 지원(API 21+) |
-| `NaruServe-filelog` | `com.snoworca.naruserve:naruserve-filelog` | 파일 로테이션 `Logger` | 지원(API 21+) |
-| `NaruServe-slf4j` | `com.snoworca.naruserve:naruserve-slf4j` | SLF4J `Logger` 어댑터(`org.slf4j:slf4j-api:1.7.36`) | 미지원(JVM 전용) |
-| `NaruServe-servlet` | `com.snoworca.naruserve:naruserve-servlet` | Servlet 3.1+ 컨테이너 위에서 NaruServe 앱을 실행하는 어댑터 | 미지원(JVM 전용) |
-| `NaruServe-proxy` | `com.snoworca.naruserve:naruserve-proxy` | 리버스 프록시 미들웨어 `Proxy.to(url)`([리버스 프록시](proxy.md)). `NaruServe-api`에만 의존합니다. 0.12.0에서 새로 생겼고 0.11.0에는 없습니다 | 지원(API 21+) |
+| `NaruServe-android` | `com.snoworca.naruserve:naruserve-android` | `NaruServe` + `android.permission.INTERNET` 권한을 담은 Android 라이브러리(AAR) | 전용(API 21+) |
+| `NaruServe-slf4j` | `com.snoworca.naruserve:naruserve-slf4j` | `NaruServe` + SLF4J `Logger` 어댑터(`org.slf4j:slf4j-api:1.7.36`) | 미지원(JVM 전용) |
+| `NaruServe-servlet` | `com.snoworca.naruserve:naruserve-servlet` | `NaruServe` + Servlet 3.1+ 컨테이너 위에서 앱을 실행하는 어댑터 | 미지원(JVM 전용) |
+
+`naruserve` 하나에 아래 여섯 소스 모듈과 기본 조립 모듈의 클래스가 모두 들어 있습니다. 소스에서는 모듈이 나뉘어 있어 각자의 의존성만으로 컴파일하고 검사합니다.
+
+| 소스 모듈 | 패키지 | 내용 |
+|---|---|---|
+| `NaruServe-api` | `com.snoworca.naruserve`, `.routing`, `.spi`, `.utils` | 공개 API(`RestApp`, `Request`, `Response`, `Logger` …), auth 모듈 `utils.auth`, SPI(`HttpAdapter`, `JsonCodec`) |
+| `NaruServe-gson` | `com.snoworca.naruserve.gson` | `GsonJsonCodec`(`com.google.code.gson:gson:2.14.0`) |
+| `NaruServe-tinyhttpd` | `com.snoworca.naruserve.tinyhttpd` | TinyHttpd `HttpAdapter`인 `TinyHttpdAdapter` |
+| `NaruServe-logcat` | `com.snoworca.naruserve.logcat` | Logcat `Logger`(Android SDK 없이 빌드, 리플렉션으로 `android.util.Log` 호출) |
+| `NaruServe-filelog` | `com.snoworca.naruserve.filelog` | 파일 로테이션 `Logger` |
+| `NaruServe-proxy` | `com.snoworca.naruserve.proxy` | 리버스 프록시 미들웨어 `Proxy.to(url)`([리버스 프록시](proxy.md)). `NaruServe-api`에만 의존합니다. 0.12.0에서 새로 생겼고 0.11.0에는 없습니다 |
 
 "지원(API 21+)" 모듈은 빌드 때 animal-sniffer `android-api-level-21` 검사를 받습니다.
-`NaruServe-proxy`(`com.snoworca.naruserve:naruserve-proxy`)는 0.12.0에서 더해진 리버스 프록시 모듈입니다. `NaruServe-api`에만 의존하고, `NaruServe`·`NaruServe-kotlin`·`NaruServe-android`는 이 모듈을 포함하지 않으므로 프록시를 쓰는 앱만 따로 넣습니다.
-`NaruServe-android`는 Android Gradle Plugin으로 만드는 AAR이라 Android SDK가 있을 때만 빌드됩니다(`local.properties`의 `sdk.dir`, `ANDROID_HOME`, `ANDROID_SDK_ROOT` 순서로 찾습니다). SDK가 없으면 경고만 내고 나머지 열 모듈을 빌드합니다. 이 모듈에는 자체 코드가 없고 `minSdk`는 21입니다.
+`NaruServe-android`는 Android Gradle Plugin으로 만드는 AAR이라 Android SDK가 있을 때만 빌드됩니다(`local.properties`의 `sdk.dir`, `ANDROID_HOME`, `ANDROID_SDK_ROOT` 순서로 찾습니다). SDK가 없으면 경고만 내고 나머지 소스 모듈 열 개를 빌드합니다. 이 모듈에는 자체 코드가 없고 `minSdk`는 21입니다.
 기본 HTTP 엔진 빌드는 TinyHttpd 체크아웃을 사용하며, 커밋 `f783542`(TinyHttpd 3.2.0, 태그 `v3.2.0`: RAW 요청 대상 정책)에서 검증했습니다. 체크아웃 HEAD가 다르면 경고를 내고, 릴리스 빌드(`-Prelease`)는 실패합니다. `-PtinyHttpdFromMaven=true`를 지정하면 체크아웃 없이 Maven Central의 3.2.0 JAR로 빌드합니다. 어댑터는 `RequestTargetPolicy.RAW`로 인코딩된 경로와 원본 쿼리를 보존합니다. HTTP 구문·Host·프레이밍 검사와 WebSocket 경로 검사는 유지됩니다.
 
 `RestApp.create()`는 `NaruServe` 모듈이 기본 HTTP 엔진(TinyHttpd)과 Gson을 자동으로 조립합니다.
 엔진과 JSON 구현을 직접 고르려면 `RestApp.builder()`에 `httpAdapter`, `jsonCodec`(필수)과 `logger`(선택)를 넘기고 `build()`합니다([RestApp](app.md#앱-만들기) 참고).
 
-`NaruServe` 하나로 `GsonJsonCodec`과 Gson도 컴파일 시점에 함께 들어옵니다. TinyHttpd 엔진은 실행 시점에만 들어오고, 로그는 콘솔 로거로 남깁니다.
+`NaruServe` 하나로 `GsonJsonCodec`과 Gson, `TinyHttpdAdapter`와 엔진의 `TlsConfig`도 컴파일 시점에 함께 들어옵니다. 로그는 JVM에서 콘솔 로거로, Android에서 Logcat 로거로 남깁니다.
 `NaruServe-kotlin`은 `NaruServe`를 포함합니다. Kotlin 프로젝트는 이 모듈 하나만 넣으면 됩니다.
-Android 앱은 `NaruServe-android`를 넣습니다. `NaruServe`에 Logcat 로거와 `android.permission.INTERNET` 권한이 더해집니다.
+Android 앱은 `NaruServe-android`를 넣습니다. `NaruServe`에 `android.permission.INTERNET` 권한이 더해집니다. 권한을 앱 매니페스트에 직접 적는다면 `NaruServe`만 넣어도 됩니다.
 
 ```groovy
 // 일반 JDK(Java 8+): RestApp.create()로 바로 시작합니다.
-implementation 'com.snoworca.naruserve:naruserve:0.13.2'
+implementation 'com.snoworca.naruserve:naruserve:0.14.0'
 
 // Kotlin: NaruServe와 reified 확장
-implementation 'com.snoworca.naruserve:naruserve-kotlin:0.13.2'
+implementation 'com.snoworca.naruserve:naruserve-kotlin:0.14.0'
 
-// Android 앱: NaruServe와 Logcat 로거, INTERNET 권한
-implementation 'com.snoworca.naruserve:naruserve-android:0.13.2'
+// Android 앱: NaruServe와 INTERNET 권한
+implementation 'com.snoworca.naruserve:naruserve-android:0.14.0'
 ```
 
 Android 앱 모듈의 `build.gradle`에는 아래 설정도 넣습니다. TinyHttpd 3.2.0의 core와 websocket JAR에 같은 경로, 같은 내용의 라이선스 고지가 들어 있어, 이 설정이 없으면 앱 빌드의 리소스 병합(`mergeDebugJavaResource`)이 중복 파일로 실패합니다. 두 사본의 내용이 같으므로 하나만 남겨도 고지는 그대로 APK에 들어갑니다.
@@ -125,6 +129,26 @@ android {
 }
 ```
 
+## 0.13.2 이하에서 올리기
+
+0.13.2까지 따로 배포하던 여섯 아티팩트가 0.14.0에서 `naruserve` 하나로 합쳐졌습니다. 패키지와 클래스 이름은 그대로라 코드는 고치지 않습니다. 의존성 선언만 아래처럼 바꾸고, 같은 줄이 여러 번 생기면 하나만 남기세요.
+
+| 0.13.2까지 | 0.14.0부터 |
+|---|---|
+| `com.snoworca.naruserve:naruserve-api` | `com.snoworca.naruserve:naruserve` |
+| `com.snoworca.naruserve:naruserve-gson` | `com.snoworca.naruserve:naruserve` |
+| `com.snoworca.naruserve:naruserve-tinyhttpd` | `com.snoworca.naruserve:naruserve` |
+| `com.snoworca.naruserve:naruserve-logcat` | `com.snoworca.naruserve:naruserve` |
+| `com.snoworca.naruserve:naruserve-filelog` | `com.snoworca.naruserve:naruserve` |
+| `com.snoworca.naruserve:naruserve-proxy` | `com.snoworca.naruserve:naruserve` |
+
+- `naruserve`, `naruserve-kotlin`, `naruserve-android`, `naruserve-slf4j`, `naruserve-servlet`은 좌표가 그대로이고 버전만 바꿉니다.
+- **옛 좌표는 0.13.2가 마지막입니다.** 0.14.0부터는 옛 좌표로 아무것도 게시하지 않아 업데이트 도구도 새 버전을 찾지 못합니다. 직접 바꾸세요.
+- **Gradle**: 옛 좌표가 `naruserve` 0.14.0과 함께 남아 있으면 `Could not find`와 그 좌표의 0.14.0을 대며 빌드가 멈춥니다. 선언을 바꾸고, 다른 라이브러리가 가져오면 `exclude group: 'com.snoworca.naruserve', module: 'naruserve-gson'`처럼 빼세요.
+- **Maven**: 이런 오류가 나지 않고 옛 버전이 `naruserve`와 함께 남습니다. `pom.xml`에서 옛 여섯 의존성을 지우고, 다른 라이브러리가 가져오면 `exclusions`로 빼세요. 남겨 두면 같은 클래스가 두 JAR에 들어 있게 됩니다.
+- **Android에서 `naruserve`만 쓰던 앱**: Logcat 로거가 함께 들어 있으므로 `RestApp.create()`가 콘솔 대신 Logcat에 씁니다. 다른 로거는 `app.logger(...)`로 정합니다.
+- **`naruserve-servlet`과 `naruserve-slf4j`**: 이제 `naruserve`를 가져오므로 Gson과 TinyHttpd도 클래스패스에 들어옵니다. 서블릿 앱은 JSON 코덱을 따로 넣지 않아도 됩니다.
+
 ## 지원 환경
 
 - Java 8 이상 JVM
@@ -136,5 +160,5 @@ android {
 - 서버 옵션·서비스·WebSocket 라우트는 `listen` 이전에 설정합니다. 일반 HTTP 라우트는 실행 중에도 등록 순서대로 추가할 수 있습니다. 핸들러가 동시에 실행되므로 공유 가변 상태를 보호하세요.
 - 저장한 `Next`는 콜백 반환 후에도 재개할 수 있습니다. 반복 호출도 같은 커서를 진행하므로 재시도 API로 쓰지 마세요. 지연 작업이 반환하는 `Deferred`의 resolve는 다음 라우트 실행이나 응답 종료를 대신하지 않습니다. [미들웨어](middleware.md)와 [요청 소유권](lifecycle.md)을 참고하세요.
 - `res.stream`에 넘긴 스트림은 프레임워크가 전송 후 닫습니다. 업로드 임시 파일은 요청이 끝나기 전에 저장하세요.
-- `naruserve-api`만으로 `RestApp.create()`를 호출하면 기본 앱 팩토리가 없습니다. 기본 조립 모듈을 추가하거나 [명시적 builder](app.md#앱-만들기)를 사용하세요.
+- `RestApp.create()`가 `AppFactory provider`를 찾지 못하면 JAR을 하나로 합치거나 줄이는 과정에서 `META-INF/services` 파일이 빠졌는지 확인하세요. [명시적 builder](app.md#앱-만들기)는 이 파일 없이 동작합니다.
 - 소스 빌드는 JDK 17과 Gradle 8.14.3 wrapper를 사용합니다. 실행 대상 Java 8과 빌드 JDK를 구분하세요. 설치·엔진 해석·Android 리소스 병합 문제는 [README 문제 해결](../../README.ko.md#문제-해결)을 참고하세요.

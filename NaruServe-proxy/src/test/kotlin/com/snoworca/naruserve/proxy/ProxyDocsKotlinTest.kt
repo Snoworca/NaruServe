@@ -147,15 +147,15 @@ class ProxyDocsKotlinTest {
     fun `OPS-DX-010 AC-1 both pages start with their navigation line and name the module, artifact, package and the Express counterpart`() {
         assertEquals("[English](en/proxy.md) | [문서 목록](README.md)", ko().split("\n")[2])
         assertEquals("[한국어](../proxy.md) | [API index](README.md)", en().split("\n")[2])
-        has("proxy.md", section(ko(), "## 모듈"), "| 모듈 | `NaruServe-proxy` |",
-            "| 아티팩트 | `com.snoworca.naruserve:naruserve-proxy` |", "| 의존성 | `NaruServe-api`만 |",
-            "| 패키지 | `com.snoworca.naruserve.proxy` |", "`NaruServe-proxy`는 `NaruServe-api`에만 의존하고",
+        has("proxy.md", section(ko(), "## 모듈"), "| 소스 모듈 | `NaruServe-proxy` |",
+            "| 아티팩트 | `com.snoworca.naruserve:naruserve` |",
+            "| 패키지 | `com.snoworca.naruserve.proxy` |", "`Proxy`는 `naruserve`에 들어 있으므로",
             "`import com.snoworca.naruserve.proxy.Proxy;`",
             "| `app.use(path, createProxyMiddleware({ target }))` | `app.use(path, Proxy.to(url))` |",
             "Express (`http-proxy-middleware`)")
-        has("en/proxy.md", section(en(), "## Module"), "| Module | `NaruServe-proxy` |",
-            "| Artifact | `com.snoworca.naruserve:naruserve-proxy` |", "| Dependencies | `NaruServe-api` only |",
-            "| Package | `com.snoworca.naruserve.proxy` |", "`NaruServe-proxy` depends on `NaruServe-api` only",
+        has("en/proxy.md", section(en(), "## Module"), "| Source module | `NaruServe-proxy` |",
+            "| Artifact | `com.snoworca.naruserve:naruserve` |",
+            "| Package | `com.snoworca.naruserve.proxy` |", "`Proxy` is part of `naruserve`",
             "`import com.snoworca.naruserve.proxy.Proxy;`",
             "| `app.use(path, createProxyMiddleware({ target }))` | `app.use(path, Proxy.to(url))` |",
             "Express (`http-proxy-middleware`)")

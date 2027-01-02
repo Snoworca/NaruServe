@@ -12,7 +12,7 @@ final class ReleaseEvidenceSnapshots {
     static final String PIN="2498edaa643593474f830259b8cf3c31a9590702";
     static final String HISTORICAL="docs/release/test-results.md", HISTORICAL_SCAN="docs/release/vulnerability-scan.md";
     /** The releases with records of their own, oldest first; the version of the checkout is one of them. */
-    static final List<String> RELEASES=Arrays.asList("0.10.0","0.11.0","0.12.0","0.13.0","0.13.1","0.13.2");
+    static final List<String> RELEASES=Arrays.asList("0.10.0","0.11.0","0.12.0","0.13.0","0.13.1","0.13.2","0.14.0");
     static String results(String version) { return "docs/release/"+version+"-test-results.md"; }
     static String scan(String version) { return "docs/release/"+version+"-vulnerability-scan.md"; }
     private ReleaseEvidenceSnapshots() {}
@@ -96,7 +96,7 @@ final class ReleaseEvidenceSnapshots {
         assertTrue("version declaration missing",version.find());String actualVersion=version.group(1);
         assertFalse("version declaration ambiguous",version.find());
         assertTrue("unsupported release version: "+actualVersion,actualVersion.equals("0.9.0")||RELEASES.contains(actualVersion));
-        // OPS-REL-028 AC-3, OPS-REL-025 AC-3, OPS-REL-021 AC-3 (replace the pending intervals before their release runs),
+        // OPS-REL-031 AC-3, OPS-REL-028 AC-3, OPS-REL-025 AC-3, OPS-REL-021 AC-3 (replace the pending intervals before their release runs),
         // OPS-REL-015 AC-4, OPS-REL-011 AC-4: every version is checked against its own records only; those of the earlier releases stay as historical files
         String checked=actualVersion.equals("0.9.0")?"0.10.0":actualVersion;
         String resultsPath=results(checked), scanPath=scan(checked);

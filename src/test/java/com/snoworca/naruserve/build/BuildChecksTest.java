@@ -367,7 +367,7 @@ public class BuildChecksTest {
         }
     }
 
-    // FR-REL-005 AC-7, FR-REL-006 AC-4: without an Android SDK the staging check refuses to stage the JAR modules alone
+    // FR-REL-005 AC-7, FR-REL-008 AC-3: without an Android SDK the staging check refuses to stage the JAR modules alone
     @Test
     public void fr_REL_005_AC7_checkCentralStagingFailsWithoutTheAndroidModule() {
         Map<String, String> env = environmentWithoutAndroidSdk();
@@ -375,10 +375,9 @@ public class BuildChecksTest {
         assertTrue(out, out.contains("checkCentralStaging needs NaruServe-android"));
     }
 
-    /** The artifactIds FR-REL-006 AC-4 names, sorted as checkCentralStaging reports them. */
-    private static final List<String> STAGED_IDS = Arrays.asList("naruserve", "naruserve-android", "naruserve-api",
-            "naruserve-filelog", "naruserve-gson", "naruserve-kotlin", "naruserve-logcat", "naruserve-proxy",
-            "naruserve-servlet", "naruserve-slf4j", "naruserve-tinyhttpd");
+    /** The artifactIds FR-REL-008 AC-1 names, sorted as checkCentralStaging reports them. */
+    private static final List<String> LIBRARY_IDS = Arrays.asList("naruserve", "naruserve-android", "naruserve-kotlin",
+            "naruserve-servlet", "naruserve-slf4j");
 
     /**
      * Prints the tasks checkCentralStaging depends on, then runs its verifying action alone, without running those
@@ -392,66 +391,79 @@ public class BuildChecksTest {
             + "    }\n"
             + "}";
 
-    /** Writes the five staged files of {@code id} at {@code version} into the copy's build/central-staging. */
+    /** The copy's staged file of {@code id} at {@code version} that ends with {@code suffix}. */
+    private static File stagedFile(String id, String version, String suffix) {
+        return new File(work, "build/central-staging/com/snoworca/naruserve/" + id + "/" + version + "/" + id + "-"
+                + version + suffix);
+    }
+
+    /** Writes the staged files of {@code id} at {@code version} into the copy's build/central-staging. */
     private static void stage(String id, String version) throws IOException {
-        File dir = new File(work, "build/central-staging/com/snoworca/naruserve/" + id + "/" + version);
         String main = id.equals("naruserve-android") ? ".aar" : ".jar";
         for (String suffix : new String[] {main, "-sources.jar", "-javadoc.jar", ".pom", ".module"}) {
-            write(new File(dir, id + "-" + version + suffix), "staged");
+            write(stagedFile(id, version, suffix), "staged");
         }
     }
 
-    // FR-REL-006 AC-4: checkCentralStaging cleans and publishes every module first, accepts exactly the named
-    // artifactIds with their five files each, and fails on an extra or missing artifactId or a missing file
+    /** What checkCentralStaging says about the staged files of the copy, which it has to refuse. */
+    private static String refusedStaging() {
+        return runner("probeCentralStagingCheck").withEnvironment(environmentWithoutAndroidSdk()).buildAndFail()
+                .getOutput();
+    }
+
+    // FR-REL-008 AC-3, MIG-REL-001 AC-1: checkCentralStaging cleans and publishes the library modules first, accepts
+    // exactly their artifactIds with their files, and fails on an extra or missing artifactId, a former one included, and
+    // on a missing file
     @Test
-    public void fr_REL_006_AC4_checkCentralStagingExpectsExactlyTheElevenArtifactIds() throws IOException {
+    public void fr_REL_008_AC3_checkCentralStagingExpectsTheFiveLibrariesAlone() throws IOException {
         String version = BuildLayoutTest.buildVersion(pristineBuild);
-        Map<String, String> env = environmentWithoutAndroidSdk();
         File staging = new File(work, "build/central-staging");
+        List<String> ids = LIBRARY_IDS;
         appendBuild(STAGING_PROBE);
         try {
-            for (String id : STAGED_IDS) {
+            for (String id : ids) {
                 stage(id, version);
             }
-            String out = runner("probeCentralStagingCheck").withEnvironment(env).build().getOutput();
-            assertTrue(out, out.contains("central-staging: " + STAGED_IDS.size() + " artifactIds at " + version + ": "
-                    + String.join(", ", STAGED_IDS)));
-            // The clean task and the publish task of every JAR module (the AAR is absent without an SDK).
+            String out = runner("probeCentralStagingCheck").withEnvironment(environmentWithoutAndroidSdk()).build()
+                    .getOutput();
+            assertTrue(out, out.contains("central-staging: 5 artifactIds at " + version + ": "
+                    + String.join(", ", LIBRARY_IDS)));
+            // The clean task and the publish task of every published JAR module (the AAR is absent without an SDK).
             List<String> deps = new ArrayList<>();
             deps.add(":cleanCentralStaging");
-            for (String module : BuildLayoutTest.MODULES) {
+            List<String> published = new ArrayList<>(BuildLayoutTest.MODULES);
+            published.removeAll(MergedArtifactTest.BUNDLED);
+            for (String module : published) {
                 deps.add(":" + module + ":publishAllPublicationsToCentralStagingRepository");
             }
             java.util.Collections.sort(deps);
             assertTrue(out, out.contains("staging deps=" + deps));
 
-            // Each of the five files is required, for the proxy JAR and for the AAR.
-            String[][] required = {{"naruserve-proxy", ".jar"}, {"naruserve-proxy", "-sources.jar"},
-                {"naruserve-proxy", "-javadoc.jar"}, {"naruserve-proxy", ".pom"}, {"naruserve-proxy", ".module"},
-                {"naruserve-android", ".aar"}};
+            // Each of the five files is required, for a JAR and for the AAR.
+            String[][] required = {{"naruserve", ".jar"}, {"naruserve", "-sources.jar"}, {"naruserve", "-javadoc.jar"},
+                {"naruserve", ".pom"}, {"naruserve", ".module"}, {"naruserve-android", ".aar"}};
             for (String[] r : required) {
-                File missing = new File(staging, "com/snoworca/naruserve/" + r[0] + "/" + version + "/" + r[0] + "-"
-                        + version + r[1]);
+                File missing = stagedFile(r[0], version, r[1]);
                 assertTrue(missing.delete());
-                out = runner("probeCentralStagingCheck").withEnvironment(env).buildAndFail().getOutput();
+                out = refusedStaging();
                 assertTrue(out, out.contains("central-staging misses " + missing.getPath()));
                 stage(r[0], version);
             }
 
-            // An artifactId outside the named set fails the check too.
-            stage("naruserve-proxy-old", version);
-            out = runner("probeCentralStagingCheck").withEnvironment(env).buildAndFail().getOutput();
-            List<String> withExtra = new ArrayList<>(STAGED_IDS);
-            withExtra.add("naruserve-proxy-old");
+            // An artifactId outside the named set, such as a former one, fails the check too.
+            stage("naruserve-proxy", version);
+            List<String> withExtra = new ArrayList<>(ids);
+            withExtra.add("naruserve-proxy");
             java.util.Collections.sort(withExtra);
-            assertTrue(out, out.contains("central-staging holds " + withExtra + ", expected " + STAGED_IDS));
-            deleteTree(new File(staging, "com/snoworca/naruserve/naruserve-proxy-old"));
-
+            out = refusedStaging();
+            assertTrue(out, out.contains("central-staging holds " + withExtra + ", expected " + ids));
             deleteTree(new File(staging, "com/snoworca/naruserve/naruserve-proxy"));
-            out = runner("probeCentralStagingCheck").withEnvironment(env).buildAndFail().getOutput();
-            List<String> withoutProxy = new ArrayList<>(STAGED_IDS);
-            withoutProxy.remove("naruserve-proxy");
-            assertTrue(out, out.contains("central-staging holds " + withoutProxy + ", expected " + STAGED_IDS));
+
+            deleteTree(new File(staging, "com/snoworca/naruserve/naruserve-kotlin"));
+            List<String> withoutKotlin = new ArrayList<>(ids);
+            withoutKotlin.remove("naruserve-kotlin");
+            out = refusedStaging();
+            assertTrue(out, out.contains("central-staging holds " + withoutKotlin + ", expected " + ids));
         } finally {
             deleteTree(staging);
         }
@@ -541,15 +553,19 @@ public class BuildChecksTest {
         assertEquals(TaskOutcome.SUCCESS, result.task(":checkDependencyRules").getOutcome());
     }
 
+    /** NaruServe-filelog hands the adapter on, and NaruServe-logcat gets it without a dependency of its own on it. */
+    private static final String ADAPTER_LEAK =
+            "project(':NaruServe-filelog') { dependencies { api project(':NaruServe-tinyhttpd') } }\n"
+                    + "project(':NaruServe-logcat') { dependencies { implementation project(':NaruServe-filelog') } }\n";
+
     // CON-BUILD-022 AC-5 — a version constraint on the adapter is no dependency on it, so it excuses no leaked core
     @Test
     public void con_BUILD_022_AC5_aConstraintOnTheAdapterExcusesNoLeakedCore() throws IOException {
-        appendBuild("project(':NaruServe') { dependencies { api project(':NaruServe-tinyhttpd') } }\n"
-                + "project(':NaruServe-kotlin') { dependencies { constraints {\n"
+        appendBuild(ADAPTER_LEAK + "project(':NaruServe-logcat') { dependencies { constraints {\n"
                 + "    implementation project(':NaruServe-tinyhttpd')\n"
                 + "} } }");
         String out = runner(":checkDependencyRules").buildAndFail().getOutput();
-        assertTrue(out, out.contains("com.snoworca:tinyhttpd-core on compileClasspath of :NaruServe-kotlin "));
+        assertTrue(out, out.contains("com.snoworca:tinyhttpd-core on compileClasspath of :NaruServe-logcat "));
     }
 
     // CON-BUILD-022 AC-5, CON-BUILD-022 AC-1 — a direct declaration fails in any configuration, also in a module that
@@ -588,33 +604,30 @@ public class BuildChecksTest {
         assertFalse(out, out.contains("com.snoworca:tinyhttpd-core on"));
     }
 
-    // CON-BUILD-022 AC-5, CON-BUILD-022 AC-3 — an adapter leaking out of NaruServe puts tinyhttpd-core on the classpaths
-    // of modules that declare no dependency on it
+    // CON-BUILD-025 AC-5 — a module that depends on neither owner of TinyHttpd gets no tinyhttpd-core through another one
     @Test
-    public void con_BUILD_022_AC5_coreWithoutAnAdapterDependencyFails() throws IOException {
-        appendBuild("project(':NaruServe') { dependencies { api project(':NaruServe-tinyhttpd') } }");
+    public void con_BUILD_025_AC5_coreWithoutADependencyOnAnOwnerFails() throws IOException {
+        appendBuild(ADAPTER_LEAK);
         String out = runnerWithOuterSdk(":checkDependencyRules").buildAndFail().getOutput();
         String core = "com.snoworca:tinyhttpd-core on ";
-        assertTrue(out, out.contains(core + "compileClasspath of :NaruServe-kotlin "));
-        assertTrue(out, out.contains(core + "testCompileClasspath of :NaruServe-kotlin "));
-        if (BuildLayoutTest.androidIncluded()) {
-            assertTrue(out, out.contains(core + "releaseCompileClasspath of :NaruServe-android "));
+        assertTrue(out, out.contains(core + "compileClasspath of :NaruServe-logcat "));
+        assertTrue(out, out.contains(core + "testCompileClasspath of :NaruServe-logcat "));
+        for (String passing : new String[] {"", "-filelog", "-proxy", "-kotlin", "-android"}) {
+            assertFalse(passing + "\n" + out, out.contains("of :NaruServe" + passing + " "));
         }
-        assertFalse(out, out.contains("of :NaruServe "));
-        assertFalse(out, out.contains("of :NaruServe-proxy "));
     }
 
-    // CON-BUILD-022 AC-5 — the same leak on the unit-test compile classpath of NaruServe-android alone
+    // CON-BUILD-022 AC-5 — the unit-test compile classpath of NaruServe-android is held to the rule too
     @Test
-    public void con_BUILD_022_AC5_coreOnAnAndroidTestCompileClasspathWithoutAnAdapterDependencyFails() throws IOException {
+    public void con_BUILD_022_AC5_websocketOnAnAndroidTestCompileClasspathFails() throws IOException {
         org.junit.Assume.assumeTrue("no Android SDK resolved, NaruServe-android is not built",
                 BuildLayoutTest.androidIncluded());
-        appendBuild("project(':NaruServe-filelog') { dependencies { api project(':NaruServe-tinyhttpd') } }\n"
-                + "project(':NaruServe-android') { dependencies { testImplementation project(':NaruServe-filelog') } }");
+        appendBuild("project(':NaruServe-tinyhttpd') { dependencies { api 'com.snoworca:tinyhttpd-websocket:3.2.0' } }\n"
+                + "project(':NaruServe-android') { dependencies { testImplementation project(':NaruServe-tinyhttpd') } }");
         String out = runnerWithOuterSdk(":checkDependencyRules").buildAndFail().getOutput();
         assertTrue(out, out.contains(
-                "com.snoworca:tinyhttpd-core on debugUnitTestCompileClasspath of :NaruServe-android "));
-        assertFalse(out, out.contains("of :NaruServe-filelog "));
+                "com.snoworca:tinyhttpd-websocket on debugUnitTestCompileClasspath of :NaruServe-android "));
+        assertFalse(out, out.contains("releaseCompileClasspath of :NaruServe-android "));
     }
 
     // CON-BUILD-022 AC-5 — router and session are refused on every classpath, the test-fixtures and Android ones included
@@ -624,6 +637,7 @@ public class BuildChecksTest {
                 + "    api 'com.snoworca:tinyhttpd-session:3.2.0'\n"
                 + "    annotationProcessor 'com.snoworca:tinyhttpd-router:3.2.0'\n"
                 + "} }\n"
+                + "project(':NaruServe') { dependencies { api 'com.snoworca:tinyhttpd-session:3.2.0' } }\n"
                 + "project(':NaruServe-api') { dependencies { testFixturesImplementation project(':NaruServe-tinyhttpd') } }");
         String out = runnerWithOuterSdk(":checkDependencyRules").buildAndFail().getOutput();
         List<String> places = new ArrayList<>(Arrays.asList("runtimeClasspath of :NaruServe-tinyhttpd",
@@ -748,17 +762,19 @@ public class BuildChecksTest {
         List<String> probed = new ArrayList<>(banned);
         probed.add("NaruServe-tinyhttpd");
         for (String module : probed) {
-            addSource(module + "/src/main/java/com/snoworca/tinyhttpd/EngineStub.java",
-                    "package com.snoworca.tinyhttpd;\npublic class EngineStub { }\n");
+            // Class names of their own: the naruserve jar refuses a path that two bundled modules bring.
+            String name = module.replace("-", "");
+            addSource(module + "/src/main/java/com/snoworca/tinyhttpd/EngineStub" + name + ".java",
+                    "package com.snoworca.tinyhttpd;\npublic class EngineStub" + name + " { }\n");
             // The Kotlin module's own main classes are Kotlin output, so its probe is Kotlin too.
             if (module.equals("NaruServe-kotlin")) {
-                addSource(module + "/src/main/kotlin/com/snoworca/naruserve/probe/UsesEngine.kt",
-                        "package com.snoworca.naruserve.probe\n\n"
-                                + "class UsesEngine(val engine: com.snoworca.tinyhttpd.EngineStub)\n");
+                addSource(module + "/src/main/kotlin/com/snoworca/naruserve/probe/UsesEngine" + name + ".kt",
+                        "package com.snoworca.naruserve.probe\n\nclass UsesEngine" + name
+                                + "(val engine: com.snoworca.tinyhttpd.EngineStub" + name + ")\n");
             } else {
-                addSource(module + "/src/main/java/com/snoworca/naruserve/probe/UsesEngine.java",
-                        "package com.snoworca.naruserve.probe;\n"
-                                + "public class UsesEngine { public com.snoworca.tinyhttpd.EngineStub engine; }\n");
+                addSource(module + "/src/main/java/com/snoworca/naruserve/probe/UsesEngine" + name + ".java",
+                        "package com.snoworca.naruserve.probe;\npublic class UsesEngine" + name
+                                + " { public com.snoworca.tinyhttpd.EngineStub" + name + " engine; }\n");
             }
         }
         BuildResult failed = runnerWithOuterSdk("--continue", "checkClassReferences").buildAndFail();
@@ -770,7 +786,8 @@ public class BuildChecksTest {
             assertTrue(module + "\n" + out, message >= 0);
             String own = out.substring(message, out.indexOf("* Try:", message));
             assertTrue(module + "\n" + own, own.contains(
-                    "com/snoworca/naruserve/probe/UsesEngine -> com/snoworca/tinyhttpd/EngineStub"));
+                    "com/snoworca/naruserve/probe/UsesEngine" + module.replace("-", "")
+                            + " -> com/snoworca/tinyhttpd/EngineStub" + module.replace("-", "")));
         }
         assertEquals(TaskOutcome.SUCCESS, failed.task(":NaruServe-tinyhttpd:checkClassReferences").getOutcome());
     }

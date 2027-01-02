@@ -74,7 +74,7 @@ public class AuthGuideRound4DocsTest {
             has(f, read(f), "import com.snoworca.naruserve.Logger;"); // the block itself declares the interface
         }
         for (String f : new String[] {"docs/api/README.md", "docs/api/en/README.md"}) {
-            String row = line(f, read(f), "| `NaruServe-api` |");
+            String row = line(f, read(f), "| `NaruServe-api` | `com.snoworca");
             assertFalse(f + ": Logger listed as SPI: " + row, Pattern.compile("SPI[^|]*`Logger`").matcher(row).find());
         }
     }
@@ -115,7 +115,7 @@ public class AuthGuideRound4DocsTest {
             String source = sourceSection(f, doc);
             has(f + " source section", source, "publishToMavenLocal");
             has(f + " source section", source, ko ? "아직 릴리스되지 않은 변경" : "changes that are not released yet");
-            has(f + " naruserve-api row", line(f, doc, "| `NaruServe-api` |"), "utils.auth");
+            has(f + " naruserve row", line(f, doc, "| `NaruServe` |"), "utils.auth");
         }
     }
 

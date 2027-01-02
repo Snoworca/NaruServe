@@ -2,7 +2,7 @@
 
 [English](en/servlet.md) | [문서 목록](README.md)
 
-> **문서 버전:** NaruServe 0.13.2 기준입니다. 좌표는 [설치 안내](README.md)를 참고하세요.
+> **문서 버전:** NaruServe 0.14.0 기준입니다. 좌표는 [설치 안내](README.md)를 참고하세요.
 
 `NaruServe-servlet`은 NaruServe 앱을 Tomcat, Jetty 같은 Servlet 컨테이너(WAS) 위에서 실행하는 어댑터입니다. 내장 HTTP 엔진 대신 컨테이너가 연결을 받고, 라우트·미들웨어·`req`/`res` 코드는 **그대로** 씁니다.
 
@@ -16,10 +16,8 @@
 - TLS는 컨테이너에서 설정합니다. `new TinyHttpdAdapter(tls)` 생성자는 TinyHttpd 어댑터의 것이며, 서블릿 앱에는 쓰지 않습니다.
 
 ```groovy
-// Dependencies for a web application running in a Servlet container.
-implementation 'com.snoworca.naruserve:naruserve-servlet:0.13.2'
-// JSON codec; otherwise configure Builder.jsonCodec(...) yourself.
-implementation 'com.snoworca.naruserve:naruserve-gson:0.13.2'
+// Dependencies for a web application running in a Servlet container; the Gson codec comes along.
+implementation 'com.snoworca.naruserve:naruserve-servlet:0.14.0'
 // The container provides the Servlet API.
 compileOnly 'javax.servlet:javax.servlet-api:3.1.0'
 ```
@@ -124,7 +122,7 @@ Express에는 서블릿 컨테이너에 앱을 끼워 넣는 기능이 없고, �
 
 ## JSON 코덱
 
-웹 애플리케이션 클래스 경로에 `com.snoworca.naruserve.gson.GsonJsonCodec`(`NaruServe-gson`)이 있으면 웹 애플리케이션의 클래스 로더로 리플렉션해 찾아 configure 전에 코덱으로 넣어 둡니다. configurer는 `Builder.jsonCodec(...)`으로 바꿀 수 있습니다. 둘 다 없으면 메시지에 `com.snoworca.naruserve.gson.GsonJsonCodec`과 `jsonCodec`을 담은 `ServletException`으로 시작이 실패합니다. 이 모듈 자체는 `NaruServe-api`에만 의존합니다.
+`naruserve-servlet`이 가져오는 `naruserve`에 `com.snoworca.naruserve.gson.GsonJsonCodec`이 들어 있습니다. 초기화 코드가 이 클래스를 웹 애플리케이션의 클래스 로더로 리플렉션해 찾아 configure 전에 코덱으로 넣어 둡니다. configurer는 `Builder.jsonCodec(...)`으로 바꿀 수 있습니다. Gson을 의존성에서 빼고 코덱도 정하지 않으면 메시지에 `com.snoworca.naruserve.gson.GsonJsonCodec`과 `jsonCodec`을 담은 `ServletException`으로 시작이 실패합니다. `naruserve`에는 TinyHttpd 엔진도 들어 있지만 서블릿 앱은 이를 시작하지 않습니다.
 
 ## 설정
 

@@ -2,7 +2,7 @@
 
 [한국어](../servlet.md) | [API index](README.md)
 
-> **Documentation version:** This page targets NaruServe 0.13.2. See [installation](README.md) for coordinates.
+> **Documentation version:** This page targets NaruServe 0.14.0. See [installation](README.md) for coordinates.
 
 `NaruServe-servlet` runs a NaruServe application inside a Servlet container such as Tomcat or Jetty. The container accepts connections instead of the embedded engine; route, middleware and `req`/`res` code remain the same.
 
@@ -16,10 +16,8 @@
 - Configure TLS in the container. The `new TinyHttpdAdapter(tls)` constructor belongs to the TinyHttpd adapter, and a servlet app does not use it.
 
 ```groovy
-// Dependencies for a web application running in a Servlet container.
-implementation 'com.snoworca.naruserve:naruserve-servlet:0.13.2'
-// JSON codec; otherwise configure Builder.jsonCodec(...) yourself.
-implementation 'com.snoworca.naruserve:naruserve-gson:0.13.2'
+// Dependencies for a web application running in a Servlet container; the Gson codec comes along.
+implementation 'com.snoworca.naruserve:naruserve-servlet:0.14.0'
 // The container provides the Servlet API.
 compileOnly 'javax.servlet:javax.servlet-api:3.1.0'
 ```
@@ -124,7 +122,7 @@ The promise to force-disconnect SSE at the deadline depends on the container's w
 
 ## JSON codec
 
-If the web application classpath contains `com.snoworca.naruserve.gson.GsonJsonCodec` (`NaruServe-gson`), the initializer finds it by reflection through the web application's classloader and installs it before calling the configurer. Override it with `Builder.jsonCodec(...)`. If neither supplies a codec, startup fails with `ServletException` mentioning `com.snoworca.naruserve.gson.GsonJsonCodec` and `jsonCodec`. The adapter's NaruServe module dependency is `NaruServe-api`.
+`naruserve`, which `naruserve-servlet` brings, holds `com.snoworca.naruserve.gson.GsonJsonCodec`. The initializer finds this class by reflection through the web application's classloader and installs it before calling the configurer. Override it with `Builder.jsonCodec(...)`. If you exclude Gson and set no codec, startup fails with `ServletException` mentioning `com.snoworca.naruserve.gson.GsonJsonCodec` and `jsonCodec`. `naruserve` also holds the TinyHttpd engine, which a servlet app does not start.
 
 ## Configuration
 

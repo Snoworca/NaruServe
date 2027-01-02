@@ -63,7 +63,7 @@ admin.get("/status") { _, res -> res.send("ok") }
 admin.listen(8444)
 
 @ OPS-ENGINE-003 AC-4 app.md
-- TLS 앱은 `com.snoworca.naruserve:naruserve`에 더해 `com.snoworca.naruserve:naruserve-tinyhttpd`도 직접 의존성에 넣어야 합니다. `naruserve`는 이 모듈을 runtime 범위로만 가져오므로, 넣지 않으면 `TinyHttpdAdapter`와 `TlsConfig`가 컴파일되지 않습니다.
+- TLS 앱도 `com.snoworca.naruserve:naruserve` 하나만 넣으면 됩니다. `TinyHttpdAdapter`가 이 아티팩트에 들어 있고, `TlsConfig`가 있는 TinyHttpd core는 compile 범위로 함께 들어옵니다.
 
 @ OPS-ENGINE-003 AC-1 en/app.md
 - Size limits and timeouts are the same as over plain HTTP, but a connection over the connection limits is closed without a `503` ([Transport-level rejection](defaults.md#transport-level-rejection)).
@@ -114,7 +114,7 @@ admin.get("/status") { _, res -> res.send("ok") }
 admin.listen(8444)
 
 @ OPS-ENGINE-003 AC-4 en/app.md
-- A TLS app must declare `com.snoworca.naruserve:naruserve-tinyhttpd` itself in addition to `com.snoworca.naruserve:naruserve`. `naruserve` brings that module at runtime scope only, so without the declaration `TinyHttpdAdapter` and `TlsConfig` do not compile.
+- A TLS app needs `com.snoworca.naruserve:naruserve` only. This artifact holds `TinyHttpdAdapter` and brings TinyHttpd core, which holds `TlsConfig`, in compile scope.
 
 @ OPS-ENGINE-003 AC-3 express-migration.md
 | `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | 앱 하나는 평문 HTTP와 TLS 중 하나로만 서비스. [TLS로 서비스하기](app.md#tls로-서비스하기) |
@@ -123,10 +123,10 @@ admin.listen(8444)
 | `https.createServer(options, app).listen(port)` | `RestApp.start(port, new TinyHttpdAdapter(tls), routes)` | One app serves either plain HTTP or TLS. See [Serving over TLS](app.md#serving-over-tls) |
 
 @ OPS-ENGINE-003 AC-4 README.md
-An app that serves HTTPS itself declares `com.snoworca.naruserve:naruserve-tinyhttpd` in addition to `com.snoworca.naruserve:naruserve`, because `naruserve` brings it at runtime scope only; guide: [Serving over TLS](docs/api/en/app.md#serving-over-tls).
+An app that serves HTTPS itself needs `com.snoworca.naruserve:naruserve` only, which holds `TinyHttpdAdapter` and brings `TlsConfig`; guide: [Serving over TLS](docs/api/en/app.md#serving-over-tls).
 
 @ OPS-ENGINE-003 AC-4 README.ko.md
-HTTPS로 직접 서비스하는 앱은 `com.snoworca.naruserve:naruserve`에 더해 `com.snoworca.naruserve:naruserve-tinyhttpd`도 직접 의존성에 넣습니다. `naruserve`는 이 모듈을 runtime 범위로만 가져오기 때문입니다. 가이드: [TLS로 서비스하기](docs/api/app.md#tls로-서비스하기).
+HTTPS로 직접 서비스하는 앱도 `com.snoworca.naruserve:naruserve` 하나만 넣으면 됩니다. `TinyHttpdAdapter`가 들어 있고 `TlsConfig`도 함께 들어옵니다. 가이드: [TLS로 서비스하기](docs/api/app.md#tls로-서비스하기).
 
 @ OPS-ENGINE-003 AC-6 servlet.md
 - TLS는 컨테이너에서 설정합니다. `new TinyHttpdAdapter(tls)` 생성자는 TinyHttpd 어댑터의 것이며, 서블릿 앱에는 쓰지 않습니다.
