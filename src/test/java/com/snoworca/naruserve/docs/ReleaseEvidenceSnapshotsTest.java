@@ -219,14 +219,24 @@ public class ReleaseEvidenceSnapshotsTest {
     @Test public void version0132IsCheckedAgainstItsOwnRecords()throws Exception {
         assertNeedsItsOwnRecords("0.13.2","0.13.1");
     }
-    // OPS-REL-030 AC-4: 0.14.0 is pending only while neither of its records exists; one record alone fails
-    @Test public void version0140IsPendingOnlyWithoutItsRecords()throws Exception {
-        assertEquals(false,call("current",new Class<?>[]{File.class,List.class},fixture("0.14.0"),Arrays.asList("g:a:1")));
-        for(boolean results:new boolean[]{true,false}) {
-            File local=fixture("0.14.0");write(local,PATH,"class Example { void currentOnly() {} }\n");
-            write(local,"docs/release/0.14.0-"+(results?"test-results":"vulnerability-scan")+".md",results?currentResults():report("g:a:1"));
-            rejected("current evidence",()->call("current",new Class<?>[]{File.class,List.class},local,Arrays.asList("g:a:1")));
-        }
+    // OPS-REL-031 AC-3 (replaces the pending interval of OPS-REL-030): 0.14.0 needs both of its own records, and those of
+    // 0.13.2 do not stand in for them
+    @Test public void version0140IsCheckedAgainstItsOwnRecords()throws Exception {
+        assertNeedsItsOwnRecords("0.14.0","0.13.2");
+    }
+    // OPS-REL-031 AC-1; OPS-REL-031 AC-2; OPS-REL-031 AC-4: the 0.14.0 records hold every test run, a completed scan, the
+    // staging and SBOM runs of the five artifacts and references to tests of the merge
+    @Test public void realRecords0140PassTheGateAndHoldEveryRun()throws Exception {
+        String results=ReadmeDocsTest.read("docs/release/0.14.0-test-results.md");
+        assertTrue(ReadmeDocsTest.read("docs/release/0.14.0-vulnerability-scan.md").contains("\nStatus: completed\n"));
+        assertHoldsTheTestRuns(results);
+        String references="";
+        for(String[] row:ReleaseResultsDocsTest.rows(results))references+=row[3]+"\n";
+        assertTrue("a reference to MergedArtifactTest",references.contains("MergedArtifactTest"));
+        assertStagingAndSbomRuns(results,"0.14.0",Arrays.asList("naruserve","naruserve-android","naruserve-kotlin",
+                "naruserve-servlet","naruserve-slf4j"),Arrays.asList("NaruServe","NaruServe-android","NaruServe-kotlin",
+                "NaruServe-servlet","NaruServe-slf4j"));
+        assertTrue(runLine(results,"releaseLicenses").group(1).endsWith(" releaseLicenses"));
     }
     // OPS-REL-028 AC-1; OPS-REL-028 AC-2; OPS-REL-028 AC-3; OPS-REL-028 AC-4: the 0.13.2 records hold every test run, a
     // completed scan and references to tests of the 0.13.2 changes. Since 0.14.0 they are historical files
@@ -332,21 +342,24 @@ public class ReleaseEvidenceSnapshotsTest {
         assertStagingAndSbomRuns(ReadmeDocsTest.read("docs/release/0.12.0-test-results.md"),"0.12.0");
     }
     private static void assertStagingAndSbomRuns(String results,String version) {
+        assertStagingAndSbomRuns(results,version,ARTIFACTS,MODULES);
+    }
+    private static void assertStagingAndSbomRuns(String results,String version,List<String> artifacts,List<String> modules) {
         java.util.regex.Matcher staging=runLine(results,"central-staging");
         assertTrue(staging.group(1),staging.group(1).startsWith("./gradlew ")&&staging.group(1).endsWith(" checkCentralStaging"));
         java.util.regex.Matcher ids=java.util.regex.Pattern.compile("^version="+java.util.regex.Pattern.quote(version)+"; artifactIds=([a-z0-9,-]+)$").matcher(staging.group(3));
         assertTrue("central-staging result: "+staging.group(3),ids.find());
-        assertEquals(new java.util.TreeSet<>(ARTIFACTS),new java.util.TreeSet<>(Arrays.asList(ids.group(1).split(","))));
-        assertEquals("eleven artifactIds, none twice",11,ids.group(1).split(",").length);
+        assertEquals(new java.util.TreeSet<>(artifacts),new java.util.TreeSet<>(Arrays.asList(ids.group(1).split(","))));
+        assertEquals("no artifactId twice",artifacts.size(),ids.group(1).split(",").length);
         java.util.regex.Matcher sbom=runLine(results,"releaseSbom");
         assertTrue(sbom.group(1),sbom.group(1).startsWith("./gradlew ")&&sbom.group(1).contains("-Prelease")
                 &&sbom.group(1).endsWith(" releaseSbom"));
-        for(String module:MODULES){
+        for(String module:modules){
             java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?<![\\w-])"+java.util.regex.Pattern.quote(module+".cdx.json")
                     +"=([0-9]+)").matcher(sbom.group(3));
             assertTrue("releaseSbom result names "+module+".cdx.json=<component count>: "+sbom.group(3),m.find());
         }
-        assertTrue(sbom.group(3),sbom.group(3).startsWith("files=11; "));
+        assertTrue(sbom.group(3),sbom.group(3).startsWith("files="+modules.size()+"; "));
     }
     // FR-REL-007 AC-3: the 0.12.0 record holds an offline default build run with a Gradle user home that holds every
     // default-build dependency but neither release plugin (CycloneDX, Dependency-Check), with exit=0 and a 40-hex commit

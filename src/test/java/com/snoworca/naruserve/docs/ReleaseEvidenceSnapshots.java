@@ -96,13 +96,12 @@ final class ReleaseEvidenceSnapshots {
         assertTrue("version declaration missing",version.find());String actualVersion=version.group(1);
         assertFalse("version declaration ambiguous",version.find());
         assertTrue("unsupported release version: "+actualVersion,actualVersion.equals("0.9.0")||RELEASES.contains(actualVersion));
-        // OPS-REL-028 AC-3, OPS-REL-025 AC-3, OPS-REL-021 AC-3 (replace the pending intervals before their release runs),
+        // OPS-REL-031 AC-3, OPS-REL-028 AC-3, OPS-REL-025 AC-3, OPS-REL-021 AC-3 (replace the pending intervals before their release runs),
         // OPS-REL-015 AC-4, OPS-REL-011 AC-4: every version is checked against its own records only; those of the earlier releases stay as historical files
         String checked=actualVersion.equals("0.9.0")?"0.10.0":actualVersion;
         String resultsPath=results(checked), scanPath=scan(checked);
         boolean results=new File(root,resultsPath).isFile(),report=new File(root,scanPath).isFile();
-        // OPS-REL-030 AC-4: 0.14.0 is pending while neither of its records exists; its release run ends that interval.
-        if(!results&&!report&&(actualVersion.equals("0.9.0")||actualVersion.equals("0.14.0")))return false;
+        if(!results&&!report&&actualVersion.equals("0.9.0"))return false;
         assertTrue("current evidence requires result record and scan: "+resultsPath+", "+scanPath,results&&report);
         String body=record(root,resultsPath,null,false);int references=0;
         for(String[] row:ReleaseResultsDocsTest.rows(body))if("automated".equals(row[2]))
