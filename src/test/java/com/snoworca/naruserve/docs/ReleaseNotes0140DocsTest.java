@@ -30,9 +30,12 @@ public class ReleaseNotes0140DocsTest {
     public void OPS_REL_030_AC5_theCoordinateChangeAndItsEffectsAreStated() throws IOException {
         String[][] pages = {
             {NOTES, "The public API, the defaults, the packages and the class names are those of 0.13.2",
-                "An Android app with `naruserve` alone logs to Logcat", "Remove the six former dependencies from `pom.xml`"},
+                "An Android app with `naruserve` alone logs to Logcat", "Remove the six former dependencies from `pom.xml`",
+                "**Change the coordinates yourself.** The six former artifacts end with 0.13.2",
+                "`Could not find com.snoworca.naruserve:naruserve-gson:0.14.0`"},
             {NOTES_KO, "공개 API, 기본값, 패키지, 클래스 이름은 0.13.2와 같으므로", "Android 앱이 `naruserve`만 넣어도 로그가 Logcat에 남습니다",
-                "`pom.xml`에서 옛 여섯 의존성을 지우고"}};
+                "`pom.xml`에서 옛 여섯 의존성을 지우고", "**좌표는 직접 바꿔야 합니다.** 옛 여섯 아티팩트는 0.13.2가 마지막입니다",
+                "`Could not find com.snoworca.naruserve:naruserve-gson:0.14.0`"}};
         for (String[] page : pages) {
             String notes = ReadmeDocsTest.read(page[0]);
             ReadmeDocsTest.assertUpgradeTable(page[0], notes);

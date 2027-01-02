@@ -143,8 +143,9 @@ android {
 | `com.snoworca.naruserve:naruserve-proxy` | `com.snoworca.naruserve:naruserve` |
 
 - `naruserve`, `naruserve-kotlin`, `naruserve-android`, `naruserve-slf4j`, `naruserve-servlet`은 좌표가 그대로이고 버전만 바꿉니다.
-- **Gradle**: 옛 좌표가 남아 있거나 다른 라이브러리가 옛 버전을 가져와도 `naruserve` 0.14.0 하나로 해석됩니다. 그래도 선언은 정리하세요. 옛 좌표는 0.14.0까지만 나옵니다.
-- **Maven**: 옛 버전을 자동으로 바꿔 주지 않습니다. `pom.xml`에서 옛 여섯 의존성을 지우고, 다른 라이브러리가 가져오면 `exclusions`로 빼세요. 남겨 두면 같은 클래스가 두 JAR에 들어 있게 됩니다.
+- **옛 좌표는 0.13.2가 마지막입니다.** 0.14.0부터는 옛 좌표로 아무것도 게시하지 않아 업데이트 도구도 새 버전을 찾지 못합니다. 직접 바꾸세요.
+- **Gradle**: 옛 좌표가 `naruserve` 0.14.0과 함께 남아 있으면 `Could not find`와 그 좌표의 0.14.0을 대며 빌드가 멈춥니다. 선언을 바꾸고, 다른 라이브러리가 가져오면 `exclude group: 'com.snoworca.naruserve', module: 'naruserve-gson'`처럼 빼세요.
+- **Maven**: 이런 오류가 나지 않고 옛 버전이 `naruserve`와 함께 남습니다. `pom.xml`에서 옛 여섯 의존성을 지우고, 다른 라이브러리가 가져오면 `exclusions`로 빼세요. 남겨 두면 같은 클래스가 두 JAR에 들어 있게 됩니다.
 - **Android에서 `naruserve`만 쓰던 앱**: Logcat 로거가 함께 들어 있으므로 `RestApp.create()`가 콘솔 대신 Logcat에 씁니다. 다른 로거는 `app.logger(...)`로 정합니다.
 - **`naruserve-servlet`과 `naruserve-slf4j`**: 이제 `naruserve`를 가져오므로 Gson과 TinyHttpd도 클래스패스에 들어옵니다. 서블릿 앱은 JSON 코덱을 따로 넣지 않아도 됩니다.
 

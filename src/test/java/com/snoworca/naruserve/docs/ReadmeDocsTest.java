@@ -315,13 +315,17 @@ public final class ReadmeDocsTest {
     @Test
     public void OPS_REL_030_AC3_theApiIndexesHaveTheUpgradeTableAndTheMavenAdvice() throws IOException {
         String[][] cases = {
-            {"docs/api/README.md", UPGRADE_KO, "패키지와 클래스 이름은 그대로", "`pom.xml`에서 옛 여섯 의존성을 지우고"},
+            {"docs/api/README.md", UPGRADE_KO, "패키지와 클래스 이름은 그대로", "`pom.xml`에서 옛 여섯 의존성을 지우고",
+                "옛 좌표는 0.13.2가 마지막입니다", "직접 바꾸세요", "`Could not find`"},
             {"docs/api/en/README.md", UPGRADE_EN, "Packages and class names are unchanged",
-                "Remove the six former dependencies from `pom.xml`"}};
+                "Remove the six former dependencies from `pom.xml`", "The former coordinates end with 0.13.2",
+                "Change them yourself", "`Could not find`"}};
         for (String[] c : cases) {
             String section = ReleaseNotesDocsTest.section(read(c[0]), c[1]);
             assertUpgradeTable(c[0], section);
-            assertTrue(c[0], section.contains(c[2]) && section.contains(c[3]));
+            for (int i = 2; i < c.length; i++) {
+                assertTrue(c[0] + " lacks " + c[i], section.contains(c[i]));
+            }
         }
     }
 

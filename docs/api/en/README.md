@@ -143,8 +143,9 @@ The six artifacts that were published separately up to 0.13.2 are one artifact, 
 | `com.snoworca.naruserve:naruserve-proxy` | `com.snoworca.naruserve:naruserve` |
 
 - `naruserve`, `naruserve-kotlin`, `naruserve-android`, `naruserve-slf4j` and `naruserve-servlet` keep their coordinates; change the version only.
-- **Gradle**: a former coordinate that remains, or an old version that another library brings, resolves to the one `naruserve` 0.14.0. Clean up the declarations anyway: the former coordinates end with 0.14.0.
-- **Maven**: an old version is not replaced for you. Remove the six former dependencies from `pom.xml`, and exclude them with `exclusions` where another library brings one. If one remains, two JARs hold the same classes.
+- **The former coordinates end with 0.13.2.** Nothing is published under them at 0.14.0 or later, so an update tool finds no new version there. Change them yourself.
+- **Gradle**: while a former coordinate remains beside `naruserve` 0.14.0, the build stops with `Could not find` and the coordinate at 0.14.0. Replace the declaration, and where another library brings one, exclude it: `exclude group: 'com.snoworca.naruserve', module: 'naruserve-gson'`.
+- **Maven**: there is no such error, and an old version stays beside `naruserve`. Remove the six former dependencies from `pom.xml`, and exclude them with `exclusions` where another library brings one. If one remains, two JARs hold the same classes.
 - **An Android app that used `naruserve` alone**: the Logcat logger is included, so `RestApp.create()` logs to Logcat instead of the console. Choose another logger with `app.logger(...)`.
 - **`naruserve-servlet` and `naruserve-slf4j`** now bring `naruserve`, and with it Gson and TinyHttpd, onto the classpath. A servlet app no longer adds a JSON codec itself.
 

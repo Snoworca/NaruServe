@@ -292,31 +292,6 @@ def configurePublishing = { Project p ->
     centralStagingRepository(p)
 }
 
-// @req MIG-REL-001 AC-1
-// Up to 0.13.2 each bundled module was an artifact. A POM without a jar leads its coordinate to naruserve, so a build or
-// an update tool that still names it finds the new version. One release with these POMs is enough: after 0.14.0 is
-// published, drop this publication and keep relocatedSince, which the constraints below point to.
-def relocatedSince = '0.14.0'
-def configureRelocation = { Project p ->
-    p.apply plugin: 'maven-publish'
-    p.publishing {
-        publications {
-            maven(MavenPublication) {
-                configurePom(p, delegate)
-                pom.distributionManagement {
-                    relocation {
-                        groupId = 'com.snoworca.naruserve'
-                        artifactId = 'naruserve'
-                        version = p.version
-                        message = 'naruserve holds the classes of this artifact since 0.14.0; packages are unchanged.'
-                    }
-                }
-            }
-        }
-    }
-    centralStagingRepository(p)
-}
-
 // @req CON-BUILD-023 AC-1 AC-2
 // The classes of longRunningTest, with their nested ones: tests that need more than about a minute or several GiB of
 // disk. The class name alone selects the task, so a module gains such a test without a build change.
@@ -327,7 +302,11 @@ configure(naruProjects) { p ->
     apply plugin: 'org.jetbrains.kotlin.jvm'
     configureCompile(p)
     configureDependencies(p)
-    p.path in bundledModules ? configureRelocation(p) : configurePublishing(p)
+    // @req MIG-REL-001 AC-1
+    // The classes of a bundled module are published in the naruserve jar only.
+    if (!(p.path in bundledModules)) {
+        configurePublishing(p)
+    }
 
     test {
         useJUnit()
@@ -468,11 +447,13 @@ project(':NaruServe') { p ->
     // Without these variants a dependent project gets the jar; with them it would get this module's own classes only.
     ['apiElements', 'runtimeElements'].each { p.configurations.getByName(it).outgoing.variants.clear() }
     // @req MIG-REL-001 AC-2
-    // A build that still asks for an old version of a bundled module, directly or through another library, is moved to
-    // its relocation POM, so the old jar never stands beside this one with the same classes.
+    // Up to 0.13.2 each bundled module was an artifact, and its jar beside this one would bring the same classes twice.
+    // No former artifact exists at 0.14.0, so a Gradle build that still asks for one, directly or through another
+    // library, fails with its name instead. Keep the version as it is in later releases.
+    def bundledSince = '0.14.0'
     dependencies {
         constraints {
-            bundledModules.each { api "com.snoworca.naruserve:${it.substring(1).toLowerCase(Locale.ROOT)}:${relocatedSince}" }
+            bundledModules.each { api "com.snoworca.naruserve:${it.substring(1).toLowerCase(Locale.ROOT)}:${bundledSince}" }
         }
     }
 }
@@ -789,22 +770,20 @@ dependencies {
     testImplementation project(':NaruServe-proxy')
 }
 // @req FR-REL-005
-// checkCentralStaging stages every module from scratch and fails rather than stage the JAR modules without the AAR.
+// checkCentralStaging stages every library from scratch and fails rather than stage the JAR modules without the AAR.
 def centralStagingDir = layout.buildDirectory.dir('central-staging')
 def cleanCentralStaging = tasks.register('cleanCentralStaging', Delete) {
     delete centralStagingDir
 }
-def stagedProjects = androidProject != null ? naruProjects + [androidProject] : naruProjects
+def publishedProjects = naruProjects.findAll { !(it.path in bundledModules) }
+def stagedProjects = androidProject != null ? publishedProjects + [androidProject] : publishedProjects
 def publishToCentralStaging = stagedProjects.collect { "${it.path}:publishAllPublicationsToCentralStagingRepository" }
 tasks.register('checkCentralStaging') {
     group = 'publishing'
-    description = 'Publishes every module to build/central-staging and checks the files Maven Central needs.'
+    description = 'Publishes every library to build/central-staging and checks the files Maven Central needs.'
     dependsOn cleanCentralStaging, publishToCentralStaging
     // @req FR-REL-008 AC-3
-    def artifactIds = { List<String> modules -> modules.collect { it.substring(1).toLowerCase(Locale.ROOT) }.toSorted() }
-    def libraries = artifactIds(publishedModules + [':NaruServe-android'])
-    def relocations = artifactIds(bundledModules)
-    def ids = (libraries + relocations).toSorted()
+    def ids = (publishedModules + [':NaruServe-android']).collect { it.substring(1).toLowerCase(Locale.ROOT) }.toSorted()
     def stagedVersion = version
     doLast {
         def group = centralStagingDir.get().dir('com/snoworca/naruserve').asFile
@@ -813,22 +792,16 @@ tasks.register('checkCentralStaging') {
             throw new GradleException("central-staging holds ${found}, expected ${ids}")
         }
         def fileOf = { String id, String suffix -> new File(group, "${id}/${stagedVersion}/${id}-${stagedVersion}${suffix}") }
-        def libraryFiles = ['-sources.jar', '-javadoc.jar', '.pom', '.module']
-        def required = libraries.collectMany { id ->
-            ([id == 'naruserve-android' ? '.aar' : '.jar'] + libraryFiles).collect { fileOf(id, it) }
-        } + relocations.collect { fileOf(it, '.pom') }
+        def required = ids.collectMany { id ->
+            [id == 'naruserve-android' ? '.aar' : '.jar', '-sources.jar', '-javadoc.jar', '.pom', '.module']
+                    .collect { fileOf(id, it) }
+        }
         required.each { f ->
             if (!f.isFile()) {
                 throw new GradleException("central-staging misses ${f}")
             }
         }
-        relocations.each { id ->
-            (['.jar'] + libraryFiles - ['.pom']).collect { fileOf(id, it) }.findAll { it.exists() }.each { f ->
-                throw new GradleException("central-staging holds ${f}: ${id} is a relocation POM only")
-            }
-        }
-        logger.lifecycle("central-staging: ${libraries.size()} artifactIds at ${stagedVersion}: ${libraries.join(', ')}; "
-                + "${relocations.size()} relocation POMs: ${relocations.join(', ')}")
+        logger.lifecycle("central-staging: ${ids.size()} artifactIds at ${stagedVersion}: ${ids.join(', ')}")
     }
 }
 gradle.taskGraph.whenReady { graph ->

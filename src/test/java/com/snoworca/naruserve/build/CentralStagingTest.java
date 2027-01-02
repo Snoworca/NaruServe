@@ -116,7 +116,7 @@ public class CentralStagingTest {
         assertTrue("naruserve-kotlin sources hold a .kt file", kotlinSource);
     }
 
-    // FR-REL-008 AC-1, MIG-REL-001 AC-1: only the libraries and the relocated coordinates, no stale upper-case or SNAPSHOT
+    // FR-REL-008 AC-1, MIG-REL-001 AC-1: only the libraries, no former coordinate and no stale upper-case or SNAPSHOT
     // directory
     @Test
     public void fr_REL_008_AC1_stagingHoldsOnlyThePublishedArtifactIds() {
@@ -125,10 +125,6 @@ public class CentralStagingTest {
         for (File d : group.listFiles(File::isDirectory)) {
             dirs.add(d.getName());
         }
-        Set<String> expected = new TreeSet<>(PublishedPomTest.artifactIds());
-        for (String module : MergedArtifactTest.BUNDLED) {
-            expected.add(module.toLowerCase(java.util.Locale.ROOT));
-        }
-        assertEquals(expected, dirs);
+        assertEquals(new TreeSet<>(PublishedPomTest.artifactIds()), dirs);
     }
 }

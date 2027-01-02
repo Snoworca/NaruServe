@@ -378,9 +378,6 @@ public class BuildChecksTest {
     /** The artifactIds FR-REL-008 AC-1 names, sorted as checkCentralStaging reports them. */
     private static final List<String> LIBRARY_IDS = Arrays.asList("naruserve", "naruserve-android", "naruserve-kotlin",
             "naruserve-servlet", "naruserve-slf4j");
-    /** The artifactIds MIG-REL-001 AC-1 names, staged as a relocation POM alone. */
-    private static final List<String> RELOCATION_IDS = Arrays.asList("naruserve-api", "naruserve-filelog",
-            "naruserve-gson", "naruserve-logcat", "naruserve-proxy", "naruserve-tinyhttpd");
 
     /**
      * Prints the tasks checkCentralStaging depends on, then runs its verifying action alone, without running those
@@ -403,8 +400,7 @@ public class BuildChecksTest {
     /** Writes the staged files of {@code id} at {@code version} into the copy's build/central-staging. */
     private static void stage(String id, String version) throws IOException {
         String main = id.equals("naruserve-android") ? ".aar" : ".jar";
-        for (String suffix : RELOCATION_IDS.contains(id) ? new String[] {".pom"}
-                : new String[] {main, "-sources.jar", "-javadoc.jar", ".pom", ".module"}) {
+        for (String suffix : new String[] {main, "-sources.jar", "-javadoc.jar", ".pom", ".module"}) {
             write(stagedFile(id, version, suffix), "staged");
         }
     }
@@ -415,15 +411,14 @@ public class BuildChecksTest {
                 .getOutput();
     }
 
-    // FR-REL-008 AC-3, MIG-REL-001 AC-1: checkCentralStaging cleans and publishes every module first, accepts exactly the
-    // named artifactIds with their files, and fails on an extra or missing artifactId, a missing file or a relocated jar
+    // FR-REL-008 AC-3, MIG-REL-001 AC-1: checkCentralStaging cleans and publishes the library modules first, accepts
+    // exactly their artifactIds with their files, and fails on an extra or missing artifactId, a former one included, and
+    // on a missing file
     @Test
-    public void fr_REL_008_AC3_checkCentralStagingExpectsTheFiveLibrariesAndTheSixRelocations() throws IOException {
+    public void fr_REL_008_AC3_checkCentralStagingExpectsTheFiveLibrariesAlone() throws IOException {
         String version = BuildLayoutTest.buildVersion(pristineBuild);
         File staging = new File(work, "build/central-staging");
-        List<String> ids = new ArrayList<>(LIBRARY_IDS);
-        ids.addAll(RELOCATION_IDS);
-        java.util.Collections.sort(ids);
+        List<String> ids = LIBRARY_IDS;
         appendBuild(STAGING_PROBE);
         try {
             for (String id : ids) {
@@ -432,20 +427,21 @@ public class BuildChecksTest {
             String out = runner("probeCentralStagingCheck").withEnvironment(environmentWithoutAndroidSdk()).build()
                     .getOutput();
             assertTrue(out, out.contains("central-staging: 5 artifactIds at " + version + ": "
-                    + String.join(", ", LIBRARY_IDS) + "; 6 relocation POMs: " + String.join(", ", RELOCATION_IDS)));
-            // The clean task and the publish task of every JAR module (the AAR is absent without an SDK).
+                    + String.join(", ", LIBRARY_IDS)));
+            // The clean task and the publish task of every published JAR module (the AAR is absent without an SDK).
             List<String> deps = new ArrayList<>();
             deps.add(":cleanCentralStaging");
-            for (String module : BuildLayoutTest.MODULES) {
+            List<String> published = new ArrayList<>(BuildLayoutTest.MODULES);
+            published.removeAll(MergedArtifactTest.BUNDLED);
+            for (String module : published) {
                 deps.add(":" + module + ":publishAllPublicationsToCentralStagingRepository");
             }
             java.util.Collections.sort(deps);
             assertTrue(out, out.contains("staging deps=" + deps));
 
-            // Each of the five files is required, for a JAR and for the AAR, and the POM of a relocation.
+            // Each of the five files is required, for a JAR and for the AAR.
             String[][] required = {{"naruserve", ".jar"}, {"naruserve", "-sources.jar"}, {"naruserve", "-javadoc.jar"},
-                {"naruserve", ".pom"}, {"naruserve", ".module"}, {"naruserve-android", ".aar"},
-                {"naruserve-proxy", ".pom"}};
+                {"naruserve", ".pom"}, {"naruserve", ".module"}, {"naruserve-android", ".aar"}};
             for (String[] r : required) {
                 File missing = stagedFile(r[0], version, r[1]);
                 assertTrue(missing.delete());
@@ -454,28 +450,20 @@ public class BuildChecksTest {
                 stage(r[0], version);
             }
 
-            // A relocated artifactId with a jar would put the same classes on a classpath twice.
-            File jar = stagedFile("naruserve-proxy", version, ".jar");
-            write(jar, "staged");
-            out = refusedStaging();
-            assertTrue(out, out.contains("central-staging holds " + jar.getPath()
-                    + ": naruserve-proxy is a relocation POM only"));
-            assertTrue(jar.delete());
-
-            // An artifactId outside the named set fails the check too.
-            stage("naruserve-proxy-old", version);
+            // An artifactId outside the named set, such as a former one, fails the check too.
+            stage("naruserve-proxy", version);
             List<String> withExtra = new ArrayList<>(ids);
-            withExtra.add("naruserve-proxy-old");
+            withExtra.add("naruserve-proxy");
             java.util.Collections.sort(withExtra);
             out = refusedStaging();
             assertTrue(out, out.contains("central-staging holds " + withExtra + ", expected " + ids));
-            deleteTree(new File(staging, "com/snoworca/naruserve/naruserve-proxy-old"));
-
             deleteTree(new File(staging, "com/snoworca/naruserve/naruserve-proxy"));
-            List<String> withoutProxy = new ArrayList<>(ids);
-            withoutProxy.remove("naruserve-proxy");
+
+            deleteTree(new File(staging, "com/snoworca/naruserve/naruserve-kotlin"));
+            List<String> withoutKotlin = new ArrayList<>(ids);
+            withoutKotlin.remove("naruserve-kotlin");
             out = refusedStaging();
-            assertTrue(out, out.contains("central-staging holds " + withoutProxy + ", expected " + ids));
+            assertTrue(out, out.contains("central-staging holds " + withoutKotlin + ", expected " + ids));
         } finally {
             deleteTree(staging);
         }

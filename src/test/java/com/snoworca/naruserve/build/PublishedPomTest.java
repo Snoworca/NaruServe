@@ -138,7 +138,7 @@ public class PublishedPomTest {
     }
 
     // FR-REL-008 AC-2, CON-BUILD-025 AC-3, CON-BUILD-024 AC-1 AC-2; SDS-AC-6: every POM names exactly these dependencies
-    // with their resolved versions, so none names a relocated module, a Servlet API or an artifact without a version
+    // with their resolved versions, so none names a former artifact, a Servlet API or an artifact without a version
     @Test
     public void fr_REL_008_AC2_dependenciesCarryResolvedVersionsAndScopes() throws Exception {
         String naruserve = "com.snoworca.naruserve:naruserve:" + VERSION + "/compile";

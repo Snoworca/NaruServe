@@ -2,7 +2,6 @@ package com.snoworca.naruserve.build;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import com.google.gson.JsonElement;
@@ -17,7 +16,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -30,16 +28,15 @@ import javax.tools.ToolProvider;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.w3c.dom.Element;
 
-/** The naruserve artifact that holds seven source modules, and the POMs that lead its six former coordinates to it. */
+/** The naruserve artifact that holds seven source modules, and what becomes of its six former coordinates. */
 public class MergedArtifactTest {
 
     /** The six modules whose classes the naruserve jar holds beside the bootstrap's own. */
     static final List<String> BUNDLED = Collections.unmodifiableList(Arrays.asList("NaruServe-api", "NaruServe-gson",
             "NaruServe-tinyhttpd", "NaruServe-logcat", "NaruServe-filelog", "NaruServe-proxy"));
-    /** The version at which the six coordinates became relocations; later releases keep pointing to it. */
-    private static final String RELOCATED_SINCE = "0.14.0";
+    /** The version since which naruserve holds the six; no former artifact exists at it or later. */
+    private static final String BUNDLED_SINCE = "0.14.0";
     private static final String GROUP_PATH = "com/snoworca/naruserve/";
 
     private static final File ROOT = new File(BuildLayoutTest.property("naruserve.rootDir"));
@@ -212,31 +209,11 @@ public class MergedArtifactTest {
 
     // MIG-REL-001 AC-1, FR-REL-009 AC-1
     @Test
-    public void mig_REL_001_AC1_everyFormerCoordinateIsStagedAsARelocationPomOnly() throws Exception {
-        Map<String, Element> relocations = new HashMap<>();
+    public void mig_REL_001_AC1_noFormerCoordinateIsStaged() throws IOException {
         for (String module : BUNDLED) {
-            String id = module.toLowerCase(java.util.Locale.ROOT);
-            File pom = staged(id, ".pom");
-            assertTrue("staged " + pom, pom.isFile());
-            Set<String> names = new TreeSet<>(Arrays.asList(pom.getParentFile().list()));
-            for (String name : names) {
-                assertTrue(name, name.startsWith(pom.getName()));
-            }
-            assertTrue(names.contains(pom.getName() + ".md5") && names.contains(pom.getName() + ".sha1"));
-            relocations.put(id, PublishedPomTest.parse(pom));
-        }
-        for (Map.Entry<String, Element> e : relocations.entrySet()) {
-            Element project = e.getValue();
-            PublishedPomTest.assertCentralMetadata(e.getKey(), project);
-            assertEquals(e.getKey(), PublishedPomTest.text(project, "artifactId"));
-            assertEquals("pom", PublishedPomTest.text(project, "packaging"));
-            assertTrue(PublishedPomTest.deps(project).isEmpty());
-            Element relocation = (Element) project.getElementsByTagNameNS("*", "relocation").item(0);
-            assertNotNull(e.getKey() + " relocation", relocation);
-            assertEquals("com.snoworca.naruserve", PublishedPomTest.text(relocation, "groupId"));
-            assertEquals("naruserve", PublishedPomTest.text(relocation, "artifactId"));
-            assertEquals(version(), PublishedPomTest.text(relocation, "version"));
-            assertFalse(PublishedPomTest.text(relocation, "message").isEmpty());
+            File dir = new File(BuildLayoutTest.property("naruserve.centralStaging"),
+                    GROUP_PATH + module.toLowerCase(java.util.Locale.ROOT));
+            assertFalse("staged " + dir, dir.exists());
         }
     }
 
@@ -245,7 +222,7 @@ public class MergedArtifactTest {
     public void mig_REL_001_AC2_theModuleMetadataConstrainsTheSixFormerCoordinates() throws IOException {
         Set<String> expected = new TreeSet<>();
         for (String module : BUNDLED) {
-            expected.add(module.toLowerCase(java.util.Locale.ROOT) + ":" + RELOCATED_SINCE);
+            expected.add(module.toLowerCase(java.util.Locale.ROOT) + ":" + BUNDLED_SINCE);
         }
         JsonObject metadata = new JsonParser().parse(BuildLayoutTest.read(staged("naruserve", ".module"))).getAsJsonObject();
         int checked = 0;
@@ -292,24 +269,30 @@ public class MergedArtifactTest {
 
     // MIG-REL-001 AC-3, MIG-REL-001 AC-4: consumers of the staging repository; stubs stand in for the externals and 0.13.2
     @Test
-    public void mig_REL_001_AC3_AC4_gradleConsumersOfAFormerCoordinateGetTheOneMergedJar() throws IOException {
+    public void mig_REL_001_AC3_AC4_aGradleBuildWithAFormerCoordinateFailsInsteadOfTakingASecondCopy()
+            throws IOException {
         File repo = folder.newFolder("repo");
         stub(repo, "com.google.code.gson", "gson", "2.14.0");
         stub(repo, "com.snoworca", "tinyhttpd-core", "3.2.0");
         stub(repo, "com.snoworca", "tinyhttpd-websocket", "3.2.0", "com.snoworca:tinyhttpd-core:3.2.0");
         String old = "com.snoworca.naruserve:naruserve-api:0.13.2";
-        stub(repo, "com.snoworca.naruserve", "naruserve-api", "0.13.2");
-        stub(repo, "com.snoworca.naruserve", "naruserve-gson", "0.13.2", old, "com.google.code.gson:gson:2.14.0");
-        stub(repo, "com.snoworca.naruserve", "naruserve-tinyhttpd", "0.13.2", old);
-
         Map<String, List<String>> cases = new java.util.LinkedHashMap<>();
+        cases.put("alone", Collections.singletonList("com.snoworca.naruserve:naruserve:" + version()));
         for (String module : BUNDLED) {
             String id = module.toLowerCase(java.util.Locale.ROOT);
-            cases.put(id.replace('-', '_') + "_new", Collections.singletonList(id + ":" + version()));
+            if (id.equals("naruserve-api")) {
+                stub(repo, "com.snoworca.naruserve", id, "0.13.2");
+            } else {
+                stub(repo, "com.snoworca.naruserve", id, "0.13.2", old);
+            }
+            cases.put(id.replace('-', '_'), Arrays.asList("com.snoworca.naruserve:naruserve:" + version(),
+                    "com.snoworca.naruserve:" + id + ":0.13.2"));
         }
-        for (String id : new String[] {"naruserve-gson", "naruserve-tinyhttpd", "naruserve-api"}) {
-            cases.put(id.replace('-', '_') + "_old", Arrays.asList("naruserve:" + version(), id + ":0.13.2"));
-        }
+        // Another library that still brings a former artifact is caught as well, and an exclusion settles it.
+        stub(repo, "org.example", "library", "1.0", old);
+        cases.put("library", Arrays.asList("com.snoworca.naruserve:naruserve:" + version(), "org.example:library:1.0"));
+        cases.put("excluded", cases.get("library"));
+
         StringBuilder build = new StringBuilder("plugins { id 'java-base' }\nrepositories {\n  maven { url = uri('"
                 + new File(BuildLayoutTest.property("naruserve.centralStaging")).toURI() + "') }\n  maven { url = uri('"
                 + repo.toURI() + "') }\n}\n");
@@ -319,14 +302,21 @@ public class MergedArtifactTest {
                 build.append("configurations.create('").append(name).append("') { canBeConsumed = false; attributes { "
                         + "attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, '").append(usage).append("')) } }\n");
                 for (String d : c.getValue()) {
-                    build.append("dependencies.add('").append(name).append("', 'com.snoworca.naruserve:").append(d)
-                            .append("')\n");
+                    build.append("dependencies.add('").append(name).append("', '").append(d).append("')\n");
+                }
+                if (c.getKey().equals("excluded")) {
+                    build.append("configurations.").append(name)
+                            .append(".exclude(group: 'com.snoworca.naruserve', module: 'naruserve-api')\n");
                 }
             }
         }
         build.append("def cases = configurations.names.findAll { it.contains('_java_') }\n"
                 + "tasks.register('show') { doLast { cases.each { n ->\n"
-                + "  println \"CASE ${n}=\" + configurations.getByName(n).files*.name.toSorted().join(',') } } }\n");
+                + "  def answer\n"
+                + "  try { answer = configurations.getByName(n).files*.name.toSorted().join(',') }\n"
+                + "  catch (Exception e) { def m = []; for (Throwable x = e; x != null; x = x.cause) { m << x.message }\n"
+                + "    answer = 'FAILED ' + m.join(' ').replaceAll('\\\\s+', ' ') }\n"
+                + "  println \"CASE ${n}=${answer}\" } } }\n");
         File project = folder.newFolder("consumer");
         Files.write(new File(project, "settings.gradle").toPath(), "rootProject.name = 'consumer'\n"
                 .getBytes(StandardCharsets.UTF_8));
@@ -334,9 +324,20 @@ public class MergedArtifactTest {
         String out = BuildChecksTest.runner("show", "-q").withProjectDir(project).build().getOutput();
         String api = "gson-2.14.0.jar,naruserve-" + version() + ".jar,tinyhttpd-core-3.2.0.jar";
         for (String c : cases.keySet()) {
-            assertTrue(c + "\n" + out, out.contains("CASE " + c + "_java_api=" + api + "\n"));
-            assertTrue(c + "\n" + out, out.contains("CASE " + c + "_java_runtime=" + api
-                    + ",tinyhttpd-websocket-3.2.0.jar\n"));
+            String library = c.equals("excluded") ? "library-1.0.jar," : "";
+            for (String usage : new String[] {"api", "runtime"}) {
+                String line = "CASE " + c + "_java_" + usage + "=";
+                if (c.equals("alone") || c.equals("excluded")) {
+                    String jars = api.replace("naruserve-", library + "naruserve-")
+                            + (usage.equals("api") ? "" : ",tinyhttpd-websocket-3.2.0.jar");
+                    assertTrue(c + "\n" + out, out.contains(line + jars + "\n"));
+                } else {
+                    String id = c.equals("library") ? "naruserve-api" : c.replace('_', '-');
+                    String failure = out.substring(out.indexOf(line)).split("\n")[0];
+                    assertTrue(c + "\n" + out, failure.startsWith(line + "FAILED ") && failure.contains(
+                            "Could not find com.snoworca.naruserve:" + id + ":" + BUNDLED_SINCE));
+                }
+            }
         }
     }
 }
